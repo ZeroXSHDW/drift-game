@@ -127,6 +127,9 @@ export class Game {
         // Environment map (reflections/PBR)
         this.environment = new EnvironmentMap(this.scene, this.renderer);
 
+        // Wire environment map to wet surface reflections
+        this.weather.setEnvironmentMap(this.environment.getTexture());
+
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
 

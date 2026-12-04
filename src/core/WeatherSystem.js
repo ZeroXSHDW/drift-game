@@ -1,4 +1,4 @@
-// Weather System - Rain, wet surfaces, day/night cycle
+// Weather System - Rain, wet surfaces with reflections, day/night cycle
 import * as THREE from 'three';
 
 export class WeatherSystem {
@@ -21,6 +21,10 @@ export class WeatherSystem {
         this.sunLight = null;
         this.ambientLight = null;
 
+        // Wet surface reflection mesh
+        this.wetReflectionMesh = null;
+        this.wetReflectionMaterial = null;
+
         this.dayNightCycle = {
             day: { skyColor: 0x446688, fogColor: 0x446688, sunColor: 0xffeecc, sunIntensity: 2, ambientIntensity: 0.5 },
             dawn: { skyColor: 0xffaa66, fogColor: 0xffaa66, sunColor: 0xffaa66, sunIntensity: 1.5, ambientIntensity: 0.4 },
@@ -32,6 +36,7 @@ export class WeatherSystem {
         this.cycleSpeed = 0.0005; // real-time speed
 
         this.initRain();
+        this.initWetReflection();
     }
 
     initRain() {
@@ -66,6 +71,28 @@ export class WeatherSystem {
         this.scene.add(this.rainMesh);
     }
 
+    initWetReflection() {
+        // Large reflective plane for wet track surface reflections
+        const wetGeo = new THREE.PlaneGeometry(4000, 4000, 128, 128);
+        wetGeo.rotateX(-Math.PI / 2);
+
+        this.wetReflectionMaterial = new THREE.MeshStandardMaterial({
+            color: 0x22222a,
+            roughness: 0.1,
+            metalness: 0.85,
+            transparent: true,
+            opacity: 0.0,
+            envMapIntensity: 1.8,
+            side: THREE.DoubleSide
+        });
+
+        this.wetReflectionMesh = new THREE.Mesh(wetGeo, this.wetReflectionMaterial);
+        this.wetReflectionMesh.position.y = 0.01;
+        this.wetReflectionMesh.receiveShadow = true;
+        this.wetReflectionMesh.visible = false;
+        this.scene.add(this.wetReflectionMesh);
+    }
+
     update(delta, camera) {
         // Update day/night cycle
         if (this.cycleSpeed > 0) {
@@ -97,6 +124,16 @@ export class WeatherSystem {
             this.rainMaterial.opacity = 0.4 * this.options.rainIntensity;
         } else if (this.rainMesh) {
             this.rainMesh.visible = false;
+        }
+
+        // Update wet surface reflection visibility and opacity
+        if (this.wetReflectionMesh) {
+            const wetness = this.options.wetness;
+            this.wetReflectionMesh.visible = wetness > 0.05;
+            if (wetness > 0.05) {
+                this.wetReflectionMaterial.opacity = THREE.MathUtils.clamp(wetness * 0.85, 0, 0.85);
+                this.wetReflectionMaterial.needsUpdate = true;
+            }
         }
     }
 
@@ -204,11 +241,22 @@ export class WeatherSystem {
         return Math.max(0.1, base - wetPenalty);
     }
 
+    setEnvironmentMap(envMap) {
+        if (this.wetReflectionMaterial) {
+            this.wetReflectionMaterial.envMap = envMap;
+            this.wetReflectionMaterial.needsUpdate = true;
+        }
+    }
+
     dispose() {
         if (this.rainMesh) {
             this.scene.remove(this.rainMesh);
             this.rainGeometry.dispose();
             this.rainMaterial.dispose();
+        }
+        if (this.wetReflectionMesh) {
+            this.scene.remove(this.wetReflectionMesh);
+            this.wetReflectionMaterial.dispose();
         }
     }
 }
