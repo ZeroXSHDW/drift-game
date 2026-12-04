@@ -1,2 +1,10 @@
 # Subdomain for Drift Game deployment
 # Edit this file to set your custom subdomain, e.g. drift.yourdomain.com
+#
+# Current working deployment:
+#   zerodevllc.com/drift/  (via Cloudflare Worker proxy route)
+#
+# To add zerodevllc.net/drift:
+# 1. Add zerodevllc.net to Cloudflare via dashboard
+# 2. Add drift.zerodevllc.net as CNAME to drift-game.michaelmorangeometricpatterns.workers.dev
+# 3. Create Worker route: zerodevllc.net/drift/* -> drift-game-proxy

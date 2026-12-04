@@ -5,5 +5,9 @@ compatibility_date = "2026-12-04"
 [build.environment]
 NODE_VERSION = "20"
 
+# Worker proxy route: zerodevllc.com/drift/* -> drift-game Workers deployment
+# Deployed via: wrangler deploy src/worker.js --route "zerodevllc.com/drift/*" --zone-id db314cbd22d271714ae2b7d9513588c5 --x-route-zones
+# Live at: https://zerodevllc.com/drift/
+
 [[domains]]
-domain = "drift.yourdomain.com"
+domain = "zerodevllc.com"
