@@ -39,9 +39,187 @@ export class UIManager {
             if (fpsEl && this.game.performance) {
                 fpsEl.textContent = this.game.performance.getFPS();
             }
+
+            // Telemetry HUD - tire temperatures, wear, brake temps, drift grade
+            this.updateTelemetryHUD();
+
             requestAnimationFrame(update);
         };
         update();
+    }
+
+    updateTelemetryHUD() {
+        const vehicle = this.game.physics?.getVehicle();
+        if (!vehicle) return;
+
+        // Tire temperatures
+        const temps = vehicle.getTireTemperatures?.() || { fl: 80, fr: 80, rl: 80, rr: 80 };
+        const wears = vehicle.getWheelData ? { fl: 0, fr: 0, rl: 0, rr: 0 } : {};
+        const brakeTemps = vehicle.getBrakeTemperatures?.() || [20, 20, 20, 20];
+
+        // Create/update telemetry elements
+        this.ensureTelemetryElements();
+
+        const tempColor = (t) => {
+            if (t < 70) return '#4da6ff';   // cold - blue
+            if (t < 95) return '#00cc00';   // optimal - green
+            if (t < 115) return '#ffcc00';  // hot - yellow
+            return '#ff4444';               // overheating - red
+        };
+
+        // FL
+        this.setTelemetryText('tire-fl-temp', Math.round(temps.fl) + '°C', tempColor(temps.fl));
+        this.setTelemetryText('tire-fr-temp', Math.round(temps.fr) + '°C', tempColor(temps.fr));
+        this.setTelemetryText('tire-rl-temp', Math.round(temps.rl) + '°C', tempColor(temps.rl));
+        this.setTelemetryText('tire-rr-temp', Math.round(temps.rr) + '°C', tempColor(temps.rr));
+
+        // Brake temperatures
+        const brakeColor = (t) => t > 500 ? '#ff4444' : t > 350 ? '#ffcc00' : '#00cc00';
+        this.setTelemetryText('brake-fl-temp', Math.round(brakeTemps[0]) + '°C', brakeColor(brakeTemps[0]));
+        this.setTelemetryText('brake-fr-temp', Math.round(brakeTemps[1]) + '°C', brakeColor(brakeTemps[1]));
+        this.setTelemetryText('brake-rl-temp', Math.round(brakeTemps[2]) + '°C', brakeColor(brakeTemps[2]));
+        this.setTelemetryText('brake-rr-temp', Math.round(brakeTemps[3]) + '°C', brakeColor(brakeTemps[3]));
+
+        // Drift quality grade
+        const driftAngle = Math.abs(vehicle.getDriftAngle());
+        const speed = vehicle.getSpeedKmh();
+        const grade = this.calculateDriftGrade(driftAngle, speed);
+        const gradeEl = document.getElementById('drift-grade');
+        if (gradeEl) {
+            gradeEl.textContent = grade.letter;
+            gradeEl.style.color = grade.color;
+        }
+
+        // Gear shift lights
+        this.updateShiftLights(vehicle);
+
+        // Drift angle meter
+        const driftMeter = document.getElementById('drift-angle-meter');
+        if (driftMeter) {
+            const angle = Math.abs(vehicle.getDriftAngle());
+            const normalized = Math.min(angle / 90, 1);
+            driftMeter.style.width = (normalized * 100) + '%';
+            driftMeter.style.background = normalized > 0.7 ? '#ff4444' : normalized > 0.4 ? '#ffcc00' : '#00cc00';
+        }
+    }
+
+    ensureTelemetryElements() {
+        let container = document.getElementById('telemetry-hud');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'telemetry-hud';
+            container.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                left: 50px;
+                background: rgba(10,10,15,0.85);
+                border: 1px solid rgba(255,107,53,0.3);
+                border-radius: 12px;
+                padding: 16px;
+                min-width: 320px;
+                pointer-events: none;
+                z-index: 100;
+                font-family: 'Courier New', monospace;
+                font-size: 0.85rem;
+                color: #ccc;
+            `;
+            document.body.appendChild(container);
+            container.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px;">
+                    <div class="tele-wheel">
+                        <div class="tele-label">FL TIRE</div>
+                        <div class="tele-value" id="tire-fl-temp">80°C</div>
+                        <div class="tele-value-small" id="brake-fl-temp">B: 20°C</div>
+                    </div>
+                    <div class="tele-wheel">
+                        <div class="tele-label">FR TIRE</div>
+                        <div class="tele-value" id="tire-fr-temp">80°C</div>
+                        <div class="tele-value-small" id="brake-fr-temp">B: 20°C</div>
+                    </div>
+                    <div class="tele-wheel">
+                        <div class="tele-label">RL TIRE</div>
+                        <div class="tele-value" id="tire-rl-temp">80°C</div>
+                        <div class="tele-value-small" id="brake-rl-temp">B: 20°C</div>
+                    </div>
+                    <div class="tele-wheel">
+                        <div class="tele-label">RR TIRE</div>
+                        <div class="tele-value" id="tire-rr-temp">80°C</div>
+                        <div class="tele-value-small" id="brake-rr-temp">B: 20°C</div>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,107,53,0.2);">
+                    <div>
+                        <div class="tele-label">DRIFT GRADE</div>
+                        <div class="tele-value" id="drift-grade" style="font-size: 1.2rem;">--</div>
+                    </div>
+                    <div>
+                        <div class="tele-label">SHIFT LIGHTS</div>
+                        <div id="shift-lights" style="display: flex; gap: 4px;">
+                            <div class="shift-light" id="shift-light-1"></div>
+                            <div class="shift-light" id="shift-light-2"></div>
+                            <div class="shift-light" id="shift-light-3"></div>
+                            <div class="shift-light" id="shift-light-4"></div>
+                            <div class="shift-light" id="shift-light-5"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 8px;">
+                    <div class="tele-label">DRIFT ANGLE</div>
+                    <div style="background: rgba(0,0,0,0.3); height: 8px; border-radius: 4px; overflow: hidden;">
+                        <div id="drift-angle-meter" style="height: 100%; width: 0%; background: #00cc00; transition: width 0.1s;"></div>
+                    </div>
+                </div>
+            `;
+            // Add telemetry CSS
+            const style = document.createElement('style');
+            style.textContent = `
+                #telemetry-hud .tele-wheel { text-align: center; }
+                #telemetry-hud .tele-label { font-size: 0.7rem; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+                #telemetry-hud .tele-value { font-size: 1rem; font-weight: 700; }
+                #telemetry-hud .tele-value-small { font-size: 0.7rem; color: #888; margin-top: 2px; }
+                #telemetry-hud .shift-light { width: 14px; height: 14px; border-radius: 50%; background: #333; border: 1px solid #555; }
+                #telemetry-hud .shift-light.active { background: #ff4444; box-shadow: 0 0 8px #ff4444; }
+                #telemetry-hud #drift-grade { font-size: 1.5rem; font-weight: 800; text-transform: uppercase; }
+            `;
+            document.head.appendChild(style);
+        }
+    }
+
+    setTelemetryText(id, text, color) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.textContent = text;
+            el.style.color = color || '#ccc';
+        }
+    }
+
+    calculateDriftGrade(angle, speed) {
+        // Grade based on angle and speed
+        const score = angle * speed * 0.02;
+        if (score >= 80) return { letter: 'S', color: '#ff00ff' };
+        if (score >= 60) return { letter: 'A', color: '#00ccff' };
+        if (score >= 40) return { letter: 'B', color: '#00cc00' };
+        if (score >= 25) return { letter: 'C', color: '#ffcc00' };
+        if (score >= 15) return { letter: 'D', color: '#ff9900' };
+        return { letter: 'E', color: '#666666' };
+    }
+
+    updateShiftLights(vehicle) {
+        const rpm = vehicle.getRPM();
+        const redline = vehicle.redline || 7000;
+        const normalized = rpm / redline;
+
+        for (let i = 1; i <= 5; i++) {
+            const light = document.getElementById(`shift-light-${i}`);
+            if (light) {
+                const threshold = i * 0.2;
+                if (normalized >= threshold) {
+                    light.classList.add('active');
+                } else {
+                    light.classList.remove('active');
+                }
+            }
+        }
     }
     
     setupMenuNavigation() {
@@ -507,10 +685,103 @@ export class UIManager {
             const quality = { low: 0.5, medium: 1, high: 1.5, ultra: 2 }[settings.graphics] || 1;
             this.game.game.renderer.setPixelRatio(Math.min(window.devicePixelRatio * quality, 2));
         }
-        
+
         if (this.game.game.physics && this.game.game.physics.vehicle) {
             this.game.game.physics.vehicle.steerSpeed = 3 * (settings.steeringSensitivity || 1);
         }
+    }
+
+    // Mini-map
+    ensureMiniMap() {
+        let minimap = document.getElementById('minimap');
+        if (!minimap) {
+            minimap = document.createElement('div');
+            minimap.id = 'minimap';
+            minimap.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                width: 180px;
+                height: 180px;
+                background: rgba(10,10,15,0.85);
+                border: 2px solid rgba(255,107,53,0.4);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 100;
+                overflow: hidden;
+            `;
+            document.body.appendChild(minimap);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 180;
+            canvas.height = 180;
+            canvas.style.width = '180px';
+            canvas.style.height = '180px';
+            minimap.appendChild(canvas);
+            this.minimapCanvas = canvas;
+            this.minimapCtx = canvas.getContext('2d');
+
+            // Player dot
+            const playerDot = document.createElement('div');
+            playerDot.style.cssText = `
+                position: absolute;
+                top: 50%; left: 50%;
+                width: 6px; height: 6px;
+                background: #00ccff;
+                border-radius: 50%;
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+                z-index: 101;
+                box-shadow: 0 0 8px #00ccff;
+            `;
+            minimap.appendChild(playerDot);
+            this.minimapPlayerDot = playerDot;
+        }
+    }
+
+    updateMiniMap(vehicle, track) {
+        if (!this.minimapCtx) this.ensureMiniMap();
+        if (!vehicle || !track) return;
+
+        const ctx = this.minimapCtx;
+        const cx = 90, cy = 90;
+        const scale = 0.04; // world units to pixels
+
+        ctx.clearRect(0, 0, 180, 180);
+
+        // Draw track bounds (approximate from cones)
+        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Draw cones from track
+        if (track.cones) {
+            ctx.fillStyle = 'rgba(255,107,53,0.4)';
+            track.cones.forEach(cone => {
+                const dx = (cone.position.x - vehicle.position.x) * scale;
+                const dy = (cone.position.z - vehicle.position.z) * scale;
+                ctx.beginPath();
+                ctx.arc(cx + dx, cy + dy, 2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Draw player position indicator (centered, rotated)
+        ctx.save();
+        ctx.translate(cx, cy);
+        const yaw = vehicle.euler ? vehicle.euler.y : 0;
+        ctx.rotate(yaw);
+        ctx.fillStyle = '#00ccff';
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.lineTo(4, 6);
+        ctx.lineTo(0, 2);
+        ctx.lineTo(-4, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
     }
     
     showPauseMenu() {
