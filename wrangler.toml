@@ -5,16 +5,26 @@ compatibility_date = "2026-12-04"
 [build.environment]
 NODE_VERSION = "20"
 
-# Worker proxy route: zerodevllc.com/drift/* -> drift-game Workers deployment
-# Deployed via: wrangler deploy src/worker.js --route "zerodevllc.com/drift/*" --zone-id db314cbd22d271714ae2b7d9513588c5 --x-route-zones
-# Live at: https://zerodevllc.com/drift/
+# =============================================================================
+# Cloudflare Domain Configuration - Drift Game
+# =============================================================================
+#
+# Live domains (via Worker proxy route zerodevllc.com/drift/*):
+#   https://zerodevllc.com/drift/       - Worker proxy deployed (zone: db314cbd22d271714ae2b7d9513588c5)
+#   https://drift-game.michaelmorangeometricpatterns.workers.dev/ - Workers.dev fallback
+#
+# Root domain redirect: zerodevllc.com -> zerodevllc.com/drift/ (handled by Worker)
+#
+# Pending: zerodevllc.net
+#   API token lacks zone.create permission, so must be added manually via Cloudflare dashboard.
+#   Once added, uncomment the domain below and deploy:
+#     wrangler deploy src/worker.js --name drift-game-proxy --route "zerodevllc.net/drift/*" --zone-id <ZONE_ID> --x-route-zones
+#
+# =============================================================================
 
 [[domains]]
 domain = "zerodevllc.com"
 
-# Uncomment and deploy after adding zerodevllc.net to Cloudflare dashboard:
+# Uncomment after adding zerodevllc.net to Cloudflare dashboard:
 # [[domains]]
 # domain = "zerodevllc.net"
-
-# Deploy Worker route for zerodevllc.net:
-# wrangler deploy src/worker.js --name drift-game-proxy --route "zerodevllc.net/drift/*" --zone-id <ZERODEVLLC_NET_ZONE_ID> --x-route-zones

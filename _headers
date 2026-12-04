@@ -22,3 +22,14 @@
     X-Content-Type-Options: "nosniff"
     X-Frame-Options: "DENY"
     Referrer-Policy: "strict-origin-when-cross-origin"
+
+# Drift proxy route headers (Worker-proxied paths)
+"/drift/*":
+  headers:
+    Access-Control-Allow-Origin: "*"
+    Access-Control-Allow-Methods: "GET, POST, OPTIONS"
+    Access-Control-Allow-Headers: "content-type"
+    X-Content-Type-Options: "nosniff"
+    X-Frame-Options: "DENY"
+    Referrer-Policy: "strict-origin-when-cross-origin"
+    Cache-Control: "public, max-age=0, must-revalidate"

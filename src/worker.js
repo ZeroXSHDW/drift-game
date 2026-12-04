@@ -1,18 +1,57 @@
 // Drift Game Proxy Worker - supports zerodevllc.com and zerodevllc.net
 // Routes /drift/* on either domain to the Workers deployment
+// Redirects root domain to /drift/
 addEventListener('fetch', event => {
     event.respondWith(handleRequest(event.request));
 });
+
+const UPSTREAM = 'https://drift-game.michaelmorangeometricpatterns.workers.dev';
+const SUPPORTED_DOMAINS = ['zerodevllc.com', 'zerodevllc.net'];
+
+const SKIP_HEADERS = new Set([
+    'host', 'connection', 'keep-alive', 'proxy-authenticate',
+    'proxy-authorization', 'te', 'trailers', 'transfer-encoding', 'upgrade'
+]);
+
+const RESPONSE_SKIP_HEADERS = new Set([
+    'connection', 'keep-alive', 'proxy-authenticate',
+    'proxy-authorization', 'te', 'trailers', 'transfer-encoding', 'upgrade'
+]);
+
+function filterHeaders(headers, skipSet) {
+    const out = {};
+    headers.forEach((value, key) => {
+        if (!skipSet.has(key.toLowerCase())) {
+            out[key] = value;
+        }
+    });
+    return out;
+}
 
 async function handleRequest(request) {
     const url = new URL(request.url);
     const host = url.hostname.toLowerCase();
 
-    // Only proxy /drift/* paths on supported domains
-    const supportedDomains = ['zerodevllc.com', 'zerodevllc.net'];
-    if (!supportedDomains.includes(host)) {
+    // Health check
+    if (url.pathname === '/health') {
+        return new Response(JSON.stringify({ status: 'ok', domain: host, route: url.pathname }), {
+            status: 200,
+            headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }
+        });
+    }
+
+    // Only handle supported domains
+    if (!SUPPORTED_DOMAINS.includes(host)) {
         return new Response('Not found', { status: 404 });
     }
+
+    // Redirect root domain to /drift/
+    if (url.pathname === '/' || url.pathname === '') {
+        const target = `https://${host}/drift/`;
+        return Response.redirect(target, 301);
+    }
+
+    // Only proxy /drift/* paths
     if (!url.pathname.startsWith('/drift')) {
         return new Response('Not found', { status: 404 });
     }
@@ -21,19 +60,11 @@ async function handleRequest(request) {
     const upstreamPath = url.pathname === '/drift' ? '/' : url.pathname.replace(/^\/drift/, '');
     const upstreamUrl = new URL(
         upstreamPath + (url.search ? '?' + url.search : ''),
-        'https://drift-game.michaelmorangeometricpatterns.workers.dev'
+        UPSTREAM
     );
 
-    // Build headers for upstream request
-    const headers = {};
-    request.headers.forEach((value, key) => {
-        const lower = key.toLowerCase();
-        if (['host', 'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailers', 'transfer-encoding', 'upgrade'].includes(lower)) {
-            return;
-        }
-        headers[key] = value;
-    });
-    headers['host'] = 'drift-game.michaelmorangeometricpatterns.workers.dev';
+    const headers = filterHeaders(request.headers, SKIP_HEADERS);
+    headers['host'] = new URL(UPSTREAM).hostname;
 
     const upstreamRequest = new Request(upstreamUrl.toString(), {
         method: request.method,
@@ -42,20 +73,22 @@ async function handleRequest(request) {
         redirect: 'follow'
     });
 
-    const response = await fetch(upstreamRequest);
+    let response;
+    try {
+        response = await fetch(upstreamRequest);
+    } catch (err) {
+        return new Response(JSON.stringify({ error: 'upstream_unavailable', detail: String(err) }), {
+            status: 502,
+            headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }
+        });
+    }
 
-    // Build response headers
-    const responseHeaders = {};
-    response.headers.forEach((value, key) => {
-        const lower = key.toLowerCase();
-        if (['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailers', 'transfer-encoding', 'upgrade'].includes(lower)) {
-            return;
-        }
-        responseHeaders[key] = value;
-    });
+    const responseHeaders = filterHeaders(response.headers, RESPONSE_SKIP_HEADERS);
     responseHeaders['access-control-allow-origin'] = '*';
     responseHeaders['access-control-allow-methods'] = 'GET, POST, OPTIONS';
     responseHeaders['access-control-allow-headers'] = 'content-type';
+    responseHeaders['x-proxied-by'] = 'drift-game-proxy';
+    responseHeaders['x-upstream-domain'] = host;
 
     return new Response(response.body, {
         status: response.status,
