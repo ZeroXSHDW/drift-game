@@ -1,5 +1,6 @@
 // Main entry point for Drift Game
 import { Game } from './core/Game.js';
+import { ECCPostProcessingManager } from './core/ECCPostProcessingManager.js';
 import { InputManager } from './input/InputManager.js';
 import { CarManager } from './cars/CarManager.js';
 import { TrackManager } from './tracks/TrackManager.js';
