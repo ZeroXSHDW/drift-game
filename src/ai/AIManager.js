@@ -233,6 +233,7 @@ export class AIManager {
         this.opponents = [];
         const startPos = this.track.startPosition;
         const startRot = this.track.startRotation;
+        const racingLine = this.track.racingLine || [];
 
         for (let i = 0; i < this.options.opponentCount; i++) {
             const offset = new THREE.Vector3(
@@ -244,7 +245,8 @@ export class AIManager {
             const opponent = new AIOpponent(i + 1, carSpecs, this.track, {
                 name: `Rival ${i + 1}`,
                 aggression: 0.4 + Math.random() * 0.4,
-                skill: 0.5 + Math.random() * 0.5
+                skill: 0.5 + Math.random() * 0.5,
+                racingLine: racingLine
             });
 
             opponent.position.copy(startPos).add(offset);

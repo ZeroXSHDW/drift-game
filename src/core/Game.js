@@ -245,7 +245,10 @@ export class Game {
                     0,
                     -vehicle.velocity.z * 0.3
                 );
-                this.particles.spawnTireSmoke(smokePos, smokeVel, 1.5);
+                // Get hottest rear tire temp for smoke color
+                const temps = vehicle.getTireTemperatures?.() || { rl: 80, rr: 80 };
+                const hotTemp = Math.max(temps.rl, temps.rr);
+                this.particles.spawnTireSmoke(smokePos, smokeVel, 1.5, hotTemp);
             }
 
             // Update camera
@@ -269,6 +272,9 @@ export class Game {
         if (this.performance) {
             this.performance.update(delta);
         }
+
+        // Update rubber marks (tire marks from drifting)
+        this.updateRubberMarks();
 
         // Telemetry recording
         if (this.telemetry.isRecording() && vehicle) {

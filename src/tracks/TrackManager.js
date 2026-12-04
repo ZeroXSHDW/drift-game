@@ -177,6 +177,59 @@ export class TrackManager {
                 timeOfDay: 'night'
             }
         };
+
+        // Generate racing lines for AI opponents
+        this.generateAllRacingLines();
+    }
+    
+    generateAllRacingLines() {
+        const lineConfigs = {
+            drift_course_1: [
+                [0, 60], [25, 55], [50, 30], [55, 0], [50, -30], [25, -55],
+                [0, -60], [-25, -55], [-50, -30], [-55, 0], [-50, 30], [-25, 55]
+            ],
+            drift_course_2: [],
+            drift_course_3: [],
+            drift_course_4: [],
+            drift_course_5: [],
+            figure8: [],
+            desert_canyon: [],
+            forest_run: [],
+            coastal_cliffs: [],
+            nightclub: []
+        };
+
+        for (const [trackId, points] of Object.entries(lineConfigs)) {
+            const track = this.tracks[trackId];
+            if (!track) continue;
+
+            const racingLine = [];
+            if (points.length > 0) {
+                points.forEach(([x, z]) => {
+                    racingLine.push(new THREE.Vector3(x, 0.5, z));
+                });
+            } else {
+                // Generate from cones - take apex cones as racing line
+                const apexCones = (track.cones || []).filter(c => c.type === 'apex');
+                if (apexCones.length > 0) {
+                    apexCones.forEach(c => {
+                        racingLine.push(c.position.clone());
+                    });
+                } else {
+                    // Fallback: circle around start position
+                    const start = track.startPosition;
+                    for (let i = 0; i <= 16; i++) {
+                        const t = i / 16 * Math.PI * 2;
+                        racingLine.push(new THREE.Vector3(
+                            start.x + Math.cos(t) * 40,
+                            0.5,
+                            start.z + Math.sin(t) * 40
+                        ));
+                    }
+                }
+            }
+            track.racingLine = racingLine;
+        }
     }
     
     async createTrackMeshes() {

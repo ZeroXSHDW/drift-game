@@ -59,24 +59,29 @@ export class ParticleSystem {
         this.count++;
     }
 
-    spawnTireSmoke(position, velocity, intensity = 1) {
-        const count = Math.floor(3 + intensity * 4);
-        const color = new THREE.Color(0xaaaaaa);
+    spawnTireSmoke(position, velocity, intensity = 1, tireTemp = 80) {
+        const count = Math.floor(3 + intensity * 5);
+        // Hotter tires = darker, thicker smoke
+        const tempFactor = Math.min(1.0, Math.max(0, (tireTemp - 70) / 60));
+        const smokeR = 0.4 + tempFactor * 0.2;   // gray to dark gray
+        const smokeG = 0.4 + tempFactor * 0.2;
+        const smokeB = 0.45 + tempFactor * 0.15;
+        const color = new THREE.Color(smokeR, smokeG, smokeB);
         for (let i = 0; i < count; i++) {
             this.spawn(
                 position.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.3,
-                    Math.random() * 0.5,
-                    (Math.random() - 0.5) * 0.3
+                    (Math.random() - 0.5) * 0.4,
+                    Math.random() * 0.6,
+                    (Math.random() - 0.5) * 0.4
                 )),
                 velocity.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 1,
-                    Math.random() * 2,
-                    (Math.random() - 0.5) * 1
+                    (Math.random() - 0.5) * 1.2,
+                    Math.random() * 2.5,
+                    (Math.random() - 0.5) * 1.2
                 )),
                 color,
-                0.4 + Math.random() * 0.6,
-                0.6 + Math.random() * 0.8
+                0.5 + Math.random() * 0.8,
+                0.8 + Math.random() * 1.2
             );
         }
     }
