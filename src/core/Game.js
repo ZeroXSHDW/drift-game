@@ -19,6 +19,8 @@ import { SSRManager } from './SSRManager.js';
 import { SnowSystem } from './SnowSystem.js';
 import { CarDamageSystem } from '../cars/CarDamageSystem.js';
 import { TracksideEnvironment } from './TracksideEnvironment.js';
+import { PuddleSystem } from './PuddleSystem.js';
+import { CloudSystem } from './CloudSystem.js';
 
 export class Game {
     constructor() {
@@ -96,6 +98,12 @@ export class Game {
 
         // Trackside environment (trees, grandstands, fences, banners)
         this.trackside = new TracksideEnvironment(this.scene);
+
+        // Puddle system (wet track during rain)
+        this.puddles = new PuddleSystem(this.scene, this.weather);
+
+        // Cloud system (animated skybox clouds)
+        this.clouds = new CloudSystem(this.scene);
         this.physics = new PhysicsWorld();
         await this.physics.init();
 
@@ -702,6 +710,16 @@ export class Game {
             this.trackside.update(delta);
         }
 
+        // Update puddles
+        if (this.puddles) {
+            this.puddles.update(delta);
+        }
+
+        // Update clouds
+        if (this.clouds) {
+            this.clouds.update(delta);
+        }
+
         // Update auto exposure
         if (this.autoExposure) {
             this.autoExposure.update(delta);
@@ -1215,5 +1233,7 @@ export class Game {
         if (this.ssr) this.ssr.dispose();
         if (this.snow) this.snow.dispose();
         if (this.trackside) this.trackside.dispose();
+        if (this.puddles) this.puddles.dispose();
+        if (this.clouds) this.clouds.dispose();
     }
 }

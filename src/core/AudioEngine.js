@@ -27,12 +27,25 @@ export class AudioEngine {
         this.windGain = null;
         this.windOscillator = null;
 
+        // Turbo / backfire
+        this.turboGain = null;
+        this.turboOscillator = null;
+        this.backfireGain = null;
+
+        // Rain audio
+        this.rainGain = null;
+        this.rainOscillator = null;
+
         // State
         this.currentRPM = 800;
         this.maxRPM = 7000;
         this.throttle = 0;
         this.slipAmount = 0;
         this.speed = 0;
+        this.gear = 1;
+        this.prevThrottle = 0;
+        this.hasTurbo = false;
+        this.boostPressure = 0;
     }
 
     init() {
