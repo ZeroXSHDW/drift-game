@@ -71,11 +71,10 @@ export class PerformanceManager {
         cones.forEach((cone, i) => {
             if (i >= instancedMesh.count) return;
             if (cone.hit) {
-                // Move hit cone out of view
                 dummy.position.set(0, -1000, 0);
             } else {
                 dummy.position.copy(cone.position);
-                dummy.rotation.y = Math.random() * Math.PI;
+                dummy.rotation.y = cone.rotation !== undefined ? cone.rotation.y : 0;
             }
             dummy.updateMatrix();
             instancedMesh.setMatrixAt(i, dummy.matrix);

@@ -54,7 +54,7 @@ export class UIManager {
 
         // Tire temperatures
         const temps = vehicle.getTireTemperatures?.() || { fl: 80, fr: 80, rl: 80, rr: 80 };
-        const wears = vehicle.getWheelData ? { fl: 0, fr: 0, rl: 0, rr: 0 } : {};
+        const wears = vehicle.getWheelData ? vehicle.getWheelData() : { fl: 0, fr: 0, rl: 0, rr: 0 };
         const brakeTemps = vehicle.getBrakeTemperatures?.() || [20, 20, 20, 20];
 
         // Create/update telemetry elements
@@ -683,11 +683,11 @@ export class UIManager {
     applySettings(settings) {
         if (settings.graphics) {
             const quality = { low: 0.5, medium: 1, high: 1.5, ultra: 2 }[settings.graphics] || 1;
-            this.game.game.renderer.setPixelRatio(Math.min(window.devicePixelRatio * quality, 2));
+            this.game.renderer.setPixelRatio(Math.min(window.devicePixelRatio * quality, 2));
         }
 
-        if (this.game.game.physics && this.game.game.physics.vehicle) {
-            this.game.game.physics.vehicle.steerSpeed = 3 * (settings.steeringSensitivity || 1);
+        if (this.game.physics?.vehicle) {
+            this.game.physics.vehicle.steerSpeed = 3 * (settings.steeringSensitivity || 1);
         }
     }
 
