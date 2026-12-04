@@ -12,6 +12,7 @@ import { PhotoMode } from './PhotoMode.js';
 import { GhostManager } from '../racing/GhostManager.js';
 import { PerformanceManager } from './PerformanceManager.js';
 import { LensFlareManager } from './LensFlareManager.js';
+import { VolumetricLightManager } from './VolumetricLightManager.js';
 
 export class Game {
     constructor() {
@@ -133,6 +134,9 @@ export class Game {
 
         // Lens flare manager (sun glare)
         this.lensFlare = new LensFlareManager(this.renderer, this.scene, this.camera, this.sunLight);
+
+        // Volumetric light manager (god rays)
+        this.volumetricLight = new VolumetricLightManager(this.renderer, this.scene, this.camera, this.sunLight);
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
@@ -653,6 +657,11 @@ export class Game {
             this.lensFlare.update(delta);
         }
 
+        // Update volumetric lights
+        if (this.volumetricLight) {
+            this.volumetricLight.update(delta);
+        }
+
         this.render();
     }
 
@@ -1114,5 +1123,6 @@ export class Game {
         if (this.audio) this.audio.dispose();
         if (this.renderer) this.renderer.dispose();
         if (this.lensFlare) this.lensFlare.dispose();
+        if (this.volumetricLight) this.volumetricLight.dispose();
     }
 }
