@@ -15,6 +15,11 @@ export class PhysicsWorld {
         this.surfaceGrip = 1.0;
         this.surfaceType = 'asphalt';
         this.rubberBuildup = 0;
+
+        // Rubber marks / tire marks from drifting
+        this.rubberMarks = []; // {x, z, angle, intensity, life}
+        this.maxRubberMarks = 500;
+        this.markLife = 30; // seconds
     }
     
     async init() {
@@ -66,6 +71,7 @@ export class PhysicsWorld {
     update(delta) {
         if (this.vehicle) {
             this.vehicle.update(delta);
+            this.depositRubberMarks(delta);
         }
         
         this.coneBodies.forEach(cone => {
@@ -84,6 +90,10 @@ export class PhysicsWorld {
         
         // Update track rubber buildup
         this.updateRubberBuildup(delta);
+
+        // Age out old rubber marks
+        const now = Date.now();
+        this.rubberMarks = this.rubberMarks.filter(m => now - m.time < this.markLife * 1000);
     }
     
     updateRubberBuildup(delta) {
@@ -95,6 +105,49 @@ export class PhysicsWorld {
                 this.rubberBuildup = Math.min(1.0, this.rubberBuildup + delta * 0.001);
             }
         }
+    }
+
+    depositRubberMarks(delta) {
+        const vehicle = this.vehicle;
+        if (!vehicle || !vehicle.isDrifting) return;
+
+        // Only deposit marks when actively drifting at speed
+        const speed = vehicle.getSpeedKmh();
+        const driftAngle = Math.abs(vehicle.getDriftAngle());
+        if (speed < 40 || driftAngle < 15) return;
+
+        // Deposit marks at rear wheels
+        const rearWheels = ['rl', 'rr'];
+        rearWheels.forEach(key => {
+            const wheelPos = vehicle.wheelPositions[key].clone()
+                .applyQuaternion(vehicle.quaternion)
+                .add(vehicle.position);
+
+            // Randomize slightly for natural mark variation
+            const jitter = (Math.random() - 0.5) * 0.3;
+            const markX = wheelPos.x + jitter;
+            const markZ = wheelPos.z + jitter;
+
+            // Intensity based on drift angle and speed
+            const intensity = Math.min(1.0, (driftAngle / 60) * (speed / 100));
+
+            this.rubberMarks.push({
+                x: markX,
+                z: markZ,
+                intensity: intensity,
+                time: Date.now(),
+                life: this.markLife
+            });
+        });
+
+        // Cap marks count
+        if (this.rubberMarks.length > this.maxRubberMarks) {
+            this.rubberMarks.splice(0, this.rubberMarks.length - this.maxRubberMarks);
+        }
+    }
+
+    getRubberMarks() {
+        return this.rubberMarks;
     }
     
     addCone(cone) {

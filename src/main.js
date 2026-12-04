@@ -155,6 +155,11 @@ class DriftGame {
 
         this.game.render();
 
+        // Update telemetry HUD and mini-map
+        this.ui.updateTelemetryHUD();
+        const track = this.tracks.getCurrentTrack();
+        this.ui.updateMiniMap(this.game.physics.getVehicle(), track);
+
         requestAnimationFrame(() => this.gameLoop());
     }
 

@@ -26,6 +26,8 @@ export class Game {
         this.photo = null;
         this.ghosts = null;
         this.performance = null;
+        this.rubberMarks = null;
+        this.rubberMarkMesh = null;
         this.clock = new THREE.Clock();
         this.running = false;
         this.sessionActive = false;
@@ -82,6 +84,9 @@ export class Game {
 
         // Environment map (reflections/PBR)
         this.environment = new EnvironmentMap(this.scene, this.renderer);
+
+        // Rubber mark system (tire marks from drifting)
+        this.initRubberMarks();
 
         // Photo mode
         this.photo = new PhotoMode(this);
@@ -364,6 +369,58 @@ export class Game {
         if (this.postProcessing) {
             this.postProcessing.setSize(window.innerWidth, window.innerHeight);
         }
+    }
+
+    initRubberMarks() {
+        // Instanced mesh for rubber/tire marks on the ground
+        const markGeo = new THREE.PlaneGeometry(0.8, 1.6);
+        markGeo.rotateX(-Math.PI / 2);
+        const markMat = new THREE.MeshBasicMaterial({
+            color: 0x1a1a1a,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+            depthTest: false
+        });
+        this.rubberMarkMesh = new THREE.InstancedMesh(markGeo, markMat, 500);
+        this.rubberMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.rubberMarkMesh.frustumCulled = false;
+        this.scene.add(this.rubberMarkMesh);
+
+        // Dummy for matrix updates
+        this._markDummy = new THREE.Object3D();
+        this._markCount = 0;
+    }
+
+    updateRubberMarks() {
+        if (!this.rubberMarkMesh) return;
+
+        const marks = this.physics.getRubberMarks();
+        const dummy = this._markDummy;
+        let count = 0;
+
+        const now = Date.now();
+        marks.forEach((mark, i) => {
+            const age = now - mark.time;
+            const life = mark.life * 1000;
+            const alpha = Math.max(0, 1 - age / life);
+            if (alpha <= 0) return;
+
+            // Rotate mark to face slightly random direction
+            dummy.position.set(mark.x, 0.02, mark.z);
+            dummy.rotation.y = (Math.random() - 0.5) * 0.3;
+            dummy.scale.setScalar(mark.intensity * 0.8 + 0.2);
+            dummy.updateMatrix();
+            this.rubberMarkMesh.setMatrixAt(count, dummy.matrix);
+
+            // Update color opacity via instance color would need InstancedBufferAttribute
+            // For now use per-instance visibility via scale fading
+            count++;
+        });
+
+        this._markCount = count;
+        this.rubberMarkMesh.count = count;
+        this.rubberMarkMesh.instanceMatrix.needsUpdate = true;
     }
 
     start() {
