@@ -131,10 +131,17 @@ export class PhysicsWorld {
             // Intensity based on drift angle and speed
             const intensity = Math.min(1.0, (driftAngle / 60) * (speed / 100));
 
+            // Heat-based color: hotter tires = darker, more vivid marks
+            const wheelTemp = vehicle.wheels[key]?.temperature || 80;
+            const heatFactor = Math.min(1.0, (wheelTemp - 80) / 200);
+            const markColor = 0x111111 + Math.floor(heatFactor * 0x555555);
+
             this.rubberMarks.push({
                 x: markX,
                 z: markZ,
                 intensity: intensity,
+                color: markColor,
+                temp: wheelTemp,
                 time: Date.now(),
                 life: this.markLife
             });

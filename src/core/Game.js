@@ -888,11 +888,19 @@ export class Game {
             transparent: true,
             opacity: 0.5,
             depthWrite: false,
-            depthTest: false
+            depthTest: false,
+            vertexColors: true
         });
         this.rubberMarkMesh = new THREE.InstancedMesh(markGeo, markMat, 2000);
         this.rubberMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         this.rubberMarkMesh.frustumCulled = false;
+
+        // Per-instance color attribute for heat-based mark coloring
+        const instanceColors = new Float32Array(2000 * 3);
+        markGeo.setAttribute('instanceColor', new THREE.InstancedBufferAttribute(instanceColors, 3));
+        this.rubberMarkMesh.geometry = markGeo;
+        this.rubberMarkMesh.instanceColor = instanceColors;
+
         this.scene.add(this.rubberMarkMesh);
 
         this._markDummy = new THREE.Object3D();
