@@ -17,6 +17,7 @@ import { RainOnLensManager } from './RainOnLensManager.js';
 import { AutoExposureManager } from './AutoExposureManager.js';
 import { SSRManager } from './SSRManager.js';
 import { SnowSystem } from './SnowSystem.js';
+import { CarDamageSystem } from '../cars/CarDamageSystem.js';
 
 export class Game {
     constructor() {
@@ -93,6 +94,10 @@ export class Game {
         this.createTrackEnvironment();
         this.physics = new PhysicsWorld();
         await this.physics.init();
+
+        // Car damage system
+        this.damageSystem = new CarDamageSystem(this.cars);
+        this.damageSystem.init();
 
         // ECC Post-processing (primary - hyper-realistic cinematic pipeline)
         this.eccPostProcessing = new ECCPostProcessingManager(
@@ -765,6 +770,9 @@ export class Game {
         // Update particles
         this.particles.update(delta);
 
+        // Collision damage detection
+        this.updateCollisionDamage(delta);
+
         // Update photo mode
         if (this.photo && this.photo.isActive()) {
             this.photo.update(delta);
@@ -814,6 +822,39 @@ export class Game {
             this.driftAnalytics.driftDuration = Date.now() - this.driftAnalytics.lastDriftStart;
         } else {
             this.driftAnalytics.lastDriftStart = 0;
+        }
+    }
+
+    updateCollisionDamage(delta) {
+        const vehicle = this.physics.getVehicle();
+        if (!vehicle || !this.damageSystem) return;
+
+        const speed = vehicle.getSpeedKmh();
+        const pos = vehicle.position;
+
+        // Cone collisions
+        this.physics.coneBodies.forEach((cone, i) => {
+            const dist = pos.distanceTo(cone.position);
+            if (dist < 2.0 && speed > 10) {
+                const impactNormal = new THREE.Vector3()
+                    .subVectors(pos, cone.position)
+                    .normalize();
+                this.damageSystem.applyCollisionDamage(speed, cone.position, impactNormal, this.cars.getCurrentCarMesh?.());
+                cone.position.set(9999, 9999, 9999); // Remove hit cone
+                this.particles.spawnSparks(cone.position, new THREE.Vector3(0, 1, 0), 3);
+            }
+        });
+
+        // Barrier/wall collisions
+        const trackRadius = 680;
+        const distFromCenter = Math.sqrt(pos.x * pos.x + pos.z * pos.z);
+        if (distFromCenter > trackRadius - 10 && speed > 15) {
+            const impactNormal = new THREE.Vector3(pos.x, 0, pos.z).normalize();
+            const impactPoint = pos.clone().add(impactNormal.multiplyScalar(10));
+            this.damageSystem.applyCollisionDamage(speed, impactPoint, impactNormal, this.cars.getCurrentCarMesh?.());
+            // Bounce off barrier
+            const reflect = vehicle.velocity.clone().reflect(impactNormal);
+            vehicle.velocity.copy(reflect.multiplyScalar(0.4));
         }
     }
 
