@@ -14,6 +14,7 @@ import { PerformanceManager } from './PerformanceManager.js';
 import { LensFlareManager } from './LensFlareManager.js';
 import { VolumetricLightManager } from './VolumetricLightManager.js';
 import { RainOnLensManager } from './RainOnLensManager.js';
+import { AutoExposureManager } from './AutoExposureManager.js';
 
 export class Game {
     constructor() {
@@ -141,6 +142,9 @@ export class Game {
 
         // Rain on lens manager (water droplets on camera)
         this.rainOnLens = new RainOnLensManager(this.scene, this.camera);
+
+        // Auto exposure manager (eye adaptation)
+        this.autoExposure = new AutoExposureManager(this.renderer, this.scene, this.camera);
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
@@ -671,6 +675,11 @@ export class Game {
             this.rainOnLens.update(delta, this.weather.getWetness());
         }
 
+        // Update auto exposure
+        if (this.autoExposure) {
+            this.autoExposure.update(delta);
+        }
+
         this.render();
     }
 
@@ -1134,5 +1143,6 @@ export class Game {
         if (this.lensFlare) this.lensFlare.dispose();
         if (this.volumetricLight) this.volumetricLight.dispose();
         if (this.rainOnLens) this.rainOnLens.dispose();
+        if (this.autoExposure) this.autoExposure.dispose();
     }
 }
