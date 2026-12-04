@@ -747,6 +747,29 @@ export class Game {
             this.audio.setSquel(Math.abs(vehicle.driftAngle), vehicle.getSpeedKmh());
             this.audio.setWind(vehicle.getSpeedKmh());
 
+            // Turbo sound
+            if (vehicle.hasTurbo !== undefined) {
+                this.audio.setTurbo(vehicle.hasTurbo, vehicle.boostPressure || 0);
+            }
+
+            // Rain sound
+            const rainIntensity = this.weather?.options?.rainIntensity || 0;
+            this.audio.setRain(rainIntensity);
+
+            // Gear shift detection
+            const currentGear = vehicle.getGear();
+            if (this._prevGear !== undefined && currentGear !== this._prevGear && currentGear > 0) {
+                this.audio.shiftGear(currentGear);
+            }
+            this._prevGear = currentGear;
+
+            // Backfire on deceleration (throttle closed at high RPM)
+            if (vehicle.throttle < 0.1 && vehicle.engineRPM > vehicle.redline * 0.7 && vehicle.getSpeedKmh() > 30) {
+                if (Math.random() < delta * 2) {
+                    this.audio.playBackfire();
+                }
+            }
+
             // Particles - tire smoke when drifting
             if (vehicle.isDrifting && vehicle.getSpeedKmh() > 30) {
                 const smokePos = new THREE.Vector3(

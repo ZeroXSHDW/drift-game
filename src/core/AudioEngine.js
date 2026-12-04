@@ -65,6 +65,8 @@ export class AudioEngine {
             this.initEngineSound();
             this.initTireSqueal();
             this.initWind();
+            this.initTurbo();
+            this.initRain();
 
             // Resume on user gesture
             const resume = () => {
@@ -151,6 +153,26 @@ export class AudioEngine {
         this.windOscillator.start();
     }
 
+    initRain() {
+        if (!this.audioContext) return;
+
+        this.rainOscillator = this.audioContext.createOscillator();
+        this.rainOscillator.type = 'sawtooth';
+
+        this.rainFilter = this.audioContext.createBiquadFilter();
+        this.rainFilter.type = 'highpass';
+        this.rainFilter.frequency.value = 3000;
+
+        this.rainGain = this.audioContext.createGain();
+        this.rainGain.gain.value = 0;
+
+        this.rainOscillator.connect(this.rainFilter);
+        this.rainFilter.connect(this.rainGain);
+        this.rainGain.connect(this.audioContext.destination);
+
+        this.rainOscillator.start();
+    }
+
     setRPM(rpm, maxRPM) {
         if (!this.initialized) return;
         this.currentRPM = rpm;
@@ -201,6 +223,65 @@ export class AudioEngine {
 
         const freq = 100 + speed * 2;
         this.windOscillator.frequency.setTargetAtTime(freq, this.audioContext.currentTime, 0.5);
+    }
+
+    setTurbo(hasTurbo, boostPressure) {
+        if (!this.initialized || !this.turboGain) return;
+        this.hasTurbo = hasTurbo;
+        this.boostPressure = boostPressure;
+
+        // Turbo whistle based on boost
+        const turboFreq = 800 + boostPressure * 1200;
+        this.turboOscillator.frequency.setTargetAtTime(turboFreq, this.audioContext.currentTime, 0.1);
+        const turboGain = hasTurbo ? boostPressure * 0.15 : 0;
+        this.turboGain.gain.setTargetAtTime(turboGain, this.audioContext.currentTime, 0.1);
+    }
+
+    setRain(rainIntensity) {
+        if (!this.initialized || !this.rainGain) return;
+        const rainGain = rainIntensity * 0.2;
+        this.rainGain.gain.setTargetAtTime(rainGain, this.audioContext.currentTime, 0.5);
+        const rainFreq = 4000 + rainIntensity * 2000;
+        this.rainFilter.frequency.setTargetAtTime(rainFreq, this.audioContext.currentTime, 0.5);
+    }
+
+    shiftGear(newGear) {
+        if (!this.initialized) return;
+        if (newGear !== this.gear && newGear > 0) {
+            // Gear shift clunk
+            const bufferSize = this.audioContext.sampleRate * 0.05;
+            const buffer = this.audioContext.createBuffer(1, bufferSize, this.audioContext.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.02));
+            }
+            const source = this.audioContext.createBufferSource();
+            source.buffer = buffer;
+            const gainNode = this.audioContext.createGain();
+            gainNode.gain.value = 0.15;
+            source.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+            source.start();
+        }
+        this.gear = newGear;
+    }
+
+    playBackfire() {
+        if (!this.initialized) return;
+        const bufferSize = this.audioContext.sampleRate * 0.3;
+        const buffer = this.audioContext.createBuffer(1, bufferSize, this.audioContext.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            const t = i / this.audioContext.sampleRate;
+            data[i] = Math.sin(150 * t * Math.PI * 2) * Math.exp(-t * 5) * 0.3;
+        }
+        const source = this.audioContext.createBufferSource();
+        source.buffer = buffer;
+        const gainNode = this.audioContext.createGain();
+        gainNode.gain.value = 0.25;
+        source.connect(gainNode);
+        gainNode.connect(this.audioContext.destination);
+        source.start();
     }
 
     playCollision(impact) {
