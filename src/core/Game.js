@@ -1,4 +1,4 @@
-// Core Game Engine - Hyper-Realistic Drift Game with ECC Visuals
+// Core Game Engine - Hyper-Realistic Drift Game with ECC Visual Pipeline
 import * as THREE from 'three';
 import { PhysicsWorld } from '../physics/PhysicsWorld.js';
 import { ECCPostProcessingManager } from './ECCPostProcessingManager.js';
@@ -28,7 +28,6 @@ export class Game {
         this.photo = null;
         this.ghosts = null;
         this.performance = null;
-        this.rubberMarks = null;
         this.rubberMarkMesh = null;
         this.driftTrail = null;
         this.career = null;
@@ -62,9 +61,20 @@ export class Game {
         this.trackBarriers = null;
         this.trackLights = null;
         this.environmentProps = null;
+        this.headlights = null;
+        this.taillights = null;
 
         // ECC visual settings
         this.eccEnabled = true;
+
+        // Drift analytics
+        this.driftAnalytics = {
+            maxDriftAngle: 0,
+            maxSpeed: 0,
+            totalDriftDistance: 0,
+            driftDuration: 0,
+            lastDriftStart: 0
+        };
     }
 
     async init() {
@@ -78,31 +88,31 @@ export class Game {
         this.physics = new PhysicsWorld();
         await this.physics.init();
 
-        // ECC Post-processing (primary)
+        // ECC Post-processing (primary - hyper-realistic cinematic pipeline)
         this.eccPostProcessing = new ECCPostProcessingManager(
             this.renderer, this.scene, this.camera,
             {
-                bloom: { strength: 1.4, radius: 0.7, threshold: 0.04 },
-                chromaticAberration: { enabled: true, offset: 0.0025 },
-                motionBlur: { enabled: true, intensity: 0.45, samples: 14 },
-                colorGrade: { exposure: 1.15, contrast: 1.2, saturation: 1.2, warmth: 0.04 },
-                vignette: { enabled: true, intensity: 0.45, radius: 1.15, feather: 1.3 },
-                filmGrain: { enabled: true, intensity: 0.03 },
-                depthOfField: { enabled: false, focalDistance: 20, focalLength: 0.05, aperture: 0.02 },
-                ssao: { enabled: true, radius: 10, bias: 0.03, samples: 24 }
+                bloom: { strength: 1.6, radius: 0.8, threshold: 0.03 },
+                chromaticAberration: { enabled: true, offset: 0.003 },
+                motionBlur: { enabled: true, intensity: 0.5, samples: 16 },
+                colorGrade: { exposure: 1.2, contrast: 1.25, saturation: 1.25, warmth: 0.05 },
+                vignette: { enabled: true, intensity: 0.5, radius: 1.2, feather: 1.4 },
+                filmGrain: { enabled: true, intensity: 0.035 },
+                depthOfField: { enabled: false, focalDistance: 25, focalLength: 0.05, aperture: 0.02 },
+                ssao: { enabled: true, radius: 12, bias: 0.03, samples: 32 }
             }
         );
 
         // Fallback post-processing
         this.postProcessing = new PostProcessingManager(
             this.renderer, this.scene, this.camera,
-            { bloomStrength: 1.3, bloomRadius: 0.5, bloomThreshold: 0.1 }
+            { bloomStrength: 1.4, bloomRadius: 0.6, bloomThreshold: 0.08 }
         );
 
-        // Particle system
-        this.particles = new ParticleSystem(this.scene, { maxParticles: 1500 });
+        // Particle system (expanded for hyper-realistic effects)
+        this.particles = new ParticleSystem(this.scene, { maxParticles: 3000 });
 
-        // Weather system
+        // Weather system (realistic day/night, rain, wet surfaces)
         this.weather = new WeatherSystem(this.scene, {
             rainEnabled: true,
             wetness: 0,
@@ -112,15 +122,10 @@ export class Game {
         this.weather.setAmbientLight(this.ambientLight);
 
         // Audio engine
-        this.audio = new AudioEngine({ enabled: true, masterVolume: 0.4 });
+        this.audio = new AudioEngine({ enabled: true, masterVolume: 0.5 });
 
         // Environment map (reflections/PBR)
         this.environment = new EnvironmentMap(this.scene, this.renderer);
-
-        // Connect environment map to cars for reflections
-        if (this.cars) {
-            this.cars.setEnvironmentMap(this.environment.getTexture());
-        }
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
@@ -158,7 +163,7 @@ export class Game {
         this.renderer.shadowMap.autoUpdate = false;
         this.renderer.shadowMap.needsUpdate = true;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.4;
+        this.renderer.toneMappingExposure = 1.5;
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         document.getElementById('game-container').appendChild(this.renderer.domElement);
     }
@@ -166,7 +171,7 @@ export class Game {
     createScene() {
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x0a0a0f);
-        this.scene.fog = new THREE.FogExp2(0x0a0a0f, 0.0025);
+        this.scene.fog = new THREE.FogExp2(0x0a0a0f, 0.0018);
     }
 
     createCamera() {
@@ -174,67 +179,90 @@ export class Game {
             65,
             window.innerWidth / window.innerHeight,
             0.1,
-            3000
+            4000
         );
         this.camera.position.set(0, 6, -12);
     }
 
     createLights() {
         // Ambient light - soft base
-        this.ambientLight = new THREE.AmbientLight(0x444466, 0.4);
+        this.ambientLight = new THREE.AmbientLight(0x444466, 0.45);
         this.scene.add(this.ambientLight);
 
         // Sun / directional light - strong, high quality shadows
-        this.sunLight = new THREE.DirectionalLight(0xffeecc, 3.0);
-        this.sunLight.position.set(100, 200, 50);
+        this.sunLight = new THREE.DirectionalLight(0xffeecc, 3.5);
+        this.sunLight.position.set(100, 250, 60);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.width = 4096;
         this.sunLight.shadow.mapSize.height = 4096;
         this.sunLight.shadow.camera.near = 0.5;
-        this.sunLight.shadow.camera.far = 1500;
-        this.sunLight.shadow.camera.left = -300;
-        this.sunLight.shadow.camera.right = 300;
-        this.sunLight.shadow.camera.top = 300;
-        this.sunLight.shadow.camera.bottom = -300;
+        this.sunLight.shadow.camera.far = 2000;
+        this.sunLight.shadow.camera.left = -400;
+        this.sunLight.shadow.camera.right = 400;
+        this.sunLight.shadow.camera.top = 400;
+        this.sunLight.shadow.camera.bottom = -400;
         this.sunLight.shadow.bias = -0.0005;
         this.sunLight.shadow.normalBias = 0.02;
         this.sunLight.shadow.autoUpdate = false;
         this.scene.add(this.sunLight);
 
         // Sun visual (glowing orb)
-        const sunGeo = new THREE.SphereGeometry(8, 32, 32);
+        const sunGeo = new THREE.SphereGeometry(12, 48, 48);
         const sunMat = new THREE.MeshBasicMaterial({ color: 0xffeecc });
         this.sunMesh = new THREE.Mesh(sunGeo, sunMat);
         this.sunMesh.position.copy(this.sunLight.position);
         this.scene.add(this.sunMesh);
 
         // Fill lights for softer shadows
-        const fill1 = new THREE.DirectionalLight(0x4466ff, 0.25);
-        fill1.position.set(-100, 80, -100);
+        const fill1 = new THREE.DirectionalLight(0x4466ff, 0.3);
+        fill1.position.set(-120, 100, -120);
         this.scene.add(fill1);
 
-        const fill2 = new THREE.DirectionalLight(0xff4444, 0.15);
-        fill2.position.set(100, 80, 100);
+        const fill2 = new THREE.DirectionalLight(0xff4444, 0.2);
+        fill2.position.set(120, 100, 120);
         this.scene.add(fill2);
 
         // Hemisphere light for environment bounce
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444466, 0.6);
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444466, 0.7);
         this.scene.add(hemiLight);
 
         // Practical area lights for atmosphere
-        const areaLight = new THREE.RectAreaLight(0xffffff, 8, 80, 50);
-        areaLight.position.set(0, 40, -60);
+        const areaLight = new THREE.RectAreaLight(0xffffff, 10, 100, 60);
+        areaLight.position.set(0, 50, -70);
         areaLight.lookAt(0, 0, 0);
         this.scene.add(areaLight);
+
+        // Car headlights (project forward from car)
+        this.headlights = [];
+        const headlightGeo = new THREE.SphereGeometry(0.3, 16, 16);
+        const headlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        for (let i = 0; i < 2; i++) {
+            const hl = new THREE.Mesh(headlightGeo, headlightMat);
+            hl.position.set(i === 0 ? -0.8 : 0.8, 0.5, 2.2);
+            hl.visible = false;
+            this.headlights.push(hl);
+        }
+
+        // Car taillights (red, at rear)
+        this.taillights = [];
+        const taillightGeo = new THREE.SphereGeometry(0.25, 16, 16);
+        const taillightMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+        for (let i = 0; i < 2; i++) {
+            const tl = new THREE.Mesh(taillightGeo, taillightMat);
+            tl.position.set(i === 0 ? -0.8 : 0.8, 0.5, -2.2);
+            tl.visible = false;
+            this.taillights.push(tl);
+        }
 
         // Track floodlights (night racing)
         this.trackLights = [];
         const lightPositions = [
-            [-80, 25, -80], [80, 25, -80], [-80, 25, 80], [80, 25, 80],
-            [-120, 25, 0], [120, 25, 0], [0, 25, -120], [0, 25, 120]
+            [-100, 30, -100], [100, 30, -100], [-100, 30, 100], [100, 30, 100],
+            [-150, 30, 0], [150, 30, 0], [0, 30, -150], [0, 30, 150],
+            [-200, 30, -50], [200, 30, -50], [-200, 30, 50], [200, 30, 50]
         ];
         lightPositions.forEach((pos, i) => {
-            const light = new THREE.SpotLight(0xffffff, 2, 200, Math.PI / 6, 0.5, 1);
+            const light = new THREE.SpotLight(0xffffff, 2.5, 250, Math.PI / 6, 0.5, 1);
             light.position.set(pos[0], pos[1], pos[2]);
             light.lookAt(0, 0, 0);
             light.castShadow = true;
@@ -242,8 +270,7 @@ export class Game {
             light.shadow.mapSize.height = 1024;
             this.scene.add(light);
 
-            // Light fixture visual
-            const fixtureGeo = new THREE.CylinderGeometry(0.5, 0.3, 1, 8);
+            const fixtureGeo = new THREE.CylinderGeometry(0.6, 0.4, 1.2, 8);
             const fixtureMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
             const fixture = new THREE.Mesh(fixtureGeo, fixtureMat);
             fixture.position.set(pos[0], pos[1], pos[2]);
@@ -255,11 +282,9 @@ export class Game {
     }
 
     createSkybox() {
-        // Procedural sky sphere with gradient
-        const skyGeo = new THREE.SphereGeometry(1000, 64, 64);
+        const skyGeo = new THREE.SphereGeometry(1500, 128, 128);
         skyGeo.scale(-1, 1, 1);
 
-        // Create gradient material using vertex colors
         const skyVert = `
             varying vec3 vWorldPosition;
             void main() {
@@ -273,18 +298,33 @@ export class Game {
             uniform vec3 bottomColor;
             uniform float offset;
             uniform float sunIntensity;
+            uniform float starIntensity;
+            uniform float time;
             varying vec3 vWorldPosition;
+
             void main() {
-                float h = normalize(vWorldPosition).y;
-                float t = smoothstep(-0.2, 0.8, h * 1.5 + offset);
-                vec3 color = mix(bottomColor, topColor, t);
-                
+                vec3 dir = normalize(vWorldPosition);
+                float h = dir.y;
+                float t = smoothstep(-0.3, 0.9, h * 1.4 + offset);
+                vec3 skyColor = mix(bottomColor, topColor, t);
+
                 // Sun glow
-                vec3 sunDir = normalize(vec3(0.4, 0.8, 0.3));
-                float sunGlow = pow(max(dot(normalize(vWorldPosition), sunDir), 0.0), 64.0);
-                color += sunGlow * sunIntensity * 3.0;
-                
-                gl_FragColor = vec4(color, 1.0);
+                vec3 sunDir = normalize(vec3(0.4, 0.7, 0.2));
+                float sunGlow = pow(max(dot(dir, sunDir), 0.0), 200.0);
+                skyColor += sunGlow * sunIntensity * 5.0;
+
+                // Stars at night
+                float star = starIntensity * pow(max(dot(dir, normalize(vec3(0.3, 0.6, 0.9))), 0.0), 300.0);
+                star += starIntensity * 0.4 * fract(sin(dir.x * 127.1 + dir.y * 311.7 + dir.z * 73.4) * 43758.5453);
+                star += starIntensity * 0.3 * fract(sin(dir.x * 83.4 + dir.y * 219.3 + dir.z * 173.1) * 43758.5453);
+                skyColor += star * 4.0;
+
+                // Moon
+                vec3 moonDir = normalize(vec3(-0.6, 0.5, -0.3));
+                float moonGlow = pow(max(dot(dir, moonDir), 0.0), 500.0);
+                skyColor += moonGlow * starIntensity * 2.0 * vec3(0.8, 0.9, 1.0);
+
+                gl_FragColor = vec4(skyColor, 1.0);
             }
         `;
 
@@ -292,8 +332,10 @@ export class Game {
             uniforms: {
                 topColor: { value: new THREE.Color(0x446688) },
                 bottomColor: { value: new THREE.Color(0x0a0a0f) },
-                offset: { value: 0.0 },
-                sunIntensity: { value: 1.0 }
+                offset: { value: 0.1 },
+                sunIntensity: { value: 1.0 },
+                starIntensity: { value: 0.0 },
+                time: { value: 0.0 }
             },
             vertexShader: skyVert,
             fragmentShader: skyFrag,
@@ -306,11 +348,12 @@ export class Game {
     }
 
     createGround() {
-        const groundGeo = new THREE.PlaneGeometry(4000, 4000, 256, 256);
+        // Main track surface with detailed geometry
+        const groundGeo = new THREE.PlaneGeometry(6000, 6000, 512, 512);
         const groundMat = new THREE.MeshStandardMaterial({
-            color: 0x161625,
-            roughness: 0.85,
-            metalness: 0.1,
+            color: 0x1a1a25,
+            roughness: 0.88,
+            metalness: 0.12,
             envMapIntensity: 1.0
         });
         const ground = new THREE.Mesh(groundGeo, groundMat);
@@ -319,21 +362,35 @@ export class Game {
         ground.name = 'ground';
         this.scene.add(ground);
 
-        // Track surface markings
-        const trackMarkGeo = new THREE.RingGeometry(50, 480, 64);
-        trackMarkGeo.rotateX(-Math.PI / 2);
-        const trackMarkMat = new THREE.MeshBasicMaterial({
+        // Track inner surface (asphalt)
+        const trackGeo = new THREE.CircleGeometry(500, 128);
+        trackGeo.rotateX(-Math.PI / 2);
+        const trackMat = new THREE.MeshStandardMaterial({
+            color: 0x2a2a35,
+            roughness: 0.82,
+            metalness: 0.15,
+            envMapIntensity: 1.0
+        });
+        const track = new THREE.Mesh(trackGeo, trackMat);
+        track.position.y = 0.04;
+        track.name = 'track-surface';
+        this.scene.add(track);
+
+        // Track outer markings
+        const markGeo = new THREE.RingGeometry(480, 495, 128);
+        markGeo.rotateX(-Math.PI / 2);
+        const markMat = new THREE.MeshBasicMaterial({
             color: 0x3a3a4a,
             transparent: true,
-            opacity: 0.6
+            opacity: 0.7
         });
-        const trackMark = new THREE.Mesh(trackMarkGeo, trackMarkMat);
-        trackMark.position.y = 0.05;
+        const trackMark = new THREE.Mesh(markGeo, markMat);
+        trackMark.position.y = 0.06;
         trackMark.name = 'track-marks';
         this.scene.add(trackMark);
 
-        // Kerbs / curbing
-        const kerbGeo = new THREE.RingGeometry(480, 495, 128);
+        // Kerbs / curbing (red and white)
+        const kerbGeo = new THREE.RingGeometry(495, 510, 256);
         kerbGeo.rotateX(-Math.PI / 2);
         const kerbMat = new THREE.MeshStandardMaterial({
             color: 0xff0000,
@@ -341,81 +398,210 @@ export class Game {
             metalness: 0.1
         });
         const kerb = new THREE.Mesh(kerbGeo, kerbMat);
-        kerb.position.y = 0.02;
+        kerb.position.y = 0.03;
         kerb.name = 'kerb';
         this.scene.add(kerb);
 
-        const gridHelper = new THREE.GridHelper(4000, 400, 0x333355, 0x1a1a2e);
+        // Inner kerb (white)
+        const innerKerbGeo = new THREE.RingGeometry(470, 485, 128);
+        innerKerbGeo.rotateX(-Math.PI / 2);
+        const innerKerbMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.7,
+            metalness: 0.05
+        });
+        const innerKerb = new THREE.Mesh(innerKerbGeo, innerKerbMat);
+        innerKerb.position.y = 0.05;
+        innerKerb.name = 'inner-kerb';
+        this.scene.add(innerKerb);
+
+        const gridHelper = new THREE.GridHelper(6000, 600, 0x333355, 0x1a1a2e);
         gridHelper.position.y = 0.02;
         this.scene.add(gridHelper);
     }
 
     createTrackEnvironment() {
-        // Track barriers / tire walls
+        // Track barriers / tire walls around perimeter
         const barrierGroup = new THREE.Group();
-        const barrierGeo = new THREE.BoxGeometry(2, 1, 4);
+        const barrierGeo = new THREE.BoxGeometry(2.5, 1.2, 5);
         const barrierMat = new THREE.MeshStandardMaterial({
-            color: 0x222222,
-            roughness: 0.8,
+            color: 0x2a2a2a,
+            roughness: 0.85,
             metalness: 0.2
         });
 
-        // Place barriers around track perimeter
-        const barrierCount = 64;
-        const trackRadius = 450;
+        const barrierCount = 96;
+        const trackRadius = 680;
         for (let i = 0; i < barrierCount; i++) {
             const angle = (i / barrierCount) * Math.PI * 2;
             const x = Math.cos(angle) * trackRadius;
             const z = Math.sin(angle) * trackRadius;
 
             const barrier = new THREE.Mesh(barrierGeo, barrierMat);
-            barrier.position.set(x, 0.5, z);
+            barrier.position.set(x, 0.6, z);
             barrier.rotation.y = angle;
             barrier.castShadow = true;
             barrier.receiveShadow = true;
             barrierGroup.add(barrier);
 
             // Tire stack on top
-            const tireGeo = new THREE.CylinderGeometry(0.6, 0.6, 0.4, 16);
-            const tireMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+            const tireGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.5, 24);
+            const tireMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 });
             const tire = new THREE.Mesh(tireGeo, tireMat);
-            tire.position.set(0, 0.7, 0);
+            tire.position.set(0, 0.85, 0);
             tire.castShadow = true;
             barrier.add(tire);
+
+            // Barrier light on top (for night)
+            const barrierLight = new THREE.PointLight(0xffffff, 0.5, 15);
+            barrierLight.position.set(0, 1.5, 0);
+            barrier.add(barrierLight);
         }
         this.trackBarriers = barrierGroup;
         this.scene.add(barrierGroup);
 
-        // Environment props (cones, signs, etc.)
+        // Environment props (cones, light poles, signs)
         const propsGroup = new THREE.Group();
-        for (let i = 0; i < 40; i++) {
+
+        for (let i = 0; i < 80; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const radius = 300 + Math.random() * 100;
+            const radius = 500 + Math.random() * 200;
             const x = Math.cos(angle) * radius;
             const z = Math.sin(angle) * radius;
 
-            // Random prop: cone or light pole
             if (Math.random() > 0.5) {
                 // Traffic cone
-                const coneGeo = new THREE.ConeGeometry(0.4, 1, 8);
-                coneGeo.translate(0, 0.5, 0);
+                const coneGeo = new THREE.ConeGeometry(0.5, 1.2, 12);
+                coneGeo.translate(0, 0.6, 0);
                 const coneMat = new THREE.MeshStandardMaterial({ color: 0xff6600 });
                 const cone = new THREE.Mesh(coneGeo, coneMat);
-                cone.position.set(x, 0.5, z);
+                cone.position.set(x, 0.6, z);
                 cone.castShadow = true;
                 propsGroup.add(cone);
             } else {
                 // Light pole
-                const poleGeo = new THREE.CylinderGeometry(0.15, 0.15, 8, 8);
-                const poleMat = new THREE.MeshStandardMaterial({ color: 0x444444 });
+                const poleGeo = new THREE.CylinderGeometry(0.2, 0.2, 10, 12);
+                const poleMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
                 const pole = new THREE.Mesh(poleGeo, poleMat);
-                pole.position.set(x, 4, z);
+                pole.position.set(x, 5, z);
                 pole.castShadow = true;
                 propsGroup.add(pole);
+
+                // Pole light
+                const poleLight = new THREE.PointLight(0xffeecc, 0.3, 20);
+                poleLight.position.set(x, 10, z);
+                propsGroup.add(poleLight);
             }
         }
         this.environmentProps = propsGroup;
         this.scene.add(propsGroup);
+    }
+
+    updateSkybox(delta) {
+        if (!this.skySphere) return;
+
+        const timeOfDay = this.weather.getTimeOfDay();
+        const skyMat = this.skySphere.material;
+
+        let topColor, bottomColor, sunIntensity, starIntensity, offset;
+        switch (timeOfDay) {
+            case 'day':
+                topColor = new THREE.Color(0x446688);
+                bottomColor = new THREE.Color(0x1a2a4a);
+                sunIntensity = 1.0;
+                starIntensity = 0.0;
+                offset = 0.15;
+                break;
+            case 'sunset':
+                topColor = new THREE.Color(0xff6644);
+                bottomColor = new THREE.Color(0x2a1a1a);
+                sunIntensity = 0.5;
+                starIntensity = 0.3;
+                offset = 0.4;
+                break;
+            case 'night':
+                topColor = new THREE.Color(0x05050a);
+                bottomColor = new THREE.Color(0x010103);
+                sunIntensity = 0.02;
+                starIntensity = 1.0;
+                offset = 0.0;
+                break;
+            case 'dawn':
+            default:
+                topColor = new THREE.Color(0xffaa66);
+                bottomColor = new THREE.Color(0x1a2a4a);
+                sunIntensity = 0.35;
+                starIntensity = 0.5;
+                offset = 0.25;
+                break;
+        }
+
+        skyMat.uniforms['topColor'].value.lerp(topColor, delta * 0.5);
+        skyMat.uniforms['bottomColor'].value.lerp(bottomColor, delta * 0.5);
+        skyMat.uniforms['sunIntensity'].value = sunIntensity;
+        skyMat.uniforms['starIntensity'].value = starIntensity;
+        skyMat.uniforms['offset'].value = offset;
+        skyMat.uniforms['time'].value = this.envTime;
+    }
+
+    updateTrackLights() {
+        const timeOfDay = this.weather.getTimeOfDay();
+        const isNight = timeOfDay === 'night' || timeOfDay === 'sunset';
+        const intensity = isNight ? 4.0 : 0.15;
+
+        this.trackLights.forEach(({ light }) => {
+            light.intensity = intensity;
+        });
+
+        // Update environment prop lights
+        this.environmentProps.traverse((child) => {
+            if (child.isPointLight) {
+                child.intensity = isNight ? 1.0 : 0.05;
+            }
+        });
+    }
+
+    updateCarLights(vehicle) {
+        if (!vehicle || !this.headlights || !this.taillights) return;
+
+        const chassis = vehicle.chassisBody;
+        const quat = new THREE.Quaternion().copy(chassis.quaternion);
+        const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
+
+        const timeOfDay = this.weather.getTimeOfDay();
+        const isNight = timeOfDay === 'night' || timeOfDay === 'sunset';
+
+        // Headlights
+        const headlightsOn = isNight || vehicle.throttle > 0.3;
+        this.headlights.forEach((hl, i) => {
+            hl.visible = headlightsOn;
+            if (headlightsOn) {
+                const hlPos = new THREE.Vector3(i === 0 ? -0.8 : 0.8, 0.5, 2.2);
+                hlPos.applyQuaternion(quat);
+                hl.position.copy(chassis.position).add(hlPos);
+                const dir = forward.clone().multiplyScalar(-1);
+                hl.lookAt(chassis.position.clone().add(dir.multiplyScalar(20)));
+            }
+        });
+
+        // Taillights (brake lights when braking)
+        const braking = vehicle.brake > 0.2;
+        this.taillights.forEach((tl, i) => {
+            tl.visible = true;
+            tl.material.opacity = braking ? 1.0 : 0.4;
+            tl.material.color.setHex(braking ? 0xff3333 : 0x440000);
+            if (braking) {
+                tl.material.emissive.setHex(0xff0000);
+                tl.material.emissiveIntensity = 2.0;
+            } else {
+                tl.material.emissive.setHex(0x220000);
+                tl.material.emissiveIntensity = 0.5;
+            }
+
+            const tlPos = new THREE.Vector3(i === 0 ? -0.8 : 0.8, 0.5, -2.2);
+            tlPos.applyQuaternion(quat);
+            tl.position.copy(chassis.position).add(tlPos);
+        });
     }
 
     animate() {
@@ -439,9 +625,15 @@ export class Game {
         // Update track lights based on time of day
         this.updateTrackLights();
 
+        // Update car lights
+        const vehicle = this.physics?.getVehicle();
+        if (vehicle) {
+            this.updateCarLights(vehicle);
+        }
+
         // Update environment map for reflections
         if (this.environment) {
-            this.environment.update();
+            this.environment.update(this.envTime, this.weather.getTimeOfDay());
         }
 
         // Update sun mesh position
@@ -452,62 +644,14 @@ export class Game {
         this.render();
     }
 
-    updateSkybox(delta) {
-        if (!this.skySphere) return;
-
-        const timeOfDay = this.weather.getTimeOfDay();
-        const skyMat = this.skySphere.material;
-
-        let topColor, bottomColor, sunIntensity, offset;
-        switch (timeOfDay) {
-            case 'day':
-                topColor = new THREE.Color(0x446688);
-                bottomColor = new THREE.Color(0x1a2a4a);
-                sunIntensity = 1.0;
-                offset = 0.1;
-                break;
-            case 'sunset':
-                topColor = new THREE.Color(0xff6644);
-                bottomColor = new THREE.Color(0x2a1a1a);
-                sunIntensity = 0.6;
-                offset = 0.3;
-                break;
-            case 'night':
-                topColor = new THREE.Color(0x0a0a1a);
-                bottomColor = new THREE.Color(0x05050a);
-                sunIntensity = 0.05;
-                offset = 0.0;
-                break;
-            case 'dawn':
-            default:
-                topColor = new THREE.Color(0xffaa66);
-                bottomColor = new THREE.Color(0x1a2a4a);
-                sunIntensity = 0.4;
-                offset = 0.2;
-                break;
-        }
-
-        skyMat.uniforms['topColor'].value.lerp(topColor, delta * 0.5);
-        skyMat.uniforms['bottomColor'].value.lerp(bottomColor, delta * 0.5);
-        skyMat.uniforms['sunIntensity'].value = sunIntensity;
-        skyMat.uniforms['offset'].value = offset;
-    }
-
-    updateTrackLights() {
-        const timeOfDay = this.weather.getTimeOfDay();
-        const isNight = timeOfDay === 'night';
-        const intensity = isNight ? 3.0 : 0.1;
-
-        this.trackLights.forEach(({ light }) => {
-            light.intensity = intensity;
-        });
-    }
-
     update(delta) {
         this.physics.update(delta);
 
         const vehicle = this.physics.getVehicle();
         if (vehicle) {
+            // Update drift analytics
+            this.updateDriftAnalytics(vehicle, delta);
+
             // Audio
             this.audio.setRPM(vehicle.engineRPM, vehicle.redline);
             this.audio.setThrottle(vehicle.throttle);
@@ -529,6 +673,29 @@ export class Game {
                 const temps = vehicle.getTireTemperatures?.() || { rl: 80, rr: 80 };
                 const hotTemp = Math.max(temps.rl, temps.rr);
                 this.particles.spawnTireSmoke(smokePos, smokeVel, 1.5, hotTemp);
+
+                // Heat haze from tires
+                this.particles.spawnHeatHaze(smokePos, hotTemp);
+            }
+
+            // Exhaust particles
+            if (vehicle.throttle > 0.5) {
+                const exhaustPos = new THREE.Vector3(
+                    vehicle.position.x + (Math.random() - 0.5) * 0.4,
+                    0.25,
+                    vehicle.position.z - 2.2
+                );
+                const exhaustVel = new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.5,
+                    1.0,
+                    -vehicle.velocity.z * 0.5 + 2
+                );
+                this.particles.spawnExhaust(exhaustPos, exhaustVel, vehicle.throttle);
+            }
+
+            // Speed line particles at high speed
+            if (vehicle.getSpeedKmh() > 120) {
+                this.particles.spawnSpeedLines(vehicle.position, vehicle.velocity, vehicle.getSpeedKmh());
             }
 
             // Update camera
@@ -556,7 +723,7 @@ export class Game {
             this.performance.update(delta);
         }
 
-        // Update rubber marks (tire marks from drifting)
+        // Update rubber marks
         this.updateRubberMarks();
 
         // Telemetry recording
@@ -568,6 +735,28 @@ export class Game {
                 steering: vehicle.steeringAngle
             };
             this.telemetry.recordFrame(vehicle, input, delta);
+        }
+    }
+
+    updateDriftAnalytics(vehicle, delta) {
+        const driftAngle = Math.abs(vehicle.getDriftAngle());
+        const speed = vehicle.getSpeedKmh();
+
+        if (driftAngle > this.driftAnalytics.maxDriftAngle) {
+            this.driftAnalytics.maxDriftAngle = driftAngle;
+        }
+        if (speed > this.driftAnalytics.maxSpeed) {
+            this.driftAnalytics.maxSpeed = speed;
+        }
+
+        if (driftAngle > 15 && speed > 30) {
+            this.driftAnalytics.totalDriftDistance += speed * delta * 0.001;
+            if (this.driftAnalytics.lastDriftStart === 0) {
+                this.driftAnalytics.lastDriftStart = Date.now();
+            }
+            this.driftAnalytics.driftDuration = Date.now() - this.driftAnalytics.lastDriftStart;
+        } else {
+            this.driftAnalytics.lastDriftStart = 0;
         }
     }
 
@@ -588,33 +777,39 @@ export class Game {
         switch (this.cameraMode) {
             case 0:
                 targetPos = pos.clone().sub(forward.multiplyScalar(10)).add(up.multiplyScalar(4));
-                targetLook = pos.clone().add(forward.multiplyScalar(15));
+                targetLook = pos.clone().add(forward.multiplyScalar(18));
                 break;
             case 1:
-                targetPos = pos.clone().add(up.multiplyScalar(1.8)).add(forward.multiplyScalar(1.5));
-                targetLook = pos.clone().add(forward.multiplyScalar(25));
+                targetPos = pos.clone().add(up.multiplyScalar(2.0)).add(forward.multiplyScalar(1.2));
+                targetLook = pos.clone().add(forward.multiplyScalar(30));
                 break;
             case 2:
-                targetPos = pos.clone().add(up.multiplyScalar(1.4)).add(right.multiplyScalar(0.4)).add(forward.multiplyScalar(0.6));
-                targetLook = pos.clone().add(forward.multiplyScalar(25)).add(up.multiplyScalar(0.6));
+                targetPos = pos.clone().add(up.multiplyScalar(1.5)).add(right.multiplyScalar(0.5)).add(forward.multiplyScalar(0.8));
+                targetLook = pos.clone().add(forward.multiplyScalar(30)).add(up.multiplyScalar(0.8));
                 break;
             case 3:
-                targetPos = pos.clone().add(new THREE.Vector3(0, 45, 0));
+                targetPos = pos.clone().add(new THREE.Vector3(0, 55, 0));
                 targetLook = pos.clone();
                 break;
         }
 
-        const lerpFactor = 0.08 + Math.abs(vehicle.driftAngle) * 0.02;
+        const lerpFactor = 0.08 + Math.abs(vehicle.driftAngle) * 0.025;
         this.camera.position.lerp(targetPos, lerpFactor);
         this.camera.lookAt(targetLook);
 
-        // Camera shake based on drift intensity
+        // Camera shake based on drift intensity and speed
         if (Math.abs(vehicle.driftAngle) > 0.3) {
-            const shakeX = (Math.random() - 0.5) * Math.abs(vehicle.driftAngle) * 0.1;
-            const shakeY = (Math.random() - 0.5) * Math.abs(vehicle.driftAngle) * 0.1;
+            const shakeX = (Math.random() - 0.5) * Math.abs(vehicle.driftAngle) * 0.15;
+            const shakeY = (Math.random() - 0.5) * Math.abs(vehicle.driftAngle) * 0.15;
             this.camera.position.x += shakeX;
             this.camera.position.y += shakeY;
         }
+
+        // FOV shift based on speed (sense of speed)
+        const speed = vehicle.getSpeedKmh();
+        const targetFov = 65 + Math.min(speed / 200, 15);
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, delta * 2);
+        this.camera.updateProjectionMatrix();
     }
 
     updateHUD() {
@@ -641,6 +836,23 @@ export class Game {
         if (this.ui && this.ui.updateComboDisplay) {
             this.ui.updateComboDisplay(this.comboMultiplier);
         }
+
+        // Update drift grade
+        if (this.ui && this.ui.updateDriftGrade) {
+            let grade = 'E';
+            if (driftAngle > 45) grade = 'S';
+            else if (driftAngle > 35) grade = 'A';
+            else if (driftAngle > 25) grade = 'B';
+            else if (driftAngle > 15) grade = 'C';
+            else if (driftAngle > 8) grade = 'D';
+            this.ui.updateDriftGrade(grade, driftAngle);
+        }
+
+        // Update shift lights
+        if (this.ui && this.ui.updateShiftLights) {
+            const rpmPct = rpm / vehicle.redline;
+            this.ui.updateShiftLights(rpmPct);
+        }
     }
 
     render() {
@@ -666,16 +878,16 @@ export class Game {
     }
 
     initRubberMarks() {
-        const markGeo = new THREE.PlaneGeometry(0.8, 1.6);
+        const markGeo = new THREE.PlaneGeometry(1.0, 2.0);
         markGeo.rotateX(-Math.PI / 2);
         const markMat = new THREE.MeshBasicMaterial({
             color: 0x1a1a1a,
             transparent: true,
-            opacity: 0.45,
+            opacity: 0.5,
             depthWrite: false,
             depthTest: false
         });
-        this.rubberMarkMesh = new THREE.InstancedMesh(markGeo, markMat, 1000);
+        this.rubberMarkMesh = new THREE.InstancedMesh(markGeo, markMat, 2000);
         this.rubberMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         this.rubberMarkMesh.frustumCulled = false;
         this.scene.add(this.rubberMarkMesh);
@@ -686,7 +898,7 @@ export class Game {
 
     initDriftTrail() {
         const trailGeo = new THREE.BufferGeometry();
-        const maxPoints = 300;
+        const maxPoints = 400;
         const positions = new Float32Array(maxPoints * 3);
         const colors = new Float32Array(maxPoints * 3);
         trailGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -695,7 +907,7 @@ export class Game {
         const trailMat = new THREE.LineBasicMaterial({
             vertexColors: true,
             transparent: true,
-            opacity: 0.8,
+            opacity: 0.9,
             blending: THREE.AdditiveBlending
         });
 
@@ -717,7 +929,7 @@ export class Game {
         const pos = vehicle.position;
 
         if (isDrifting) {
-            if (!this._trailLastPoint || pos.distanceTo(this._trailLastPoint) > 0.5) {
+            if (!this._trailLastPoint || pos.distanceTo(this._trailLastPoint) > 0.4) {
                 this._driftTrailPoints.push({ x: pos.x, y: pos.y + 0.15, z: pos.z });
                 this._trailLastPoint = pos.clone();
             }
@@ -727,7 +939,7 @@ export class Game {
             }
         }
 
-        const maxLen = 150;
+        const maxLen = 200;
         while (this._driftTrailPoints.length > maxLen) {
             this._driftTrailPoints.shift();
         }
@@ -801,6 +1013,15 @@ export class Game {
         this.currentLap = 0;
         this.lapTime = 0;
 
+        // Reset drift analytics
+        this.driftAnalytics = {
+            maxDriftAngle: 0,
+            maxSpeed: 0,
+            totalDriftDistance: 0,
+            driftDuration: 0,
+            lastDriftStart: 0
+        };
+
         if (this.audio) this.audio.init();
         if (this.telemetry) this.telemetry.start();
     }
@@ -816,7 +1037,8 @@ export class Game {
                 driftDistance,
                 this.conesHit,
                 this.lapTime,
-                Date.now() - this.lastDriftTime
+                Date.now() - this.lastDriftTime,
+                this.driftAnalytics
             );
         }
     }
