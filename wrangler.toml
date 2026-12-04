@@ -11,3 +11,10 @@ NODE_VERSION = "20"
 
 [[domains]]
 domain = "zerodevllc.com"
+
+# Uncomment and deploy after adding zerodevllc.net to Cloudflare dashboard:
+# [[domains]]
+# domain = "zerodevllc.net"
+
+# Deploy Worker route for zerodevllc.net:
+# wrangler deploy src/worker.js --name drift-game-proxy --route "zerodevllc.net/drift/*" --zone-id <ZERODEVLLC_NET_ZONE_ID> --x-route-zones

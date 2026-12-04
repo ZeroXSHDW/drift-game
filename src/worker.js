@@ -1,12 +1,18 @@
-// Drift Game Proxy Worker - Service Worker syntax
+// Drift Game Proxy Worker - supports zerodevllc.com and zerodevllc.net
+// Routes /drift/* on either domain to the Workers deployment
 addEventListener('fetch', event => {
     event.respondWith(handleRequest(event.request));
 });
 
 async function handleRequest(request) {
     const url = new URL(request.url);
+    const host = url.hostname.toLowerCase();
 
-    // Only proxy /drift/* paths
+    // Only proxy /drift/* paths on supported domains
+    const supportedDomains = ['zerodevllc.com', 'zerodevllc.net'];
+    if (!supportedDomains.includes(host)) {
+        return new Response('Not found', { status: 404 });
+    }
     if (!url.pathname.startsWith('/drift')) {
         return new Response('Not found', { status: 404 });
     }

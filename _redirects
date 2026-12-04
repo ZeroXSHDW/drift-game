@@ -1,6 +1,17 @@
-# Cloudflare Pages - SPA fallback
+# Cloudflare Pages - SPA fallback and domain redirects
 # Serve index.html for all routes so client-side routing works
 
-source = "/*"
-destination = "/index.html"
+# Root redirect to /drift/ on zerodevllc.com
+source = "https://zerodevllc.com/"
+destination = "https://zerodevllc.com/drift/"
+status = 301
+
+# Root redirect to /drift/ on zerodevllc.net (enable once zone is added)
+# source = "https://zerodevllc.net/"
+# destination = "https://zerodevllc.net/drift/"
+# status = 301
+
+# SPA fallback for all /drift/* paths
+source = "/drift/*"
+destination = "/drift/index.html"
 status = 200
