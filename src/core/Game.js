@@ -15,6 +15,7 @@ import { LensFlareManager } from './LensFlareManager.js';
 import { VolumetricLightManager } from './VolumetricLightManager.js';
 import { RainOnLensManager } from './RainOnLensManager.js';
 import { AutoExposureManager } from './AutoExposureManager.js';
+import { SSRManager } from './SSRManager.js';
 
 export class Game {
     constructor() {
