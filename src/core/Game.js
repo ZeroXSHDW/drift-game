@@ -18,6 +18,7 @@ import { AutoExposureManager } from './AutoExposureManager.js';
 import { SSRManager } from './SSRManager.js';
 import { SnowSystem } from './SnowSystem.js';
 import { CarDamageSystem } from '../cars/CarDamageSystem.js';
+import { TracksideEnvironment } from './TracksideEnvironment.js';
 
 export class Game {
     constructor() {
@@ -92,11 +93,14 @@ export class Game {
         this.createSkybox();
         this.createGround();
         this.createTrackEnvironment();
+
+        // Trackside environment (trees, grandstands, fences, banners)
+        this.trackside = new TracksideEnvironment(this.scene);
         this.physics = new PhysicsWorld();
         await this.physics.init();
 
         // Car damage system
-        this.damageSystem = new CarDamageSystem(this.cars);
+        this.damageSystem = new CarDamageSystem(null);
         this.damageSystem.init();
 
         // ECC Post-processing (primary - hyper-realistic cinematic pipeline)
@@ -693,6 +697,11 @@ export class Game {
             this.snow.update(delta);
         }
 
+        // Update trackside environment
+        if (this.trackside) {
+            this.trackside.update(delta);
+        }
+
         // Update auto exposure
         if (this.autoExposure) {
             this.autoExposure.update(delta);
@@ -839,7 +848,7 @@ export class Game {
                 const impactNormal = new THREE.Vector3()
                     .subVectors(pos, cone.position)
                     .normalize();
-                this.damageSystem.applyCollisionDamage(speed, cone.position, impactNormal, this.cars.getCurrentCarMesh?.());
+                this.damageSystem.applyCollisionDamage(speed, cone.position, impactNormal, null);
                 cone.position.set(9999, 9999, 9999); // Remove hit cone
                 this.particles.spawnSparks(cone.position, new THREE.Vector3(0, 1, 0), 3);
             }
@@ -851,7 +860,7 @@ export class Game {
         if (distFromCenter > trackRadius - 10 && speed > 15) {
             const impactNormal = new THREE.Vector3(pos.x, 0, pos.z).normalize();
             const impactPoint = pos.clone().add(impactNormal.multiplyScalar(10));
-            this.damageSystem.applyCollisionDamage(speed, impactPoint, impactNormal, this.cars.getCurrentCarMesh?.());
+            this.damageSystem.applyCollisionDamage(speed, impactPoint, impactNormal, null);
             // Bounce off barrier
             const reflect = vehicle.velocity.clone().reflect(impactNormal);
             vehicle.velocity.copy(reflect.multiplyScalar(0.4));
@@ -1205,5 +1214,6 @@ export class Game {
         if (this.autoExposure) this.autoExposure.dispose();
         if (this.ssr) this.ssr.dispose();
         if (this.snow) this.snow.dispose();
+        if (this.trackside) this.trackside.dispose();
     }
 }
