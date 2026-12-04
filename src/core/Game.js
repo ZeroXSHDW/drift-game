@@ -29,6 +29,7 @@ export class Game {
         this.rubberMarks = null;
         this.rubberMarkMesh = null;
         this.driftTrail = null;
+        this.career = null;
         this._driftTrailPoints = [];
         this.clock = new THREE.Clock();
         this.running = false;
@@ -542,6 +543,18 @@ export class Game {
     endSession() {
         this.sessionActive = false;
         if (this.telemetry) this.telemetry.stop();
+
+        // Record session with career mode
+        if (this.career) {
+            const driftDistance = this.physics.getVehicle()?.getSpeedKmh() * 0.1 || 0;
+            this.career.recordSession(
+                this.score,
+                driftDistance,
+                this.conesHit,
+                this.lapTime,
+                Date.now() - this.lastDriftTime
+            );
+        }
     }
 
     addDriftPoints(angle, speed) {
@@ -549,6 +562,14 @@ export class Game {
         this.driftScore += basePoints * this.comboMultiplier;
         this.score = this.driftScore;
         this.lastDriftTime = Date.now();
+
+        // Career rewards for drifting
+        if (this.career) {
+            const expGain = Math.floor(basePoints / 10);
+            const moneyGain = Math.floor(basePoints / 20);
+            this.career.addExperience(expGain);
+            this.career.addMoney(moneyGain);
+        }
     }
 
     onConeHit(cone) {
