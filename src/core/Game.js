@@ -28,6 +28,8 @@ export class Game {
         this.performance = null;
         this.rubberMarks = null;
         this.rubberMarkMesh = null;
+        this.driftTrail = null;
+        this._driftTrailPoints = [];
         this.clock = new THREE.Clock();
         this.running = false;
         this.sessionActive = false;
@@ -87,6 +89,9 @@ export class Game {
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
+
+        // Drift trail (visual drift path)
+        this.initDriftTrail();
 
         // Photo mode
         this.photo = new PhotoMode(this);
@@ -253,6 +258,9 @@ export class Game {
 
             // Update camera
             this.updateCamera(delta);
+
+            // Update drift trail visual
+            this.updateDriftTrail(vehicle, delta);
         }
 
         // Update particles
@@ -396,6 +404,84 @@ export class Game {
         // Dummy for matrix updates
         this._markDummy = new THREE.Object3D();
         this._markCount = 0;
+    }
+
+    initDriftTrail() {
+        // Line that follows the car during drifts, fading over time
+        const trailGeo = new THREE.BufferGeometry();
+        const maxPoints = 200;
+        const positions = new Float32Array(maxPoints * 3);
+        const colors = new Float32Array(maxPoints * 3);
+        trailGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        trailGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const trailMat = new THREE.LineBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending
+        });
+
+        this.driftTrail = new THREE.Line(trailGeo, trailMat);
+        this.driftTrail.frustumCulled = false;
+        this.scene.add(this.driftTrail);
+
+        this._trailPositions = positions;
+        this._trailColors = colors;
+        this._trailMaxPoints = maxPoints;
+        this._trailPointCount = 0;
+        this._trailLastPoint = null;
+    }
+
+    updateDriftTrail(vehicle, delta) {
+        if (!this.driftTrail) return;
+
+        const isDrifting = vehicle.isDrifting && vehicle.getSpeedKmh() > 30;
+        const pos = vehicle.position;
+
+        if (isDrifting) {
+            // Add point to trail
+            if (!this._trailLastPoint || pos.distanceTo(this._trailLastPoint) > 0.5) {
+                this._driftTrailPoints.push({ x: pos.x, y: pos.y + 0.1, z: pos.z });
+                this._trailLastPoint = pos.clone();
+            }
+        } else {
+            // Fade out trail when not drifting
+            if (this._driftTrailPoints.length > 0) {
+                this._driftTrailPoints.shift();
+            }
+        }
+
+        // Cap trail length
+        const maxLen = 100;
+        while (this._driftTrailPoints.length > maxLen) {
+            this._driftTrailPoints.shift();
+        }
+
+        // Update geometry
+        const count = this._driftTrailPoints.length;
+        this._trailPointCount = count;
+        if (count > 1) {
+            for (let i = 0; i < count; i++) {
+                const p = this._driftTrailPoints[i];
+                const i3 = i * 3;
+                this._trailPositions[i3] = p.x;
+                this._trailPositions[i3 + 1] = p.y;
+                this._trailPositions[i3 + 2] = p.z;
+
+                // Color fades from bright (recent) to dim (old)
+                const t = i / (count - 1);
+                const intensity = isDrifting ? 1 : t * 0.3;
+                this._trailColors[i3] = 0 * intensity;        // R
+                this._trailColors[i3 + 1] = 1 * intensity;    // G (cyan trail)
+                this._trailColors[i3 + 2] = 1 * intensity;    // B
+            }
+            this.driftTrail.geometry.attributes.position.needsUpdate = true;
+            this.driftTrail.geometry.attributes.color.needsUpdate = true;
+            this.driftTrail.visible = true;
+        } else {
+            this.driftTrail.visible = false;
+        }
     }
 
     updateRubberMarks() {
