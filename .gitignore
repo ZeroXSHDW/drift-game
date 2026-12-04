@@ -38,3 +38,9 @@ coverage/
 
 # TypeScript
 *.tsbuildinfo
+
+# Cloudflare Wrangler temp
+.wrangler/tmp/
+
+# Improvement scripts runtime
+scripts/*.log

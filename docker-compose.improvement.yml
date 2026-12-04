@@ -1,0 +1,22 @@
+services:
+  drift-game-improvement:
+    build:
+      context: .
+      dockerfile: Dockerfile.improvement
+    environment:
+      - FREELLMAPI_API_KEY=${FREELLMAPI_API_KEY}
+      - FREELLMAPI_ENDPOINT=https://api.freellmapi.com/v1
+      - IMPROVEMENT_INTERVAL=600000
+      - MAX_IMPROVEMENTS=100
+    volumes:
+      - .:/app
+      - /var/folders/22/sw_w869d4msd312xmrx6hp2m0000gn:/var/folders/22/sw_w869d4msd312xmrx6hp2m0000gn
+    restart: unless-stopped
+
+  drift-game:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    restart: unless-stopped

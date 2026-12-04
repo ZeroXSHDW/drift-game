@@ -1,0 +1,27 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apk add --no-cache curl git python3 make g++
+
+# Copy package files
+COPY package*.json ./
+RUN npm ci
+
+# Copy source
+COPY . .
+
+# Install freellmapi CLI if available
+RUN npm install -g freellmapi-cli 2>/dev/null || true
+
+# Set up improvement loop
+COPY scripts/improvement-loop.js ./scripts/improvement-loop.js
+COPY scripts/freellmapi-client.js ./scripts/freellmapi-client.js
+
+ENV FREELLMAPI_API_KEY=""
+ENV FREELLMAPI_ENDPOINT="https://api.freellmapi.com/v1"
+ENV IMPROVEMENT_INTERVAL="600000"  # 10 minutes
+ENV MAX_IMPROVEMENTS="100"
+
+CMD ["node", "scripts/improvement-loop.js"]
