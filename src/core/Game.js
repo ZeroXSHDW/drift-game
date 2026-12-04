@@ -13,6 +13,7 @@ import { GhostManager } from '../racing/GhostManager.js';
 import { PerformanceManager } from './PerformanceManager.js';
 import { LensFlareManager } from './LensFlareManager.js';
 import { VolumetricLightManager } from './VolumetricLightManager.js';
+import { RainOnLensManager } from './RainOnLensManager.js';
 
 export class Game {
     constructor() {
@@ -137,6 +138,9 @@ export class Game {
 
         // Volumetric light manager (god rays)
         this.volumetricLight = new VolumetricLightManager(this.renderer, this.scene, this.camera, this.sunLight);
+
+        // Rain on lens manager (water droplets on camera)
+        this.rainOnLens = new RainOnLensManager(this.scene, this.camera);
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
@@ -662,6 +666,11 @@ export class Game {
             this.volumetricLight.update(delta);
         }
 
+        // Update rain on lens
+        if (this.rainOnLens) {
+            this.rainOnLens.update(delta, this.weather.getWetness());
+        }
+
         this.render();
     }
 
@@ -1124,5 +1133,6 @@ export class Game {
         if (this.renderer) this.renderer.dispose();
         if (this.lensFlare) this.lensFlare.dispose();
         if (this.volumetricLight) this.volumetricLight.dispose();
+        if (this.rainOnLens) this.rainOnLens.dispose();
     }
 }
