@@ -77,30 +77,31 @@ export class GhostCar {
     update(delta) {
         if (!this.active || this.finished || !this.mesh) return;
 
-        this.currentFrame += delta * 60; // Assume 60fps recording
+        this.currentFrame += delta * 60;
         const frameIndex = Math.floor(this.currentFrame);
+        const t = this.currentFrame - frameIndex;
 
         if (frameIndex >= this.frames.length) {
             this.finished = true;
             this.mesh.visible = false;
+            this.currentFrame = frameIndex;
             return;
         }
 
         const frame = this.frames[frameIndex];
         const nextFrame = this.frames[Math.min(frameIndex + 1, this.frames.length - 1)];
-        const t = this.currentFrame - frameIndex;
 
-        // Interpolate position
         this.position.x = frame.position.x + (nextFrame.position.x - frame.position.x) * t;
         this.position.y = frame.position.y + (nextFrame.position.y - frame.position.y) * t;
         this.position.z = frame.position.z + (nextFrame.position.z - frame.position.z) * t;
 
-        // Interpolate rotation
-        this.quaternion.x = frame.quaternion.x + (nextFrame.quaternion.x - frame.quaternion.x) * t;
-        this.quaternion.y = frame.quaternion.y + (nextFrame.quaternion.y - frame.quaternion.y) * t;
-        this.quaternion.z = frame.quaternion.z + (nextFrame.quaternion.z - frame.quaternion.z) * t;
-        this.quaternion.w = frame.quaternion.w + (nextFrame.quaternion.w - frame.quaternion.w) * t;
-        this.quaternion.normalize();
+        if (frame.quaternion && nextFrame.quaternion) {
+            this.quaternion.x = frame.quaternion.x + (nextFrame.quaternion.x - frame.quaternion.x) * t;
+            this.quaternion.y = frame.quaternion.y + (nextFrame.quaternion.y - frame.quaternion.y) * t;
+            this.quaternion.z = frame.quaternion.z + (nextFrame.quaternion.z - frame.quaternion.z) * t;
+            this.quaternion.w = frame.quaternion.w + (nextFrame.quaternion.w - frame.quaternion.w) * t;
+            this.quaternion.normalize();
+        }
 
         this.speed = frame.speed + (nextFrame.speed - frame.speed) * t;
         this.engineRPM = frame.engineRPM;
