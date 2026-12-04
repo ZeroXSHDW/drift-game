@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drift Game - Dodge Charger & Audi S3 Drifting</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background: #0a0a0f; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #game-container { width: 100vw; height: 100vh; position: relative; }
+        #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; transition: opacity 0.5s ease, visibility 0.5s ease; }
+        #loading-screen.hidden { opacity: 0; visibility: hidden; }
+        .loading-logo { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ff6b35 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 1rem; animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .loading-bar { width: 300px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-top: 1rem; }
+        .loading-progress { height: 100%; background: linear-gradient(90deg, #ff6b35, #f7931e); border-radius: 3px; width: 0%; transition: width 0.3s ease; }
+        .loading-text { color: #888; margin-top: 1rem; font-size: 0.9rem; }
+        #hud { position: fixed; top: 20px; left: 20px; right: 20px; bottom: 20px; pointer-events: none; z-index: 100; }
+        .hud-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .hud-panel { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 107, 53, 0.3); border-radius: 12px; padding: 16px 24px; backdrop-filter: blur(10px); min-width: 180px; }
+        .hud-panel h3 { color: #ff6b35; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; font-weight: 600; }
+        .hud-value { font-size: 2.5rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+        .hud-unit { font-size: 0.85rem; color: #888; margin-left: 4px; }
+        .hud-bottom { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-end; }
+        .drift-indicator { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 107, 53, 0.3); border-radius: 12px; padding: 16px 24px; backdrop-filter: blur(10px); text-align: center; min-width: 200px; }
+        .drift-angle { font-size: 3rem; font-weight: 700; color: #ff6b35; }
+        .drift-label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+        .car-selector { display: flex; gap: 12px; flex-wrap: wrap; }
+        .car-btn { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 16px; color: #ccc; cursor: pointer; transition: all 0.2s ease; font-size: 0.85rem; }
+        .car-btn:hover { border-color: #ff6b35; color: #fff; }
+        .car-btn.active { border-color: #ff6b35; background: rgba(255, 107, 53, 0.2); color: #ff6b35; }
+        .track-selector { display: flex; gap: 12px; flex-wrap: wrap; }
+        .track-btn { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 16px; color: #ccc; cursor: pointer; transition: all 0.2s ease; font-size: 0.85rem; }
+        .track-btn:hover { border-color: #f7931e; color: #fff; }
+        .track-btn.active { border-color: #f7931e; background: rgba(247, 147, 30, 0.2); color: #f7931e; }
+        #menu-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; transition: opacity 0.5s ease, visibility 0.5s ease; }
+        #menu-screen.hidden { opacity: 0; visibility: hidden; }
+        .menu-title { font-size: 4rem; font-weight: 800; background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ff6b35 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 2rem; text-shadow: 0 0 60px rgba(255, 107, 53, 0.3); }
+        .menu-subtitle { color: #888; font-size: 1.2rem; margin-bottom: 3rem; }
+        .menu-options { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 400px; }
+        .menu-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 20px 32px; color: #fff; font-size: 1.1rem; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 12px; }
+        .menu-btn:hover { background: rgba(255, 107, 53, 0.2); border-color: #ff6b35; transform: translateX(8px); }
+        .menu-btn.primary { background: linear-gradient(135deg, rgba(255, 107, 53, 0.3), rgba(247, 147, 30, 0.3)); border-color: #ff6b35; }
+        .menu-btn.primary:hover { background: linear-gradient(135deg, rgba(255, 107, 53, 0.5), rgba(247, 147, 30, 0.5)); }
+        .controls-help { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(10, 10, 15, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px 32px; color: #888; font-size: 0.85rem; display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; z-index: 100; }
+        .control-item { display: flex; align-items: center; gap: 8px; }
+        .control-key { background: rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 4px 10px; font-family: monospace; font-size: 0.75rem; color: #ff6b35; }
+        @media (max-width: 768px) { .menu-title { font-size: 2.5rem; } .hud-panel { padding: 12px 16px; min-width: 140px; } .hud-value { font-size: 1.8rem; } .controls-help { font-size: 0.7rem; gap: 12px; padding: 12px 16px; } }
+
+        .weather-indicator { position: fixed; top: 20px; right: 20px; background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 107, 53, 0.3); border-radius: 12px; padding: 12px 20px; backdrop-filter: blur(10px); z-index: 100; color: #fff; font-size: 0.9rem; display: flex; gap: 16px; align-items: center; }
+        .weather-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+        .weather-indicator .value { color: #ff6b35; font-weight: 700; }
+        .career-indicator { position: fixed; top: 80px; right: 20px; background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(247, 147, 30, 0.3); border-radius: 12px; padding: 12px 20px; backdrop-filter: blur(10px); z-index: 100; color: #fff; font-size: 0.9rem; }
+        .career-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
+        .career-indicator .value { color: #f7931e; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loading-logo">DRIFT GAME</div>
+        <div class="loading-bar"><div class="loading-progress" id="loading-progress"></div></div>
+        <div class="loading-text" id="loading-text">Initializing...</div>
+    </div>
+    <div id="menu-screen">
+        <div class="menu-title">DRIFT GAME</div>
+        <div class="menu-subtitle">Dodge Charger • Audi S3 • Cone Drifting</div>
+        <div class="menu-options">
+            <button class="menu-btn primary" id="btn-start">Start Drifting</button>
+            <button class="menu-btn" id="btn-cars">Select Car</button>
+            <button class="menu-btn" id="btn-tracks">Select Track</button>
+            <button class="menu-btn" id="btn-settings">Settings</button>
+        </div>
+    </div>
+    <div id="game-container"></div>
+    <div id="hud">
+        <div class="hud-top">
+            <div class="hud-panel"><h3>Speed</h3><div class="hud-value" id="speed-value">0<span class="hud-unit">km/h</span></div></div>
+            <div class="hud-panel"><h3>Gear</h3><div class="hud-value" id="gear-value">N</div></div>
+            <div class="hud-panel"><h3>RPM</h3><div class="hud-value" id="rpm-value">0<span class="hud-unit">k</span></div></div>
+            <div class="hud-panel"><h3>Score</h3><div class="hud-value" id="score-value">0</div></div>
+        </div>
+        <div class="hud-bottom">
+            <div class="drift-indicator"><div class="drift-angle" id="drift-angle">0°</div><div class="drift-label">Drift Angle</div></div>
+            <div class="car-selector" id="car-selector"></div>
+            <div class="track-selector" id="track-selector"></div>
+        </div>
+    </div>
+    <div class="controls-help">
+        <div class="control-item"><span class="control-key">W</span> / <span class="control-key">↑</span> Accelerate</div>
+        <div class="control-item"><span class="control-key">S</span> / <span class="control-key">↓</span> Brake/Reverse</div>
+        <div class="control-item"><span class="control-key">A</span> / <span class="control-key">←</span> Steer Left</div>
+        <div class="control-item"><span class="control-key">D</span> / <span class="control-key">→</span> Steer Right</div>
+        <div class="control-item"><span class="control-key">Space</span> Handbrake</div>
+        <div class="control-item"><span class="control-key">Shift</span> Boost</div>
+        <div class="control-item"><span class="control-key">C</span> Camera</div>
+        <div class="control-item"><span class="control-key">R</span> Reset</div>
+        <div class="control-item"><span class="control-key">Esc</span> Menu</div>
+        <div class="control-item"><span class="control-key">1-4</span> Weather (dry→storm)</div>
+    </div>
+    <div class="weather-indicator"><span class="label">Weather</span><span class="value" id="weather-value">Dry</span></div>
+    <div class="career-indicator"><span class="label">Career</span><span class="value" id="career-value">Lv.1 · $5,000</span></div>
+    <div class="career-indicator" style="top:140px;"><span class="label">FPS</span><span class="value" id="fps-value">60</span></div>
+    <script type="importmap">
+    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
+    </script>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

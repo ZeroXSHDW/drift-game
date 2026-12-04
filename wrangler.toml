@@ -1,0 +1,9 @@
+name = "drift-game"
+build.command = "npm run build"
+build.output = "dist"
+compatibility_date = "2026-12-04"
+[build.environment]
+NODE_VERSION = "20"
+
+[[domains]]
+domain = "drift.yourdomain.com"
