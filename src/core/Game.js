@@ -16,6 +16,7 @@ import { VolumetricLightManager } from './VolumetricLightManager.js';
 import { RainOnLensManager } from './RainOnLensManager.js';
 import { AutoExposureManager } from './AutoExposureManager.js';
 import { SSRManager } from './SSRManager.js';
+import { SnowSystem } from './SnowSystem.js';
 
 export class Game {
     constructor() {
@@ -144,8 +145,14 @@ export class Game {
         // Rain on lens manager (water droplets on camera)
         this.rainOnLens = new RainOnLensManager(this.scene, this.camera);
 
+        // Snow system
+        this.snow = new SnowSystem(this.scene, this.camera);
+
         // Auto exposure manager (eye adaptation)
         this.autoExposure = new AutoExposureManager(this.renderer, this.scene, this.camera);
+
+        // Screen-space reflections (wet surfaces, car body)
+        this.ssr = new SSRManager(this.renderer, this.scene, this.camera);
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
@@ -676,9 +683,19 @@ export class Game {
             this.rainOnLens.update(delta, this.weather.getWetness());
         }
 
+        // Update snow
+        if (this.snow) {
+            this.snow.update(delta);
+        }
+
         // Update auto exposure
         if (this.autoExposure) {
             this.autoExposure.update(delta);
+        }
+
+        // Update SSR
+        if (this.ssr) {
+            this.ssr.update(delta);
         }
 
         this.render();
@@ -1145,5 +1162,7 @@ export class Game {
         if (this.volumetricLight) this.volumetricLight.dispose();
         if (this.rainOnLens) this.rainOnLens.dispose();
         if (this.autoExposure) this.autoExposure.dispose();
+        if (this.ssr) this.ssr.dispose();
+        if (this.snow) this.snow.dispose();
     }
 }
