@@ -998,12 +998,23 @@ export class Game {
             dummy.scale.setScalar(mark.intensity * 0.8 + 0.2);
             dummy.updateMatrix();
             this.rubberMarkMesh.setMatrixAt(count, dummy.matrix);
+
+            // Per-instance color: heat-based darkening
+            const markColor = mark.color || 0x1a1a1a;
+            const color = new THREE.Color(markColor);
+            color.convertSRGBToLinear();
+            const ic = this.rubberMarkMesh.instanceColor;
+            ic.setX(count * 3, color.r);
+            ic.setY(count * 3 + 1, color.g);
+            ic.setZ(count * 3 + 2, color.b);
+
             count++;
         });
 
         this._markCount = count;
         this.rubberMarkMesh.count = count;
         this.rubberMarkMesh.instanceMatrix.needsUpdate = true;
+        this.rubberMarkMesh.instanceColor.needsUpdate = true;
     }
 
     start() {
