@@ -9,19 +9,23 @@ RUN apk add --no-cache curl git python3 make g++
 COPY package*.json ./
 RUN npm ci
 
-# Copy source
-COPY . .
+# Copy source code
+COPY src ./src
+COPY index.html ./
+COPY vite.config.js ./
+COPY public ./public
+COPY assets ./assets
 
-# Install freellmapi CLI if available
-RUN npm install -g freellmapi-cli 2>/dev/null || true
+# Copy ECC improvement system
+COPY .ecc ./.ecc
+COPY scripts ./scripts
+COPY ecc-plugin.json ./
 
 # Set up improvement loop
-COPY scripts/improvement-loop.js ./scripts/improvement-loop.js
-COPY scripts/freellmapi-client.js ./scripts/freellmapi-client.js
-
 ENV FREELLMAPI_API_KEY=""
 ENV FREELLMAPI_ENDPOINT="https://api.freellmapi.com/v1"
-ENV IMPROVEMENT_INTERVAL="600000"  # 10 minutes
+ENV IMPROVEMENT_INTERVAL="600000"
 ENV MAX_IMPROVEMENTS="100"
+ENV NODE_ENV="production"
 
-CMD ["node", "scripts/improvement-loop.js"]
+CMD ["node", "scripts/ecc-improvement-orchestrator.js"]
