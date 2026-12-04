@@ -11,6 +11,7 @@ import { EnvironmentMap } from './EnvironmentMap.js';
 import { PhotoMode } from './PhotoMode.js';
 import { GhostManager } from '../racing/GhostManager.js';
 import { PerformanceManager } from './PerformanceManager.js';
+import { LensFlareManager } from './LensFlareManager.js';
 
 export class Game {
     constructor() {
@@ -129,6 +130,9 @@ export class Game {
 
         // Wire environment map to wet surface reflections
         this.weather.setEnvironmentMap(this.environment.getTexture());
+
+        // Lens flare manager (sun glare)
+        this.lensFlare = new LensFlareManager(this.renderer, this.scene, this.camera, this.sunLight);
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
@@ -644,6 +648,11 @@ export class Game {
             this.sunMesh.position.copy(this.sunLight.position);
         }
 
+        // Update lens flare
+        if (this.lensFlare) {
+            this.lensFlare.update(delta);
+        }
+
         this.render();
     }
 
@@ -1104,5 +1113,6 @@ export class Game {
         if (this.weather) this.weather.dispose();
         if (this.audio) this.audio.dispose();
         if (this.renderer) this.renderer.dispose();
+        if (this.lensFlare) this.lensFlare.dispose();
     }
 }
