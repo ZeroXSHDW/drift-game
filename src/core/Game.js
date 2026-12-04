@@ -117,6 +117,11 @@ export class Game {
         // Environment map (reflections/PBR)
         this.environment = new EnvironmentMap(this.scene, this.renderer);
 
+        // Connect environment map to cars for reflections
+        if (this.cars) {
+            this.cars.setEnvironmentMap(this.environment.getTexture());
+        }
+
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
 

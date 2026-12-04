@@ -41,6 +41,7 @@ export class ECCPostProcessingManager {
         this.customPasses = {};
         this.depthTexture = null;
         this.velocityTexture = null;
+        this.clock = new THREE.Clock();
 
         if (this.options.enabled) {
             this.init();

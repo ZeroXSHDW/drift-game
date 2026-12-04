@@ -43,6 +43,9 @@ class DriftGame {
         await this.tracks.init(this.game.scene, this.game.physics);
         this.updateLoading(70, 'Initializing weather & audio...');
 
+        // Connect environment map to cars for PBR reflections
+        this.cars.setEnvironmentMap(this.game.environment.getTexture());
+
         // Set weather references in game
         this.game.weather.setSunLight(this.game.sunLight);
         this.game.weather.setAmbientLight(this.game.ambientLight);
