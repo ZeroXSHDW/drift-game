@@ -532,6 +532,262 @@ export class Differential {
     }
 }
 
+// ============================================================================
+// PHASE 2 PHYSICS: Advanced Improvements
+// ============================================================================
+
+/**
+ * Enhanced Pacejka Tire Model with slip angle refinement
+ * Implements lateral force generation based on slip angle (α)
+ * and combined longitudinal/lateral slip effects
+ */
+export class EnhancedPacejkaTire {
+    constructor() {
+        // Phase 2 coefficients - slip angle sensitivity
+        this.B = 10.0;  // Slip angle stiffness factor
+        this.C = 1.4;     // Shape factor
+        this.D = 1.0;     // Magnitude factor
+        this.E = 0.1;     // Curvature factor
+        
+        // Combined slip parameters
+        this.longitudinalFactor = 0.7;
+        this.lateralFactor = 0.85;
+    }
+    
+    /**
+     * Calculate lateral force based on slip angle (in radians)
+     * Fy = D * sin(C * arctan(B * α - E * (B * α - arctan(B * α))))
+     */
+    lateralForce(slipAngle, load, camber = 0) {
+        const alpha = THREE.MathUtils.clamp(slipAngle, -Math.PI / 2, Math.PI / 2);
+        
+        // Camber thrust adjustment
+        const camberEffect = camber * 150; // N per degree of camber
+        
+        // Pacejka magic formula for lateral force
+        const fy = this.D * load * Math.sin(
+            this.C * Math.atan(
+                this.B * alpha - 
+                this.E * (this.B * alpha - Math.atan(this.B * alpha))
+            )
+        );
+        
+        // Combined with camber effect
+        return fy + camberEffect * load;
+    }
+    
+    /**
+     * Combined longitudinal and lateral slip force
+     * Accounts for force coupling at high combined slip angles
+     */
+    combinedForce(slipLongitudinal, slipLateral, load) {
+        // Calculate individual forces
+        const fx = this.longitudinalForce(slipLongitudinal, load);
+        const fy = this.lateralForce(slipLateral, load);
+        
+        // Combined effect - forces reduce each other at high slip
+        const coupling = Math.sqrt(fx * fx + fy * fy);
+        const reductionFactor = Math.cos(Math.atan2(fy, fx) * 0.15);
+        
+        return {
+            fx: fx * reductionFactor,
+            fy: fy * reductionFactor,
+            total: coupling * reductionFactor
+        };
+    }
+    
+    longitudinalForce(slipRatio, load) {
+        // Simplified longitudinal force model
+        return this.D * load * Math.tanh(this.B * slipRatio);
+    }
+}
+
+/**
+ * Tire Pressure and Temperature Effects Model
+ * Implements temperature-dependent tire performance degradation
+ */
+export class TirePressureThermalModel {
+    constructor() {
+        this.pressure = 2.2; // bar (nominal)
+        this.temperature = 30; // Celsius
+        this.wear = 0; // 0-1 scale
+    }
+    
+    update(deltaTime, slipRatio, lateralAcceleration) {
+        // Temperature rise from slip
+        const slipHeat = Math.abs(slipRatio) * 150;
+        const lateralHeat = Math.abs(lateralAcceleration) * 200;
+        
+        this.temperature += (slipHeat + lateralHeat) * deltaTime * 0.01;
+        
+        // Pressure drop from temperature (ideal gas law approximation)
+        const pressureChange = -(this.temperature - 30) * 0.002;
+        this.pressure = Math.max(1.8, 2.2 + pressureChange);
+        
+        // Wear accumulation
+        this.wear = Math.min(1.0, this.wear + Math.abs(slipRatio) * deltaTime * 0.0001);
+    }
+    
+    /**
+     * Returns tire grip modifier (1.0 = nominal, < 1.0 = degraded)
+     */
+    getGripModifier() {
+        const tempEffect = 1.0 - Math.max(0, (this.temperature - 80)) * 0.005;
+        const pressureEffect = this.pressure / 2.2;
+        const wearEffect = 1.0 - this.wear * 0.3;
+        
+        return tempEffect * pressureEffect * wearEffect;
+    }
+    
+    reset() {
+        this.pressure = 2.2;
+        this.temperature = 30;
+        this.wear = 0;
+    }
+}
+
+/**
+ * Advanced Suspension Model with kinematics and damper dynamics
+ */
+export class AdvancedSuspension {
+    constructor() {
+        this.springRate = 20000; // N/m
+        this.damperRate = 1500;  // Ns/m
+        this.travel = 0;
+        this.velocity = 0;
+        this rideHeight = 0.15; // m
+        
+        // Suspension geometry
+        this.length = 1.2;      // Control arm length (m)
+        this.rkane = 0.08;      // Roll center height (m)
+        this.caster = 0.1;       // Caster angle (m)
+    }
+    
+    update(roadInput, deltaTime) {
+        // Spring force
+        const springForce = -this.springRate * this.travel;
+        
+        // Damper force
+        const damperForce = -this.damperRate * this.velocity;
+        
+        // Total suspension force
+        const totalForce = springForce + damperForce;
+        
+        // Update travel and velocity
+        this.velocity += totalForce / 50 * deltaTime; // 50 kg unsprung mass
+        this.travel += this.velocity * deltaTime;
+        
+        // Clamp travel
+        this.travel = THREE.MathUtils.clamp(this.travel, -0.1, 0.15);
+    }
+    
+    getCamber() {
+        // Simple camber gain from suspension travel
+        return -this.travel * 1.2 * Math.PI / 180; // radians
+    }
+    
+    getRideHeight() {
+        return this.rideHeight + this.travel;
+    }
+}
+
+/**
+ * Aerodynamic Model with downforce and drag
+ */
+export class AeroModel {
+    constructor() {
+        this.liftCoeff = 0.3;    // Downforce coefficient
+        this.dragCoeff = 0.35;   // Drag coefficient
+        this.area = 2.2;         // Frontal area (m²)
+    }
+    
+    update(velocity, angleOfAttack = 0) {
+        const v = velocity.length();
+        const vSq = v * v;
+        
+        // Downforce (negative lift)
+        this.downforce = -(this.liftCoeff * this.area * vSq) / (2 * 1.225);
+        
+        // Drag
+        this.drag = -(this.dragCoeff * this.area * vSq) / (2 * 1.225) * (velocity.clone().normalize());
+        
+        // Total aerodynamic force
+        return this.downforce + this.drag;
+    }
+}
+
+/**
+ * Phase 2 Differential with torque biasing and lock-up control
+ */
+export class AdvancedDifferential {
+    constructor() {
+        this.type = 'Torsen'; // 'Locker', 'Torsen', 'Viscous', 'Electronic'
+        this.bias = 2.0;      // Torque bias ratio
+        this.maxTorque = 0;
+        this.state = 0;       // 0-1 lock state
+    }
+    
+    update(engineTorque, wheelSlippage, throttle) {
+        switch(this.type) {
+            case 'Torsen':
+                return this.torsenBias(engineTorque, wheelSlippage);
+            case 'Electronic':
+                return this.electronicControl(engineTorque, wheelSlippage, throttle);
+            case 'Locker':
+                return this.lockerBias(engineTorque, wheelSlippage);
+            default:
+                return this.viscousBias(wheelSlippage);
+        }
+    }
+    
+    torsenBias(engineTorque, wheelSlippage) {
+        const bias = THREE.MathUtils.clamp(
+            this.bias + Math.abs(wheelSlippage) * 5,
+            this.bias,
+            4.0
+        );
+        
+        const torquePerWheel = engineTorque / 2 * (1 + (wheelSlippage > 0 ? 1 : -1) * (bias - 1));
+        return torquePerWheel;
+    }
+    
+    electronicControl(engineTorque, wheelSlippage, throttle) {
+        // Adaptive locking based on throttle input
+        const targetLock = THREE.MathUtils.clamp(throttle * 0.9 + 0.1, 0.1, 0.8);
+        this.state += (targetLock - this.state) * 0.1;
+        
+        const bias = this.bias * (1 + this.state);
+        const torquePerWheel = engineTorque / 2 * (1 + Math.sign(wheelSlippage) * (bias - 1));
+        return torquePerWheel;
+    }
+    
+    lockerBias(engineTorque, wheelSlippage) {
+        // Full lock when slippage detected
+        if (Math.abs(wheelSlippage) > 0.1) {
+            this.state = 1.0;
+        } else {
+            this.state = Math.max(0, this.state - 0.01);
+        }
+        
+        return engineTorque / 2; // Equal torque distribution
+    }
+    
+    viscousBias(wheelSlippage) {
+        const viscousTorque = Math.tanh(wheelSlippage * 20) * 1000;
+        this.state = THREE.MathUtils.clamp(this.state + viscousTorque * 0.001, 0, 1);
+        return this.state;
+    }
+}
+
+// Export all Phase 2 physics
+export const Phase2Physics = {
+    EnhancedPacejkaTire,
+    TirePressureThermalModel,
+    AdvancedSuspension,
+    AeroModel,
+    AdvancedDifferential
+};
+
 // Export all
 export const AdvancedPhysics = {
     PacejkaTireModel,
