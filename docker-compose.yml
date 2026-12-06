@@ -1,6 +1,0 @@
-services:
-  drift-game:
-    build: .
-    ports:
-      - "80:80"
-    restart: unless-stopped

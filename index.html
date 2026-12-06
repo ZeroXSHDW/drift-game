@@ -54,6 +54,10 @@
         .career-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
         .career-indicator .value { color: #f7931e; font-weight: 700; }
     </style>
+    <script type="importmap">
+    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
+    </script>
+  <script type="module" crossorigin src="/drift-game/assets/index-Bo0GO5n3.js"></script>
 </head>
 <body>
     <div id="loading-screen">
@@ -100,9 +104,6 @@
     <div class="weather-indicator"><span class="label">Weather</span><span class="value" id="weather-value">Dry</span></div>
     <div class="career-indicator"><span class="label">Career</span><span class="value" id="career-value">Lv.1 · $5,000</span></div>
     <div class="career-indicator" style="top:140px;"><span class="label">FPS</span><span class="value" id="fps-value">60</span></div>
-    <script type="importmap">
-    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
-    </script>
-    <script type="module" src="src/main.js"></script>
+
 </body>
 </html>
