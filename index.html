@@ -43,6 +43,10 @@
         .menu-btn:hover { background: rgba(255, 107, 53, 0.2); border-color: #ff6b35; transform: translateX(8px); }
         .menu-btn.primary { background: linear-gradient(135deg, rgba(255, 107, 53, 0.3), rgba(247, 147, 30, 0.3)); border-color: #ff6b35; }
         .menu-btn.primary:hover { background: linear-gradient(135deg, rgba(255, 107, 53, 0.5), rgba(247, 147, 30, 0.5)); }
+        button.menu-btn.car-btn:focus-visible { outline: 2px solid #ff6b35; outline-offset: 2px; }
+        button.menu-btn.car-btn:active { border-color: #ff6b35; background: rgba(255, 107, 53, 0.3); }
+        button.menu-btn.track-btn:focus-visible { outline: 2px solid #f7931e; outline-offset: 2px; }
+        button.menu-btn.track-btn:active { border-color: #f7931e; background: rgba(247, 147, 30, 0.3); }
         .controls-help { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(10, 10, 15, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px 32px; color: #888; font-size: 0.85rem; display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; z-index: 100; }
         .control-item { display: flex; align-items: center; gap: 8px; }
         .control-key { background: rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 4px 10px; font-family: monospace; font-size: 0.75rem; color: #ff6b35; }
@@ -55,6 +59,7 @@
         .career-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
         .career-indicator .value { color: #f7931e; font-weight: 700; }
     </style>
+
 
     <script type="importmap">
     {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
