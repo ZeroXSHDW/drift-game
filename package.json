@@ -7,7 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "vite --host"
+    "start": "vite --host",
+    "lint": "node scripts/verify.mjs --syntax",
+    "typecheck": "node scripts/verify.mjs --syntax",
+    "test": "node scripts/verify.mjs",
+    "verify": "node scripts/verify.mjs",
+    "perfect": "node scripts/autonomous-perfection-loop.js",
+    "perfect:once": "MAX_CYCLES=1 node scripts/autonomous-perfection-loop.js"
   },
   "devDependencies": {
     "terser": "^5.51.4",

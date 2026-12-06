@@ -305,10 +305,33 @@ export class AdvancedVehiclePhysics {
         this.gear = 1;
         this.gearRatios = specs.gearRatios || [3.5, 2.2, 1.5, 1.1, 0.8, 0.65];
         this.finalDrive = specs.finalDrive || 3.7;
-        this.throttle = 0;
-        this.brake = 0;
-        this.handbrake = false;
-        this.clutch = 1;
+        
+        // Gearbox efficiency losses (per gear + final drive)
+        this.gearboxEfficiency = specs.gearboxEfficiency || {
+            diffEfficiency: 0.98, // Differential efficiency
+            shaftLoss: 0.01, // Power loss in drivetrain shaft
+            clutchLoss: 0.02, // Clutch engagement loss
+            gearMeshLoss: 0.015 // Gear mesh losses
+        };
+        this.idealGearboxEfficiency = 1 - Object.values(this.gearboxEfficiency).reduce((a, b) => a + b, 0);
+        
+        // Driveshaft compliance model properties
+        this.drivetrainCompliance = 0.02; // Torsional compliance (radians/Nm)
+        this.drivetrainInertia = 0.5; // Rotational inertia (kg*m^2)
+        this.drivetrainLag = 0.05; // Time constant for shaft twist (seconds)
+        this.drivetrainAngle = 0; // Current shaft twist angle (radians)
+        this.inputShaftTorque = 0; // Input torque from engine to driveshaft
+        this.outputShaftTorque = 0; // Output torque to differential
+        
+        // Clutch thermal model
+        this.clutchTemperature = 80; // Initial temperature (Celsius)
+        this.clutchFrictionMax = 0.9;
+        this.clutchFriction = 0.9;
+        this.clutchSlipping = false;
+        this.clutchHeatCapacity = 500; // J/°C
+        this.clutchMass = 2.0; // kg
+        this.clutchThermalEfficiency = 0.85; // 15% of heat lost goes to clutch
+        this.clutchCooldownRate = 0.02; // °C/s when not slipping
         
         // Steering
         this.steeringAngle = 0;
@@ -335,6 +358,17 @@ export class AdvancedVehiclePhysics {
         this.downforceCoefficient = specs.downforceCoefficient || 0.1;
         this.frontalArea = specs.frontalArea || 2.4;
         this.aeroBalance = specs.aeroBalance || 0.5; // Front aero distribution
+        
+        // DRS - Drag Reduction System
+        this.drsFlapState = 0; // 0 = closed, 1 = open
+        this.drsActivationSpeed = specs.drsActivationSpeed || 80; // km/h
+        this.drsActivationRpm = specs.drsActivationRpm || 8000;
+        this.drsDragReduction = specs.drsDragReduction || 0.3; // 30% drag reduction when open
+        
+        // Ground effect map parameters
+        this.groundEffectScale = specs.groundEffectScale || 2.0;
+        this.groundEffectMinRideHeight = specs.groundEffectMinRideHeight || 0.05;
+        this.groundEffectMaxRideHeight = specs.groundEffectMaxRideHeight || 0.3;
 
         // Chassis flex (torsional rigidity affects handling)
         this.chassisFlex = specs.chassisFlex || 1.0; // 1.0 = rigid, lower = more flex
@@ -724,7 +758,7 @@ export class AdvancedVehiclePhysics {
         else if (this.drivetrain === 'rwd') drivenWheelSpeed = rearWheelSpeed;
         else drivenWheelSpeed = (frontWheelSpeed + rearWheelSpeed) / 2;
         
-        if (this.gear !== 0 && this.clutch > 0.5) {
+        if (this.gear !== 0 && !this.clutchSlipping) {
             const gearRatio = this.gearRatios[Math.abs(this.gear) - 1] * this.finalDrive;
             this.engineRPM = Math.abs(drivenWheelSpeed) * gearRatio * 60 / (2 * Math.PI);
             this.engineRPM = THREE.MathUtils.clamp(this.engineRPM, this.idleRPM, this.redline);

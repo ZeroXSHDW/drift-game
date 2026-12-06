@@ -88,6 +88,47 @@ jobs:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
+  deploy-to-cloudflare:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build for production
+        run: npm run build
+        env:
+          GITHUB_PAGES: true
+      
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+      
+      - name: Deploy to Cloudflare Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          token: ${{ secrets.CF_API_TOKEN }}
+          account_id: ${{ secrets.CF_ACCOUNT_ID }}
+          project_name: drift-game
+
   deploy-production:
     needs: build
     if: github.event_name == 'release'
@@ -99,7 +140,7 @@ jobs:
           name: dist
           path: dist/
       
-      - name: Deploy to production
+      - name: Deploy to Netlify Production
         uses: nwtgck/actions-netlify@v2.1
         with:
           publish-dir: './dist'

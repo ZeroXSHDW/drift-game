@@ -6,7 +6,7 @@ addEventListener('fetch', event => {
 });
 
 const UPSTREAM = 'https://drift-game.michaelmorangeometricpatterns.workers.dev';
-const SUPPORTED_DOMAINS = ['zerodevllc.com', 'zerodevllc.net'];
+const SUPPORTED_DOMAINS = ['zerodevllc.com', 'zerodevllc.net', 'zerodevllc.store'];
 
 const SKIP_HEADERS = new Set([
     'host', 'connection', 'keep-alive', 'proxy-authenticate',

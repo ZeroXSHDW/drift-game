@@ -4,6 +4,7 @@
 # Current working deployments:
 #   zerodevllc.com/drift/  (via Cloudflare Worker proxy route) - LIVE
 #     Root: zerodevllc.com -> redirects to /drift/
+#   zerodevllc.store/drift/  (via Cloudflare Worker proxy route) - LIVE
 #   workers.dev deployment: https://drift-game.michaelmorangeometricpatterns.workers.dev - LIVE
 #
 # To add zerodevllc.net/drift:
