@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
     root: '.',
-    base: '/Drift-Game/',
+    base: '/drift-game/',
     publicDir: 'public',
     build: {
         outDir: 'dist',

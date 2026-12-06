@@ -655,7 +655,7 @@ export class AdvancedSuspension {
         this.damperRate = 1500;  // Ns/m
         this.travel = 0;
         this.velocity = 0;
-        this rideHeight = 0.15; // m
+        this.rideHeight = 0.15; // m
         
         // Suspension geometry
         this.length = 1.2;      // Control arm length (m)
