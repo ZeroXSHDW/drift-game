@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Drift Game - Dodge Charger & Audi S3 Drifting</title>
+    <title>Drift Game - JDM Drifting</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { overflow: hidden; background: #0a0a0f; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -12,6 +12,7 @@
         #loading-screen.hidden { opacity: 0; visibility: hidden; }
         .loading-logo { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ff6b35 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 1rem; animation: pulse 2s ease-in-out infinite; }
         @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes pulse-red { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
         .loading-bar { width: 300px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-top: 1rem; }
         .loading-progress { height: 100%; background: linear-gradient(90deg, #ff6b35, #f7931e); border-radius: 3px; width: 0%; transition: width 0.3s ease; }
         .loading-text { color: #888; margin-top: 1rem; font-size: 0.9rem; }
@@ -54,6 +55,11 @@
         .career-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
         .career-indicator .value { color: #f7931e; font-weight: 700; }
     </style>
+
+    <script type="importmap">
+    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
+    </script>
+  <script type="module" crossorigin src="/drift-game/assets/index-3MlXeGtH.js"></script>
 </head>
 <body>
     <div id="loading-screen">
@@ -63,7 +69,7 @@
     </div>
     <div id="menu-screen">
         <div class="menu-title">DRIFT GAME</div>
-        <div class="menu-subtitle">Dodge Charger • Audi S3 • Cone Drifting</div>
+        <div class="menu-subtitle">AE86 • Silvia • GR86 • JDM Drifting</div>
         <div class="menu-options">
             <button class="menu-btn primary" id="btn-start">Start Drifting</button>
             <button class="menu-btn" id="btn-cars">Select Car</button>
@@ -78,6 +84,7 @@
             <div class="hud-panel"><h3>Gear</h3><div class="hud-value" id="gear-value">N</div></div>
             <div class="hud-panel"><h3>RPM</h3><div class="hud-value" id="rpm-value">0<span class="hud-unit">k</span></div></div>
             <div class="hud-panel"><h3>Score</h3><div class="hud-value" id="score-value">0</div></div>
+            <div class="hud-panel"><h3>Mode</h3><div class="hud-value" id="mode-display" style="font-size: 1.2rem; font-weight: 600;">Free Roam</div></div>
         </div>
         <div class="hud-bottom">
             <div class="drift-indicator"><div class="drift-angle" id="drift-angle">0°</div><div class="drift-label">Drift Angle</div></div>
@@ -100,9 +107,8 @@
     <div class="weather-indicator"><span class="label">Weather</span><span class="value" id="weather-value">Dry</span></div>
     <div class="career-indicator"><span class="label">Career</span><span class="value" id="career-value">Lv.1 · $5,000</span></div>
     <div class="career-indicator" style="top:140px;"><span class="label">FPS</span><span class="value" id="fps-value">60</span></div>
-    <script type="importmap">
-    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
-    </script>
-    <script type="module" src="src/main.js"></script>
+    <div class="career-indicator" style="top:200px;"><span class="label">Damage</span><span class="value" id="damage-value" style="color: #44ff44;">0%</span></div>
+    <div class="career-indicator" style="top:260px;"><span class="label">VR</span><span class="value" id="vr-status" style="color: #888;">Inactive</span></div>
+    <div class="career-indicator" style="top:320px;"><span class="label">Track Grip</span><span class="value" id="track-grip" style="color: #44ff44;">100%</span></div>
 </body>
 </html>
