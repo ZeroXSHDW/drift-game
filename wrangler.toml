@@ -9,8 +9,5 @@ branch = "main"
 command = "npm run build"
 watch_dir = "dist"
 
-[site]
-bucket = "./dist"
-
 [vars]
 NODE_ENV = "production"
