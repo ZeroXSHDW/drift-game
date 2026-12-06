@@ -58,13 +58,23 @@
         .career-indicator { position: fixed; top: 80px; right: 20px; background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(247, 147, 30, 0.3); border-radius: 12px; padding: 12px 20px; backdrop-filter: blur(10px); z-index: 100; color: #fff; font-size: 0.9rem; }
         .career-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
         .career-indicator .value { color: #f7931e; font-weight: 700; }
+        .menu-section { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 26px; }
+        .menu-section-label { color: #888; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; font-weight: 600; margin-bottom: 6px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; }
+        .menu-grid .menu-btn { flex-direction: column; padding: 16px 10px; font-size: 0.95rem; justify-content: center; gap: 8px; }
+        .menu-grid .car-btn { color: #fff; border: 2px solid rgba(255,255,255,0.2); text-shadow: 0 0 10px rgba(0,0,0,0.8); }
+        .menu-grid .car-btn.active { border-color: #ff6b35; box-shadow: 0 0 24px rgba(255,107,53,0.45); }
+        .menu-grid .track-btn { color: #fff; border: 2px solid rgba(247,147,30,0.25); text-shadow: 0 0 10px rgba(0,0,0,0.8); }
+        .menu-grid .track-btn.active { border-color: #f7931e; box-shadow: 0 0 24px rgba(247,147,30,0.45); }
+        .menu-hint { color: #666; font-size: 0.85rem; margin-top: 6px; }
     </style>
+
 
 
     <script type="importmap">
     {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
     </script>
-  <script type="module" crossorigin src="/drift-game/assets/index-3MlXeGtH.js"></script>
+  <script type="module" crossorigin src="/drift-game/assets/index-BpI_67pQ.js"></script>
 </head>
 <body>
     <div id="loading-screen">
@@ -74,11 +84,22 @@
     </div>
     <div id="menu-screen">
         <div class="menu-title">DRIFT GAME</div>
-        <div class="menu-subtitle">AE86 • Silvia • GR86 • JDM Drifting</div>
+        <div class="menu-subtitle">Pick a car, choose a track, then start drifting</div>
+
+        <div class="menu-section">
+            <div class="menu-section-label">Car</div>
+            <div class="menu-grid" id="menu-car-selector"></div>
+            <div class="menu-hint" id="menu-car-hint">Toyota GR86 selected</div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-section-label">Track</div>
+            <div class="menu-grid" id="menu-track-selector"></div>
+            <div class="menu-hint" id="menu-track-hint">Harbor Drift Course</div>
+        </div>
+
         <div class="menu-options">
-            <button class="menu-btn primary" id="btn-start">Start Drifting</button>
-            <button class="menu-btn" id="btn-cars">Select Car</button>
-            <button class="menu-btn" id="btn-tracks">Select Track</button>
+            <button class="menu-btn primary" id="btn-start">Start Race</button>
             <button class="menu-btn" id="btn-settings">Settings</button>
         </div>
     </div>
@@ -108,11 +129,19 @@
         <div class="control-item"><span class="control-key">R</span> Reset</div>
         <div class="control-item"><span class="control-key">Esc</span> Menu</div>
         <div class="control-item"><span class="control-key">1-4</span> Weather (dry→storm)</div>
+        <div class="control-item"><span class="control-key">Ctrl+S</span> Setup Panel</div>
+        <div class="control-item"><span class="control-key">Ctrl+G</span> Garage</div>
+        <div class="control-item"><span class="control-key">Ctrl+R</span> Repair Shop</div>
+        <div class="control-item"><span class="control-key">M</span> Game Modes</div>
+        <div class="control-item"><span class="control-key">Ctrl+V</span> VR</div>
+        <div class="control-item"><span class="control-key">Ctrl+T</span> Track Editor</div>
+        <div class="control-item"><span class="control-key">Ctrl+L</span> Livery Editor</div>
     </div>
     <div class="weather-indicator"><span class="label">Weather</span><span class="value" id="weather-value">Dry</span></div>
     <div class="career-indicator"><span class="label">Career</span><span class="value" id="career-value">Lv.1 · $5,000</span></div>
     <div class="career-indicator" style="top:140px;"><span class="label">FPS</span><span class="value" id="fps-value">60</span></div>
     <div class="career-indicator" style="top:200px;"><span class="label">Damage</span><span class="value" id="damage-value" style="color: #44ff44;">0%</span></div>
+    <div class="career-indicator" style="top:230px;"><span class="label">Wear</span><span class="value" id="wear-value" style="color: #44ff44;">0%</span></div>
     <div class="career-indicator" style="top:260px;"><span class="label">VR</span><span class="value" id="vr-status" style="color: #888;">Inactive</span></div>
     <div class="career-indicator" style="top:320px;"><span class="label">Track Grip</span><span class="value" id="track-grip" style="color: #44ff44;">100%</span></div>
 </body>
