@@ -102,6 +102,7 @@ jobs:
         with:
           name: dist
           path: ./dist
+          fetch-depth: 0
       
       - name: Copy .nojekyll to dist
         run: cp .nojekyll dist/.nojekyll
