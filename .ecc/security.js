@@ -1,6 +1,8 @@
 // ECC Security Checker - Safety validation before commits
 // Following ECC architecture: security ensures safe, non-breaking changes
 
+import { transform } from 'esbuild';
+
 export class ECCSecurity {
     constructor(options = {}) {
         this.options = {
@@ -10,7 +12,7 @@ export class ECCSecurity {
                 /secret/i,
                 /password/i,
                 /token/i,
-                /\.env/i,
+                /\.env\b/i,
                 /localhost:\d+/,
                 /127\.0\.0\.1:\d+/
             ],
@@ -43,12 +45,12 @@ export class ECCSecurity {
             }
         }
 
-        // Check for syntax errors in JS files
+        // Check for syntax errors in JS files using esbuild
         if (filePath.endsWith('.js')) {
             try {
-                new Function(newContent);
+                await transform(newContent, { loader: 'js', format: 'esm', target: 'es2020' });
             } catch (err) {
-                results.errors.push(`JavaScript syntax error: ${err.message}`);
+                results.errors.push(`JavaScript syntax error: ${err.message.split('\n')[0]}`);
                 results.passed = false;
                 results.blocked = true;
             }

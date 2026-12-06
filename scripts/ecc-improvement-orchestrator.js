@@ -1,12 +1,13 @@
 // ECC Improvement Orchestrator - Main loop for continuous visual improvements
 // Architecture: Skills + Instincts + Memory + Security + Research-first + freellmapi
 
-import { FreellmapiClient } from '../scripts/freellmapi-client.js';
-import { ECCInstincts } from './instincts.js';
-import { ECCMemory } from './memory.js';
-import { ECCSecurity } from './security.js';
+import { FreellmapiClient } from './freellmapi-client.js';
+import { ECCInstincts } from '../.ecc/instincts.js';
+import { ECCMemory } from '../.ecc/memory.js';
+import { ECCSecurity } from '../.ecc/security.js';
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 
 const WORKDIR = process.cwd();
 const LOG_FILE = '/var/folders/22/sw_w869d4msd312xmrx6hp2m0000gn/T/kilo/drift-ecc-improvement.log';
@@ -77,7 +78,6 @@ function writeFile(filePath, content) {
 function runBuild() {
     try {
         log('ECC: Running production build...');
-        const { execSync } = require('child_process');
         const result = execSync('npm run build 2>&1', { cwd: WORKDIR, timeout: 120000 });
         log('ECC: Build successful');
         return true;
@@ -89,7 +89,6 @@ function runBuild() {
 
 function commitAndPush(message) {
     try {
-        const { execSync } = require('child_process');
         execSync('git add -A', { cwd: WORKDIR });
 
         // Check if there are changes to commit
@@ -229,8 +228,12 @@ function applySimulationImprovements(code, filePath, skill, instinctAction) {
             break;
         case 'car-visuals':
             if (filePath.includes('CarManager.js')) {
-                result = result.replace(/clearcoatRoughness: car\.paint\.clearcoatRoughness,/g,
-                    'clearcoatRoughness: car.paint.clearcoatRoughness,\n            anisotropy: 1.0');
+                // Add anisotropy to texture sampling (valid for textures, not materials)
+                // Instead, enhance clearcoat settings
+                result = result.replace(
+                    'clearcoatRoughness: car.paint.clearcoatRoughness,',
+                    'clearcoatRoughness: car.paint.clearcoatRoughness,\n            iridescence: 0.3,'
+                );
             }
             break;
         case 'environment':

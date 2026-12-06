@@ -178,6 +178,7 @@ export class CarManager {
             roughness: car.paint.roughness,
             clearcoat: car.paint.clearcoat,
             clearcoatRoughness: car.paint.clearcoatRoughness,
+            iridescence: 0.3,
             envMap: this.envMap,
             envMapIntensity: 1.4,
             anisotropy: 1.0

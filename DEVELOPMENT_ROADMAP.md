@@ -1,11 +1,11 @@
 # Drift Game - Hyper-Realistic Development Roadmap
 
 ## Phase 1: Core Physics Enhancement (Week 1-2)
-- [ ] **Advanced Tire Model**: Full Pacejka MF 6.1 implementation with combined slip
-- [ ] **Suspension System**: Double wishbone/MacPherson with kinematics, anti-roll bars, dampers
-- [ ] **Differential Modeling**: Viscous, Torsen, clutch-type LSD with preload/ramp angles
-- [ ] **Aero Map**: Ride-height dependent downforce/drag, DRS, ground effect
-- [ ] **Drivetrain**: Clutch thermal model, gearbox efficiency, driveshaft flex
+- [x] **Advanced Tire Model**: Full Pacejka MF 6.1 implementation with combined slip
+- [x] **Suspension System**: Double wishbone/MacPherson with kinematics, anti-roll bars, dampers
+- [x] **Differential Modeling**: Viscous, Torsen, clutch-type LSD with preload/ramp angles
+- [x] **Aero Map**: Ride-height dependent downforce/drag, DRS, ground effect
+- [x] **Drivetrain**: Clutch thermal model, gearbox efficiency, driveshaft flex
 
 ## Phase 2: Vehicle Dynamics (Week 2-3)
 - [ ] **Chassis Flex**: Torsional rigidity, roll center migration

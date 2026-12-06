@@ -1,0 +1,32 @@
+[
+  {
+    "id": "fail_1796540535651_lydab9d",
+    "timestamp": "2026-12-06T07:02:15.651Z",
+    "file": "src/cars/CarManager.js",
+    "error": "Blocked pattern found: /\\.env/i, JavaScript syntax error: Cannot use import statement outside a module, Build did not pass",
+    "context": {
+      "skill": "car-visuals",
+      "action": "general_improvement"
+    }
+  },
+  {
+    "id": "fail_1796540567495_zwq3gjw",
+    "timestamp": "2026-12-06T07:02:47.495Z",
+    "file": "src/cars/CarManager.js",
+    "error": "Blocked pattern found: /\\.env/i, JavaScript syntax error: Cannot use import statement outside a module",
+    "context": {
+      "skill": "car-visuals",
+      "action": "general_improvement"
+    }
+  },
+  {
+    "id": "fail_1796540618163_xqd6g4u",
+    "timestamp": "2026-12-06T07:03:38.163Z",
+    "file": "src/cars/CarManager.js",
+    "error": "JavaScript syntax error: Transform failed with 1 error:",
+    "context": {
+      "skill": "car-visuals",
+      "action": "general_improvement"
+    }
+  }
+]
