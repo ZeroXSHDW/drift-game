@@ -1,6 +1,17 @@
 // Particle System - Tire smoke, dust, sparks, debris
 import * as THREE from 'three';
 
+// Compound-specific smoke colors (matching TireCompounds.js)
+const COMPOUND_SMOKE_COLORS = {
+    soft:     { r: 1.0, g: 0.2, b: 0.4,   name: 'Soft'     }, // Pink/red smoke
+    medium:   { r: 1.0, g: 0.8, b: 0.0,   name: 'Medium'   }, // Yellow/gold smoke
+    hard:     { r: 0.5, g: 0.5, b: 0.55,  name: 'Hard'     }, // Gray smoke
+    wet:      { r: 0.0, g: 0.5, b: 1.0,   name: 'Wet'      }, // Blue smoke (water spray)
+    drift:    { r: 1.0, g: 0.4, b: 0.1,   name: 'Drift'    }, // Orange smoke
+    semiSlick:{ r: 0.8, g: 0.2, b: 0.8,   name: 'Semi-Slick' }, // Purple smoke
+    default:  { r: 0.5, g: 0.5, b: 0.55,  name: 'Default'  }  // Gray
+};
+
 export class ParticleSystem {
     constructor(scene, options = {}) {
         this.scene = scene;
@@ -59,15 +70,32 @@ export class ParticleSystem {
         this.count++;
     }
 
-    spawnTireSmoke(position, velocity, intensity = 1, tireTemp = 80) {
+    spawnTireSmoke(position, velocity, intensity = 1, tireTemp = 80, compound = 'default') {
         const count = Math.floor(3 + intensity * 5);
+        
+        // Get compound-specific base color
+        const compoundColor = COMPOUND_SMOKE_COLORS[compound] || COMPOUND_SMOKE_COLORS.default;
+        
         // Hotter tires = darker, thicker smoke
         const tempFactor = Math.min(1.0, Math.max(0, (tireTemp - 70) / 60));
-        const smokeR = 0.4 + tempFactor * 0.2;   // gray to dark gray
-        const smokeG = 0.4 + tempFactor * 0.2;
-        const smokeB = 0.45 + tempFactor * 0.15;
-        const color = new THREE.Color(smokeR, smokeG, smokeB);
+        const tempDarken = 1.0 - tempFactor * 0.3;
+        
+        // Blend compound color with temperature darkening
+        const smokeR = compoundColor.r * tempDarken;
+        const smokeG = compoundColor.g * tempDarken;
+        const smokeB = compoundColor.b * tempDarken;
+        
+        const baseColor = new THREE.Color(smokeR, smokeG, smokeB);
+        
         for (let i = 0; i < count; i++) {
+            // Add slight color variation per particle
+            const variation = 0.9 + Math.random() * 0.2;
+            const color = new THREE.Color(
+                Math.min(1, baseColor.r * variation),
+                Math.min(1, baseColor.g * variation),
+                Math.min(1, baseColor.b * variation)
+            );
+            
             this.spawn(
                 position.clone().add(new THREE.Vector3(
                     (Math.random() - 0.5) * 0.4,
@@ -104,6 +132,33 @@ export class ParticleSystem {
                 color,
                 0.3 + Math.random() * 0.5,
                 0.4 + Math.random() * 0.6
+            );
+        }
+    }
+
+    spawnSurfaceDust(position, velocity, surfaceProps, intensity = 1) {
+        const dustMult = surfaceProps.dustMultiplier || 0.1;
+        const count = Math.floor(2 + intensity * 3 * dustMult);
+        
+        // Use surface color for dust
+        const surfaceColor = surfaceProps.color || 0x887766;
+        const color = new THREE.Color(surfaceColor);
+        
+        for (let i = 0; i < count; i++) {
+            this.spawn(
+                position.clone().add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.5,
+                    0,
+                    (Math.random() - 0.5) * 0.5
+                )),
+                velocity.clone().add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.8,
+                    Math.random() * 0.8,
+                    (Math.random() - 0.5) * 0.8
+                )),
+                color,
+                0.2 + Math.random() * 0.6,
+                0.3 + Math.random() * 0.8
             );
         }
     }

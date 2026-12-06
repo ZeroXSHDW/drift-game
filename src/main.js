@@ -11,6 +11,12 @@ import { AudioEngine } from './core/AudioEngine.js';
 import { TelemetrySystem } from './telemetry/TelemetrySystem.js';
 import { CareerMode } from './career/CareerMode.js';
 import { AIManager } from './ai/AIManager.js';
+import { CarSetupManager } from './cars/CarSetupManager.js';
+import { ReplaySystem } from './racing/ReplaySystem.js';
+import { LeaderboardSystem } from './racing/LeaderboardSystem.js';
+import { DynamicWeatherSystem } from './core/DynamicWeather.js';
+import { SetupPanel } from './ui/SetupPanel.js';
+import { GarageCustomization, GaragePanel } from './ui/GarageCustomization.js';
 
 class DriftGame {
     constructor() {
@@ -22,6 +28,17 @@ class DriftGame {
         this.telemetry = new TelemetrySystem({ maxFrames: 7200 });
         this.career = new CareerMode();
         this.ai = null;
+        
+        // New systems
+        this.setupManager = new CarSetupManager();
+        this.replaySystem = new ReplaySystem({ maxFrames: 36000 });
+        this.leaderboards = new LeaderboardSystem();
+        this.dynamicWeather = null;
+        this.setupPanel = null;
+        
+        // Garage customization
+        this.garage = null;
+        this.garagePanel = null;
 
         this.lastTime = 0;
         this.driftComboTimer = 0;
@@ -43,6 +60,12 @@ class DriftGame {
         await this.tracks.init(this.game.scene, this.game.physics);
         this.updateLoading(70, 'Initializing weather & audio...');
 
+        // Initialize track surface manager for current track
+        const currentTrack = this.tracks.getCurrentTrack();
+        if (currentTrack) {
+            this.game.physics.trackSurfaceManager.init(currentTrack.id);
+        }
+
         // Connect environment map to cars for PBR reflections
         this.cars.setEnvironmentMap(this.game.environment.getTexture());
 
@@ -50,8 +73,36 @@ class DriftGame {
         this.game.weather.setSunLight(this.game.sunLight);
         this.game.weather.setAmbientLight(this.game.ambientLight);
 
+        // Initialize dynamic weather system
+        this.dynamicWeather = new DynamicWeatherSystem(this.game.weather, { enabled: true });
+
         // Initialize audio on first interaction
         this.game.audio.init();
+
+        // Initialize setup manager for current car
+        const currentCar = this.cars.getCurrentCar();
+        if (currentCar) {
+            this.setupManager.init(currentCar.id, currentCar.specs);
+            // Load saved setup if exists
+            const savedSetup = localStorage.getItem(`driftGame_setup_${currentCar.id}`);
+            if (savedSetup) {
+                this.setupManager.importSetup(currentCar.id, savedSetup);
+            }
+            // Apply setup to vehicle
+            this.setupManager.applyToVehicle(this.game.physics.vehicle);
+        }
+
+        // Initialize setup panel
+        this.setupPanel = new SetupPanel(this, this.setupManager);
+        this.setupPanel.init();
+
+        // Initialize garage customization
+        this.garage = new GarageCustomization(this.cars, this.game.scene);
+        this.garagePanel = new GaragePanel(this, this.garage);
+        this.garagePanel.init();
+
+        // Initialize replay system
+        this.replaySystem.loadFromLocalStorage('last');
 
         this.updateLoading(85, 'Setting up UI...');
 
@@ -102,6 +153,44 @@ class DriftGame {
             if (e.key === '3') this.game.weather.setRain(0.7);
             if (e.key === '4') this.game.weather.setRain(1.0);
 
+            // Setup panel - S key (when not in session or with modifier)
+            if (e.key === 's' || e.key === 'S') {
+                if (!this.game.sessionActive || e.ctrlKey || e.metaKey) {
+                    e.preventDefault();
+                    this.toggleSetupPanel();
+                }
+            }
+
+            // Replay - V key
+            if (e.key === 'v' || e.key === 'V') {
+                if (!this.game.sessionActive) {
+                    this.toggleReplay();
+                }
+            }
+
+            // Leaderboards - L key
+            if (e.key === 'l' || e.key === 'L') {
+                if (!this.game.sessionActive) {
+                    this.showLeaderboards();
+                }
+            }
+
+            // Dynamic weather toggle - W key
+            if (e.key === 'w' || e.key === 'W') {
+                if (e.ctrlKey || e.metaKey) {
+                    e.preventDefault();
+                    this.toggleDynamicWeather();
+                }
+            }
+
+            // Garage customization - G key (when not in session)
+            if (e.key === 'g' || e.key === 'G') {
+                if (!this.game.sessionActive && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    this.toggleGarage();
+                }
+            }
+
             // Photo mode
             if (e.key === 'p' || e.key === 'P') {
                 this.game.photo.toggle();
@@ -129,12 +218,123 @@ class DriftGame {
         });
     }
 
-    toggleGhost() {
-        const ghosts = this.game.ghosts.getActiveGhosts();
-        if (ghosts.length > 0) {
-            this.game.ghosts.stopAll();
+    toggleSetupPanel() {
+        if (this.setupPanel) {
+            if (this.setupPanel.isVisible) {
+                this.setupPanel.hide();
+            } else {
+                const carId = this.cars.getCurrentCarId();
+                this.setupPanel.show(carId);
+            }
+        }
+    }
+
+    toggleGarage() {
+        if (this.garagePanel) {
+            if (this.garagePanel.isVisible) {
+                this.garagePanel.hide();
+            } else {
+                const carId = this.cars.getCurrentCarId();
+                this.garagePanel.show(carId);
+            }
+        }
+    }
+
+    toggleReplay() {
+        if (this.replaySystem.isPlaying) {
+            this.replaySystem.stopPlayback(this.game.ghosts);
+            this.ui.showDriftMessage('Replay Stopped', 0, 'info');
+        } else if (this.replaySystem.frames.length > 0) {
+            const carMeshes = [this.cars.getCarMesh()].filter(Boolean);
+            if (this.replaySystem.startPlayback(this.game.ghosts, carMeshes)) {
+                this.ui.showDriftMessage('Replay Started', 0, 'info');
+            }
         } else {
-            this.game.ghosts.startAll();
+            this.ui.showDriftMessage('No Replay Data', 0, 'warning');
+        }
+    }
+
+    showLeaderboards() {
+        const track = this.tracks.getCurrentTrack();
+        const car = this.cars.getCurrentCar();
+        if (!track || !car) return;
+
+        const leaderboards = this.leaderboards.getTrackLeaderboards(track.id);
+        
+        let content = '<div style="max-height: 400px; overflow-y: auto;">';
+        for (const [category, entries] of Object.entries(leaderboards)) {
+            if (entries.length === 0) continue;
+            content += `
+                <h4 style="color: #ff6b35; margin: 16px 0 8px;">${this.leaderboards.getCategoryName(category)}</h4>
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,107,53,0.3);">
+                            <th style="text-align: left; padding: 8px; color: #888;">Pos</th>
+                            <th style="text-align: left; padding: 8px; color: #888;">Driver</th>
+                            <th style="text-align: left; padding: 8px; color: #888;">Car</th>
+                            <th style="text-align: right; padding: 8px; color: #888;">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            entries.slice(0, 10).forEach((entry, i) => {
+                content += `
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <td style="padding: 8px; color: ${i === 0 ? '#ffcc00' : i === 1 ? '#aaa' : i === 2 ? '#cc8800' : '#ccc'};">${i + 1}</td>
+                        <td style="padding: 8px;">${entry.driverName}</td>
+                        <td style="padding: 8px; color: #888;">${entry.carId}</td>
+                        <td style="padding: 8px; text-align: right; color: #ff6b35;">${this.leaderboards.formatScore(category, entry.score)}</td>
+                    </tr>
+                `;
+            });
+            content += '</tbody></table>';
+        }
+        content += '</div>';
+
+        let panel = document.getElementById('leaderboard-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'leaderboard-panel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 50%; left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(10,10,15,0.98);
+                border: 1px solid rgba(255,107,53,0.5);
+                border-radius: 16px;
+                padding: 32px;
+                min-width: 500px;
+                max-width: 90vw;
+                max-height: 80vh;
+                z-index: 3000;
+                display: none;
+            `;
+            document.body.appendChild(panel);
+            
+            panel.addEventListener('click', (e) => {
+                if (e.target === panel) panel.style.display = 'none';
+            });
+        }
+        
+        panel.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2 style="color: #ff6b35;">Leaderboards - ${track.name}</h2>
+                <button style="background: none; border: none; color: #888; font-size: 1.5rem; cursor: pointer;">×</button>
+            </div>
+            ${content}
+        `;
+        
+        panel.querySelector('button').addEventListener('click', () => panel.style.display = 'none');
+        panel.style.display = 'block';
+    }
+
+    toggleDynamicWeather() {
+        if (this.dynamicWeather) {
+            this.dynamicWeather.setEnabled(!this.dynamicWeather.enabled);
+            this.ui.showDriftMessage(
+                this.dynamicWeather.enabled ? 'Dynamic Weather Enabled' : 'Dynamic Weather Disabled',
+                0, 'info'
+            );
         }
     }
 
@@ -181,6 +381,17 @@ class DriftGame {
             this.updateHUD();
 
             this.updateDriftCombo(delta, vehicle);
+
+            // Record replay frame
+            if (this.replaySystem && this.replaySystem.recording) {
+                const carMesh = this.cars.getCarMesh();
+                this.replaySystem.recordFrame(vehicle, carMesh);
+            }
+
+            // Update dynamic weather
+            if (this.dynamicWeather) {
+                this.dynamicWeather.update(delta);
+            }
 
             if (this.input.getReset()) {
                 this.resetCar();
@@ -246,6 +457,12 @@ class DriftGame {
             this.game.physics.vehicle.angularVelocity.set(0, 0, 0);
         }
 
+        // Start replay recording
+        if (this.replaySystem) {
+            this.replaySystem.startRecording();
+            this.replaySystem.saveToLocalStorage('last');
+        }
+
         // Spawn AI opponents
         const car = this.cars.getCurrentCar();
         if (car) {
@@ -277,6 +494,22 @@ class DriftGame {
 
         if (this.game.physics) {
             this.game.physics.createVehicle(this.cars.getCurrentCar().specs);
+            
+            // Apply saved setup to new vehicle
+            const car = this.cars.getCurrentCar();
+            if (car) {
+                this.setupManager.init(car.id, car.specs);
+                const savedSetup = localStorage.getItem(`driftGame_setup_${car.id}`);
+                if (savedSetup) {
+                    this.setupManager.importSetup(car.id, savedSetup);
+                }
+                this.setupManager.applyToVehicle(this.game.physics.vehicle);
+                
+                // Update garage customization for new car
+                if (this.garage) {
+                    this.garage.setCar(car.id);
+                }
+            }
         }
     }
 
@@ -284,6 +517,12 @@ class DriftGame {
         this.tracks.selectTrack(trackId);
         this.ui.updateTrackSelector();
         this.resetCar();
+        
+        // Reinitialize track surface manager for new track
+        const track = this.tracks.getCurrentTrack();
+        if (track && this.game.physics.trackSurfaceManager) {
+            this.game.physics.trackSurfaceManager.init(track.id);
+        }
     }
 
     onConeHit(cone) {
@@ -296,14 +535,39 @@ class DriftGame {
 
         this.input.vibrate(100, 0.5, 0.3);
     }
-
     onLapComplete(lapTime) {
         this.game.currentLap++;
         const isBest = lapTime < (this.tracks.getCurrentTrack().bestTime || Infinity);
+
         this.ui.showLapTime(lapTime, isBest);
 
         if (isBest) {
             this.ui.showDriftMessage('NEW BEST LAP!', 1000, 'best');
+        }
+
+        // Add to leaderboards
+        const track = this.tracks.getCurrentTrack();
+        const car = this.cars.getCurrentCar();
+        if (track && car) {
+            // Time trial leaderboard
+            this.leaderboards.addEntry('timeTrial', {
+                trackId: track.id,
+                carId: car.id,
+                driverName: this.career?.driverName || 'Player',
+                score: lapTime,
+                date: Date.now()
+            });
+
+            // Drift score leaderboard (if score is high enough)
+            if (this.game.score > 0) {
+                this.leaderboards.addEntry('driftScore', {
+                    trackId: track.id,
+                    carId: car.id,
+                    driverName: this.career?.driverName || 'Player',
+                    score: this.game.score,
+                    date: Date.now()
+                });
+            }
         }
 
         if (this.game.currentLap >= this.game.maxLaps) {
@@ -314,6 +578,12 @@ class DriftGame {
     finishRace() {
         this.game.sessionActive = false;
         this.ui.showDriftMessage('RACE COMPLETE!', this.game.score, 'finish');
+
+        // Stop replay recording
+        if (this.replaySystem && this.replaySystem.recording) {
+            this.replaySystem.stopRecording();
+            this.replaySystem.saveToLocalStorage('last');
+        }
 
         setTimeout(() => {
             this.ui.showPauseMenu();

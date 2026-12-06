@@ -1,6 +1,8 @@
 // Physics World with Advanced Vehicle Dynamics
 import * as THREE from 'three';
 import { PacejkaTireModel, SuspensionSystem, Differential } from './AdvancedPhysics.js';
+import { TireCompoundManager } from './TireCompounds.js';
+import { TrackSurfaceManager } from '../tracks/TrackSurfaceManager.js';
 
 export class PhysicsWorld {
     constructor() {
@@ -11,7 +13,10 @@ export class PhysicsWorld {
         this.timeStep = 1/60;
         this.maxSubSteps = 3;
         
-        // Surface properties
+        // Track surface manager
+        this.trackSurfaceManager = new TrackSurfaceManager();
+        
+        // Surface properties (legacy fallback)
         this.surfaceGrip = 1.0;
         this.surfaceType = 'asphalt';
         this.rubberBuildup = 0;
@@ -20,9 +25,13 @@ export class PhysicsWorld {
         this.rubberMarks = []; // {x, z, angle, intensity, life}
         this.maxRubberMarks = 500;
         this.markLife = 30; // seconds
+
+        // Tire compound system
+        this.tireCompounds = new TireCompoundManager();
     }
     
-    async init() {
+    async init(trackId = 'drift_course_1') {
+        this.trackSurfaceManager.init(trackId);
         this.setupWorld();
         this.createGround();
     }
@@ -64,7 +73,7 @@ export class PhysicsWorld {
     }
     
     createVehicle(carSpecs) {
-        this.vehicle = new AdvancedVehiclePhysics(carSpecs, this);
+        this.vehicle = new AdvancedVehiclePhysics(carSpecs, this, this.tireCompounds);
         return this.vehicle;
     }
     
@@ -136,14 +145,22 @@ export class PhysicsWorld {
             const heatFactor = Math.min(1.0, (wheelTemp - 80) / 200);
             const markColor = 0x111111 + Math.floor(heatFactor * 0x555555);
 
+            // Vehicle yaw angle for mark orientation
+            const vehicleYaw = Math.atan2(vehicle.quaternion.x, vehicle.quaternion.w) * 2;
+            
+            // Get surface wear rate for mark persistence
+            const surfaceProps = this.getSurfaceProperties(markX, markZ);
+            const markLife = this.markLife * (1 / (surfaceProps.wearRate || 1.0));
+
             this.rubberMarks.push({
                 x: markX,
                 z: markZ,
+                angle: vehicleYaw,
                 intensity: intensity,
                 color: markColor,
                 temp: wheelTemp,
                 time: Date.now(),
-                life: this.markLife
+                life: markLife
             });
         });
 
@@ -207,7 +224,32 @@ export class PhysicsWorld {
         this.surfaceMap.set(key, surfaceType);
     }
 
-    getSurfaceProperties(surfaceType) {
+    getSurfaceProperties(x, z) {
+        // Use track surface manager for position-based surface properties
+        if (this.trackSurfaceManager) {
+            const surface = this.trackSurfaceManager.getSurfaceAtPosition(x, z);
+            const isWet = this.weather?.getWetness?.() > 0.3 || false;
+            const ambientTemp = this.weather?.getAmbientTemp?.() || 20;
+            const surfaceGrip = this.trackSurfaceManager.getSurfaceGrip(surface.id, isWet, ambientTemp);
+            
+            return {
+                grip: surfaceGrip,
+                damping: 0.9 - surface.roughness * 0.2,
+                rollingResistance: 0.01 + surface.roughness * 0.05,
+                surfaceType: surface.id,
+                color: surface.color,
+                roughness: surface.roughness,
+                dustMultiplier: surface.dustMultiplier || 0.1,
+                wearRate: surface.wearRate || 1.0
+            };
+        }
+        
+        // Fallback to legacy surfaces
+        return this.surfaces[this.surfaceType] || this.surfaces.asphalt;
+    }
+
+    // Legacy method for backward compatibility
+    getSurfacePropertiesLegacy(surfaceType) {
         return this.surfaces[surfaceType] || this.surfaces.asphalt;
     }
 
@@ -239,9 +281,10 @@ export class PhysicsWorld {
 
 // Advanced Vehicle Physics with Pacejka Tires, Suspension, Differential
 export class AdvancedVehiclePhysics {
-    constructor(specs, world) {
+    constructor(specs, world, tireCompoundManager = null) {
         this.specs = specs;
         this.world = world;
+        this.tireCompoundManager = tireCompoundManager || (world?.tireCompounds) || null;
         
         // Chassis state
         this.position = new THREE.Vector3(0, 1, 0);
@@ -261,11 +304,16 @@ export class AdvancedVehiclePhysics {
         };
         
         this.wheels = {
-            fl: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0 },
-            fr: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0 },
-            rl: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0 },
-            rr: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0 }
+            fl: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 },
+            fr: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 },
+            rl: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 },
+            rr: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 }
         };
+        
+        // Tire compound
+        this.currentTireCompound = 'medium';
+        this.frontTirePressure = 2.2;
+        this.rearTirePressure = 2.2;
         
         // Tire models (different per axle if needed)
         this.tireModels = {
@@ -491,8 +539,8 @@ export class AdvancedVehiclePhysics {
             const raycast = this.world.raycast(wheelPos, new THREE.Vector3(0, -1, 0), 0.5);
             wheel.contact = raycast.hit;
             
-            // Get surface properties
-            const surfaceProps = this.world.getSurfaceProperties(raycast.surface || 'asphalt');
+            // Get surface properties from track surface manager (position-based)
+            const surfaceProps = this.world.getSurfaceProperties(wheelPos.x, wheelPos.z);
             
             if (wheel.contact) {
                 // Wheel velocity in world space
@@ -520,12 +568,24 @@ export class AdvancedVehiclePhysics {
                 const normalLoad = this.cornerLoads[i];
                 wheel.load = normalLoad;
                 
+                // Get tire compound properties
+                const compound = this.tireCompoundManager ? this.tireCompoundManager.getCompound(this.currentTireCompound) : null;
+                const surfaceGrip = surfaceProps.grip;
+                const isWet = this.world?.weather?.getWetness?.() > 0.3 || surfaceProps.grip < 0.7;
+                const compoundGrip = compound ? this.tireCompoundManager.calculateEffectiveGrip(
+                    this.currentTireCompound, wheel.temperature, wheel.wear, surfaceGrip, isWet
+                ) : surfaceGrip;
+                
+                // Tire pressure effect on grip
+                const pressure = isFront ? this.frontTirePressure : this.rearTirePressure;
+                const pressureEffect = 1 + (pressure - 2.2) * 0.1; // Optimal at 2.2 bar
+                
                 // Calculate tire forces using Pacejka model
                 const tireForces = tireModel.calculateForces(
                     slipRatio,
                     slipAngle,
                     wheel.camber,
-                    normalLoad * surfaceProps.grip,
+                    normalLoad * compoundGrip * pressureEffect,
                     Math.abs(localVel.z),
                     !isFront && this.drivetrain !== 'fwd' // Driven wheels
                 );
@@ -568,9 +628,43 @@ export class AdvancedVehiclePhysics {
                 // Aligning torque (steering feedback)
                 wheel.aligningTorque = tireForces.Mz;
                 
-                // Update wheel state
-                wheel.temperature = tireForces.temperature;
-                wheel.wear = tireForces.wear;
+                // Update wheel temperature using tire compound model
+                if (this.tireCompoundManager) {
+                    const ambientTemp = this.world?.weather?.getAmbientTemp?.() || 20;
+                    const tempChange = this.tireCompoundManager.calculateTempChange(
+                        this.currentTireCompound,
+                        slipAngle,
+                        slipRatio,
+                        speedKmh,
+                        ambientTemp,
+                        wheel.temperature
+                    );
+                    wheel.temperature += tempChange * delta;
+                    wheel.temperature = THREE.MathUtils.clamp(wheel.temperature, ambientTemp - 10, 180);
+                    
+                    // Update tire wear
+                    const wearRate = this.tireCompoundManager.calculateWearRate(
+                        this.currentTireCompound,
+                        slipAngle,
+                        slipRatio,
+                        speedKmh,
+                        normalLoad,
+                        wheel.temperature
+                    );
+                    wheel.wear += wearRate * delta;
+                    wheel.wear = Math.min(1.0, wheel.wear);
+                } else {
+                    // Fallback
+                    wheel.temperature = tireForces.temperature;
+                    wheel.wear = tireForces.wear;
+                }
+                
+                // Update pressure based on temperature
+                if (this.tireCompoundManager) {
+                    const compound = this.tireCompoundManager.getCompound(this.currentTireCompound);
+                    const coldPressure = isFront ? this.frontTirePressure : this.rearTirePressure;
+                    wheel.pressure = this.tireCompoundManager.getEffectivePressure(coldPressure, wheel.temperature);
+                }
                 
                 // Wheel spin
                 const targetSpin = localVel.z / 0.35;
@@ -824,7 +918,53 @@ export class AdvancedVehiclePhysics {
             rr: this.wheels.rr.temperature
         };
     }
-    
+
+    getTireWear() {
+        return {
+            fl: this.wheels.fl.wear,
+            fr: this.wheels.fr.wear,
+            rl: this.wheels.rl.wear,
+            rr: this.wheels.rr.wear
+        };
+    }
+
+    getTirePressures() {
+        return {
+            fl: this.wheels.fl.pressure,
+            fr: this.wheels.fr.pressure,
+            rl: this.wheels.rl.pressure,
+            rr: this.wheels.rr.pressure
+        };
+    }
+
+    getTireCompound() {
+        return this.currentTireCompound;
+    }
+
+    getTireCompoundData() {
+        if (this.tireCompoundManager) {
+            return this.tireCompoundManager.getCompound(this.currentTireCompound);
+        }
+        return null;
+    }
+
+    setTireCompound(compoundId) {
+        if (this.tireCompoundManager && this.tireCompoundManager.compounds[compoundId]) {
+            this.currentTireCompound = compoundId;
+            return true;
+        }
+        return false;
+    }
+
+    setTirePressure(front, rear) {
+        this.frontTirePressure = front;
+        this.rearTirePressure = rear;
+        this.wheels.fl.pressure = front;
+        this.wheels.fr.pressure = front;
+        this.wheels.rl.pressure = rear;
+        this.wheels.rr.pressure = rear;
+    }
+
     getBrakeTemperatures() {
         return [...this.brakeTemp];
     }
@@ -864,6 +1004,7 @@ export class AdvancedVehiclePhysics {
             this.wheels[key].contact = false;
             this.wheels[key].temperature = 80;
             this.wheels[key].wear = 0;
+            this.wheels[key].pressure = key.startsWith('f') ? this.frontTirePressure : this.rearTirePressure;
         });
         
         // Reset suspension

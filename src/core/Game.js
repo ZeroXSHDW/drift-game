@@ -21,6 +21,7 @@ import { CarDamageSystem } from '../cars/CarDamageSystem.js';
 import { TracksideEnvironment } from './TracksideEnvironment.js';
 import { PuddleSystem } from './PuddleSystem.js';
 import { CloudSystem } from './CloudSystem.js';
+import { TireMarksRenderer } from './TireMarksRenderer.js';
 
 export class Game {
     constructor() {
@@ -134,6 +135,9 @@ export class Game {
 
         // Particle system (expanded for hyper-realistic effects)
         this.particles = new ParticleSystem(this.scene, { maxParticles: 3000 });
+
+        // Tire marks renderer
+        this.tireMarksRenderer = new TireMarksRenderer(this.scene, { maxMarks: 800 });
 
         // Weather system (realistic day/night, rain, wet surfaces)
         this.weather = new WeatherSystem(this.scene, {
@@ -784,11 +788,41 @@ export class Game {
                 );
                 const temps = vehicle.getTireTemperatures?.() || { rl: 80, rr: 80 };
                 const hotTemp = Math.max(temps.rl, temps.rr);
-                this.particles.spawnTireSmoke(smokePos, smokeVel, 1.5, hotTemp);
+                
+                // Get current tire compound for colored smoke
+                const compoundData = this.physics.getTireCompoundData?.();
+                const compoundId = compoundData ? compoundData.id : 'medium';
+                
+                this.particles.spawnTireSmoke(smokePos, smokeVel, 1.5, hotTemp, compoundId);
 
                 // Heat haze from tires
                 this.particles.spawnHeatHaze(smokePos, hotTemp);
             }
+
+            // Surface dust on loose surfaces (gravel, dirt, sand, grass)
+            const rearWheels = ['rl', 'rr'];
+            rearWheels.forEach(key => {
+                const wheel = vehicle.wheels[key];
+                if (wheel && wheel.contact) {
+                    const wheelPos = vehicle.wheelPositions[key].clone()
+                        .applyQuaternion(vehicle.quaternion)
+                        .add(vehicle.position);
+                    
+                    const surfaceProps = this.physics.getSurfaceProperties(wheelPos.x, wheelPos.z);
+                    const dustMult = surfaceProps.dustMultiplier || 0;
+                    
+                    // Spawn dust if surface produces dust and wheel is slipping
+                    if (dustMult > 0.5 && (Math.abs(wheel.slipAngle) > 0.1 || Math.abs(wheel.slipRatio) > 0.15)) {
+                        const intensity = Math.max(Math.abs(wheel.slipAngle), Math.abs(wheel.slipRatio));
+                        const dustVel = new THREE.Vector3(
+                            -vehicle.velocity.x * 0.2 + (Math.random() - 0.5) * 2,
+                            0.5 + Math.random() * 1.5,
+                            -vehicle.velocity.z * 0.2 + (Math.random() - 0.5) * 2
+                        );
+                        this.particles.spawnSurfaceDust(wheelPos, dustVel, surfaceProps, intensity);
+                    }
+                }
+            });
 
             // Exhaust particles
             if (vehicle.throttle > 0.5) {
@@ -1026,30 +1060,8 @@ export class Game {
     }
 
     initRubberMarks() {
-        const markGeo = new THREE.PlaneGeometry(1.0, 2.0);
-        markGeo.rotateX(-Math.PI / 2);
-        const markMat = new THREE.MeshBasicMaterial({
-            color: 0x1a1a1a,
-            transparent: true,
-            opacity: 0.5,
-            depthWrite: false,
-            depthTest: false,
-            vertexColors: true
-        });
-        this.rubberMarkMesh = new THREE.InstancedMesh(markGeo, markMat, 2000);
-        this.rubberMarkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        this.rubberMarkMesh.frustumCulled = false;
-
-        // Per-instance color attribute for heat-based mark coloring
-        const instanceColors = new Float32Array(2000 * 3);
-        markGeo.setAttribute('instanceColor', new THREE.InstancedBufferAttribute(instanceColors, 3));
-        this.rubberMarkMesh.geometry = markGeo;
-        this.rubberMarkMesh.instanceColor = instanceColors;
-
-        this.scene.add(this.rubberMarkMesh);
-
-        this._markDummy = new THREE.Object3D();
-        this._markCount = 0;
+        // Initialize tire marks renderer (replaces old instanced mesh system)
+        this.tireMarksRenderer = new TireMarksRenderer(this.scene, { maxMarks: 800 });
     }
 
     initDriftTrail() {
@@ -1125,41 +1137,20 @@ export class Game {
     }
 
     updateRubberMarks() {
-        if (!this.rubberMarkMesh) return;
+        if (!this.tireMarksRenderer) return;
 
         const marks = this.physics.getRubberMarks();
-        const dummy = this._markDummy;
-        let count = 0;
-
-        const now = Date.now();
-        marks.forEach((mark, i) => {
-            const age = now - mark.time;
-            const life = mark.life * 1000;
-            const alpha = Math.max(0, 1 - age / life);
-            if (alpha <= 0) return;
-
-            dummy.position.set(mark.x, 0.02, mark.z);
-            dummy.rotation.y = (Math.random() - 0.5) * 0.3;
-            dummy.scale.setScalar(mark.intensity * 0.8 + 0.2);
-            dummy.updateMatrix();
-            this.rubberMarkMesh.setMatrixAt(count, dummy.matrix);
-
-            // Per-instance color: heat-based darkening
-            const markColor = mark.color || 0x1a1a1a;
-            const color = new THREE.Color(markColor);
-            color.convertSRGBToLinear();
-            const ic = this.rubberMarkMesh.instanceColor;
-            ic.setX(count * 3, color.r);
-            ic.setY(count * 3 + 1, color.g);
-            ic.setZ(count * 3 + 2, color.b);
-
-            count++;
+        
+        marks.forEach(mark => {
+            // Calculate angle from mark data or use vehicle drift angle
+            const angle = mark.angle || 0;
+            this.tireMarksRenderer.addMark(
+                mark.x, mark.z, angle,
+                mark.intensity, mark.color, 0.3, mark.temp
+            );
         });
-
-        this._markCount = count;
-        this.rubberMarkMesh.count = count;
-        this.rubberMarkMesh.instanceMatrix.needsUpdate = true;
-        this.rubberMarkMesh.instanceColor.needsUpdate = true;
+        
+        this.tireMarksRenderer.update();
     }
 
     start() {

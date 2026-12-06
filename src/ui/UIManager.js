@@ -12,8 +12,7 @@ export class UIManager {
         this.carIds = Object.keys(this.game.cars.getAllCars());
         this.trackIds = Object.keys(this.game.tracks.tracks);
 
-        this.updateCarSelector();
-        this.updateTrackSelector();
+        this.renderStartScreen();
         this.setupMenuNavigation();
         this.loadSettings();
         this.startIndicatorUpdates();
@@ -290,25 +289,46 @@ export class UIManager {
         });
     }
     
-    updateTrackSelector() {
-        const container = document.getElementById('track-selector');
-        if (!container) return;
-        
-        container.innerHTML = '';
-        
-        this.trackIds.forEach(id => {
-            const track = this.game.tracks.tracks[id];
-            const btn = document.createElement('button');
-            btn.className = 'track-btn' + (id === this.game.tracks.getCurrentTrackId() ? ' active' : '');
-            btn.innerHTML = `
-                <span>${track.name}</span>
-                <span class="track-difficulty">${track.difficulty}</span>
-            `;
-            btn.addEventListener('click', () => {
-                this.game.changeTrack(id);
+    renderStartScreen() {
+        // Show car grid in car-selector area
+        const carContainer = document.getElementById('car-selector');
+        if (carContainer) {
+            carContainer.innerHTML = '';
+            
+            this.carIds.forEach(id => {
+                const car = this.game.cars.cars[id];
+                const btn = document.createElement('button');
+                btn.className = 'car-btn' + (id === this.game.cars.getCurrentCarId() ? ' active' : '');
+                btn.innerHTML = `
+                    <span>${car.name}</span>
+                    <span class="car-specs">${car.specs.power}kW / ${car.specs.torque}Nm</span>
+                `;
+                btn.addEventListener('click', () => {
+                    this.game.changeCar(id);
+                });
+                carContainer.appendChild(btn);
             });
-            container.appendChild(btn);
-        });
+        }
+        
+        // Show track grid in track-selector area
+        const trackContainer = document.getElementById('track-selector');
+        if (trackContainer) {
+            trackContainer.innerHTML = '';
+            
+            this.trackIds.forEach(id => {
+                const track = this.game.tracks.tracks[id];
+                const btn = document.createElement('button');
+                btn.className = 'track-btn' + (id === this.game.tracks.getCurrentTrackId() ? ' active' : '');
+                btn.innerHTML = `
+                    <span>${track.name}</span>
+                    <span class="track-difficulty">${track.difficulty}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    this.game.changeTrack(id);
+                });
+                trackContainer.appendChild(btn);
+            });
+        }
     }
     
     hideMenu() {
