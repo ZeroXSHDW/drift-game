@@ -7,17 +7,20 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         assetsDir: 'assets',
-        sourcemap: true,
+        sourcemap: false,
         minify: 'terser',
         terserOptions: {
             compress: {
                 drop_console: true,
                 drop_debugger: true,
-                pure_funcs: ['console.log', 'console.debug'],
+                pure_funcs: ['console.log', 'console.debug', 'console.info', 'console.warn'],
                 passes: 2
             },
             mangle: {
-                safari10: true
+                properties: {
+                    regex: /^_/,
+                    reserved: ['src', 'target', 'world', 'scene', 'camera', 'renderer', 'car', 'vehicle', 'physics', 'tire', 'engine', 'wheel', 'suspension']
+                }
             },
             format: {
                 comments: false
@@ -45,30 +48,28 @@ export default defineConfig({
                 },
                 chunkFileNames: 'assets/[name]-[hash].js',
                 entryFileNames: 'assets/[name]-[hash].js',
-                assetFileNames: 'assets/[name]-[hash].[ext]'
+                assetFileNames: 'assets/[name]-[hash].[ext]',
+                inlineDynamicImports: false
             }
         },
-        chunkSizeWarningLimit: 800,
+        chunkSizeWarningLimit: 1000,
         cssCodeSplit: true,
         modulePreload: {
             polyfill: true
-        }
+        },
+        assetsInclude: ['**/*.glb', '**/*.gltf', '**/*.hdr', '**/*.exr']
     },
     server: {
         port: 3000,
-        host: true,
-        open: true,
+        host: '0.0.0.0',
         cors: true,
         headers: {
-            'Cache-Control': 'public, max-age=31536000, immutable'
+            'Cache-Control': 'no-store'
         }
     },
     optimizeDeps: {
         include: ['three'],
         exclude: ['node-fetch']
-    },
-    define: {
-        'process.env.NODE_ENV': '"production"'
     },
     experimental: {
         renderBuiltUrl(filename) {

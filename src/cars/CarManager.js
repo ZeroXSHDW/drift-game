@@ -126,15 +126,14 @@ export class CarManager {
     createCarMesh(car) {
         const group = new THREE.Group();
 
-        // Body with hyper-realistic PBR material
+        // Body with hyper-realistic PBR physical material
         const bodyGeo = this.createBodyGeometry(car.bodyType);
-        const bodyMat = new THREE.MeshStandardMaterial({
+        const bodyMat = new THREE.MeshPhysicalMaterial({
             color: car.color,
             metalness: car.paint.metallic,
             roughness: car.paint.roughness,
             clearcoat: car.paint.clearcoat,
             clearcoatRoughness: car.paint.clearcoatRoughness,
-            iridescence: 0.3,
             envMap: this.envMap,
             envMapIntensity: 1.4,
             anisotropy: 1.0

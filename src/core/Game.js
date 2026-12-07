@@ -4,9 +4,11 @@ import { PhysicsWorld } from '../physics/PhysicsWorld.js';
 import { ECCPostProcessingManager } from './ECCPostProcessingManager.js';
 import { PostProcessingManager } from './PostProcessingManager.js';
 import { ParticleSystem } from './ParticleSystem.js';
+import { GPUSmokeSystem } from './GPUSmokeSystem.js';
 import { WeatherSystem } from './WeatherSystem.js';
-import { AudioEngine } from './AudioEngine.js';
+import { AudioEngine, GranularEngineAudio } from './GranularEngineAudio.js';
 import { TelemetrySystem } from '../telemetry/TelemetrySystem.js';
+import { AdvancedTelemetryHUD } from '../telemetry/AdvancedTelemetryHUD.js';
 import { EnvironmentMap } from './EnvironmentMap.js';
 import { PhotoMode } from './PhotoMode.js';
 import { GhostManager } from '../racing/GhostManager.js';
@@ -22,6 +24,11 @@ import { TracksideEnvironment } from './TracksideEnvironment.js';
 import { PuddleSystem } from './PuddleSystem.js';
 import { CloudSystem } from './CloudSystem.js';
 import { TireMarksRenderer } from './TireMarksRenderer.js';
+import { PerformanceQualityManager } from './PerformanceQualityManager.js';
+import { TrackEvolution } from '../track/TrackEvolution.js';
+import { CarSetupUI } from '../ui/CarSetupUI.js';
+import { TireDeformationManager, TireDeformationVisualizer } from '../cars/TireDeformationVisualizer.js';
+import { EnhancedWeatherSystem } from './EnhancedWeatherSystem.js';
 
 export class Game {
     constructor() {
@@ -86,9 +93,23 @@ export class Game {
             driftDuration: 0,
             lastDriftStart: 0
         };
+
+        // Performance quality manager
+        this.qualityManager = null;
+        this.currentQualityPreset = 'high';
     }
 
     async init() {
+        // Initialize quality manager first (before renderer)
+        this.qualityManager = new PerformanceQualityManager(null, null, null, {
+            preset: 'high',
+            targetFPS: 60,
+            minFPS: 45,
+            autoAdjust: true,
+            onQualityChange: (preset, settings, oldPreset) => this.onQualityChange(preset, settings, oldPreset)
+        });
+        this.currentQualityPreset = this.qualityManager.getCurrentPreset();
+        
         this.createRenderer();
         this.createScene();
         this.createCamera();
@@ -112,68 +133,166 @@ export class Game {
         this.damageSystem = new CarDamageSystem(null);
         this.damageSystem.init();
 
+        // Apply quality settings to post-processing
+        const qSettings = this.qualityManager.getCurrentSettings();
+        const ppSettings = qSettings.postProcessing;
+
         // ECC Post-processing (primary - hyper-realistic cinematic pipeline)
         this.eccPostProcessing = new ECCPostProcessingManager(
             this.renderer, this.scene, this.camera,
-            {
-                bloom: { strength: 1.6, radius: 0.8, threshold: 0.03 },
-                chromaticAberration: { enabled: true, offset: 0.003 },
-                motionBlur: { enabled: true, intensity: 0.5, samples: 16 },
-                colorGrade: { exposure: 1.2, contrast: 1.25, saturation: 1.25, warmth: 0.05 },
-                vignette: { enabled: true, intensity: 0.5, radius: 1.2, feather: 1.4 },
-                filmGrain: { enabled: true, intensity: 0.035 },
-                depthOfField: { enabled: false, focalDistance: 25, focalLength: 0.05, aperture: 0.02 },
-                ssao: { enabled: true, radius: 12, bias: 0.03, samples: 32 }
-            }
+            ppSettings.eccEnabled ? {
+                bloom: ppSettings.bloom,
+                chromaticAberration: ppSettings.chromaticAberration,
+                motionBlur: ppSettings.motionBlur,
+                colorGrade: ppSettings.colorGrade,
+                vignette: ppSettings.vignette,
+                filmGrain: ppSettings.filmGrain,
+                depthOfField: ppSettings.depthOfField,
+                ssao: ppSettings.ssao
+            } : null
         );
 
         // Fallback post-processing
         this.postProcessing = new PostProcessingManager(
             this.renderer, this.scene, this.camera,
-            { bloomStrength: 1.4, bloomRadius: 0.6, bloomThreshold: 0.08 }
+            { 
+                bloomStrength: ppSettings.bloom.strength, 
+                bloomRadius: ppSettings.bloom.radius, 
+                bloomThreshold: ppSettings.bloom.threshold 
+            }
         );
+        
+        // Advanced SSR with Temporal Accumulation (for wet surfaces/puddles)
+        if (ppSettings.ssr !== false) {
+            this.ssr = new SSRManager(this.renderer, this.scene, this.camera, {
+                resolutionScale: qSettings.postProcessing.ssrResolution || 0.5,
+                maxSteps: qSettings.postProcessing.ssrMaxSteps || 64,
+                numRays: qSettings.postProcessing.ssrNumRays || 4,
+                maxDistance: 100.0,
+                thickness: 0.5,
+                fadeDistance: 80.0,
+                fadeStrength: 1.0,
+                temporalWeight: 0.9,
+                roughnessThreshold: 0.3,
+                metalnessThreshold: 0.1,
+                normalBias: 0.01,
+                viewBias: 2.0,
+                bilateralUpsample: true,
+                bilateralSigma: 10.0,
+                temporalStability: 0.95,
+                historyRejectionThreshold: 0.1,
+                groundPlaneY: 0.0,
+                puddleMaskThreshold: 0.5
+            });
+            this.ssr.setQuality(this.currentQualityPreset);
+        }
 
-        // Particle system (expanded for hyper-realistic effects)
-        this.particles = new ParticleSystem(this.scene, { maxParticles: 3000 });
+        // Particle system (quality-adjusted)
+        this.particles = new ParticleSystem(this.scene, { 
+            maxParticles: qSettings.particles.maxParticles,
+            camera: this.camera,
+            lodDistances: qSettings.carDetail.lodDistances
+        });
+        
+        // GPU Instanced Smoke System (for high-quality tire smoke)
+        if (qSettings.particles.maxParticles >= 1500) {
+            this.gpuSmoke = new GPUSmokeSystem(this.scene, { 
+                maxParticles: Math.min(10000, qSettings.particles.maxParticles * 3)
+            });
+            this.gpuSmoke.setCamera(this.camera);
+        }
 
         // Tire marks renderer
         this.tireMarksRenderer = new TireMarksRenderer(this.scene, { maxMarks: 800 });
+        
+        // Dynamic Track Evolution (rubber buildup, marbles, groove)
+        this.trackEvolution = new TrackEvolution(this.scene, this.ground, {
+            trackWidth: 40,
+            trackLength: 2000,
+            gridResolution: 512,
+            maxMarbles: 3000,
+            rubberDepositionRate: 0.002,
+            rubberDegradationRate: 0.00002,
+            maxGripBonus: 0.25
+        });
+        
+        // Connect track evolution to physics
+        if (this.physics) {
+            this.physics.setTrackEvolution(this.trackEvolution);
+        }
+        
+        // Car Setup UI with Live Physics Preview
+        this.carSetupUI = new CarSetupUI(this.renderer, this.physics, {
+            enabled: true,
+            visible: false
+        });
+        
+        // Keyboard shortcut for setup UI (F3)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F3' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                e.preventDefault();
+                this.carSetupUI.toggle();
+            }
+        });
 
-        // Weather system (realistic day/night, rain, wet surfaces)
-        this.weather = new WeatherSystem(this.scene, {
+        // Weather system (realistic day/night, rain, wet surfaces, puddles, aquaplaning, spray)
+        this.weather = new EnhancedWeatherSystem(this.scene, this.particles, {
             rainEnabled: true,
             wetness: 0,
-            timeOfDay: 'day'
+            rainIntensity: 0,
+            timeOfDay: 'day',
+            puddleEnabled: true,
+            sprayEnabled: true,
+            aquaplaningEnabled: true
         });
         this.weather.setSunLight(this.sunLight);
         this.weather.setAmbientLight(this.ambientLight);
+        this.weather.setClock(this.clock);
 
-        // Audio engine
-        this.audio = new AudioEngine({ enabled: true, masterVolume: 0.5 });
+        // Audio engine - Granular synthesis for hyper-realistic engine sounds
+        this.audio = new AudioEngine({ enabled: true, masterVolume: 0.6 });
 
-        // Environment map (reflections/PBR)
-        this.environment = new EnvironmentMap(this.scene, this.renderer);
+        // Environment map (reflections/PBR) - quality adjusted
+        this.environment = new EnvironmentMap(this.scene, this.renderer, {
+            resolution: qSettings.reflections.envMapResolution,
+            updateRate: qSettings.reflections.updateRate
+        });
 
         // Wire environment map to wet surface reflections
         this.weather.setEnvironmentMap(this.environment.getTexture());
 
-        // Lens flare manager (sun glare)
-        this.lensFlare = new LensFlareManager(this.renderer, this.scene, this.camera, this.sunLight);
+        // Lens flare manager (sun glare) - quality gated
+        if (ppSettings.lensFlare.enabled) {
+            this.lensFlare = new LensFlareManager(this.renderer, this.scene, this.camera, this.sunLight);
+        }
 
-        // Volumetric light manager (god rays)
-        this.volumetricLight = new VolumetricLightManager(this.renderer, this.scene, this.camera, this.sunLight);
+        // Volumetric light manager (god rays) - quality gated
+        if (ppSettings.volumetricLight.enabled) {
+            this.volumetricLight = new VolumetricLightManager(this.renderer, this.scene, this.camera, this.sunLight, {
+                samples: ppSettings.volumetricLight.samples
+            });
+        }
 
-        // Rain on lens manager (water droplets on camera)
-        this.rainOnLens = new RainOnLensManager(this.scene, this.camera);
+        // Rain on lens manager (water droplets on camera) - quality gated
+        if (ppSettings.rainOnLens.enabled) {
+            this.rainOnLens = new RainOnLensManager(this.scene, this.camera);
+        }
 
         // Snow system
         this.snow = new SnowSystem(this.scene, this.camera);
 
-        // Auto exposure manager (eye adaptation)
-        this.autoExposure = new AutoExposureManager(this.renderer, this.scene, this.camera);
+        // Auto exposure manager (eye adaptation) - quality gated
+        if (ppSettings.autoExposure.enabled) {
+            this.autoExposure = new AutoExposureManager(this.renderer, this.scene, this.camera);
+        }
 
-        // Screen-space reflections (wet surfaces, car body)
-        this.ssr = new SSRManager(this.renderer, this.scene, this.camera);
+        // Screen-space reflections (wet surfaces, car body) - quality gated
+        if (ppSettings.ssr.enabled) {
+            this.ssr = new SSRManager(this.renderer, this.scene, this.camera, {
+                samples: ppSettings.ssr.samples,
+                thickness: ppSettings.ssr.thickness
+            });
+        }
 
         // Rubber mark system (tire marks from drifting)
         this.initRubberMarks();
@@ -192,12 +311,26 @@ export class Game {
 
         // Telemetry
         this.telemetry = new TelemetrySystem({ maxFrames: 7200 });
+        
+        // Advanced Telemetry HUD
+        this.advancedTelemetry = new AdvancedTelemetryHUD(this.renderer, {
+            enabled: true,
+            visible: true,
+            bufferSize: 600,
+            layout: 'full',
+            activeCharts: ['speed', 'rpm', 'throttle', 'brake', 'slipAngle', 'driftScore', 'tireTemp', 'gForce', 'aero', 'engineTorque', 'diffLock', 'boost']
+        });
 
         // Start render loop
         this.animate();
     }
 
     createRenderer() {
+        const qSettings = this.qualityManager?.getCurrentSettings() || { 
+            pixelRatio: Math.min(window.devicePixelRatio, 1.5),
+            shadowMapSize: { sun: 2048, track: 512 }
+        };
+        
         this.renderer = new THREE.WebGLRenderer({
             antialias: true,
             alpha: true,
@@ -205,7 +338,7 @@ export class Game {
             precision: 'highp'
         });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setPixelRatio(qSettings.pixelRatio);
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.renderer.shadowMap.autoUpdate = false;
@@ -214,6 +347,13 @@ export class Game {
         this.renderer.toneMappingExposure = 1.5;
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         document.getElementById('game-container').appendChild(this.renderer.domElement);
+        
+        // Update quality manager with actual renderer
+        if (this.qualityManager) {
+            this.qualityManager.renderer = this.renderer;
+            this.qualityManager.scene = this.scene;
+            this.qualityManager.camera = this.camera;
+        }
     }
 
     createScene() {
@@ -233,6 +373,12 @@ export class Game {
     }
 
     createLights() {
+        const qSettings = this.qualityManager?.getCurrentSettings() || { 
+            shadowMapSize: { sun: 2048, track: 512 } 
+        };
+        const sunShadowSize = qSettings.shadowMapSize.sun;
+        const trackShadowSize = qSettings.shadowMapSize.track;
+        
         // Ambient light - soft base
         this.ambientLight = new THREE.AmbientLight(0x444466, 0.45);
         this.scene.add(this.ambientLight);
@@ -241,8 +387,8 @@ export class Game {
         this.sunLight = new THREE.DirectionalLight(0xffeecc, 3.5);
         this.sunLight.position.set(100, 250, 60);
         this.sunLight.castShadow = true;
-        this.sunLight.shadow.mapSize.width = 4096;
-        this.sunLight.shadow.mapSize.height = 4096;
+        this.sunLight.shadow.mapSize.width = sunShadowSize;
+        this.sunLight.shadow.mapSize.height = sunShadowSize;
         this.sunLight.shadow.camera.near = 0.5;
         this.sunLight.shadow.camera.far = 2000;
         this.sunLight.shadow.camera.left = -400;
@@ -302,20 +448,25 @@ export class Game {
             this.taillights.push(tl);
         }
 
-        // Track floodlights (night racing)
+        // Track floodlights (night racing) - quality adjusted count
         this.trackLights = [];
         const lightPositions = [
             [-100, 30, -100], [100, 30, -100], [-100, 30, 100], [100, 30, 100],
             [-150, 30, 0], [150, 30, 0], [0, 30, -150], [0, 30, 150],
             [-200, 30, -50], [200, 30, -50], [-200, 30, 50], [200, 30, 50]
         ];
-        lightPositions.forEach((pos, i) => {
+        
+        // Reduce track lights on lower quality
+        const maxTrackLights = trackShadowSize >= 512 ? 12 : (trackShadowSize >= 256 ? 8 : 4);
+        const usedPositions = lightPositions.slice(0, maxTrackLights);
+        
+        usedPositions.forEach((pos, i) => {
             const light = new THREE.SpotLight(0xffffff, 2.5, 250, Math.PI / 6, 0.5, 1);
             light.position.set(pos[0], pos[1], pos[2]);
             light.lookAt(0, 0, 0);
             light.castShadow = true;
-            light.shadow.mapSize.width = 1024;
-            light.shadow.mapSize.height = 1024;
+            light.shadow.mapSize.width = trackShadowSize;
+            light.shadow.mapSize.height = trackShadowSize;
             this.scene.add(light);
 
             const fixtureGeo = new THREE.CylinderGeometry(0.6, 0.4, 1.2, 8);
@@ -396,8 +547,11 @@ export class Game {
     }
 
     createGround() {
+        const qSettings = this.qualityManager?.getCurrentSettings() || { groundSegments: 128 };
+        const segments = qSettings.groundSegments;
+        
         // Main track surface with detailed geometry
-        const groundGeo = new THREE.PlaneGeometry(6000, 6000, 512, 512);
+        const groundGeo = new THREE.PlaneGeometry(6000, 6000, segments, segments);
         const groundMat = new THREE.MeshStandardMaterial({
             color: 0x1a1a25,
             roughness: 0.88,
@@ -411,7 +565,7 @@ export class Game {
         this.scene.add(ground);
 
         // Track inner surface (asphalt)
-        const trackGeo = new THREE.CircleGeometry(500, 128);
+        const trackGeo = new THREE.CircleGeometry(500, Math.max(64, segments / 2));
         trackGeo.rotateX(-Math.PI / 2);
         const trackMat = new THREE.MeshStandardMaterial({
             color: 0x2a2a35,
@@ -425,7 +579,7 @@ export class Game {
         this.scene.add(track);
 
         // Track outer markings
-        const markGeo = new THREE.RingGeometry(480, 495, 128);
+        const markGeo = new THREE.RingGeometry(480, 495, Math.max(64, segments / 2));
         markGeo.rotateX(-Math.PI / 2);
         const markMat = new THREE.MeshBasicMaterial({
             color: 0x3a3a4a,
@@ -438,7 +592,7 @@ export class Game {
         this.scene.add(trackMark);
 
         // Kerbs / curbing (red and white)
-        const kerbGeo = new THREE.RingGeometry(495, 510, 256);
+        const kerbGeo = new THREE.RingGeometry(495, 510, Math.max(128, segments));
         kerbGeo.rotateX(-Math.PI / 2);
         const kerbMat = new THREE.MeshStandardMaterial({
             color: 0xff0000,
@@ -451,7 +605,7 @@ export class Game {
         this.scene.add(kerb);
 
         // Inner kerb (white)
-        const innerKerbGeo = new THREE.RingGeometry(470, 485, 128);
+        const innerKerbGeo = new THREE.RingGeometry(470, 485, Math.max(64, segments / 2));
         innerKerbGeo.rotateX(-Math.PI / 2);
         const innerKerbMat = new THREE.MeshStandardMaterial({
             color: 0xffffff,
@@ -466,6 +620,130 @@ export class Game {
         const gridHelper = new THREE.GridHelper(6000, 600, 0x333355, 0x1a1a2e);
         gridHelper.position.y = 0.02;
         this.scene.add(gridHelper);
+        
+        // Create procedural car for visual representation
+        this.createProceduralCar();
+    }
+
+    createProceduralCar() {
+        // Create a simple car mesh with wheels for tire deformation visualization
+        const carGroup = new THREE.Group();
+        carGroup.name = 'procedural-car';
+        
+        // Car body (simple box for now)
+        const bodyGeo = new THREE.BoxGeometry(2.8, 0.6, 4.5);
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0xff3366,
+            metalness: 0.85,
+            roughness: 0.18,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.16
+        });
+        const body = new THREE.Mesh(bodyGeo, bodyMat);
+        body.position.y = 0.8;
+        body.castShadow = true;
+        carGroup.add(body);
+        
+        // Cockpit
+        const cockpitGeo = new THREE.BoxGeometry(1.4, 0.4, 1.8);
+        const cockpitMat = new THREE.MeshStandardMaterial({
+            color: 0x111111,
+            metalness: 0.2,
+            roughness: 0.4
+        });
+        const cockpit = new THREE.Mesh(cockpitGeo, cockpitMat);
+        cockpit.position.set(0, 1.2, -0.3);
+        cockpit.castShadow = true;
+        carGroup.add(cockpit);
+        
+        // Wheels - 4 wheel groups
+        const wheelPositions = [
+            { pos: new THREE.Vector3(-1.42, 0.35, 2.05), name: 'fl' },  // Front Left
+            { pos: new THREE.Vector3(1.42, 0.35, 2.05), name: 'fr' },   // Front Right
+            { pos: new THREE.Vector3(-1.42, 0.35, -2.05), name: 'rl' }, // Rear Left
+            { pos: new THREE.Vector3(1.42, 0.35, -2.05), name: 'rr' }  // Rear Right
+        ];
+        
+        const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.22, 32);
+        wheelGeo.rotateZ(Math.PI / 2);
+        const tireMat = new THREE.MeshStandardMaterial({
+            color: 0x080808,
+            roughness: 0.98,
+            metalness: 0.02
+        });
+        const rimMat = new THREE.MeshStandardMaterial({
+            color: 0x333333,
+            metalness: 0.95,
+            roughness: 0.12
+        });
+        
+        this.carWheelMeshes = {};
+        
+        wheelPositions.forEach(({ pos, name }) => {
+            const wheelGroup = new THREE.Group();
+            wheelGroup.name = `wheel_${name}`;
+            
+            // Tire
+            const tire = new THREE.Mesh(wheelGeo, tireMat);
+            tire.castShadow = true;
+            tire.receiveShadow = true;
+            wheelGroup.add(tire);
+            
+            // Rim
+            const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.24, 32);
+            rimGeo.rotateZ(Math.PI / 2);
+            const rim = new THREE.Mesh(rimGeo, rimMat);
+            rim.castShadow = true;
+            wheelGroup.add(rim);
+            
+            wheelGroup.position.copy(pos);
+            carGroup.add(wheelGroup);
+            
+            this.carWheelMeshes[name] = wheelGroup;
+        });
+        
+        // Position car at start
+        carGroup.position.set(0, 0, 0);
+        this.scene.add(carGroup);
+        
+        this.proceduralCar = carGroup;
+        
+        // Initialize tire deformation manager with procedural car wheels
+        this.tireDeformationManager = new TireDeformationManager(
+            null, // vehicle reference set later
+            carGroup,
+            {
+                wheelRadius: 0.35,
+                wheelWidth: 0.22,
+                frontPressure: 2.2,
+                rearPressure: 2.2
+            }
+        );
+        
+        // Override the wheel meshes in the manager to use our procedural wheels
+        this.tireDeformationManager.wheelMeshes = {
+            fl: this.carWheelMeshes.fl,
+            fr: this.carWheelMeshes.fr,
+            rl: this.carWheelMeshes.rl,
+            rr: this.carWheelMeshes.rr
+        };
+        
+        // Recreate visualizers with correct meshes
+        this.tireDeformationManager.visualizers = {};
+        Object.keys(this.tireDeformationManager.wheelMeshes).forEach(key => {
+            const mesh = this.tireDeformationManager.wheelMeshes[key];
+            if (mesh) {
+                // Find the tire mesh inside the wheel group
+                mesh.traverse(child => {
+                    if (child.isMesh && child.geometry && child.geometry.type === 'CylinderGeometry') {
+                        this.tireDeformationManager.visualizers[key] = new TireDeformationVisualizer(child, {
+                            wheelRadius: 0.35,
+                            wheelWidth: 0.22
+                        });
+                    }
+                });
+            }
+        });
     }
 
     createTrackEnvironment() {
@@ -543,6 +821,115 @@ export class Game {
         }
         this.environmentProps = propsGroup;
         this.scene.add(propsGroup);
+    }
+
+    onQualityChange(preset, settings, oldPreset) {
+        console.log(`[Quality] Changed from ${oldPreset} to ${preset}`);
+        this.currentQualityPreset = preset;
+        
+        // Update renderer pixel ratio
+        if (this.renderer) {
+            this.renderer.setPixelRatio(settings.pixelRatio);
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Update post-processing settings
+        if (this.eccPostProcessing && settings.postProcessing.eccEnabled) {
+            this.eccPostProcessing.updateSettings(settings.postProcessing);
+        }
+        if (this.postProcessing) {
+            this.postProcessing.updateSettings({
+                bloomStrength: settings.postProcessing.bloom.strength,
+                bloomRadius: settings.postProcessing.bloom.radius,
+                bloomThreshold: settings.postProcessing.bloom.threshold
+            });
+        }
+        
+        // Update particle system max particles
+        if (this.particles) {
+            this.particles.setMaxParticles(settings.particles.maxParticles);
+            this.particles.lodDistances = settings.carDetail.lodDistances;
+        }
+        
+        // Update physics sub-steps
+        if (this.physics && this.physics.vehicle) {
+            this.physics.vehicle.maxSubSteps = settings.physics.subSteps;
+        }
+        
+        // Update environment map resolution
+        if (this.environment) {
+            this.environment.setResolution(settings.reflections.envMapResolution);
+            this.environment.setUpdateRate(settings.reflections.updateRate);
+        }
+        
+        // Enable/disable optional effects
+        const pp = settings.postProcessing;
+        
+        // Lens flare
+        if (pp.lensFlare.enabled && !this.lensFlare) {
+            this.lensFlare = new LensFlareManager(this.renderer, this.scene, this.camera, this.sunLight);
+        } else if (!pp.lensFlare.enabled && this.lensFlare) {
+            this.lensFlare.dispose();
+            this.lensFlare = null;
+        }
+        
+        // Volumetric light
+        if (pp.volumetricLight.enabled && !this.volumetricLight) {
+            this.volumetricLight = new VolumetricLightManager(this.renderer, this.scene, this.camera, this.sunLight, {
+                samples: pp.volumetricLight.samples
+            });
+        } else if (!pp.volumetricLight.enabled && this.volumetricLight) {
+            this.volumetricLight.dispose();
+            this.volumetricLight = null;
+        }
+        
+        // Rain on lens
+        if (pp.rainOnLens.enabled && !this.rainOnLens) {
+            this.rainOnLens = new RainOnLensManager(this.scene, this.camera);
+        } else if (!pp.rainOnLens.enabled && this.rainOnLens) {
+            this.rainOnLens.dispose();
+            this.rainOnLens = null;
+        }
+        
+        // Auto exposure
+        if (pp.autoExposure.enabled && !this.autoExposure) {
+            this.autoExposure = new AutoExposureManager(this.renderer, this.scene, this.camera);
+        } else if (!pp.autoExposure.enabled && this.autoExposure) {
+            this.autoExposure.dispose();
+            this.autoExposure = null;
+        }
+        
+        // SSR
+        if (pp.ssr.enabled && !this.ssr) {
+            this.ssr = new SSRManager(this.renderer, this.scene, this.camera, {
+                samples: pp.ssr.samples,
+                thickness: pp.ssr.thickness
+            });
+        } else if (!pp.ssr.enabled && this.ssr) {
+            this.ssr.dispose();
+            this.ssr = null;
+        }
+        
+        // Recreate shadows if shadow map size changed
+        this.recreateShadows(settings.shadowMapSize);
+    }
+
+    recreateShadows(shadowMapSize) {
+        if (!this.sunLight) return;
+        
+        // Update sun shadow
+        this.sunLight.shadow.mapSize.width = shadowMapSize.sun;
+        this.sunLight.shadow.mapSize.height = shadowMapSize.sun;
+        this.sunLight.shadow.map.dispose();
+        this.sunLight.shadow.map = null; // Will be recreated on next render
+        
+        // Update track light shadows
+        this.trackLights.forEach(({ light }) => {
+            light.shadow.mapSize.width = shadowMapSize.track;
+            light.shadow.mapSize.height = shadowMapSize.track;
+            light.shadow.map.dispose();
+            light.shadow.map = null;
+        });
     }
 
     updateSkybox(delta) {
@@ -659,22 +1046,24 @@ export class Game {
 
         const delta = Math.min(this.clock.getDelta(), 1 / 30);
 
+        // Update quality manager for auto-scaling
+        if (this.qualityManager) {
+            this.qualityManager.update(delta);
+        }
+
         if (this.sessionActive) {
             this.update(delta);
         }
 
-        // Always update weather (day/night cycle, rain)
+        // Always update weather (day/night cycle, rain, puddles, spray, aquaplaning)
         this.envTime += delta;
-        this.weather.update(delta, this.camera);
+        const vehicle = this.physics?.getVehicle();
+        this.weather.update(delta, this.camera, vehicle);
 
-        // Update skybox colors based on time of day
-        this.updateSkybox(delta);
-
-        // Update track lights based on time of day
+        // Update track lights based on time of day (EnhancedWeatherSystem handles sky/lighting)
         this.updateTrackLights();
 
         // Update car lights
-        const vehicle = this.physics?.getVehicle();
         if (vehicle) {
             this.updateCarLights(vehicle);
         }
@@ -718,6 +1107,28 @@ export class Game {
         if (this.puddles) {
             this.puddles.update(delta);
         }
+        
+        // Update track evolution (rubber buildup, marbles, groove)
+        if (this.trackEvolution) {
+            const vehicle = this.physics.getVehicle();
+            this.trackEvolution.update(delta, vehicle ? [vehicle] : []);
+        }
+        
+        // Update tire deformation visualizer
+        if (this.tireDeformationManager) {
+            const vehicle = this.physics.getVehicle();
+            if (vehicle) {
+                this.tireDeformationManager.vehicle = vehicle;
+            }
+            this.tireDeformationManager.update(delta);
+            
+            // Update tire deformation visualizer camera/light/time
+            if (this.tireDeformationManager) {
+                this.tireDeformationManager.setCamera(this.camera);
+                this.tireDeformationManager.setLightDirection(this.sunLight.direction);
+                this.tireDeformationManager.setTime(this.clock.getElapsedTime());
+            }
+        }
 
         // Update clouds
         if (this.clouds) {
@@ -734,6 +1145,16 @@ export class Game {
             this.ssr.update(delta);
         }
 
+        // Update particle system camera for LOD
+        if (this.particles) {
+            this.particles.setCamera(this.camera);
+        }
+        
+        // Update GPU smoke system
+        if (this.gpuSmoke) {
+            this.gpuSmoke.update(delta);
+        }
+
         this.render();
     }
 
@@ -745,84 +1166,112 @@ export class Game {
             // Update drift analytics
             this.updateDriftAnalytics(vehicle, delta);
 
-            // Audio
-            this.audio.setRPM(vehicle.engineRPM, vehicle.redline);
-            this.audio.setThrottle(vehicle.throttle);
-            this.audio.setSquel(Math.abs(vehicle.driftAngle), vehicle.getSpeedKmh());
-            this.audio.setWind(vehicle.getSpeedKmh());
-
-            // Turbo sound
-            if (vehicle.hasTurbo !== undefined) {
-                this.audio.setTurbo(vehicle.hasTurbo, vehicle.boostPressure || 0);
+            // Audio - Granular engine synthesis
+            this.audio.setVehicle(this.physics.getVehicle());
+            this.audio.update(delta);
+            
+            // Advanced Telemetry HUD
+            if (this.advancedTelemetry) {
+                this.advancedTelemetry.update(vehicle, delta);
+                this.advancedTelemetry.recordFrameTime(delta * 1000);
             }
 
-            // Rain sound
-            const rainIntensity = this.weather?.options?.rainIntensity || 0;
-            this.audio.setRain(rainIntensity);
-
-            // Gear shift detection
-            const currentGear = vehicle.getGear();
-            if (this._prevGear !== undefined && currentGear !== this._prevGear && currentGear > 0) {
-                this.audio.shiftGear(currentGear);
-            }
-            this._prevGear = currentGear;
-
-            // Backfire on deceleration (throttle closed at high RPM)
-            if (vehicle.throttle < 0.1 && vehicle.engineRPM > vehicle.redline * 0.7 && vehicle.getSpeedKmh() > 30) {
-                if (Math.random() < delta * 2) {
-                    this.audio.playBackfire();
-                }
-            }
-
-            // Particles - tire smoke when drifting
+            // Particles - tire smoke when drifting (enhanced contact patch method)
             if (vehicle.isDrifting && vehicle.getSpeedKmh() > 30) {
-                const smokePos = new THREE.Vector3(
-                    vehicle.position.x,
-                    0.4,
-                    vehicle.position.z
-                );
-                const smokeVel = new THREE.Vector3(
-                    -vehicle.velocity.x * 0.3,
-                    0,
-                    -vehicle.velocity.z * 0.3
-                );
-                const temps = vehicle.getTireTemperatures?.() || { rl: 80, rr: 80 };
-                const hotTemp = Math.max(temps.rl, temps.rr);
-                
-                // Get current tire compound for colored smoke
-                const compoundData = this.physics.getTireCompoundData?.();
-                const compoundId = compoundData ? compoundData.id : 'medium';
-                
-                this.particles.spawnTireSmoke(smokePos, smokeVel, 1.5, hotTemp, compoundId);
-
-                // Heat haze from tires
-                this.particles.spawnHeatHaze(smokePos, hotTemp);
-            }
-
-            // Surface dust on loose surfaces (gravel, dirt, sand, grass)
-            const rearWheels = ['rl', 'rr'];
-            rearWheels.forEach(key => {
-                const wheel = vehicle.wheels[key];
-                if (wheel && wheel.contact) {
-                    const wheelPos = vehicle.wheelPositions[key].clone()
-                        .applyQuaternion(vehicle.quaternion)
-                        .add(vehicle.position);
-                    
-                    const surfaceProps = this.physics.getSurfaceProperties(wheelPos.x, wheelPos.z);
-                    const dustMult = surfaceProps.dustMultiplier || 0;
-                    
-                    // Spawn dust if surface produces dust and wheel is slipping
-                    if (dustMult > 0.5 && (Math.abs(wheel.slipAngle) > 0.1 || Math.abs(wheel.slipRatio) > 0.15)) {
-                        const intensity = Math.max(Math.abs(wheel.slipAngle), Math.abs(wheel.slipRatio));
-                        const dustVel = new THREE.Vector3(
-                            -vehicle.velocity.x * 0.2 + (Math.random() - 0.5) * 2,
-                            0.5 + Math.random() * 1.5,
-                            -vehicle.velocity.z * 0.2 + (Math.random() - 0.5) * 2
+                const rearWheels = ['rl', 'rr'];
+                rearWheels.forEach(key => {
+                    const wheel = vehicle.wheels[key];
+                    if (wheel && wheel.contact) {
+                        const wheelPos = vehicle.wheelPositions[key].clone()
+                            .applyQuaternion(vehicle.quaternion)
+                            .add(vehicle.position);
+                        
+                        const wheelVel = vehicle.velocity.clone().add(
+                            new THREE.Vector3().crossVectors(
+                                vehicle.angularVelocity,
+                                vehicle.wheelPositions[key].clone().applyQuaternion(vehicle.quaternion)
+                            )
                         );
-                        this.particles.spawnSurfaceDust(wheelPos, dustVel, surfaceProps, intensity);
+                        
+                        const localVel = wheelVel.clone().applyQuaternion(vehicle.quaternion.clone().invert());
+                        
+                        const intensity = Math.max(Math.abs(wheel.slipAngle), Math.abs(wheel.slipRatio)) * 1.5;
+                        const temps = vehicle.getTireTemperatures?.() || { rl: 80, rr: 80 };
+                        const tireTemp = key === 'rl' ? temps.rl : temps.rr;
+                        
+                        const compoundData = this.physics.getTireCompoundData?.();
+                        const compoundId = compoundData ? compoundData.id : 'medium';
+                        
+                        // Use GPU instanced smoke system for high quality, fallback to CPU particles
+                        if (this.gpuSmoke) {
+                            this.gpuSmoke.spawnContactPatchSmoke(
+                                wheelPos,
+                                wheelVel,
+                                wheel.slipAngle,
+                                wheel.slipRatio,
+                                intensity,
+                                tireTemp,
+                                compoundId
+                            );
+                        } else {
+                            // Use enhanced contact patch tire smoke
+                            this.particles.spawnTireSmokeContactPatch(
+                                wheelPos,
+                                wheelVel,
+                                wheel.slipAngle,
+                                wheel.slipRatio,
+                                intensity,
+                                tireTemp,
+                                compoundId
+                            );
+                        }
+                        
+                        // Heat haze from tires
+                        this.particles.spawnHeatHaze(wheelPos, tireTemp);
                     }
+                });
+            }
+            
+            // Donut/burnout detection - spinning rear wheels while stationary or low speed
+        let avgRearSpin = 0;
+        rearWheels.forEach(key => {
+            const wheel = vehicle.wheels[key];
+            if (wheel) avgRearSpin += Math.abs(wheel.spin);
+        });
+        avgRearSpin /= 2;
+        
+        const speedKmh = vehicle.getSpeedKmh();
+        const isDonut = speedKmh < 15 && avgRearSpin > 50 && vehicle.throttle > 0.5;
+        if (isDonut) {
+            const rearPos = vehicle.position.clone();
+            const compoundData = this.physics.getTireCompoundData?.();
+            const compoundId = compoundData ? compoundData.id : 'medium';
+            this.particles.spawnDonutSmoke(rearPos, vehicle.throttle, compoundId);
+        }
+
+        // Surface dust on loose surfaces (gravel, dirt, sand, grass)
+        rearWheels.forEach(key => {
+            const wheel = vehicle.wheels[key];
+            if (wheel && wheel.contact) {
+                const wheelPos = vehicle.wheelPositions[key].clone()
+                    .applyQuaternion(vehicle.quaternion)
+                    .add(vehicle.position);
+                
+                const surfaceProps = this.physics.getSurfaceProperties(wheelPos.x, wheelPos.z);
+                const dustMult = surfaceProps.dustMultiplier || 0;
+                
+                // Spawn dust if surface produces dust and wheel is slipping
+                if (dustMult > 0.5 && (Math.abs(wheel.slipAngle) > 0.1 || Math.abs(wheel.slipRatio) > 0.15)) {
+                    const intensity = Math.max(Math.abs(wheel.slipAngle), Math.abs(wheel.slipRatio));
+                    const dustVel = new THREE.Vector3(
+                        -vehicle.velocity.x * 0.2 + (Math.random() - 0.5) * 2,
+                        0.5 + Math.random() * 1.5,
+                        -vehicle.velocity.z * 0.2 + (Math.random() - 0.5) * 2
+                    );
+                    this.particles.spawnSurfaceDust(wheelPos, dustVel, surfaceProps, intensity);
                 }
-            });
+            }
+        });
 
             // Exhaust particles
             if (vehicle.throttle > 0.5) {
@@ -1099,8 +1548,16 @@ export class Game {
 
     render() {
         if (this.eccEnabled && this.eccPostProcessing) {
+            // ECC pipeline handles SSR internally if enabled
             this.eccPostProcessing.render(this.clock.getDelta());
         } else if (this.postProcessing) {
+            // Render SSR if enabled
+            if (this.ssr && this.weather.isWet()) {
+                // Render G-Buffer for SSR
+                this._renderGBuffer();
+                // Run SSR
+                this._renderSSR();
+            }
             this.postProcessing.render(this.clock.getDelta());
         } else {
             this.renderer.render(this.scene, this.camera);
@@ -1117,6 +1574,147 @@ export class Game {
         if (this.postProcessing) {
             this.postProcessing.setSize(window.innerWidth, window.innerHeight);
         }
+        if (this.ssr) {
+            this.ssr.setSize(window.innerWidth, window.innerHeight);
+        }
+        if (this.qualityManager) {
+            this.qualityManager.renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+    }
+
+    _renderGBuffer() {
+        if (!this.gBufferTargets) {
+            this._createGBufferTargets();
+        }
+        
+        if (!this.gBufferMaterial) {
+            this._createGBufferMaterial();
+        }
+        
+        // Render scene with G-Buffer material
+        this.scene.overrideMaterial = this.gBufferMaterial;
+        this.renderer.setRenderTarget(this.gBufferTargets.color);
+        this.renderer.clear();
+        this.renderer.render(this.scene, this.camera);
+        
+        // Also render depth, normal, metalness, roughness to separate targets
+        // For simplicity, we pack them in the G-Buffer material
+        this.scene.overrideMaterial = null;
+    }
+    
+    _createGBufferTargets() {
+        const width = this.renderer.domElement.width;
+        const height = this.renderer.domElement.height;
+        
+        const params = {
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+            format: THREE.RGBAFormat,
+            type: THREE.HalfFloatType,
+            depthBuffer: true,
+            stencilBuffer: false
+        };
+        
+        this.gBufferTargets = {
+            color: new THREE.WebGLRenderTarget(width, height, params),
+            depth: new THREE.WebGLRenderTarget(width, height, { ...params, format: THREE.DepthFormat }),
+            normal: new THREE.WebGLRenderTarget(width, height, params),
+            metalness: new THREE.WebGLRenderTarget(width, height, { ...params, format: THREE.RedFormat }),
+            roughness: new THREE.WebGLRenderTarget(width, height, { ...params, format: THREE.RedFormat })
+        };
+    }
+    
+    _createGBufferMaterial() {
+        this.gBufferMaterial = new THREE.ShaderMaterial({
+            vertexShader: `
+                varying vec2 vUv;
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                
+                void main() {
+                    vUv = uv;
+                    vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+                    vNormal = normalize(normalMatrix * normal);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                varying vec2 vUv;
+                varying vec3 vWorldPos;
+                varying vec3 vNormal;
+                
+                uniform vec3 cameraPosition;
+                
+                #include <packing>
+                
+                void main() {
+                    // Pack normal into RGB (world space)
+                    vec3 normal = normalize(vNormal);
+                    gl_FragData[0] = vec4(normal * 0.5 + 0.5, 1.0); // normal
+                    
+                    // Depth in alpha or separate target
+                    float depth = length(vWorldPos - cameraPosition) / 500.0;
+                    
+                    // Metalness and roughness would come from material
+                    // For now, use defaults
+                    float metalness = 0.0;
+                    float roughness = 0.5;
+                    
+                    // Output to multiple render targets via MRT
+                    // This is simplified - real implementation needs MRT extension
+                }
+            `,
+            uniforms: {
+                cameraPosition: { value: new THREE.Vector3() }
+            }
+        });
+    }
+    
+    _renderSSR() {
+        if (!this.ssr) return;
+        
+        // Update camera position for G-Buffer material
+        if (this.gBufferMaterial) {
+            this.gBufferMaterial.uniforms.cameraPosition.value.copy(this.camera.position);
+        }
+        
+        // For now, use a simplified approach - render SSR using the color buffer as input
+        // Full G-Buffer implementation would require WebGL 2 MRT
+        const gBuffer = {
+            color: this.renderer.getRenderTarget(), // Current render target
+            depth: null, // Would come from depth prepass
+            normal: null,
+            metalness: null,
+            roughness: null
+        };
+        
+        // Render SSR
+        this.ssr.render(gBuffer, null);
+        
+        // Apply SSR result to scene (would need a combine pass)
+        // For now, SSR is rendered but not composited - needs integration with post-processing
+    }
+
+    setQualityPreset(preset) {
+        if (this.qualityManager) {
+            return this.qualityManager.setPreset(preset);
+        }
+        return false;
+    }
+
+    getQualityPreset() {
+        return this.currentQualityPreset;
+    }
+
+    getQualityManager() {
+        return this.qualityManager;
+    }
+
+    getPerformanceStats() {
+        if (this.qualityManager) {
+            return this.qualityManager.getPerformanceStats();
+        }
+        return null;
     }
 
     initRubberMarks() {
