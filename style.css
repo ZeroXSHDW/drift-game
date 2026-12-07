@@ -1,0 +1,780 @@
+/* ==========================================================================
+   Drift Game — Muezli-Server Unified Design System
+   Matching The Muezli-Server styling (blue theme, Tahoma/Verdana, phpBB Absolution)
+   ========================================================================== */
+
+/* --- Reset --- */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* --- Base Typography --- */
+html, body {
+    height: 100%;
+    font: normal 14px Tahoma, Verdana, Arial, sans-serif;
+    color: #202020;
+    background: #e4f0fb url('/drift/images/bg.png') repeat;
+    line-height: 1.35;
+}
+
+strong, b { font-weight: bold; }
+em, i { font-style: italic; }
+ol, ul { list-style: none; }
+blockquote, q { quotes: none; }
+table { border-collapse: collapse; border-spacing: 0; }
+
+/* --- Site Wrapper (centered 940px like muezli) --- */
+#siteWrapper {
+    width: 940px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding-top: 8px;
+    font: normal 14px Tahoma, Verdana, Arial, sans-serif;
+    color: #202020;
+    position: relative;
+}
+
+/* --- Header --- */
+#header {
+    margin: 0 auto 14px auto;
+    width: 940px;
+    height: 190px;
+    position: relative;
+    z-index: 50;
+    box-shadow: 0px 0px 4px 1px #051f39;
+}
+
+#headerBackground {
+    width: 100%;
+    height: 150px;
+    background: #082c51 url('/drift/images/style/background.png') no-repeat left top;
+    display: block;
+}
+
+#headerBackground a {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-indent: -9999px;
+}
+
+/* --- Navigation Wrapper --- */
+#navWrapper {
+    width: 940px;
+    height: 52px;
+    background: url('/drift/images/style/nav-m.png') repeat-x left top;
+    position: relative;
+    z-index: 60;
+}
+
+/* --- Mega Menu Navigation --- */
+.mega-menu ul, .mega-menu ul li { list-style: none; }
+.mega-menu ul { position: relative; padding: 0; margin: 0; }
+.mega-menu ul li ul { display: none; }
+.mega-menu .sub { display: none; }
+.mega-menu .sub ul { display: block; }
+
+.red {
+    font-family: Tahoma, Verdana, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    line-height: 28px;
+}
+.red ul.mega-menu, .red ul.mega-menu li {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+.red ul.mega-menu {
+    width: 924px;
+    margin-left: 12px;
+    height: 44px;
+    padding-top: 5px;
+    padding-left: 0;
+    position: relative;
+}
+.red ul.mega-menu > li {
+    float: left;
+    width: 150px;
+    height: 50px;
+    margin-top: -5px;
+    padding: 0;
+    position: relative;
+}
+.red ul.mega-menu > li > a {
+    float: left;
+    width: 92px;
+    display: block;
+    padding: 11px 34px 11px 24px;
+    text-decoration: none;
+    text-align: center;
+    letter-spacing: -0.3px;
+    color: #082c51;
+    text-shadow: 0px 1px 0px #ffffff;
+    white-space: nowrap;
+}
+.red ul.mega-menu > li > a:hover,
+.red ul.mega-menu > li.mega-hover > a {
+    text-decoration: none;
+    color: #005ab6;
+}
+.red ul.mega-menu > li:hover,
+.red ul.mega-menu > li.mega-hover {
+    background: url('/drift/images/style/nav/navbg.png') repeat-x left top;
+}
+.red ul.mega-menu li .sub-container {
+    position: absolute;
+    top: 46px;
+    left: 0 !important;
+    margin-left: 0 !important;
+    width: 158px;
+    background: #EBF4FC;
+    border: 1px solid #CEE1F3;
+    border-top: none;
+    box-shadow: 0 4px 10px rgba(5, 31, 57, 0.22);
+    z-index: 1000;
+}
+.red ul.mega-menu li .sub {
+    padding: 4px 0;
+}
+.red ul.mega-menu li .sub li {
+    float: none;
+    width: auto;
+    height: auto;
+    margin: 0;
+}
+.red ul.mega-menu li .sub li:hover {
+    background: none;
+}
+.red ul.mega-menu li .sub li a {
+    display: block;
+    float: none;
+    width: auto;
+    height: auto;
+    line-height: 20px;
+    margin: 3px 6px;
+    padding: 5px 8px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: normal;
+    letter-spacing: 0;
+    color: #082c51;
+    border: 1px solid transparent;
+    border-radius: 2px;
+}
+.red ul.mega-menu li .sub li a:hover {
+    background: #FFFFFF;
+    border: 1px solid #CEE1F3;
+    color: #005ab6;
+}
+.red ul.mega-menu > li:hover > ul {
+    display: block;
+    position: absolute;
+    top: 46px;
+    left: 0;
+    width: 158px;
+    background: #EBF4FC;
+    border: 1px solid #CEE1F3;
+    z-index: 1000;
+}
+#navWrapper ul li.divider {
+    width: 2px;
+    height: 45px;
+    background: url('/drift/images/style/nav/divider.gif') no-repeat left top;
+    margin-top: 1px;
+}
+
+/* --- Main Content Area --- */
+#mainContent {
+    width: 940px;
+    margin: 0 auto;
+    padding: 0 0 30px 0;
+}
+
+/* --- Content Container (phpBB-style rounded boxes) --- */
+.container {
+    min-height: 140px;
+    width: 940px;
+    margin-bottom: 22px;
+    color: #566671;
+}
+
+.containerContent {
+    overflow: hidden;
+    min-height: 96px;
+    width: 924px;
+    padding: 8px 7px;
+    background: #EBF4FC;
+    border-left: 1px solid #CEE1F3;
+    border-right: 1px solid #CEE1F3;
+    border-bottom: 1px solid #CEE1F3;
+    font-size: 13px;
+}
+
+.containerHeader {
+    height: 44px;
+    width: 100%;
+    background-image: url('/drift/images/style/cathead-l.png');
+    background-repeat: no-repeat;
+}
+
+.containerHeaderRight {
+    background: url('/drift/images/style/cathead-r.png') no-repeat right top;
+}
+
+.containerHeaderMain {
+    width: 100%;
+    height: 44px;
+    background: url('/drift/images/style/cathead-m.png') repeat-x left top;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+}
+
+.container h1 {
+    padding-top: 8px;
+    padding-left: 12px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 0px -1px 0px rgb(8, 44, 82);
+}
+
+/* --- Game Container (full screen canvas) --- */
+#game-container {
+    width: 100%;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 10;
+}
+
+/* --- Loading Screen --- */
+#loading-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #082c51;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+#loading-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.loading-logo {
+    font-size: 3rem;
+    font-weight: 800;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #ffffff;
+    text-shadow: 0px -1px 0px rgb(8, 44, 82), 0 0 30px rgba(0, 90, 182, 0.5);
+    margin-bottom: 1rem;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+
+.loading-bar {
+    width: 300px;
+    height: 6px;
+    background: #CEE1F3;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 1rem;
+}
+
+.loading-progress {
+    height: 100%;
+    background: linear-gradient(90deg, #005ab6, #0088cc);
+    border-radius: 3px;
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+.loading-text {
+    color: #98bcd4;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+/* --- Menu Screen --- */
+#menu-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #e4f0fb;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+#menu-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.menu-title {
+    font-size: 4rem;
+    font-weight: 800;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #ffffff;
+    text-shadow: 0px -1px 0px rgb(8, 44, 82), 0 0 60px rgba(0, 90, 182, 0.3);
+    margin-bottom: 2rem;
+    text-align: center;
+}
+
+.menu-subtitle {
+    color: #566671;
+    font-size: 1.2rem;
+    font-family: Tahoma, Verdana, sans-serif;
+    margin-bottom: 3rem;
+    text-align: center;
+}
+
+.menu-section {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 26px;
+}
+
+.menu-section-label {
+    color: #3f5b73;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    margin-bottom: 6px;
+}
+
+.menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.menu-btn {
+    background: #ffffff;
+    border: 1px solid #b8d5ef;
+    border-radius: 4px;
+    padding: 16px 10px;
+    color: #082c51;
+    font-family: Tahoma, Verdana, sans-serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    text-shadow: 0 0 10px rgba(0,0,0,0.8);
+}
+
+.menu-btn:hover {
+    transform: translateY(-2px);
+    border-color: #005ab6;
+    box-shadow: 0 4px 10px rgba(0, 90, 182, 0.24);
+}
+
+.menu-btn.primary {
+    border: 2px solid #e68405;
+    box-shadow: 0 3px 10px rgba(230, 132, 5, 0.32);
+    background: #fffcf5;
+}
+
+.menu-btn.primary:hover {
+    transform: translateY(-2px);
+    border-color: #e68405;
+    box-shadow: 0 4px 12px rgba(230, 132, 5, 0.4);
+}
+
+.menu-btn:focus-visible {
+    outline: 2px solid #005ab6;
+    outline-offset: 2px;
+}
+
+.menu-hint {
+    color: #666;
+    font-size: 0.85rem;
+    margin-top: 6px;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+/* --- HUD --- */
+#hud {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+    pointer-events: none;
+    z-index: 100;
+}
+
+.hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.hud-panel {
+    background: #EBF4FC;
+    border: 1px solid #CEE1F3;
+    border-radius: 5px;
+    padding: 12px 20px;
+    min-width: 140px;
+    box-shadow: 0 1px 3px rgba(8, 44, 81, 0.08);
+}
+
+.hud-panel h3 {
+    color: #082c51;
+    font-size: 11px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    margin-bottom: 6px;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+.hud-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #082c51;
+    font-variant-numeric: tabular-nums;
+    font-family: Consolas, Monaco, monospace;
+}
+
+.hud-unit {
+    font-size: 0.8rem;
+    color: #566671;
+    margin-left: 4px;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+.hud-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.drift-indicator {
+    background: #EBF4FC;
+    border: 1px solid #CEE1F3;
+    border-radius: 5px;
+    padding: 12px 20px;
+    text-align: center;
+    min-width: 160px;
+    box-shadow: 0 1px 3px rgba(8, 44, 81, 0.08);
+}
+
+.drift-angle {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #e68405;
+    font-family: Consolas, Monaco, monospace;
+}
+
+.drift-label {
+    color: #566671;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+/* --- Drift Score Popup --- */
+#drift-score-popup {
+    position: fixed;
+    top: 35%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+    font-weight: 800;
+    color: #e68405;
+    text-shadow: 0 0 30px rgba(230, 132, 5, 0.8);
+    font-family: Arial, Helvetica, sans-serif;
+    pointer-events: none;
+    z-index: 150;
+    display: none;
+}
+
+.drift-points-gain {
+    position: fixed;
+    top: 45%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #1a9c28;
+    text-shadow: 0 0 20px rgba(26, 156, 40, 0.6);
+    pointer-events: none;
+    z-index: 151;
+    display: none;
+    animation: driftPointsFloat 1s ease-out forwards;
+}
+
+@keyframes driftPointsFloat {
+    0% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+    100% { transform: translateX(-50%) translateY(-60px) scale(1.3); opacity: 0; }
+}
+
+/* --- Car/Track Selectors (in-game) --- */
+.car-selector, .track-selector {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.car-btn, .track-btn {
+    background: #ffffff;
+    border: 1px solid #b8d5ef;
+    border-radius: 4px;
+    padding: 8px 14px;
+    color: #082c51;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    font-size: 0.8rem;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+.car-btn:hover, .track-btn:hover {
+    border-color: #005ab6;
+    box-shadow: 0 2px 6px rgba(0, 90, 182, 0.18);
+    color: #005ab6;
+}
+
+.car-btn.active {
+    border-color: #e68405;
+    background: #fffcf5;
+    color: #e68405;
+    box-shadow: 0 0 12px rgba(230, 132, 5, 0.3);
+}
+
+.track-btn.active {
+    border-color: #005ab6;
+    background: #EBF4FC;
+    color: #005ab6;
+    box-shadow: 0 0 12px rgba(0, 90, 182, 0.3);
+}
+
+/* --- Controls Help --- */
+.controls-help {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #EBF4FC;
+    border: 1px solid #CEE1F3;
+    border-radius: 5px;
+    padding: 12px 24px;
+    color: #566671;
+    font-size: 12px;
+    font-family: Tahoma, Verdana, sans-serif;
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    z-index: 100;
+    box-shadow: 0 1px 3px rgba(8, 44, 81, 0.08);
+}
+
+.control-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.control-key {
+    background: #ffffff;
+    border: 1px solid #b8d5ef;
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 11px;
+    color: #082c51;
+    box-shadow: 0 1px 2px rgba(8, 44, 81, 0.06);
+}
+
+/* --- Weather/Career Indicators --- */
+.weather-indicator, .career-indicator {
+    position: fixed;
+    background: #EBF4FC;
+    border: 1px solid #CEE1F3;
+    border-radius: 5px;
+    padding: 8px 14px;
+    z-index: 100;
+    color: #202020;
+    font-size: 12px;
+    font-family: Tahoma, Verdana, sans-serif;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(8, 44, 81, 0.08);
+}
+
+.weather-indicator {
+    top: 20px;
+    right: 20px;
+}
+
+.career-indicator {
+    right: 20px;
+}
+
+.weather-indicator .label, .career-indicator .label {
+    color: #566671;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+}
+
+.weather-indicator .value, .career-indicator .value {
+    color: #005ab6;
+    font-weight: bold;
+    font-family: Consolas, Monaco, monospace;
+}
+
+.career-indicator .value.damage-low { color: #1a9c28; }
+.career-indicator .value.damage-medium { color: #e68405; }
+.career-indicator .value.damage-high { color: #cc0000; }
+
+/* --- Drift Zone Bar --- */
+#drift-zone-bar {
+    display: none;
+    background: #EBF4FC;
+    border: 1px solid #CEE1F3;
+    border-radius: 5px;
+    padding: 10px 16px;
+    min-width: 200px;
+    box-shadow: 0 1px 3px rgba(8, 44, 81, 0.08);
+}
+
+#drift-zone-bar > div:first-child {
+    color: #566671;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+#drift-zone-bar > div:last-child {
+    background: #ffffff;
+    border: 1px solid #CEE1F3;
+    border-radius: 3px;
+    height: 8px;
+    overflow: hidden;
+    width: 200px;
+    position: relative;
+}
+
+#drift-zone-fill {
+    background: linear-gradient(90deg, #1a9c28, #e68405, #cc0000);
+    height: 100%;
+    width: 0%;
+    transition: width 0.1s;
+    border-radius: 3px;
+}
+
+#drift-zone-marker {
+    position: absolute;
+    width: 4px;
+    height: 16px;
+    background: #082c51;
+    margin-top: -5px;
+    left: 50%;
+    box-shadow: 0 0 4px #fff;
+}
+
+/* --- Handbrake Flash --- */
+#handbrake-flash {
+    display: none;
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2rem;
+    font-weight: 800;
+    color: #e68405;
+    text-shadow: 0 0 30px rgba(230, 132, 5, 0.9);
+    font-family: Arial, Helvetica, sans-serif;
+    z-index: 150;
+    pointer-events: none;
+}
+
+/* --- JS Error Panel --- */
+#js-error-panel {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    max-height: 40%;
+    overflow: auto;
+    background: rgba(8, 44, 81, 0.95);
+    color: #cc0000;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 11px;
+    padding: 10px;
+    z-index: 99999;
+    border: 1px solid #cc0000;
+    border-radius: 5px;
+    display: none;
+    box-shadow: 0 4px 12px rgba(8, 44, 81, 0.4);
+}
+
+#js-error-panel div {
+    margin-bottom: 6px;
+}
+
+/* --- Responsive --- */
+@media (max-width: 960px) {
+    #siteWrapper, #header, #navWrapper, #mainContent, .container {
+        width: 100%;
+    }
+    .containerContent {
+        width: 100%;
+        padding: 8px;
+    }
+    .menu-title { font-size: 2.5rem; }
+    .hud-panel { padding: 10px 14px; min-width: 120px; }
+    .hud-value { font-size: 1.5rem; }
+    .controls-help { font-size: 11px; gap: 10px; padding: 10px 16px; }
+    .control-key { padding: 3px 6px; font-size: 10px; }
+}
