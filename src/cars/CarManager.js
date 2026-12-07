@@ -145,30 +145,20 @@ export class CarManager {
         body.userData = { paint: car.paint, carId: car.id };
         group.add(body);
 
-        // Clearcoat layer for extra gloss depth
-        const clearcoatGeo = this.createBodyGeometry(car.bodyType);
-        const clearcoatMat = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            metalness: 0,
-            roughness: 0.03,
-            transparent: true,
-            opacity: 0.18,
-            envMap: this.envMap,
-            envMapIntensity: 1.0
-        });
-        const clearcoat = new THREE.Mesh(clearcoatGeo, clearcoatMat);
-        clearcoat.name = 'clearcoat';
-        group.add(clearcoat);
+        // Physical clearcoat layer for extra gloss depth (replaces clearcoat overlay mesh)
+        // Integrated into bodyMat as clearcoat/roughness parameters instead of a separate mesh
 
-        // Roof/Windows with tinted glass
+        // Roof/Windows with tinted glass (MeshPhysicalMaterial for PBR)
         const roofGeo = this.createRoofGeometry(car.bodyType);
-        const roofMat = new THREE.MeshStandardMaterial({
+        const roofMat = new THREE.MeshPhysicalMaterial({
             color: 0x080812,
             metalness: 0.03,
             roughness: 0.02,
             transmission: 0.88,
             thickness: 0.025,
             ior: 1.52,
+            clearcoat: 1.0,
+            clearcoatRoughness: 0.03,
             transparent: true,
             opacity: 0.22,
             envMap: this.envMap,
@@ -180,13 +170,15 @@ export class CarManager {
         roof.name = 'roof';
         group.add(roof);
 
-        // Rear spoiler / drift wing
+        // Rear spoiler / drift wing (MeshPhysicalMaterial for PBR)
         const wingGeo = new THREE.BoxGeometry(2.1, 0.14, 0.5);
         wingGeo.translate(0, 0.62, -1.75);
-        const wingMat = new THREE.MeshStandardMaterial({
+        const wingMat = new THREE.MeshPhysicalMaterial({
             color: 0x111111,
             metalness: 0.85,
-            roughness: 0.2
+            roughness: 0.2,
+            clearcoat: 0.4,
+            clearcoatRoughness: 0.3
         });
         const wing = new THREE.Mesh(wingGeo, wingMat);
         wing.castShadow = true;
@@ -194,9 +186,9 @@ export class CarManager {
         wing.name = 'spoiler';
         group.add(wing);
 
-        // Wing endplates
+        // Wing endplates (MeshPhysicalMaterial for PBR)
         const plateGeo = new THREE.BoxGeometry(0.12, 0.18, 0.5);
-        const plateMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.25 });
+        const plateMat = new THREE.MeshPhysicalMaterial({ color: 0x111111, metalness: 0.8, roughness: 0.25, clearcoat: 0.3, clearcoatRoughness: 0.35 });
         const plateL = new THREE.Mesh(plateGeo, plateMat);
         plateL.position.set(-1.02, 0.62, -1.75);
         plateL.castShadow = true;
@@ -245,9 +237,12 @@ export class CarManager {
             metalness: 0.95,
             roughness: 0.12
         });
-        const tireMat = new THREE.MeshStandardMaterial({
-            color: 0x080808,
-            roughness: 0.98
+        const tireMat = new THREE.MeshPhysicalMaterial({
+            map: this.createTireTexture(),
+            color: 0xffffff,
+            roughness: 0.98,
+            metalness: 0,
+            clearcoat: 0.05
         });
 
         const brakeGlowMat = new THREE.MeshBasicMaterial({
