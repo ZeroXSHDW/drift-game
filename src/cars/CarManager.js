@@ -403,6 +403,42 @@ export class CarManager {
         return geo;
     }
 
+    createTireTexture() {
+        // Create a simple tire tread texture as a data URI for a realistic rubber appearance
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        // Base rubber color
+        ctx.fillStyle = '#080808';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // Tread pattern - randomized blocks
+        for (let i = 0; i < 100; i++) {
+            const x = Math.random() * 200;
+            const y = Math.random() * 200;
+            const w = Math.random() * 30 + 10;
+            const h = Math.random() * 30 + 10;
+            ctx.fillStyle = `rgba(${Math.floor(Math.random() * 50)}, ${Math.floor(Math.random() * 50)}, ${Math.floor(Math.random() * 50)}, 0.3)`;
+            ctx.fillRect(x, y, w, h);
+        }
+        // Add some grooves
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 20; i++) {
+            const x = Math.random() * 256;
+            const y = Math.random() * 256;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, 256);
+            ctx.stroke();
+        }
+        const dataURL = canvas.toDataURL('image/png');
+        const texture = new THREE.Texture(document.createElement('img'));
+        texture.image.src = dataURL;
+        texture.needsUpdate = true;
+        return texture;
+    }
+
     createRoofGeometry(type) {
         const roofPresets = {
             muscle:   [1.75, 0.42, 2.9],

@@ -717,8 +717,11 @@ export class AdvancedVehiclePhysics {
                 }
                 
                 // Handbrake on rear - stronger effect for drift initiation
+                // Speed-aware: handbrake force reduces at higher speeds
                 if (this.handbrake && !isFront) {
-                    longForce -= 15000; // Stronger handbrake
+                    const speedKmh = this.velocity.length() * 3.6;
+                    const handbrakeForce = 15000 * Math.max(0, 1 - speedKmh / 100);
+                    longForce -= handbrakeForce * delta;
                     // Reduce lateral grip on rear when handbrake active
                     tireForces.Fy *= 0.3;
                 }
@@ -927,8 +930,8 @@ export class AdvancedVehiclePhysics {
         this.flexAngle += (targetFlex - this.flexAngle) * delta * this.torsionalRigidity / 10000;
         const flexEffectiveYaw = this.angularVelocity.y * delta - this.flexAngle * this.chassisFlex * 0.5;
         
-        // Angular damping (aero + tire resistance)
-        this.angularVelocity.y *= 0.985;
+        // Angular damping (aero + tire resistance) - frame-rate independent
+        this.angularVelocity.y *= Math.pow(0.985, delta);
         
         // Update position
         this.position.addScaledVector(this.velocity, delta);
