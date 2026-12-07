@@ -85,10 +85,11 @@
       window.onunhandledrejection = function(e) { show('UNHANDLED: ' + String(e.reason)); };
     })();
   </script>
+
     <script type="importmap">
     {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
     </script>
-  <script type="module" crossorigin src="/drift-game/assets/index-BlAmCHwE.js"></script>
+  <script type="module" crossorigin src="/drift-game/assets/index-D5R_tq9s.js"></script>
   <link rel="modulepreload" crossorigin href="/drift-game/assets/three-uJs1P4VA.js">
 </head>
 <body>
@@ -126,6 +127,7 @@
             <div class="hud-panel"><h3>RPM</h3><div class="hud-value" id="rpm-value">0<span class="hud-unit">k</span></div></div>
             <div class="hud-panel"><h3>Score</h3><div class="hud-value" id="score-value">0</div></div>
             <div class="hud-panel"><h3>Mode</h3><div class="hud-value" id="mode-display" style="font-size: 1.2rem; font-weight: 600;">Free Roam</div></div>
+            <div class="hud-panel"><h3>Lap</h3><div class="hud-value" id="lap-value">1</div></div>
         </div>
         <div class="hud-bottom">
             <div class="drift-indicator"><div class="drift-angle" id="drift-angle">0°</div><div class="drift-label">Drift Angle</div></div>
