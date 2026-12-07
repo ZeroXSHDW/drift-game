@@ -21,7 +21,6 @@ export class TrackManager {
         this.physics = physics;
         
         this.defineTracks();
-        await this.createTrackMeshes();
         this.selectTrack(this.currentTrackId);
     }
     
@@ -1537,6 +1536,12 @@ export class TrackManager {
         this.currentTrackId = trackId;
         this.currentTrack = this.tracks[trackId];
         
+        // Create track mesh on-demand if it doesn't exist yet (lazy loading)
+        if (!this.currentTrack.mesh) {
+            this.currentTrack.mesh = this.createTrackMesh(this.currentTrack.layout);
+            this.currentTrack.mesh.visible = false;
+        }
+        
         // Show new track
         this.currentTrack.mesh.visible = true;
         this.scene.add(this.currentTrack.mesh);
@@ -1618,10 +1623,15 @@ export class TrackManager {
         const track = this.currentTrack;
         
         // Update scene fog
-        this.scene.fog.color.setHex(track.fogColor);
+        if (this.scene.fog) {
+            this.scene.fog.color.setHex(track.fogColor);
+        }
         
-        // Update background
-        this.scene.background.setHex(track.skyColor);
+        // Update background (only when it's a plain Color; env-map/texture
+        // backgrounds set by EnvironmentMap/Weather take precedence)
+        if (this.scene.background && this.scene.background.isColor) {
+            this.scene.background.setHex(track.skyColor);
+        }
         
         // Time of day lighting adjustments
         const sun = this.scene.children.find(c => c.type === 'DirectionalLight');

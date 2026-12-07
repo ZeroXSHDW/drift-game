@@ -85,7 +85,17 @@ export class PhysicsWorld {
     
     createVehicle(carSpecs) {
         this.vehicle = new AdvancedVehiclePhysics(carSpecs, this, this.tireCompounds);
+        if (this.trackEvolution) {
+            this.vehicle.trackEvolution = this.trackEvolution;
+        }
         return this.vehicle;
+    }
+
+    setTrackEvolution(trackEvolution) {
+        this.trackEvolution = trackEvolution;
+        if (this.vehicle) {
+            this.vehicle.trackEvolution = trackEvolution;
+        }
     }
     
     update(delta) {
