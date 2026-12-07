@@ -1,0 +1,1882 @@
+// Main entry point for Drift Game
+import { Game } from './core/Game.js';
+import { InputManager } from './input/InputManager.js';
+import { CarManager } from './cars/CarManager.js';
+import { TrackManager } from './tracks/TrackManager.js';
+import { UIManager } from './ui/UIManager.js';
+import { ParticleSystem } from './core/ParticleSystem.js';
+import { WeatherSystem } from './core/WeatherSystem.js';
+import { AudioEngine } from './core/AudioEngine.js';
+import { TelemetrySystem } from './telemetry/TelemetrySystem.js';
+import { CareerMode } from './career/CareerMode.js';
+import { AIManager } from './ai/AIManager.js';
+import { CarSetupManager } from './cars/CarSetupManager.js';
+import { ReplaySystem } from './racing/ReplaySystem.js';
+import { LeaderboardSystem } from './racing/LeaderboardSystem.js';
+import { DynamicWeatherSystem } from './core/DynamicWeather.js';
+import { SetupPanel } from './ui/SetupPanel.js';
+import { GarageCustomization, GaragePanel } from './ui/GarageCustomization.js';
+import { GameModeManager, GAME_MODES } from './racing/GameModes.js';
+import { CarDamageSystem } from './cars/CarDamageSystem.js';
+import { CarWearSystem } from './cars/CarWearSystem.js';
+import { RepairShopPanel } from './ui/RepairShopPanel.js';
+import { ForceFeedbackSystem } from './input/ForceFeedbackSystem.js';
+
+// Heavy optional systems (AdvancedTelemetrySystem, DynamicTrackEvolution,
+// LiveryEditor, EnhancedAIManager, TrackEditor, VRSystem) are lazy-loaded on
+// demand via dynamic import() to keep the initial bundle small.
+
+class DriftGame {
+    constructor() {
+        this.game = new Game();
+        this.input = new InputManager();
+        this.cars = new CarManager();
+        this.tracks = new TrackManager();
+        this.ui = new UIManager(this);
+        this.telemetry = new TelemetrySystem({ maxFrames: 7200 });
+        this.career = new CareerMode();
+        this.ai = null;
+        
+        // New systems
+        this.setupManager = new CarSetupManager();
+        this.replaySystem = new ReplaySystem({ maxFrames: 36000 });
+        this.leaderboards = new LeaderboardSystem();
+        this.dynamicWeather = null;
+        this.setupPanel = null;
+        
+        // Garage customization
+        this.garage = null;
+        this.garagePanel = null;
+        
+        // Game modes
+        this.gameModes = null;
+
+        // Car damage system
+        this.game.damageSystem = null;
+
+        // Car wear system
+        this.wearSystem = null;
+        this.repairShop = null;
+
+        // Force feedback
+        this.forceFeedback = null;
+
+        // Lazy-loaded heavy systems (loaded on demand)
+        this.advancedTelemetry = null;
+        this.trackEvolution = null;
+        this.liveryEditor = null;
+        this.enhancedAI = null;
+        this.trackEditor = null;
+        this.vrSystem = null;
+
+        this.lastTime = 0;
+        this.driftComboTimer = 0;
+        this.driftComboMultiplier = 1;
+
+        // Race state
+        this.isPaused = false;
+        this.countdownActive = false;
+        this.countdownValue = 3;
+        this.countdownTime = 0;
+
+        // Race progression
+        this.raceLaps = 3;
+        this.raceLapsCompleted = 0;
+        this.raceComplete = false;
+
+        // Tutorial hints
+        this.hintsShown = new Set();
+        this.hintTimer = 0;
+        this.currentHint = null;
+
+        // Race position tracking
+        this.racePositions = []; // {id, name, progress, lap, position}
+        this.totalRacers = 1;
+
+        // Score popup system (floating point text near car during drift)
+        this.scorePopups = []; // {text, x, y, z, life, color, size}
+
+        // Throttle/brake smoothing for keyboard (analog feel)
+        this.throttleInput = 0;
+        this.brakeInput = 0;
+        this.throttleAccel = 8;
+        this.throttleDecay = 6;
+        this.brakeAccel = 8;
+        this.brakeDecay = 6;
+
+        // Expose for track lap detection
+        window.driftGame = this;
+
+        this.init();
+    }
+
+    async init() {
+        this.updateLoading(10, 'Initializing renderer...');
+
+        let coreOk = false;
+        try {
+            await this.game.init();
+            this.game.career = this.career;
+            this.updateLoading(30, 'Loading cars...');
+
+            await this.cars.init(this.game.scene, this.game.physics, { useGLTF: true });
+            this.updateLoading(50, 'Loading tracks...');
+
+            await this.tracks.init(this.game.scene, this.game.physics);
+            this.updateLoading(70, 'Initializing weather & audio...');
+
+            coreOk = true;
+        } catch (e) {
+            console.error('Core init failed:', e);
+            this.updateLoading(70, 'Core init failed, running in menu-only mode.');
+        }
+
+        // Initialize optional subsystems defensively so one failure never blocks
+        // game startup (menu, start button, and game loop must always work).
+        if (coreOk) {
+            try {
+            // Initialize track surface manager for current track
+            const currentTrack = this.tracks.getCurrentTrack();
+            if (currentTrack) {
+                this.game.physics.trackSurfaceManager.init(currentTrack.id);
+            }
+
+            // Connect environment map to cars for PBR reflections
+            this.cars.setEnvironmentMap(this.game.environment.getTexture());
+
+            // Set weather references in game
+            this.game.weather.setSunLight(this.game.sunLight);
+            this.game.weather.setAmbientLight(this.game.ambientLight);
+
+            // Initialize dynamic weather system
+            this.dynamicWeather = new DynamicWeatherSystem(this.game.weather, { enabled: true });
+
+            // Initialize audio on first interaction
+            this.game.audio.init();
+
+            // Initialize setup manager for current car
+            const currentCar = this.cars.getCurrentCar();
+            if (currentCar) {
+                this.setupManager.init(currentCar.id, currentCar.specs);
+                // Load saved setup if exists
+                const savedSetup = localStorage.getItem(`driftGame_setup_${currentCar.id}`);
+                if (savedSetup) {
+                    this.setupManager.importSetup(currentCar.id, savedSetup);
+                }
+                // Apply setup to vehicle
+                this.setupManager.applyToVehicle(this.game.physics.vehicle);
+            }
+
+            // Initialize setup panel
+            this.setupPanel = new SetupPanel(this, this.setupManager);
+            this.setupPanel.init();
+
+            // Initialize garage customization
+            this.garage = new GarageCustomization(this.cars, this.game.scene);
+            this.garagePanel = new GaragePanel(this, this.garage);
+            this.garagePanel.init();
+
+            // Game modes
+            this.gameModes = new GameModeManager(this);
+            this.gameModes.setMode(GAME_MODES.FREE_ROAM);
+
+            // Initialize car damage system (from Game class)
+            if (this.game.damageSystem) {
+                this.game.damageSystem.carManager = this.cars;
+                const carMesh = this.cars.getCarMesh();
+                if (carMesh) {
+                    this.game.damageSystem.init();
+                }
+            }
+
+            // Initialize car wear system
+            this.wearSystem = new CarWearSystem(this.cars, {
+                wearEnabled: true,
+                tireWearRate: 1.0,
+                brakeWearRate: 1.0,
+                engineWearRate: 1.0,
+                suspensionWearRate: 1.0,
+                drivetrainWearRate: 1.0
+            });
+            if (currentCar) {
+                this.wearSystem.init(currentCar.id, currentCar.specs);
+            }
+
+            // Initialize repair shop panel
+            this.repairShop = new RepairShopPanel(this, this.wearSystem, this.game.damageSystem);
+            this.repairShop.init();
+
+            // Initialize replay system
+            this.replaySystem.loadFromLocalStorage('last');
+
+            // Initialize force feedback system
+            this.forceFeedback = new ForceFeedbackSystem({
+                enabled: true,
+                autoDetect: true,
+                alignGain: 1.0,
+                slipGain: 0.8,
+                curbGain: 1.2,
+                collisionGain: 1.5,
+                engineGain: 0.3,
+                roadGain: 0.4
+            });
+            await this.forceFeedback.init(this.game.physics.vehicle, this.game.physics);
+
+            // Initialize heavy optional systems via dynamic import() so each
+            // ships as its own lazy chunk instead of bloating the main bundle
+            // (defensive: one failure won't block startup)
+            try {
+                const { AdvancedTelemetrySystem } = await import('./telemetry/AdvancedTelemetrySystem.js');
+                this.advancedTelemetry = new AdvancedTelemetrySystem({
+                    sampleRate: 60,
+                    maxSamples: 36000,
+                    autoStart: true
+                });
+                this.advancedTelemetry.init(this.game.physics.vehicle, this.game.physics, this.tracks);
+            } catch (e) {
+                console.warn('AdvancedTelemetrySystem failed to init:', e);
+                this.advancedTelemetry = null;
+            }
+
+            try {
+                const { DynamicTrackEvolution } = await import('./tracks/DynamicTrackEvolution.js');
+                this.trackEvolution = new DynamicTrackEvolution({
+                    enabled: true,
+                    gridResolution: 5.0,
+                    rubberDepositionRate: 0.001,
+                    rubberMaxBuildup: 0.4,
+                    marbleFormationRate: 0.0005,
+                    visualUpdateRate: 1.0
+                });
+                this.trackEvolution.init(this.tracks, this.game.physics, this.game.scene);
+            } catch (e) {
+                console.warn('DynamicTrackEvolution failed to init:', e);
+                this.trackEvolution = null;
+            }
+
+            try {
+                const { LiveryEditor } = await import('./ui/LiveryEditor.js');
+                this.liveryEditor = new LiveryEditor(this.cars, this.game.scene, {
+                    canvasSize: 2048,
+                    maxLayers: 50,
+                    maxDecals: 100
+                });
+                this.liveryEditor.init(this.cars.getCurrentCar().id);
+            } catch (e) {
+                console.warn('LiveryEditor failed to init:', e);
+                this.liveryEditor = null;
+            }
+
+            try {
+                const { EnhancedAIManager } = await import('./ai/EnhancedAIManager.js');
+                this.enhancedAI = new EnhancedAIManager(this.tracks.getCurrentTrack(), {
+                    opponentCount: 8,
+                    difficulty: 'adaptive'
+                });
+                this.enhancedAI.spawnOpponents(this.cars.getCurrentCar().specs, 'race');
+            } catch (e) {
+                console.warn('EnhancedAIManager failed to init:', e);
+                this.enhancedAI = null;
+            }
+
+            try {
+                const { TrackEditor } = await import('./tracks/TrackEditor.js');
+                this.trackEditor = new TrackEditor(this.game.scene, {
+                    gridSize: 1000,
+                    gridDivisions: 100,
+                    snapToGrid: true
+                });
+            } catch (e) {
+                console.warn('TrackEditor failed to init:', e);
+                this.trackEditor = null;
+            }
+
+            try {
+                const { VRSystem } = await import('./core/VRSystem.js');
+                this.vrSystem = new VRSystem(this.game, {
+                    enabled: true,
+                    autoEnter: false,
+                    framebufferScale: 1.0,
+                    foveation: 0.5,
+                    snapTurnEnabled: true,
+                    snapTurnAngle: 45
+                });
+                await this.vrSystem.init();
+            } catch (e) {
+                console.warn('VRSystem failed to init:', e);
+                this.vrSystem = null;
+            }
+        } catch (e) {
+            console.warn('Optional subsystem init failed (non-fatal):', e);
+        }
+    }
+
+    this.updateLoading(85, 'Setting up UI...');
+
+    await this.ui.init();
+    this.updateLoading(100, 'Ready!');
+
+    this.setupEventListeners();
+
+    if (coreOk) {
+        this.game.start();
+        this.lastTime = performance.now();
+        this.gameLoop();
+    }
+
+    setTimeout(() => {
+        document.getElementById('loading-screen').classList.add('hidden');
+    }, 500);
+}
+
+    updateLoading(percent, text) {
+        const progress = document.getElementById('loading-progress');
+        const loadingText = document.getElementById('loading-text');
+        if (progress) progress.style.width = percent + '%';
+        if (loadingText) loadingText.textContent = text;
+    }
+
+    setupEventListeners() {
+        const btnStart = document.getElementById('btn-start');
+        const btnCars = document.getElementById('btn-cars');
+        const btnTracks = document.getElementById('btn-tracks');
+        const btnSettings = document.getElementById('btn-settings');
+        if (btnStart) btnStart.addEventListener('click', () => this.startGame());
+        if (btnCars) btnCars.addEventListener('click', () => this.ui.showCarSelection());
+        if (btnTracks) btnTracks.addEventListener('click', () => this.ui.showTrackSelection());
+        if (btnSettings) btnSettings.addEventListener('click', () => this.ui.showSettings());
+
+        window.addEventListener('keydown', (e) => this.input.onKeyDown(e));
+        window.addEventListener('keyup', (e) => this.input.onKeyUp(e));
+
+        window.addEventListener('resize', () => this.game.onResize());
+
+        window.addEventListener('gamepadconnected', (e) => {
+            console.log('Gamepad connected:', e.gamepad.id);
+        });
+
+        window.addEventListener('gamepaddisconnected', (e) => {
+            console.log('Gamepad disconnected');
+        });
+
+        // Weather control keys
+        window.addEventListener('keydown', (e) => {
+            // Weather control keys 1-4 (skipped while photo mode is active,
+            // since photo filters 1-6 use the same number keys)
+            if (!this.game.photo.isActive()) {
+                if (e.key === '1') this.game.weather.setRain(0);
+                if (e.key === '2') this.game.weather.setRain(0.3);
+                if (e.key === '3') this.game.weather.setRain(0.7);
+                if (e.key === '4') this.game.weather.setRain(1.0);
+            }
+
+            // Setup panel - S key (when not in session or with modifier)
+            if (e.key === 's' || e.key === 'S') {
+                if (!this.game.sessionActive || e.ctrlKey || e.metaKey) {
+                    e.preventDefault();
+                    this.toggleSetupPanel();
+                }
+            }
+
+            // Replay - V key (no modifier: Ctrl+V is the VR toggle)
+            if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (!this.game.sessionActive) {
+                    this.toggleReplay();
+                }
+            }
+
+            // Leaderboards - L key (no modifier: Ctrl+L is the livery editor)
+            if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (!this.game.sessionActive) {
+                    this.showLeaderboards();
+                }
+            }
+
+            // Dynamic weather toggle - W key
+            if (e.key === 'w' || e.key === 'W') {
+                if (e.ctrlKey || e.metaKey) {
+                    e.preventDefault();
+                    this.toggleDynamicWeather();
+                }
+            }
+
+            // Garage customization - G key (when not in session)
+            if (e.key === 'g' || e.key === 'G') {
+                if (!this.game.sessionActive && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    this.toggleGarage();
+                }
+            }
+
+            // Game Mode Selection - M key for menu, number keys for quick select
+            if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                if (!this.game.sessionActive) {
+                    e.preventDefault();
+                    this.showModeMenu();
+                }
+            }
+
+            // Quick mode keys (when not in session)
+            if (!this.game.sessionActive) {
+                if (e.key === 'F1') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.FREE_ROAM); }
+                if (e.key === 'F2') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.TIME_TRIAL); }
+                if (e.key === 'F3') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.DRIFT_BATTLE); }
+                if (e.key === 'F4') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.TOUGE); }
+                if (e.key === 'F5') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.GYMKHANA); }
+                if (e.key === 'F6') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.CHECKPOINT_RUSH); }
+            }
+
+            // Photo mode (no modifier: Ctrl+P is the browser print dialog)
+            if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                this.game.photo.toggle();
+            }
+
+            // Ghost racing (no modifier: Ctrl+G is the garage)
+            if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                this.toggleGhost();
+            }
+
+            // Screenshot in photo mode
+            if ((e.key === 'Enter' || e.key === ' ') && this.game.photo.isActive()) {
+                this.game.photo.capture();
+            }
+
+            // Photo mode filters
+            if (this.game.photo.isActive()) {
+                if (e.key === '1') this.game.photo.setFilter('none');
+                if (e.key === '2') this.game.photo.setFilter('warm');
+                if (e.key === '3') this.game.photo.setFilter('cool');
+                if (e.key === '4') this.game.photo.setFilter('cinematic');
+                if (e.key === '5') this.game.photo.setFilter('noir');
+                if (e.key === '6') this.game.photo.setFilter('vintage');
+            }
+
+            // Repair shop - R key with Ctrl
+            if ((e.key === 'r' || e.key === 'R') && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                this.toggleRepairShop();
+            }
+
+            // VR toggle - V key with Ctrl
+            if ((e.key === 'v' || e.key === 'V') && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                this.toggleVR();
+            }
+
+            // Track editor - T key with Ctrl
+            if ((e.key === 't' || e.key === 'T') && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                this.toggleTrackEditor();
+            }
+
+            // Livery editor - L key with Ctrl
+            if ((e.key === 'l' || e.key === 'L') && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                this.toggleLiveryEditor();
+            }
+
+            // Telemetry panel - F7
+            if (e.key === 'F7') {
+                e.preventDefault();
+                this.toggleTelemetryPanel();
+            }
+
+            // Force feedback settings - F8
+            if (e.key === 'F8') {
+                e.preventDefault();
+                this.toggleForceFeedbackPanel();
+            }
+
+            // Advanced AI debug - F9
+            if (e.key === 'F9') {
+                e.preventDefault();
+                this.toggleAIDebug();
+            }
+
+            // Track evolution debug - F10
+            if (e.key === 'F10') {
+                e.preventDefault();
+                this.toggleTrackEvolutionDebug();
+            }
+
+            // Pause / return to menu - Esc
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                if (this.countdownActive) {
+                    this.countdownActive = false;
+                    const panel = document.getElementById('countdown-panel');
+                    if (panel) panel.style.display = 'none';
+                    this.game.sessionActive = true;
+                } else {
+                    this.togglePause();
+                }
+            }
+        });
+    }
+
+    toggleSetupPanel() {
+        if (this.setupPanel) {
+            if (this.setupPanel.isVisible) {
+                this.setupPanel.hide();
+            } else {
+                const carId = this.cars.getCurrentCarId();
+                this.setupPanel.show(carId);
+            }
+        }
+    }
+
+    toggleGarage() {
+        if (this.garagePanel) {
+            if (this.garagePanel.isVisible) {
+                this.garagePanel.hide();
+            } else {
+                const carId = this.cars.getCurrentCarId();
+                this.garagePanel.show(carId);
+            }
+        }
+    }
+
+    showModeMenu() {
+        if (!this.gameModes) return;
+        
+        const modes = this.gameModes.getAllModes();
+        const currentMode = this.gameModes.getCurrentMode();
+        
+        let content = '<div style="max-height: 500px; overflow-y: auto;">';
+        content += `
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px;">
+        `;
+        
+        modes.forEach(mode => {
+            const isCurrent = mode.id === currentMode;
+            content += `
+                <button class="mode-select-btn ${isCurrent ? 'active' : ''}" 
+                        data-mode="${mode.id}"
+                        style="
+                            padding: 20px;
+                            background: ${isCurrent ? 'rgba(255,107,53,0.2)' : 'rgba(255,255,255,0.05)'};
+                            border: 2px solid ${isCurrent ? '#ff6b35' : 'rgba(255,255,255,0.1)'};
+                            border-radius: 12px;
+                            color: ${isCurrent ? '#ff6b35' : '#ccc'};
+                            cursor: pointer;
+                            text-align: left;
+                            transition: all 0.2s;
+                        ">
+                    <div style="font-size: 2rem; margin-bottom: 8px;">${mode.icon}</div>
+                    <div style="font-size: 1.1rem; font-weight: 600; margin-bottom: 4px;">${mode.name}</div>
+                    <div style="font-size: 0.8rem; color: #888; margin-bottom: 8px;">${mode.description}</div>
+                    <div style="font-size: 0.7rem; color: #666;">
+                        ${mode.maxPlayers > 1 ? '👥 ' + mode.maxPlayers + 'P ' : ''}
+                        ${mode.supportsAI ? '🤖 AI ' : ''}
+                    </div>
+                </button>
+            `;
+        });
+        
+        content += '</div></div>';
+        
+        let panel = document.getElementById('mode-menu-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'mode-menu-panel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 50%; left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(10,10,15,0.98);
+                border: 1px solid rgba(255,107,53,0.5);
+                border-radius: 16px;
+                padding: 32px;
+                min-width: 600px;
+                max-width: 90vw;
+                max-height: 80vh;
+                z-index: 3000;
+                display: none;
+            `;
+            document.body.appendChild(panel);
+            
+            panel.addEventListener('click', (e) => {
+                if (e.target === panel) panel.style.display = 'none';
+            });
+        }
+        
+        panel.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h2 style="color: #ff6b35; margin: 0;">Select Game Mode</h2>
+                <button style="background: none; border: none; color: #888; font-size: 1.5rem; cursor: pointer;">×</button>
+            </div>
+            <p style="color: #888; margin-bottom: 16px;">Current: <span style="color: #ff6b35;">${this.gameModes.getModeConfig()?.name || 'Free Roam'}</span></p>
+            ${content}
+        `;
+        
+        panel.querySelector('button').addEventListener('click', () => panel.style.display = 'none');
+        
+        // Add click handlers for mode buttons
+        panel.querySelectorAll('.mode-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const modeId = btn.dataset.mode;
+                this.gameModes.setMode(modeId);
+                panel.style.display = 'none';
+            });
+            
+            btn.addEventListener('mouseenter', () => {
+                if (!btn.classList.contains('active')) {
+                    btn.style.background = 'rgba(255,107,53,0.1)';
+                    btn.style.borderColor = 'rgba(255,107,53,0.5)';
+                }
+            });
+            
+            btn.addEventListener('mouseleave', () => {
+                if (!btn.classList.contains('active')) {
+                    btn.style.background = 'rgba(255,255,255,0.05)';
+                    btn.style.borderColor = 'rgba(255,255,255,0.1)';
+                }
+            });
+        });
+        
+        panel.style.display = 'block';
+    }
+
+    toggleReplay() {
+        if (this.replaySystem.isPlaying) {
+            this.replaySystem.stopPlayback(this.game.ghosts);
+            this.ui.showDriftMessage('Replay Stopped', 0, 'info');
+        } else if (this.replaySystem.frames.length > 0) {
+            const carMeshes = [this.cars.getCarMesh()].filter(Boolean);
+            if (this.replaySystem.startPlayback(this.game.ghosts, carMeshes)) {
+                this.ui.showDriftMessage('Replay Started', 0, 'info');
+            }
+        } else {
+            this.ui.showDriftMessage('No Replay Data', 0, 'warning');
+        }
+    }
+
+    showLeaderboards() {
+        const track = this.tracks.getCurrentTrack();
+        const car = this.cars.getCurrentCar();
+        if (!track || !car) return;
+
+        const leaderboards = this.leaderboards.getTrackLeaderboards(track.id);
+        
+        let content = '<div style="max-height: 400px; overflow-y: auto;">';
+        for (const [category, entries] of Object.entries(leaderboards)) {
+            if (entries.length === 0) continue;
+            content += `
+                <h4 style="color: #ff6b35; margin: 16px 0 8px;">${this.leaderboards.getCategoryName(category)}</h4>
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,107,53,0.3);">
+                            <th style="text-align: left; padding: 8px; color: #888;">Pos</th>
+                            <th style="text-align: left; padding: 8px; color: #888;">Driver</th>
+                            <th style="text-align: left; padding: 8px; color: #888;">Car</th>
+                            <th style="text-align: right; padding: 8px; color: #888;">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            entries.slice(0, 10).forEach((entry, i) => {
+                content += `
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <td style="padding: 8px; color: ${i === 0 ? '#ffcc00' : i === 1 ? '#aaa' : i === 2 ? '#cc8800' : '#ccc'};">${i + 1}</td>
+                        <td style="padding: 8px;">${entry.driverName}</td>
+                        <td style="padding: 8px; color: #888;">${entry.carId}</td>
+                        <td style="padding: 8px; text-align: right; color: #ff6b35;">${this.leaderboards.formatScore(category, entry.score)}</td>
+                    </tr>
+                `;
+            });
+            content += '</tbody></table>';
+        }
+        content += '</div>';
+
+        let panel = document.getElementById('leaderboard-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'leaderboard-panel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 50%; left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(10,10,15,0.98);
+                border: 1px solid rgba(255,107,53,0.5);
+                border-radius: 16px;
+                padding: 32px;
+                min-width: 500px;
+                max-width: 90vw;
+                max-height: 80vh;
+                z-index: 3000;
+                display: none;
+            `;
+            document.body.appendChild(panel);
+            
+            panel.addEventListener('click', (e) => {
+                if (e.target === panel) panel.style.display = 'none';
+            });
+        }
+        
+        panel.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2 style="color: #ff6b35;">Leaderboards - ${track.name}</h2>
+                <button style="background: none; border: none; color: #888; font-size: 1.5rem; cursor: pointer;">×</button>
+            </div>
+            ${content}
+        `;
+        
+        panel.querySelector('button').addEventListener('click', () => panel.style.display = 'none');
+        panel.style.display = 'block';
+    }
+
+    toggleDynamicWeather() {
+        if (this.dynamicWeather) {
+            this.dynamicWeather.setEnabled(!this.dynamicWeather.enabled);
+            this.ui.showDriftMessage(
+                this.dynamicWeather.enabled ? 'Dynamic Weather Enabled' : 'Dynamic Weather Disabled',
+                0, 'info'
+            );
+        }
+    }
+
+    toggleVR() {
+        if (!this.vrSystem) {
+            this.loadVRSystem();
+        } else {
+            this.vrSystem.toggleVR();
+            const status = this.vrSystem.getStatus();
+            this.ui.showDriftMessage(
+                status.presenting ? 'VR Session Started' : 'VR Session Ended',
+                0, status.presenting ? 'success' : 'info'
+            );
+        }
+    }
+
+    async loadVRSystem() {
+        this.ui.showDriftMessage('Loading VR System...', 0, 'info');
+        try {
+            const { VRSystem } = await import('./core/VRSystem.js');
+            this.vrSystem = new VRSystem(this.game, {
+                enabled: true,
+                autoEnter: false,
+                framebufferScale: 1.0,
+                foveation: 0.5,
+                snapTurnEnabled: true,
+                snapTurnAngle: 45
+            });
+            await this.vrSystem.init();
+            this.vrSystem.toggleVR();
+            this.ui.showDriftMessage('VR System Loaded', 0, 'success');
+        } catch (e) {
+            console.error('Failed to load VR system:', e);
+            this.ui.showDriftMessage('Failed to load VR system', 0, 'error');
+        }
+    }
+
+    toggleTrackEditor() {
+        if (!this.trackEditor) {
+            this.loadTrackEditor();
+        } else if (this.trackEditor.isEditing) {
+            this.trackEditor.dispose();
+            this.trackEditor.isEditing = false;
+            this.ui.showDriftMessage('Track Editor Closed', 0, 'info');
+        } else {
+            this.trackEditor.init();
+            this.ui.showDriftMessage('Track Editor Opened - Click to add points', 0, 'success');
+        }
+    }
+
+    async loadTrackEditor() {
+        this.ui.showDriftMessage('Loading Track Editor...', 0, 'info');
+        try {
+            const { TrackEditor } = await import('./tracks/TrackEditor.js');
+            this.trackEditor = new TrackEditor(this.game.scene, {
+                gridSize: 1000,
+                gridDivisions: 100,
+                snapToGrid: true
+            });
+            this.trackEditor.init();
+            this.ui.showDriftMessage('Track Editor Loaded', 0, 'success');
+        } catch (e) {
+            console.error('Failed to load track editor:', e);
+            this.ui.showDriftMessage('Failed to load track editor', 0, 'error');
+        }
+    }
+
+    toggleLiveryEditor() {
+        if (!this.liveryEditor) {
+            this.loadLiveryEditor();
+        } else {
+            this.ui.showDriftMessage('Livery Editor - Use Garage (Ctrl+G) for paint, Livery for decals/vinyls', 0, 'info');
+        }
+    }
+
+    async loadLiveryEditor() {
+        this.ui.showDriftMessage('Loading Livery Editor...', 0, 'info');
+        try {
+            const { LiveryEditor } = await import('./ui/LiveryEditor.js');
+            this.liveryEditor = new LiveryEditor(this.cars, this.game.scene, {
+                canvasSize: 2048,
+                maxLayers: 50,
+                maxDecals: 100
+            });
+            this.liveryEditor.init(this.cars.getCurrentCar().id);
+            this.ui.showDriftMessage('Livery Editor Loaded', 0, 'success');
+        } catch (e) {
+            console.error('Failed to load livery editor:', e);
+            this.ui.showDriftMessage('Failed to load livery editor', 0, 'error');
+        }
+    }
+
+    toggleTelemetryPanel() {
+        if (!this.advancedTelemetry) {
+            this.loadAdvancedTelemetry();
+        } else if (this.advancedTelemetry) {
+            const data = this.advancedTelemetry.getRealtimeData();
+            if (data) {
+                this.ui.showDriftMessage(
+                    `Telemetry: ${data.speed.toFixed(0)}km/h | RPM: ${data.rpm} | Gear: ${data.gear} | Drift: ${data.driftAngle.toFixed(1)}°`,
+                    0, 'info'
+                );
+            }
+        }
+    }
+
+    async loadAdvancedTelemetry() {
+        this.ui.showDriftMessage('Loading Advanced Telemetry...', 0, 'info');
+        try {
+            const { AdvancedTelemetrySystem } = await import('./telemetry/AdvancedTelemetrySystem.js');
+            this.advancedTelemetry = new AdvancedTelemetrySystem({
+                sampleRate: 60,
+                maxSamples: 36000,
+                autoStart: true
+            });
+            this.advancedTelemetry.init(this.game.physics.vehicle, this.game.physics, this.tracks);
+            this.ui.showDriftMessage('Advanced Telemetry Loaded', 0, 'success');
+        } catch (e) {
+            console.error('Failed to load advanced telemetry:', e);
+            this.ui.showDriftMessage('Failed to load advanced telemetry', 0, 'error');
+        }
+    }
+
+    toggleForceFeedbackPanel() {
+        if (this.forceFeedback) {
+            const status = this.forceFeedback.getStatus();
+            this.ui.showDriftMessage(
+                `Force Feedback: ${status.connected ? 'Connected' : 'Disconnected'} | Torque: ${status.output.torque.toFixed(2)}Nm | Vibration: ${(status.output.vibration * 100).toFixed(0)}%`,
+                0, status.connected ? 'success' : 'warning'
+            );
+        }
+    }
+
+    toggleAIDebug() {
+        if (!this.enhancedAI) {
+            this.loadEnhancedAI();
+        } else if (this.enhancedAI) {
+            const leaderboard = this.enhancedAI.getLeaderboard();
+            const lines = leaderboard.slice(0, 5).map((entry, i) => 
+                `${i+1}. ${entry.name}: Lap ${entry.lap} Gap: ${entry.gap.toFixed(1)}s`
+            ).join(' | ');
+            this.ui.showDriftMessage(`AI: ${lines}`, 0, 'info');
+        }
+    }
+
+    async loadEnhancedAI() {
+        this.ui.showDriftMessage('Loading Enhanced AI...', 0, 'info');
+        try {
+            const { EnhancedAIManager } = await import('./ai/EnhancedAIManager.js');
+            this.enhancedAI = new EnhancedAIManager(this.tracks.getCurrentTrack(), {
+                opponentCount: 8,
+                difficulty: 'adaptive'
+            });
+            this.enhancedAI.spawnOpponents(this.cars.getCurrentCar().specs, 'race');
+            this.ui.showDriftMessage('Enhanced AI Loaded', 0, 'success');
+        } catch (e) {
+            console.error('Failed to load enhanced AI:', e);
+            this.ui.showDriftMessage('Failed to load enhanced AI', 0, 'error');
+        }
+    }
+
+    toggleTrackEvolutionDebug() {
+        if (!this.trackEvolution) {
+            this.loadTrackEvolution();
+        } else if (this.trackEvolution) {
+            const vehicle = this.game.physics.getVehicle();
+            if (vehicle) {
+                const props = this.trackEvolution.getSurfaceProperties(vehicle.position.x, vehicle.position.z);
+                this.ui.showDriftMessage(
+                    `Track: Grip ${(props.grip*100).toFixed(0)}% | Rubber ${(props.rubber*100).toFixed(0)}% | Marbles ${(props.marbles*100).toFixed(0)}% | Temp ${props.temperature.toFixed(1)}°C`,
+                    0, 'info'
+                );
+            }
+        }
+    }
+
+    async loadTrackEvolution() {
+        this.ui.showDriftMessage('Loading Track Evolution...', 0, 'info');
+        try {
+            const { DynamicTrackEvolution } = await import('./tracks/DynamicTrackEvolution.js');
+            this.trackEvolution = new DynamicTrackEvolution({
+                enabled: true,
+                gridResolution: 5.0,
+                rubberDepositionRate: 0.001,
+                rubberMaxBuildup: 0.4,
+                marbleFormationRate: 0.0005,
+                visualUpdateRate: 1.0
+            });
+            this.trackEvolution.init(this.tracks, this.game.physics, this.game.scene);
+            this.ui.showDriftMessage('Track Evolution Loaded', 0, 'success');
+        } catch (e) {
+            console.error('Failed to load track evolution:', e);
+            this.ui.showDriftMessage('Failed to load track evolution', 0, 'error');
+        }
+    }
+
+    toggleRepairShop() {
+        if (this.repairShop) {
+            this.repairShop.toggle(this.cars.getCurrentCarId());
+        }
+    }
+
+    gameLoop() {
+        if (!this.game.running) return;
+
+        const now = performance.now();
+        const delta = Math.min((now - this.lastTime) / 1000, 1 / 30);
+        this.lastTime = now;
+
+        this.input.update(delta);
+
+        // Update countdown
+        if (this.countdownActive) {
+            this.updateCountdown(delta);
+            this.game.render();
+            this.ui.updateTelemetryHUD();
+            this.updateDamageHUD();
+            requestAnimationFrame(() => this.gameLoop());
+            return;
+        }
+
+        if (!this.isPaused && this.game.sessionActive) {
+            this.update(delta);
+
+            // Update game modes
+            if (this.gameModes) {
+                this.gameModes.update(delta);
+            }
+
+            // Update car damage system
+            if (this.game.damageSystem) {
+                this.game.damageSystem.update(delta);
+            }
+
+            // Update force feedback
+            if (this.forceFeedback) {
+                this.forceFeedback.update(delta);
+            }
+
+            // Update car wear system
+            if (this.wearSystem) {
+                this.wearSystem.update(delta, this.game.physics.getVehicle(), this.game.physics);
+            }
+
+            // Update dynamic track evolution
+            if (this.trackEvolution) {
+                const vehicles = [this.game.physics.getVehicle()];
+                if (this.enhancedAI) {
+                    vehicles.push(...this.enhancedAI.getOpponents().map(o => o));
+                }
+                this.trackEvolution.update(delta, vehicles);
+            }
+
+            // Update advanced telemetry
+            if (this.advancedTelemetry) {
+                this.advancedTelemetry.update(delta);
+            }
+
+            // Update enhanced AI
+            if (this.enhancedAI) {
+                const playerVehicle = this.game.physics.getVehicle();
+                const gameMode = this.gameModes?.currentMode || 'race';
+                this.enhancedAI.update(delta, playerVehicle, gameMode);
+            }
+
+            // Update VR system
+            if (this.vrSystem) {
+                this.vrSystem.update(delta);
+            }
+
+            // Update AI opponents (legacy)
+            if (this.ai) {
+                const playerVehicle = this.game.physics.getVehicle();
+                this.ai.update(delta, playerVehicle);
+            }
+
+            // Update tutorial hints
+            this.updateHints(delta);
+        }
+
+        this.game.render();
+
+        // Update telemetry HUD and mini-map
+        this.ui.updateTelemetryHUD();
+        const track = this.tracks.getCurrentTrack();
+        this.ui.updateMiniMap(this.game.physics.getVehicle(), track);
+
+        // Update damage HUD
+        this.updateDamageHUD();
+
+        requestAnimationFrame(() => this.gameLoop());
+    }
+
+    update(delta) {
+        this.game.physics.update(delta);
+
+        const vehicle = this.game.physics.getVehicle();
+        if (vehicle) {
+            // Track lap time during session
+            if (this.game.sessionActive && !this.isPaused && !this.countdownActive) {
+                this.game.lapTime += delta * 1000;
+            }
+
+            this.cars.updateCarMeshTransform(vehicle.position, vehicle.quaternion);
+
+            this.tracks.update(delta, vehicle);
+
+            this.game.updateCamera(delta);
+
+            this.updateHUD();
+
+            // Off-track detection: auto-reset if on grass/gravel too long
+            const surfaceProps = this.game.physics.getSurfaceProperties?.(vehicle.position.x, vehicle.position.z);
+            if (surfaceProps && surfaceProps.grip < 0.45) {
+                if (!this._offTrackTimer) this._offTrackTimer = 0;
+                this._offTrackTimer += delta;
+                if (this._offTrackTimer > 2.0) {
+                    this.resetCarToTrack();
+                    this._offTrackTimer = 0;
+                    this.showHint('Off-track! Reset to racing line.', 3);
+                }
+            } else {
+                this._offTrackTimer = 0;
+            }
+
+            // Race position tracking - calculate progress along track cones
+            const track = this.tracks.getCurrentTrack();
+            const cones = track?.cones || [];
+            if (cones.length > 0) {
+                // Player progress based on nearest cone
+                const playerProgress = this.calculateTrackProgress(vehicle.position, cones);
+                if (this.racePositions[0]) {
+                    this.racePositions[0].progress = playerProgress;
+                    this.racePositions[0].lap = this.game.currentLap + 1;
+                }
+
+                // AI opponent progress
+                if (this.ai?.opponents) {
+                    this.ai.opponents.forEach((opp, i) => {
+                        const idx = i + 1;
+                        if (this.racePositions[idx] && opp.position) {
+                            const aiProgress = this.calculateTrackProgress(opp.position, cones);
+                            this.racePositions[idx].progress = aiProgress;
+                            this.racePositions[idx].lap = this.game.currentLap + 1;
+                        }
+                    });
+                }
+
+                // Sort by progress (lap * totalCones + coneIndex) to get positions
+                const totalCones = cones.length;
+                const sorted = [...this.racePositions].sort((a, b) => {
+                    const aKey = (a.lap || 1) * totalCones + a.progress;
+                    const bKey = (b.lap || 1) * totalCones + b.progress;
+                    return bKey - aKey;
+                });
+                sorted.forEach((entry, rank) => {
+                    entry.position = rank + 1;
+                });
+
+                // Update HUD
+                const positionPanel = document.getElementById('position-panel');
+                const positionValue = document.getElementById('position-value');
+                if (positionPanel && positionValue && this.game.sessionActive && !this.countdownActive) {
+                    positionPanel.style.display = 'block';
+                    const playerEntry = this.racePositions[0];
+                    if (playerEntry) {
+                        positionValue.textContent = `${playerEntry.position}${this.ordinal(playerEntry.position)}`;
+                    }
+                }
+            }
+
+            this.updateDriftCombo(delta, vehicle);
+
+            // Drift zone bar - shows ideal drift angle range (20-50 degrees for max points)
+            const driftZoneBar = document.getElementById('drift-zone-bar');
+            const driftZoneFill = document.getElementById('drift-zone-fill');
+            const driftZoneMarker = document.getElementById('drift-zone-marker');
+            if (driftZoneBar && driftZoneFill && driftZoneMarker) {
+                const driftAngle = Math.abs(vehicle.getDriftAngle());
+                const speed = vehicle.getSpeedKmh();
+                const inDrift = driftAngle > 15 && speed > 30;
+                driftZoneBar.style.display = inDrift ? 'block' : 'none';
+                if (inDrift) {
+                    // Zone is 20-50 degrees, map to bar width
+                    const zoneStart = 20;
+                    const zoneEnd = 50;
+                    const fillPct = Math.min(100, (driftAngle / zoneEnd) * 100);
+                    driftZoneFill.style.width = fillPct + '%';
+                    // Color: green when in optimal zone
+                    if (driftAngle >= zoneStart && driftAngle <= zoneEnd) {
+                        driftZoneFill.style.background = '#44ff44';
+                    } else if (driftAngle > zoneEnd) {
+                        driftZoneFill.style.background = '#ff4400';
+                    } else {
+                        driftZoneFill.style.background = '#ffff00';
+                    }
+                    // Marker at center of optimal zone (35 deg)
+                    const markerPct = (35 / zoneEnd) * 100;
+                    driftZoneMarker.style.left = markerPct + '%';
+                }
+            }
+
+            // Handbrake flash
+            const handbrakeFlash = document.getElementById('handbrake-flash');
+            if (handbrakeFlash && vehicle.handbrake) {
+                handbrakeFlash.style.display = 'block';
+                handbrakeFlash.style.opacity = '1';
+                clearTimeout(this._handbrakeTimeout);
+                this._handbrakeTimeout = setTimeout(() => {
+                    handbrakeFlash.style.opacity = '0';
+                    setTimeout(() => { handbrakeFlash.style.display = 'none'; }, 300);
+                }, 150);
+            }
+
+            // Apply damage performance impact
+            if (this.game.damageSystem && this.game.damageSystem.options.performanceImpact) {
+                const impact = this.game.damageSystem.getPerformanceImpact();
+                // Apply power reduction
+                if (vehicle.maxPower) {
+                    vehicle.maxPower = vehicle.specs.power * impact.power;
+                }
+                // Apply handling reduction (increase understeer/oversteer tendency)
+                if (impact.handling < 1.0) {
+                    vehicle.handlingMultiplier = impact.handling;
+                }
+                // Apply aero reduction
+                if (impact.aero < 1.0) {
+                    vehicle.aeroMultiplier = impact.aero;
+                }
+            }
+
+            // Apply wear performance impact
+            if (this.wearSystem) {
+                const wearImpact = this.wearSystem.getPerformanceImpact();
+                if (vehicle.maxPower) {
+                    vehicle.maxPower = vehicle.specs.power * wearImpact.power;
+                }
+                if (vehicle.specs.torque) {
+                    vehicle.specs.torque = vehicle.specs.torque * wearImpact.torque;
+                }
+                // Tire grip multipliers applied per-wheel
+                this.wearSystem.applyToVehicle(vehicle);
+                // Brake force
+                if (vehicle.brakeForce) {
+                    vehicle.brakeForce *= wearImpact.braking;
+                }
+            }
+
+            // Record replay frame
+            if (this.replaySystem && this.replaySystem.recording) {
+                const carMesh = this.cars.getCarMesh();
+                this.replaySystem.recordFrame(vehicle, carMesh);
+            }
+
+            // Update dynamic weather
+            if (this.dynamicWeather) {
+                this.dynamicWeather.update(delta);
+            }
+
+            if (this.input.getReset()) {
+                this.resetCarToTrack();
+            }
+
+            if (this.input.getCameraToggle()) {
+                this.game.nextCameraMode();
+            }
+
+            if (this.input.getMenuToggle()) {
+                this.ui.toggleMenu();
+                this.game.sessionActive = !this.game.sessionActive;
+            }
+        }
+    }
+
+    updateHUD() {
+        const vehicle = this.game.physics.getVehicle();
+        if (!vehicle) return;
+
+        const speed = vehicle.getSpeedKmh();
+        const rpm = vehicle.getRPM();
+        const gear = vehicle.getGear();
+        const driftAngle = Math.abs(vehicle.getDriftAngle());
+
+        document.getElementById('speed-value').innerHTML = Math.round(speed) + '<span class="hud-unit">km/h</span>';
+        document.getElementById('rpm-value').innerHTML = (rpm / 1000).toFixed(1) + '<span class="hud-unit">k</span>';
+        document.getElementById('gear-value').textContent = gear === 0 ? 'N' : gear === -1 ? 'R' : gear;
+        document.getElementById('drift-angle').textContent = Math.round(driftAngle) + '°';
+        document.getElementById('score-value').textContent = this.game.score;
+
+        // Lap counter
+        const lapEl = document.getElementById('lap-value');
+        if (lapEl) {
+            lapEl.textContent = this.raceLapsCompleted > 0
+                ? Math.min(this.raceLapsCompleted, this.raceLaps)
+                : 1;
+        }
+
+        this.ui.updateComboDisplay(this.game.comboMultiplier);
+    }
+
+    updateDamageHUD() {
+        const damageEl = document.getElementById('damage-value');
+        if (!damageEl || !this.game.damageSystem) return;
+
+        const report = this.game.damageSystem.getDamageReport();
+        const damagePercent = Math.round(report.totalDamage * 100);
+        
+        damageEl.textContent = damagePercent + '%';
+        
+        // Color based on damage level
+        if (damagePercent < 30) {
+            damageEl.style.color = '#44ff44'; // Green
+        } else if (damagePercent < 60) {
+            damageEl.style.color = '#ffaa00'; // Orange
+        } else if (damagePercent < 90) {
+            damageEl.style.color = '#ff4400'; // Red
+        } else {
+            damageEl.style.color = '#ff0000'; // Bright red
+            // Flash when critically damaged
+            damageEl.style.animation = 'pulse 0.5s infinite';
+        }
+
+        // Update wear HUD
+        const wearEl = document.getElementById('wear-value');
+        if (wearEl && this.wearSystem) {
+            const wearReport = this.wearSystem.getWearReport();
+            const avgWear = Math.round((
+                wearReport.tires.average + 
+                wearReport.brakes.average + 
+                wearReport.engine.wear + 
+                wearReport.suspension.average + 
+                wearReport.drivetrain.average
+            ) / 5 * 100);
+            
+            wearEl.textContent = avgWear + '%';
+            
+            if (avgWear < 30) {
+                wearEl.style.color = '#44ff44';
+            } else if (avgWear < 60) {
+                wearEl.style.color = '#ffaa00';
+            } else if (avgWear < 90) {
+                wearEl.style.color = '#ff4400';
+            } else {
+                wearEl.style.color = '#ff0000';
+                wearEl.style.animation = 'pulse 0.5s infinite';
+            }
+        }
+
+        // Update VR status
+        const vrEl = document.getElementById('vr-status');
+        if (vrEl && this.vrSystem) {
+            const status = this.vrSystem.getStatus();
+            vrEl.textContent = status.presenting ? 'Active' : 'Inactive';
+            vrEl.style.color = status.presenting ? '#44ff44' : '#888';
+        }
+
+        // Update track grip
+        const gripEl = document.getElementById('track-grip');
+        if (gripEl && this.trackEvolution && this.game.physics) {
+            const vehicle = this.game.physics.getVehicle();
+            if (vehicle) {
+                const props = this.trackEvolution.getSurfaceProperties(vehicle.position.x, vehicle.position.z);
+                const gripPercent = Math.round(props.grip * 100);
+                gripEl.textContent = gripPercent + '%';
+                if (gripPercent > 80) gripEl.style.color = '#44ff44';
+                else if (gripPercent > 50) gripEl.style.color = '#ffaa00';
+                else gripEl.style.color = '#ff4400';
+            }
+        }
+    }
+
+    updateDriftCombo(delta, vehicle) {
+        if (!vehicle) return;
+
+        const driftAngle = Math.abs(vehicle.getDriftAngle());
+        const speed = vehicle.getSpeedKmh();
+
+        if (driftAngle > 15 && speed > 30) {
+            this.driftComboTimer = 2.0;
+            const points = Math.floor(driftAngle * speed * 0.05 * this.game.comboMultiplier);
+            this.game.addDriftPoints(driftAngle, speed);
+            this.showDriftPointsPopup(points);
+        } else {
+            this.driftComboTimer -= delta;
+            if (this.driftComboTimer <= 0) {
+                this.game.comboMultiplier = 1;
+                this.driftComboTimer = 0;
+            }
+        }
+    }
+
+    showDriftPointsPopup(points) {
+        // Throttle popup frequency to avoid visual spam
+        if (!this._driftPopupTimer) this._driftPopupTimer = 0;
+        this._driftPopupTimer += 1;
+        if (this._driftPopupTimer % 8 !== 0) return; // Show every ~8 frames at 60fps
+
+        const popup = document.getElementById('drift-score-popup');
+        const combo = this.game.comboMultiplier || 1;
+        if (popup) {
+            popup.textContent = `+${points}  x${combo.toFixed(1)} COMBO`;
+            popup.style.display = 'block';
+            popup.style.opacity = '1';
+            popup.style.transform = 'translateX(-50%) translateY(0) scale(1)';
+            
+            // Fade out after short delay
+            clearTimeout(this._driftPopupTimeout);
+            this._driftPopupTimeout = setTimeout(() => {
+                popup.style.opacity = '0';
+                popup.style.transform = 'translateX(-50%) translateY(-30px) scale(0.8)';
+                setTimeout(() => { popup.style.display = 'none'; }, 300);
+            }, 400);
+        }
+    }
+
+    startGame() {
+        try {
+            // Ensure game loop is running (defensive in case core init failed)
+            if (!this.game.running) {
+                this.game.start();
+                this.lastTime = performance.now();
+                this.gameLoop();
+            }
+
+            this.ui.hideMenu();
+            this.game.startSession();
+            this.game.maxLaps = this.raceLaps;
+            this.raceLapsCompleted = 0;
+            this.raceComplete = false;
+
+            const track = this.tracks.getCurrentTrack();
+            if (track && this.game.physics.vehicle) {
+                this.game.physics.vehicle.position.copy(track.startPosition);
+                this.game.physics.vehicle.quaternion.setFromEuler(track.startRotation);
+                this.game.physics.vehicle.velocity.set(0, 0, 0);
+                this.game.physics.vehicle.angularVelocity.set(0, 0, 0);
+            }
+
+            // Start replay recording
+            if (this.replaySystem) {
+                this.replaySystem.startRecording();
+                this.replaySystem.saveToLocalStorage('last');
+            }
+
+            // Spawn AI opponents
+            const car = this.cars.getCurrentCar();
+            if (car) {
+                this.ai = new AIManager(track, { opponentCount: 6 });
+                // Create AI opponent logic objects first
+                this.ai.spawnOpponents(car.specs);
+                const opponentMeshes = [];
+                for (let i = 0; i < this.ai.opponents.length; i++) {
+                    const mesh = this.cars.carMeshes[this.cars.currentCarId]?.clone();
+                    if (mesh) {
+                        mesh.visible = true;
+                        mesh.material = mesh.material.clone();
+                        mesh.userData = mesh.userData || {};
+                        mesh.userData.isAI = true;
+                        opponentMeshes.push(mesh);
+                        this.game.scene.add(mesh);
+                    }
+                }
+                this.ai.setMeshes(opponentMeshes);
+            }
+
+            // Initialize race position tracking
+            this.totalRacers = 1 + (this.ai?.opponents?.length || 0);
+            this.racePositions = [];
+            this.racePositions.push({ id: 'player', name: 'Player', progress: 0, lap: 1, position: 1 });
+            if (this.ai?.opponents) {
+                this.ai.opponents.forEach((opp, i) => {
+                    this.racePositions.push({
+                        id: `ai-${i}`,
+                        name: opp.name || `AI ${i + 1}`,
+                        progress: 0,
+                        lap: 1,
+                        position: i + 2
+                    });
+                });
+            }
+
+            // Start countdown before race begins
+            this.countdownActive = true;
+            this.countdownValue = 3;
+            this.countdownTime = 0;
+            this.showCountdown();
+
+            // Show tutorial hints on first race
+            if (!this.hintsShown.has('controls')) {
+                this.showHint('WASD / Arrows to drive  ·  Space = handbrake  ·  Shift = boost  ·  C = camera  ·  R = reset to track', 6);
+                this.hintsShown.add('controls');
+            }
+            if (!this.hintsShown.has('drift') && this.cars.getCurrentCar()?.drivetrain === 'RWD') {
+                this.showHint('Drift tip: use handbrake (Space) to initiate, then counter-steer to hold the angle', 6);
+                this.hintsShown.add('drift');
+            }
+        } catch (e) {
+            console.error('startGame failed:', e);
+            const panel = document.getElementById('js-error-panel');
+            if (panel) {
+                panel.style.display = 'block';
+                const d = document.createElement('div');
+                d.textContent = 'START ERROR: ' + String(e);
+                d.style.color = '#ff4444';
+                d.style.marginBottom = '6px';
+                panel.appendChild(d);
+            }
+            // Fallback: still try to start the game
+            this.countdownActive = true;
+            this.countdownValue = 3;
+            this.countdownTime = 0;
+            this.showCountdown();
+        }
+    }
+
+    showHint(text, duration = 5) {
+        this.currentHint = { text, timer: duration };
+        this.hintTimer = duration;
+        
+        let el = document.getElementById('hint-panel');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'hint-panel';
+            el.style.cssText = `
+                position: fixed;
+                top: 120px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0,0,0,0.7);
+                color: #fff;
+                padding: 12px 24px;
+                border-radius: 8px;
+                border: 1px solid rgba(255,107,53,0.4);
+                font-family: 'Segoe UI', sans-serif;
+                font-size: 1rem;
+                z-index: 2200;
+                pointer-events: none;
+                display: none;
+            `;
+            document.body.appendChild(el);
+        }
+        el.textContent = text;
+        el.style.display = 'block';
+        el.style.opacity = '1';
+    }
+
+    updateHints(delta) {
+        if (this.hintTimer > 0) {
+            this.hintTimer -= delta;
+            const el = document.getElementById('hint-panel');
+            if (el) {
+                el.style.opacity = Math.max(0, this.hintTimer / 3).toString();
+                if (this.hintTimer <= 0) {
+                    el.style.display = 'none';
+                    this.currentHint = null;
+                }
+            }
+        }
+    }
+
+    showCountdown() {
+        let panel = document.getElementById('countdown-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'countdown-panel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font-size: 8rem;
+                font-weight: 900;
+                color: #fff;
+                text-shadow: 0 0 40px rgba(255,107,53,0.8), 0 0 80px rgba(255,107,53,0.4);
+                z-index: 2100;
+                pointer-events: none;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                text-align: center;
+            `;
+            document.body.appendChild(panel);
+        }
+        panel.textContent = this.countdownValue > 0 ? String(this.countdownValue) : 'GO!';
+        panel.style.display = 'block';
+        panel.style.opacity = '1';
+        panel.style.transform = 'translate(-50%, -50%) scale(1)';
+    }
+
+    updateCountdown(delta) {
+        if (!this.countdownActive) return;
+        this.countdownTime += delta;
+        if (this.countdownTime >= 1.0) {
+            this.countdownTime = 0;
+            this.countdownValue--;
+            if (this.countdownValue >= 0) {
+                this.showCountdown();
+            } else {
+                this.countdownActive = false;
+                const panel = document.getElementById('countdown-panel');
+                if (panel) panel.style.display = 'none';
+                this.game.sessionActive = true;
+            }
+        }
+    }
+
+    togglePause() {
+        if (!this.game.sessionActive || this.countdownActive) return;
+        this.isPaused = !this.isPaused;
+        if (this.isPaused) {
+            this.showPauseMenu();
+        } else {
+            this.hidePauseMenu();
+        }
+    }
+
+    showPauseMenu() {
+        let panel = document.getElementById('pause-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'pause-panel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.6);
+                display: flex; flex-direction: column;
+                justify-content: center; align-items: center;
+                z-index: 2000;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            `;
+            document.body.appendChild(panel);
+        }
+        panel.innerHTML = `
+            <div style="text-align: center;">
+                <h1 style="color: #fff; font-size: 3rem; margin-bottom: 8px; text-shadow: 0 0 40px rgba(255,107,53,0.4);">PAUSED</h1>
+                <button id="btn-resume" class="menu-btn primary" style="min-width: 200px; margin: 12px;">Resume</button>
+                <button id="btn-restart" class="menu-btn" style="min-width: 200px; margin: 12px;">Restart Race</button>
+                <button id="btn-menu" class="menu-btn" style="min-width: 200px; margin: 12px;">Return to Menu</button>
+            </div>
+        `;
+        panel.style.display = 'flex';
+        document.getElementById('btn-resume')?.addEventListener('click', () => this.togglePause());
+        document.getElementById('btn-restart')?.addEventListener('click', () => {
+            this.hidePauseMenu();
+            this.startGame();
+        });
+        document.getElementById('btn-menu')?.addEventListener('click', () => {
+            this.hidePauseMenu();
+            this.returnToMenu();
+        });
+    }
+
+    hidePauseMenu() {
+        const panel = document.getElementById('pause-panel');
+        if (panel) panel.style.display = 'none';
+        this.isPaused = false;
+    }
+
+    returnToMenu() {
+        this.countdownActive = false;
+        this.countdownValue = 3;
+        const countdownPanel = document.getElementById('countdown-panel');
+        if (countdownPanel) countdownPanel.style.display = 'none';
+        this.hidePauseMenu();
+        this.ui.showMenu();
+        this.game.sessionActive = false;
+        this.ai = null;
+        // Hide position panel
+        const positionPanel = document.getElementById('position-panel');
+        if (positionPanel) positionPanel.style.display = 'none';
+        // Remove AI meshes
+        if (this.game.scene) {
+            const toRemove = [];
+            this.game.scene.traverse((child) => {
+                if (child.userData && child.userData.isAI) toRemove.push(child);
+            });
+            toRemove.forEach(child => this.game.scene.remove(child));
+        }
+        // Stop replay recording
+        if (this.replaySystem) {
+            this.replaySystem.stopRecording?.();
+        }
+    }
+
+    showRaceComplete() {
+        let panel = document.getElementById('race-complete-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'race-complete-panel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.7);
+                display: flex; flex-direction: column;
+                justify-content: center; align-items: center;
+                z-index: 2100;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                text-align: center;
+            `;
+            document.body.appendChild(panel);
+        }
+        const score = this.game.score || 0;
+        const driftAngle = this.game.driftAnalytics?.maxDriftAngle || 0;
+        const maxSpeed = this.game.driftAnalytics?.maxSpeed || 0;
+        const totalDrift = this.game.driftAnalytics?.totalDriftDistance || 0;
+        const lapTime = (this.game.lapTime / 1000).toFixed(2);
+        panel.innerHTML = `
+            <div style="text-align: center;">
+                <h1 style="color: #ff6b35; font-size: 3.5rem; margin-bottom: 8px; text-shadow: 0 0 40px rgba(255,107,53,0.6);">RACE FINISHED</h1>
+                <div style="color: #fff; font-size: 1.5rem; margin-bottom: 8px;">Final Score: ${score}</div>
+                <div style="color: #888; font-size: 1.1rem; margin-bottom: 4px;">Laps: ${this.raceLapsCompleted}/${this.raceLaps}</div>
+                <div style="color: #888; font-size: 1.1rem; margin-bottom: 4px;">Last Lap: ${lapTime}s</div>
+                <div style="color: #888; font-size: 1.1rem; margin-bottom: 4px;">Max Drift Angle: ${Math.round(driftAngle)}°</div>
+                <div style="color: #888; font-size: 1.1rem; margin-bottom: 4px;">Max Speed: ${Math.round(maxSpeed)} km/h</div>
+                <div style="color: #888; font-size: 1.1rem; margin-bottom: 4px;">Cones Hit: ${this.game.conesHit || 0}</div>
+                <div style="margin-bottom: 24px;">
+                    <button id="btn-race-restart" class="menu-btn primary" style="min-width: 200px; margin: 12px;">Restart Race</button>
+                    <button id="btn-race-menu" class="menu-btn" style="min-width: 200px; margin: 12px;">Return to Menu</button>
+                </div>
+            </div>
+        `;
+        panel.style.display = 'flex';
+        document.getElementById('btn-race-restart')?.addEventListener('click', () => {
+            panel.style.display = 'none';
+            this.raceComplete = false;
+            this.raceLapsCompleted = 0;
+            this.startGame();
+        });
+        document.getElementById('btn-race-menu')?.addEventListener('click', () => {
+            panel.style.display = 'none';
+            this.returnToMenu();
+        });
+    }
+
+    resetCar() {
+        this.cars.resetCurrentCar();
+        this.tracks.reset();
+        this.game.comboMultiplier = 1;
+        this.driftComboTimer = 0;
+    }
+
+    resetCarToTrack() {
+        // Reposition car to track start without resetting race progress
+        const vehicle = this.game.physics.getVehicle();
+        const track = this.tracks.getCurrentTrack();
+        if (vehicle && track) {
+            vehicle.position.copy(track.startPosition);
+            vehicle.quaternion.setFromEuler(track.startRotation);
+            vehicle.velocity.set(0, 0, 0);
+            vehicle.angularVelocity.set(0, 0, 0);
+            vehicle.engineRPM = vehicle.idleRPM;
+            vehicle.gear = 1;
+        }
+    }
+
+    calculateTrackProgress(position, cones) {
+        // Find nearest cone index along the track
+        let nearestIndex = 0;
+        let nearestDist = Infinity;
+        cones.forEach((cone, i) => {
+            const dist = position.distanceTo(cone.position);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearestIndex = i;
+            }
+        });
+        // Return normalized progress (0 to 1) based on cone index
+        return nearestIndex / Math.max(cones.length - 1, 1);
+    }
+
+    ordinal(n) {
+        const s = ['th', 'st', 'nd', 'rd'];
+        const v = n % 100;
+        return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+    changeCar(carId) {
+        this.cars.selectCar(carId);
+        this.ui.updateCarSelector();
+
+        if (this.game.physics) {
+            this.game.physics.createVehicle(this.cars.getCurrentCar().specs);
+            
+            // Apply saved setup to new vehicle
+            const car = this.cars.getCurrentCar();
+            if (car) {
+                this.setupManager.init(car.id, car.specs);
+                const savedSetup = localStorage.getItem(`driftGame_setup_${car.id}`);
+                if (savedSetup) {
+                    this.setupManager.importSetup(car.id, savedSetup);
+                }
+                this.setupManager.applyToVehicle(this.game.physics.vehicle);
+                
+                // Update garage customization for new car
+                if (this.garage) {
+                    this.garage.setCar(car.id);
+                }
+
+                // Re-initialize livery editor for new car
+                if (this.liveryEditor) {
+                    this.liveryEditor.init(car.id);
+                }
+
+                // Re-initialize force feedback for new car
+                if (this.forceFeedback) {
+                    this.forceFeedback.dispose();
+                    this.forceFeedback = new ForceFeedbackSystem({
+                        enabled: true,
+                        autoDetect: true
+                    });
+                    this.forceFeedback.init(this.game.physics.vehicle, this.game.physics);
+                }
+            }
+        }
+        
+        // Re-initialize wear system for new car
+        if (this.wearSystem) {
+            const car = this.cars.getCurrentCar();
+            if (car) {
+                this.wearSystem.init(car.id, car.specs);
+            }
+        }
+
+        // Re-initialize damage system for new car
+        if (this.game.damageSystem) {
+            this.game.damageSystem.carManager = this.cars;
+            const carMesh = this.cars.getCarMesh();
+            if (carMesh) {
+                this.game.damageSystem.init();
+            }
+        }
+    }
+
+    changeTrack(trackId) {
+        this.tracks.selectTrack(trackId);
+        this.resetCar();
+        
+        // Reinitialize track surface manager for new track
+        const track = this.tracks.getCurrentTrack();
+        if (track && this.game.physics.trackSurfaceManager) {
+            this.game.physics.trackSurfaceManager.init(track.id);
+        }
+
+        // Re-initialize track evolution for new track
+        if (this.trackEvolution) {
+            this.trackEvolution.dispose();
+            this.trackEvolution = new DynamicTrackEvolution({
+                enabled: true,
+                gridResolution: 5.0
+            });
+            this.trackEvolution.init(this.tracks, this.game.physics, this.game.scene);
+        }
+
+        // Re-initialize enhanced AI for new track
+        if (this.enhancedAI) {
+            this.enhancedAI.track = this.tracks.getCurrentTrack();
+            this.enhancedAI.spawnOpponents(this.cars.getCurrentCar().specs, 'race');
+        }
+
+        // Re-initialize livery editor for new car (in case it was loaded)
+        if (this.liveryEditor) {
+            this.liveryEditor.init(this.cars.getCurrentCar().id);
+        }
+    }
+
+    onConeHit(cone) {
+        this.game.onConeHit(cone);
+        this.game.comboMultiplier = Math.min(this.game.comboMultiplier + 0.5, 10);
+        this.driftComboTimer = 2.0;
+
+        const points = Math.floor((cone.driftAngle || 30) * 60 * 0.1 * this.game.comboMultiplier);
+        this.ui.showDriftMessage(`${cone.type.toUpperCase()} HIT!`, points, cone.type);
+
+        this.input.vibrate(100, 0.5, 0.3);
+        
+        // Forward to game mode
+        if (this.gameModes) {
+            this.gameModes.onEvent('coneHit', { cone, points }, this.gameModes.getState());
+        }
+    }
+    onLapComplete(lapTime) {
+        if (!this.game.sessionActive || this.countdownActive || this.raceComplete) return;
+        this.raceLapsCompleted++;
+        this.game.currentLap++;
+        this.game.lapTime = 0;
+        const lapEl = document.getElementById('lap-value');
+        if (lapEl) lapEl.textContent = Math.min(this.raceLapsCompleted + 1, this.raceLaps);
+        const isBest = lapTime < (this.tracks.getCurrentTrack().bestTime || Infinity);
+
+        this.ui.showLapTime(lapTime, isBest);
+
+        if (isBest) {
+            this.ui.showDriftMessage('NEW BEST LAP!', 1000, 'best');
+        }
+
+        // Add to leaderboards
+        const track = this.tracks.getCurrentTrack();
+        const car = this.cars.getCurrentCar();
+        if (track && car) {
+            // Time trial leaderboard
+            this.leaderboards.addEntry('timeTrial', {
+                trackId: track.id,
+                carId: car.id,
+                driverName: this.career?.driverName || 'Player',
+                score: lapTime,
+                date: Date.now()
+            });
+
+            // Drift score leaderboard (if score is high enough)
+            if (this.game.score > 0) {
+                this.leaderboards.addEntry('driftScore', {
+                    trackId: track.id,
+                    carId: car.id,
+                    driverName: this.career?.driverName || 'Player',
+                    score: this.game.score,
+                    date: Date.now()
+                });
+            }
+        }
+        
+        // Forward to game mode
+        if (this.gameModes) {
+            this.gameModes.onEvent('lapComplete', { lapTime, track, car }, this.gameModes.getState());
+        }
+
+        if (this.game.currentLap >= this.game.maxLaps) {
+            this.finishRace();
+        }
+    }
+
+    finishRace() {
+        this.raceComplete = true;
+        this.game.sessionActive = false;
+        this.ui.showDriftMessage('RACE COMPLETE!', this.game.score, 'finish');
+
+        // Stop replay recording
+        if (this.replaySystem && this.replaySystem.recording) {
+            this.replaySystem.stopRecording();
+            this.replaySystem.saveToLocalStorage('last');
+        }
+
+        this.showRaceComplete();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    window.driftGame = new DriftGame();
+});
+
+export { DriftGame };

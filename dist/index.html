@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drift Game - JDM Drifting</title>
+    <link rel="stylesheet" href="/drift/style.css">
+    <link rel="icon" type="image/svg+xml" href="/drift/images/style/background.svg">
+
+    <script>
+      (function() {
+        var panel = document.createElement('div');
+        panel.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;max-height:40%;overflow:auto;background:rgba(8,44,81,0.95);color:#cc0000;font-family:monospace;font-size:11px;padding:10px;z-index:99999;border:1px solid #cc0000;border-radius:5px;display:none;';
+        panel.id = 'js-error-panel';
+        document.body.appendChild(panel);
+        function show(msg) { panel.style.display = 'block'; var d = document.createElement('div'); d.textContent = msg; d.style.marginBottom = '6px'; panel.appendChild(d); }
+        window.onerror = function(msg, url, line) { show('ERROR: ' + msg + ' at ' + url + ':' + line); return true; };
+        window.onunhandledrejection = function(e) { show('UNHANDLED: ' + String(e.reason)); };
+      })();
+    </script>
+
+  <script type="module" crossorigin src="/drift/assets/index-B79xV8Un.js"></script>
+  <link rel="modulepreload" crossorigin href="/drift/assets/three-uJs1P4VA.js">
+</head>
+<body>
+    <div id="siteWrapper">
+        <!-- Header -->
+        <div id="header">
+            <a href="/" id="headerBackground" title="Drift Game - JDM Drifting">
+                <img src="/drift/images/style/background.svg" alt="Drift Game" width="940" height="150" style="width:100%;height:100%;display:block;">
+            </a>
+        </div>
+
+        <!-- Navigation -->
+        <div id="navWrapper">
+            <div class="red">
+                <ul class="mega-menu" id="main-nav">
+                    <li><a href="/drift/" id="nav-home">Home</a></li>
+                    <li class="divider"></li>
+                    <li><a href="/drift/#cars" id="nav-cars">Cars</a></li>
+                    <li class="divider"></li>
+                    <li><a href="/drift/#tracks" id="nav-tracks">Tracks</a></li>
+                    <li class="divider"></li>
+                    <li><a href="/drift/#modes" id="nav-modes">Modes</a></li>
+                    <li class="divider"></li>
+                    <li><a href="/drift/#career" id="nav-career">Career</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div id="mainContent">
+            <div class="container" id="game-container-wrapper">
+                <div class="containerHeader">
+                    <div class="containerHeaderRight">
+                        <div class="containerHeaderMain">
+                            <h1>Drift Game</h1>
+                        </div>
+                    </div>
+                </div>
+                <div class="containerContent" style="min-height: 500px; padding: 0;">
+                    <!-- Game loads here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loading-logo">DRIFT GAME</div>
+        <div class="loading-bar"><div class="loading-progress" id="loading-progress"></div></div>
+        <div class="loading-text" id="loading-text">Initializing...</div>
+    </div>
+
+    <!-- Menu Screen -->
+    <div id="menu-screen">
+        <div class="menu-title">DRIFT GAME</div>
+        <div class="menu-subtitle">Pick a car, choose a track, then start drifting</div>
+
+        <div class="menu-section">
+            <div class="menu-section-label">Car</div>
+            <div class="menu-grid" id="menu-car-selector"></div>
+            <div class="menu-hint" id="menu-car-hint">Toyota GR86 selected</div>
+        </div>
+
+        <div class="menu-section">
+            <div class="menu-section-label">Track</div>
+            <div class="menu-grid" id="menu-track-selector"></div>
+            <div class="menu-hint" id="menu-track-hint">Harbor Drift Course</div>
+        </div>
+
+        <div class="menu-options">
+            <button class="menu-btn primary" id="btn-start">Start Race</button>
+            <button class="menu-btn" id="btn-settings">Settings</button>
+        </div>
+    </div>
+
+    <!-- Game Canvas Container -->
+    <div id="game-container"></div>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div class="hud-top">
+            <div class="hud-panel"><h3>Speed</h3><div class="hud-value" id="speed-value">0<span class="hud-unit">km/h</span></div></div>
+            <div class="hud-panel"><h3>Gear</h3><div class="hud-value" id="gear-value">N</div></div>
+            <div class="hud-panel"><h3>RPM</h3><div class="hud-value" id="rpm-value">0<span class="hud-unit">k</span></div></div>
+            <div class="hud-panel"><h3>Score</h3><div class="hud-value" id="score-value">0</div></div>
+            <div class="hud-panel"><h3>Mode</h3><div class="hud-value" id="mode-display" style="font-size: 1.1rem; font-weight: 600;">Free Roam</div></div>
+            <div class="hud-panel"><h3>Lap</h3><div class="hud-value" id="lap-value">1</div></div>
+            <div class="hud-panel"><h3>Lap Time</h3><div class="hud-value" id="lap-time">0.00</div></div>
+            <div class="hud-panel"><h3>Cones</h3><div class="hud-value" id="cone-count">0</div></div>
+            <div class="hud-panel"><h3>Combo</h3><div class="hud-value" id="combo-value" style="color: #e68405;">1x</div></div>
+            <div class="hud-panel" id="boost-panel" style="display:none;"><h3>Boost</h3><div class="hud-value" id="boost-value">0</div><div class="hud-unit" id="boost-unit">psi</div></div>
+            <div class="hud-panel" id="position-panel" style="display:none;"><h3>Position</h3><div class="hud-value" id="position-value">1st</div></div>
+        </div>
+        <div class="hud-bottom">
+            <div class="drift-indicator"><div class="drift-angle" id="drift-angle">0°</div><div class="drift-label">Drift Angle</div></div>
+            <div id="drift-zone-bar" style="display:none;">
+                <div>Drift Zone</div>
+                <div><div id="drift-zone-fill"></div><div id="drift-zone-marker"></div></div>
+            </div>
+            <div id="handbrake-flash" style="display:none;">HANDBRAKE</div>
+            <div id="drift-score-popup" style="display:none;"></div>
+            <div class="car-selector" id="car-selector"></div>
+            <div class="track-selector" id="track-selector"></div>
+        </div>
+    </div>
+
+    <!-- Controls Help -->
+    <div class="controls-help">
+        <div class="control-item"><span class="control-key">W</span> / <span class="control-key">↑</span> Accelerate</div>
+        <div class="control-item"><span class="control-key">S</span> / <span class="control-key">↓</span> Brake/Reverse</div>
+        <div class="control-item"><span class="control-key">A</span> / <span class="control-key">←</span> Steer Left</div>
+        <div class="control-item"><span class="control-key">D</span> / <span class="control-key">→</span> Steer Right</div>
+        <div class="control-item"><span class="control-key">Space</span> Handbrake</div>
+        <div class="control-item"><span class="control-key">Shift</span> Boost</div>
+        <div class="control-item"><span class="control-key">C</span> Camera</div>
+        <div class="control-item"><span class="control-key">R</span> Reset</div>
+        <div class="control-item"><span class="control-key">Esc</span> Menu</div>
+        <div class="control-item"><span class="control-key">1-4</span> Weather</div>
+        <div class="control-item"><span class="control-key">Ctrl+S</span> Setup</div>
+        <div class="control-item"><span class="control-key">Ctrl+G</span> Garage</div>
+        <div class="control-item"><span class="control-key">Ctrl+R</span> Repair</div>
+        <div class="control-item"><span class="control-key">M</span> Modes</div>
+        <div class="control-item"><span class="control-key">Ctrl+V</span> VR</div>
+        <div class="control-item"><span class="control-key">Ctrl+T</span> Track Editor</div>
+        <div class="control-item"><span class="control-key">Ctrl+L</span> Livery Editor</div>
+    </div>
+
+    <!-- Status Indicators -->
+    <div class="weather-indicator"><span class="label">Weather</span><span class="value" id="weather-value">Dry</span></div>
+    <div class="career-indicator"><span class="label">Career</span><span class="value" id="career-value">Lv.1 · $5,000</span></div>
+    <div class="career-indicator" style="top:140px;"><span class="label">FPS</span><span class="value" id="fps-value">60</span></div>
+    <div class="career-indicator" style="top:200px;"><span class="label">Damage</span><span class="value damage-low" id="damage-value">0%</span></div>
+    <div class="career-indicator" style="top:230px;"><span class="label">Wear</span><span class="value damage-low" id="wear-value">0%</span></div>
+    <div class="career-indicator" style="top:260px;"><span class="label">VR</span><span class="value" id="vr-status" style="color: #888;">Inactive</span></div>
+    <div class="career-indicator" style="top:320px;"><span class="label">Track Grip</span><span class="value damage-low" id="track-grip">100%</span></div>
+</body>
+</html>
