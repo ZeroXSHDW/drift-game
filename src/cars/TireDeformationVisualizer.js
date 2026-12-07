@@ -40,11 +40,17 @@ export class TireDeformationVisualizer {
         // Shader material for deformation
         this.deformationMaterial = null;
         
-        // Initialize
-        this._captureOriginalGeometry();
-        this._createDeformationShader();
-        this._createContactPatchVisual();
-        this._createSidewallVisual();
+        // Validity flag - only true if wheelMesh is a valid Mesh with geometry
+        this.isValid = false;
+        
+        // Initialize - only if we have a valid wheel mesh
+        if (this.wheelMesh && this.wheelMesh.isMesh && this.wheelMesh.geometry && this.wheelMesh.geometry.attributes && this.wheelMesh.geometry.attributes.position) {
+            this._captureOriginalGeometry();
+            this._createDeformationShader();
+            this._createContactPatchVisual();
+            this._createSidewallVisual();
+            this.isValid = true;
+        }
     }
     
     _captureOriginalGeometry() {
@@ -279,6 +285,8 @@ export class TireDeformationVisualizer {
     }
     
     update(deformationData) {
+        if (!this.isValid) return;
+        
         // Update deformation state
         Object.assign(this.deformation, deformationData);
         
@@ -480,15 +488,28 @@ export class TireDeformationManager {
         this.carMesh = carMesh;
         this.visualizers = {};
         
-        // Find wheel meshes
-        this.wheelMeshes = {
+        // Find wheel meshes (these may be Groups containing the actual tire Mesh)
+        const wheelGroups = {
             fl: carMesh.getObjectByName('wheel_fl') || carMesh.getObjectByName('front_left_wheel'),
             fr: carMesh.getObjectByName('wheel_fr') || carMesh.getObjectByName('front_right_wheel'),
             rl: carMesh.getObjectByName('wheel_rl') || carMesh.getObjectByName('rear_left_wheel'),
             rr: carMesh.getObjectByName('wheel_rr') || carMesh.getObjectByName('rear_right_wheel')
         };
         
-        // Create visualizers for each wheel
+        // Find the actual tire Mesh inside each wheel Group (look for CylinderGeometry = tire)
+        this.wheelMeshes = {};
+        Object.keys(wheelGroups).forEach(key => {
+            const group = wheelGroups[key];
+            if (group) {
+                group.traverse(child => {
+                    if (child.isMesh && child.geometry && child.geometry.type === 'CylinderGeometry') {
+                        this.wheelMeshes[key] = child;
+                    }
+                });
+            }
+        });
+        
+        // Create visualizers for each wheel (only if valid tire mesh found)
         Object.keys(this.wheelMeshes).forEach(key => {
             if (this.wheelMeshes[key]) {
                 this.visualizers[key] = new TireDeformationVisualizer(this.wheelMeshes[key], options);

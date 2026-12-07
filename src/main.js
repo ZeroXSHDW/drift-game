@@ -111,6 +111,11 @@ class DriftGame {
     }
 
     async init() {
+        // Parse URL parameters and store for application after initialization
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlTrackParam = urlParams.get('track');
+        const urlCarParam = urlParams.get('car');
+
         this.updateLoading(10, 'Initializing renderer...');
 
         let coreOk = false;
@@ -119,10 +124,21 @@ class DriftGame {
             this.game.career = this.career;
             this.updateLoading(30, 'Loading cars...');
 
-            await this.cars.init(this.game.scene, this.game.physics, { useGLTF: true });
+            await this.cars.init(this.game.scene, this.game.physics, { useGLTF: false });
             this.updateLoading(50, 'Loading tracks...');
 
             await this.tracks.init(this.game.scene, this.game.physics);
+
+            // Apply URL parameters AFTER initialization (so they don't get overridden by defaults)
+            if (urlTrackParam) {
+                console.log(`URL track parameter: ${urlTrackParam}`);
+                this.tracks.selectTrack(urlTrackParam);
+            }
+
+            if (urlCarParam) {
+                console.log(`URL car parameter: ${urlCarParam}`);
+                this.cars.selectCar(urlCarParam);
+            }
             this.updateLoading(70, 'Initializing weather & audio...');
 
             coreOk = true;

@@ -43,6 +43,10 @@ export class CarDamageSystem {
 
     init() {
         // Store original car mesh state for damage reference
+        // carManager may be null at Game.init() time — it is assigned later in
+        // main.js (damageSystem.carManager = this.cars) and init() is re-called
+        // after car selection, so a null carManager here is not an error.
+        if (!this.carManager) return;
         const carMesh = this.carManager.getCarMesh();
         if (carMesh) {
             this.storeOriginalState(carMesh);

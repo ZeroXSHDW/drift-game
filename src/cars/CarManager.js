@@ -28,7 +28,6 @@ export class CarManager {
             this.carModelManager = new CarModelManager(scene, this.modelLoader);
         }
 
-        await this.createCarMeshes();
         this.selectCar(this.currentCarId);
     }
 
@@ -467,6 +466,12 @@ export class CarManager {
 
         this.currentCarId = carId;
         this.currentCar = this.cars[carId];
+
+        // Create car mesh on-demand if it doesn't exist yet (lazy loading)
+        if (!this.carMeshes[carId]) {
+            this.carMeshes[carId] = this.createCarMesh(this.currentCar);
+            this.carMeshes[carId].visible = false;
+        }
 
         const mesh = this.carMeshes[carId];
         mesh.visible = true;
