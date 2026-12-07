@@ -1,0 +1,405 @@
+// Performance Quality Manager - Adaptive Quality Presets & Auto-Scaling
+export class PerformanceQualityManager {
+    constructor(renderer, scene, camera, options = {}) {
+        this.renderer = renderer;
+        this.scene = scene;
+        this.camera = camera;
+        
+        // Quality presets
+        this.presets = {
+            ultra: {
+                name: 'Ultra',
+                pixelRatio: Math.min(window.devicePixelRatio, 2),
+                shadowMapSize: { sun: 4096, track: 1024 },
+                groundSegments: 256,
+                postProcessing: {
+                    eccEnabled: true,
+                    bloom: { strength: 1.6, radius: 0.8, threshold: 0.03 },
+                    chromaticAberration: { enabled: true, offset: 0.003 },
+                    motionBlur: { enabled: true, intensity: 0.5, samples: 16 },
+                    colorGrade: { exposure: 1.2, contrast: 1.25, saturation: 1.25, warmth: 0.05 },
+                    vignette: { enabled: true, intensity: 0.5, radius: 1.2, feather: 1.4 },
+                    filmGrain: { enabled: true, intensity: 0.035 },
+                    depthOfField: { enabled: true, focalDistance: 25, focalLength: 0.05, aperture: 0.02 },
+                    ssao: { enabled: true, radius: 12, bias: 0.03, samples: 32 },
+                    ssr: { enabled: true, samples: 16, thickness: 0.5 },
+                    volumetricLight: { enabled: true, samples: 32 },
+                    lensFlare: { enabled: true },
+                    rainOnLens: { enabled: true },
+                    autoExposure: { enabled: true }
+                },
+                particles: { maxParticles: 5000, tireSmokeRate: 1.0, exhaustRate: 1.0, dustRate: 1.0 },
+                physics: { subSteps: 3, tireModelUpdates: 1, suspensionUpdates: 1 },
+                reflections: { envMapResolution: 512, updateRate: 60 },
+                carDetail: { lodDistances: [20, 50, 100], maxMeshVertices: 50000 }
+            },
+            high: {
+                name: 'High',
+                pixelRatio: Math.min(window.devicePixelRatio, 1.5),
+                shadowMapSize: { sun: 2048, track: 512 },
+                groundSegments: 128,
+                postProcessing: {
+                    eccEnabled: true,
+                    bloom: { strength: 1.4, radius: 0.6, threshold: 0.05 },
+                    chromaticAberration: { enabled: true, offset: 0.002 },
+                    motionBlur: { enabled: true, intensity: 0.4, samples: 8 },
+                    colorGrade: { exposure: 1.1, contrast: 1.2, saturation: 1.2, warmth: 0.05 },
+                    vignette: { enabled: true, intensity: 0.4, radius: 1.1, feather: 1.2 },
+                    filmGrain: { enabled: true, intensity: 0.025 },
+                    depthOfField: { enabled: false },
+                    ssao: { enabled: true, radius: 8, bias: 0.03, samples: 16 },
+                    ssr: { enabled: true, samples: 8, thickness: 0.5 },
+                    volumetricLight: { enabled: true, samples: 16 },
+                    lensFlare: { enabled: true },
+                    rainOnLens: { enabled: true },
+                    autoExposure: { enabled: true }
+                },
+                particles: { maxParticles: 3000, tireSmokeRate: 0.8, exhaustRate: 0.8, dustRate: 0.7 },
+                physics: { subSteps: 2, tireModelUpdates: 1, suspensionUpdates: 1 },
+                reflections: { envMapResolution: 256, updateRate: 30 },
+                carDetail: { lodDistances: [15, 40, 80], maxMeshVertices: 35000 }
+            },
+            medium: {
+                name: 'Medium',
+                pixelRatio: Math.min(window.devicePixelRatio, 1),
+                shadowMapSize: { sun: 1024, track: 256 },
+                groundSegments: 64,
+                postProcessing: {
+                    eccEnabled: false,
+                    bloom: { strength: 1.0, radius: 0.4, threshold: 0.08 },
+                    chromaticAberration: { enabled: false },
+                    motionBlur: { enabled: false },
+                    colorGrade: { exposure: 1.0, contrast: 1.1, saturation: 1.1, warmth: 0.03 },
+                    vignette: { enabled: true, intensity: 0.3, radius: 1.0, feather: 1.0 },
+                    filmGrain: { enabled: false },
+                    depthOfField: { enabled: false },
+                    ssao: { enabled: false },
+                    ssr: { enabled: false },
+                    volumetricLight: { enabled: false },
+                    lensFlare: { enabled: false },
+                    rainOnLens: { enabled: false },
+                    autoExposure: { enabled: false }
+                },
+                particles: { maxParticles: 1500, tireSmokeRate: 0.5, exhaustRate: 0.5, dustRate: 0.3 },
+                physics: { subSteps: 2, tireModelUpdates: 1, suspensionUpdates: 0.5 },
+                reflections: { envMapResolution: 128, updateRate: 15 },
+                carDetail: { lodDistances: [10, 30, 60], maxMeshVertices: 20000 }
+            },
+            low: {
+                name: 'Low',
+                pixelRatio: Math.min(window.devicePixelRatio, 0.75),
+                shadowMapSize: { sun: 512, track: 128 },
+                groundSegments: 32,
+                postProcessing: {
+                    eccEnabled: false,
+                    bloom: { strength: 0.5, radius: 0.3, threshold: 0.15 },
+                    chromaticAberration: { enabled: false },
+                    motionBlur: { enabled: false },
+                    colorGrade: { exposure: 1.0, contrast: 1.0, saturation: 1.0, warmth: 0 },
+                    vignette: { enabled: false },
+                    filmGrain: { enabled: false },
+                    depthOfField: { enabled: false },
+                    ssao: { enabled: false },
+                    ssr: { enabled: false },
+                    volumetricLight: { enabled: false },
+                    lensFlare: { enabled: false },
+                    rainOnLens: { enabled: false },
+                    autoExposure: { enabled: false }
+                },
+                particles: { maxParticles: 500, tireSmokeRate: 0.2, exhaustRate: 0.2, dustRate: 0.1 },
+                physics: { subSteps: 1, tireModelUpdates: 0.5, suspensionUpdates: 0.5 },
+                reflections: { envMapResolution: 64, updateRate: 10 },
+                carDetail: { lodDistances: [8, 20, 40], maxMeshVertices: 10000 }
+            },
+            potato: {
+                name: 'Potato',
+                pixelRatio: 0.5,
+                shadowMapSize: { sun: 256, track: 64 },
+                groundSegments: 16,
+                postProcessing: {
+                    eccEnabled: false,
+                    bloom: { strength: 0, radius: 0, threshold: 1 },
+                    chromaticAberration: { enabled: false },
+                    motionBlur: { enabled: false },
+                    colorGrade: { exposure: 1.0, contrast: 1.0, saturation: 1.0, warmth: 0 },
+                    vignette: { enabled: false },
+                    filmGrain: { enabled: false },
+                    depthOfField: { enabled: false },
+                    ssao: { enabled: false },
+                    ssr: { enabled: false },
+                    volumetricLight: { enabled: false },
+                    lensFlare: { enabled: false },
+                    rainOnLens: { enabled: false },
+                    autoExposure: { enabled: false }
+                },
+                particles: { maxParticles: 100, tireSmokeRate: 0, exhaustRate: 0, dustRate: 0 },
+                physics: { subSteps: 1, tireModelUpdates: 0.5, suspensionUpdates: 0.25 },
+                reflections: { envMapResolution: 32, updateRate: 5 },
+                carDetail: { lodDistances: [5, 15, 30], maxMeshVertices: 5000 }
+            }
+        };
+        
+        // Current settings
+        this.currentPreset = options.preset || 'high';
+        this.currentSettings = { ...this.presets[this.currentPreset] };
+        
+        // Performance monitoring
+        this.fpsHistory = [];
+        this.fpsHistorySize = 120; // 2 seconds at 60fps
+        this.targetFPS = options.targetFPS || 60;
+        this.minFPS = options.minFPS || 45;
+        this.autoAdjust = options.autoAdjust !== false;
+        this.adjustmentCooldown = 0;
+        this.adjustmentCooldownMax = 120; // frames
+        
+        // Frame timing
+        this.frameTime = 0;
+        this.lastFrameTime = performance.now();
+        
+        // Callbacks for applying settings
+        this.onQualityChange = options.onQualityChange || (() => {});
+        
+        // Load saved preference
+        this.loadPreference();
+    }
+    
+    getPreset(name) {
+        return this.presets[name] ? { ...this.presets[name] } : null;
+    }
+    
+    getCurrentPreset() {
+        return this.currentPreset;
+    }
+    
+    getCurrentSettings() {
+        return { ...this.currentSettings };
+    }
+    
+    setPreset(name, force = false) {
+        if (!this.presets[name] && !force) return false;
+        
+        const newSettings = force ? name : { ...this.presets[name] };
+        const oldPreset = this.currentPreset;
+        
+        this.currentPreset = force ? 'custom' : name;
+        this.currentSettings = newSettings;
+        
+        // Apply settings
+        this.applySettings();
+        
+        // Save preference
+        this.savePreference();
+        
+        // Notify
+        this.onQualityChange(this.currentPreset, this.currentSettings, oldPreset);
+        
+        return true;
+    }
+    
+    applySettings() {
+        const s = this.currentSettings;
+        
+        // Renderer pixel ratio
+        if (this.renderer) {
+            this.renderer.setPixelRatio(s.pixelRatio);
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // Shadow map sizes (requires re-creation of shadow maps)
+        if (this.onQualityChange) {
+            // Will be handled by callback
+        }
+    }
+    
+    update(delta) {
+        // Calculate FPS
+        const now = performance.now();
+        this.frameTime = now - this.lastFrameTime;
+        this.lastFrameTime = now;
+        
+        const fps = 1000 / this.frameTime;
+        this.fpsHistory.push(fps);
+        if (this.fpsHistory.length > this.fpsHistorySize) {
+            this.fpsHistory.shift();
+        }
+        
+        // Auto-adjust quality based on performance
+        if (this.autoAdjust && this.adjustmentCooldown <= 0) {
+            this.checkAutoAdjust();
+        }
+        if (this.adjustmentCooldown > 0) {
+            this.adjustmentCooldown--;
+        }
+    }
+    
+    getAverageFPS() {
+        if (this.fpsHistory.length === 0) return this.targetFPS;
+        const sum = this.fpsHistory.reduce((a, b) => a + b, 0);
+        return sum / this.fpsHistory.length;
+    }
+    
+    getMinFPS() {
+        if (this.fpsHistory.length === 0) return this.targetFPS;
+        return Math.min(...this.fpsHistory);
+    }
+    
+    getPerformanceStats() {
+        return {
+            currentFPS: Math.round(1000 / this.frameTime),
+            averageFPS: Math.round(this.getAverageFPS()),
+            minFPS: Math.round(this.getMinFPS()),
+            frameTime: Math.round(this.frameTime * 100) / 100,
+            preset: this.currentPreset,
+            pixelRatio: this.currentSettings.pixelRatio
+        };
+    }
+    
+    checkAutoAdjust() {
+        const avgFPS = this.getAverageFPS();
+        const minFPS = this.getMinFPS();
+        
+        // If consistently below target, lower quality
+        if (avgFPS < this.minFPS || minFPS < this.minFPS * 0.7) {
+            this.lowerQuality();
+            this.adjustmentCooldown = this.adjustmentCooldownMax;
+        }
+        // If well above target, raise quality
+        else if (avgFPS > this.targetFPS * 1.1 && minFPS > this.targetFPS * 0.95) {
+            this.raiseQuality();
+            this.adjustmentCooldown = this.adjustmentCooldownMax;
+        }
+    }
+    
+    lowerQuality() {
+        const presets = ['ultra', 'high', 'medium', 'low', 'potato'];
+        const currentIndex = presets.indexOf(this.currentPreset);
+        if (currentIndex < presets.length - 1) {
+            this.setPreset(presets[currentIndex + 1]);
+            console.log(`[Performance] Lowered quality to ${presets[currentIndex + 1]} (avg FPS: ${this.getAverageFPS().toFixed(1)})`);
+        }
+    }
+    
+    raiseQuality() {
+        const presets = ['ultra', 'high', 'medium', 'low', 'potato'];
+        const currentIndex = presets.indexOf(this.currentPreset);
+        if (currentIndex > 0) {
+            this.setPreset(presets[currentIndex - 1]);
+            console.log(`[Performance] Raised quality to ${presets[currentIndex - 1]} (avg FPS: ${this.getAverageFPS().toFixed(1)})`);
+        }
+    }
+    
+    // Specific setting overrides
+    setSetting(category, key, value) {
+        if (this.currentSettings[category]) {
+            this.currentSettings[category][key] = value;
+            this.currentPreset = 'custom';
+            this.applySettings();
+            this.onQualityChange(this.currentPreset, this.currentSettings, this.currentPreset);
+        }
+    }
+    
+    getSetting(category, key) {
+        return this.currentSettings[category]?.[key];
+    }
+    
+    // Manual quality controls for UI
+    getQualityLevels() {
+        return Object.entries(this.presets).map(([key, preset]) => ({
+            id: key,
+            name: preset.name,
+            description: this.getPresetDescription(key)
+        }));
+    }
+    
+    getPresetDescription(key) {
+        const p = this.presets[key];
+        return `${p.postProcessing.eccEnabled ? 'ECC Pipeline' : 'Basic PP'} | ${p.shadowMapSize.sun}px Shadows | ${p.groundSegments}² Ground | ${p.particles.maxParticles} Particles`;
+    }
+    
+    savePreference() {
+        try {
+            localStorage.setItem('driftGame_qualityPreset', this.currentPreset);
+            localStorage.setItem('driftGame_qualitySettings', JSON.stringify(this.currentSettings));
+        } catch (e) {
+            console.warn('Failed to save quality preference:', e);
+        }
+    }
+    
+    loadPreference() {
+        try {
+            const savedPreset = localStorage.getItem('driftGame_qualityPreset');
+            const savedSettings = localStorage.getItem('driftGame_qualitySettings');
+            if (savedPreset && this.presets[savedPreset]) {
+                this.currentPreset = savedPreset;
+                this.currentSettings = savedSettings ? JSON.parse(savedSettings) : { ...this.presets[savedPreset] };
+            }
+        } catch (e) {
+            console.warn('Failed to load quality preference:', e);
+        }
+    }
+    
+    // Force disable specific heavy features
+    disableFeature(feature) {
+        const featureMap = {
+            'ssao': () => this.setSetting('postProcessing', 'ssao', { enabled: false }),
+            'ssr': () => this.setSetting('postProcessing', 'ssr', { enabled: false }),
+            'volumetricLight': () => this.setSetting('postProcessing', 'volumetricLight', { enabled: false }),
+            'motionBlur': () => this.setSetting('postProcessing', 'motionBlur', { enabled: false }),
+            'depthOfField': () => this.setSetting('postProcessing', 'depthOfField', { enabled: false }),
+            'lensFlare': () => this.setSetting('postProcessing', 'lensFlare', { enabled: false }),
+            'rainOnLens': () => this.setSetting('postProcessing', 'rainOnLens', { enabled: false }),
+            'autoExposure': () => this.setSetting('postProcessing', 'autoExposure', { enabled: false }),
+            'filmGrain': () => this.setSetting('postProcessing', 'filmGrain', { enabled: false }),
+            'chromaticAberration': () => this.setSetting('postProcessing', 'chromaticAberration', { enabled: false }),
+            'particles': () => this.setSetting('particles', 'maxParticles', 500),
+            'trackLights': () => this.setSetting('shadowMapSize', 'track', 128),
+            'highResShadows': () => this.setSetting('shadowMapSize', 'sun', 1024),
+            'envMapUpdates': () => this.setSetting('reflections', 'updateRate', 10)
+        };
+        
+        if (featureMap[feature]) {
+            featureMap[feature]();
+            this.currentPreset = 'custom';
+        }
+    }
+    
+    // Get recommended preset based on hardware
+    static getRecommendedPreset() {
+        // Check GPU info if available
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+        let renderer = 'unknown';
+        if (gl) {
+            const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+            if (debugInfo) {
+                renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+            }
+        }
+        
+        // Check device memory
+        const memory = navigator.deviceMemory || 4;
+        const cores = navigator.hardwareConcurrency || 4;
+        
+        // Heuristics
+        const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+        const isIntegrated = /intel|amd.*vega|amd.*radeon.*graphics|apple.*gpu/i.test(renderer.toLowerCase());
+        
+        if (isMobile || memory < 4 || cores < 4 || isIntegrated) {
+            return 'low';
+        } else if (memory >= 8 && cores >= 8 && !isIntegrated) {
+            return 'ultra';
+        } else if (memory >= 6 && cores >= 6) {
+            return 'high';
+        }
+        return 'medium';
+    }
+}
+
+// Export singleton instance getter
+let _instance = null;
+export function getPerformanceQualityManager(renderer, scene, camera, options) {
+    if (!_instance) {
+        _instance = new PerformanceQualityManager(renderer, scene, camera, options);
+    }
+    return _instance;
+}
