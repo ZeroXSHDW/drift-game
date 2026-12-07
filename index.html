@@ -13,26 +13,42 @@
 
     <script>
       (function() {
-        var panel = document.createElement('div');
-        panel.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;max-height:40%;overflow:auto;background:rgba(8,44,81,0.95);color:#cc0000;font-family:monospace;font-size:11px;padding:10px;z-index:99999;border:1px solid #cc0000;border-radius:5px;display:none;';
-        panel.id = 'js-error-panel';
-        document.body.appendChild(panel);
-        function show(msg) { panel.style.display = 'block'; var d = document.createElement('div'); d.textContent = msg; d.style.marginBottom = '6px'; panel.appendChild(d); }
+        var panel = null;
+        function ensurePanel() {
+          if (panel || !document.body) return null;
+          panel = document.createElement('div');
+          panel.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;max-height:40%;overflow:auto;background:rgba(8,44,81,0.95);color:#cc0000;font-family:monospace;font-size:11px;padding:10px;z-index:99999;border:1px solid #cc0000;border-radius:5px;display:none;';
+          panel.id = 'js-error-panel';
+          document.body.appendChild(panel);
+          return panel;
+        }
+        // Script runs in <head> where document.body is null — defer until body exists.
+        if (document.body) {
+          ensurePanel();
+        } else {
+          document.addEventListener('DOMContentLoaded', ensurePanel);
+        }
+        function show(msg) {
+          ensurePanel();
+          if (!panel) return;
+          panel.style.display = 'block';
+          var d = document.createElement('div'); d.textContent = msg; d.style.marginBottom = '6px'; panel.appendChild(d);
+        }
         window.onerror = function(msg, url, line) { show('ERROR: ' + msg + ' at ' + url + ':' + line); return true; };
         window.onunhandledrejection = function(e) { show('UNHANDLED: ' + String(e.reason)); };
       })();
     </script>
 
     
-  <script type="module" crossorigin src="/assets/index-BK7ZO5Db.js"></script>
+  <script type="module" crossorigin src="/assets/index-ACuI1Kkj.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/three-DDmuBlST.js">
-  <link rel="modulepreload" crossorigin href="/assets/tracks-e-1yHj0-.js">
-  <link rel="modulepreload" crossorigin href="/assets/physics-CwyAw-RC.js">
+  <link rel="modulepreload" crossorigin href="/assets/tracks-lo99DWoz.js">
+  <link rel="modulepreload" crossorigin href="/assets/physics-DsSl1wTZ.js">
   <link rel="modulepreload" crossorigin href="/assets/telemetry-_ovjEzsH.js">
   <link rel="modulepreload" crossorigin href="/assets/core-D1VIIMIc.js">
   <link rel="modulepreload" crossorigin href="/assets/racing-CvdZCBnd.js">
   <link rel="modulepreload" crossorigin href="/assets/cars-BKsU3Un_.js">
-  <link rel="modulepreload" crossorigin href="/assets/ui-NYMbHF9l.js">
+  <link rel="modulepreload" crossorigin href="/assets/ui-C0ricvRv.js">
   <link rel="modulepreload" crossorigin href="/assets/input-C08wpGgY.js">
   <link rel="modulepreload" crossorigin href="/assets/career-CVavca0T.js">
   <link rel="modulepreload" crossorigin href="/assets/ai-CqTtm9vv.js">
