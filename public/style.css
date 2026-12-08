@@ -43,7 +43,7 @@ html, body {
     height: 100%;
     font: normal 14px Tahoma, Verdana, Arial, sans-serif;
     color: var(--text-primary);
-    background: var(--bg-primary) url('/images/bg.svg') repeat;
+    background: var(--bg-primary) url('./images/bg.svg') repeat;
     line-height: 1.35;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -79,7 +79,7 @@ table { border-collapse: collapse; border-spacing: 0; }
 #headerBackground {
     width: 100%;
     height: 150px;
-    background: var(--bg-header) url('/images/style/background.svg') no-repeat center top / cover;
+    background: var(--bg-header) url('./images/style/background.svg') no-repeat center top / cover;
     display: block;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
@@ -95,7 +95,7 @@ table { border-collapse: collapse; border-spacing: 0; }
 #navWrapper {
     width: 940px;
     height: 52px;
-    background: var(--bg-header) url('/images/style/nav-m.svg') repeat-x left top;
+    background: var(--bg-header) url('./images/style/nav-m.svg') repeat-x left top;
     position: relative;
     z-index: 60;
     border-radius: 0 0 var(--radius-xl) var(--radius-xl);
@@ -156,7 +156,7 @@ table { border-collapse: collapse; border-spacing: 0; }
 }
 .red ul.mega-menu > li:hover,
 .red ul.mega-menu > li.mega-hover {
-    background: url('/images/style/nav/navbg.svg') repeat-x left top;
+    background: url('./images/style/nav/navbg.svg') repeat-x left top;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 .red ul.mega-menu li .sub-container {
@@ -220,7 +220,7 @@ table { border-collapse: collapse; border-spacing: 0; }
 #navWrapper ul li.divider {
     width: 2px;
     height: 45px;
-    background: url('/images/style/nav/divider.svg') no-repeat center top;
+    background: url('./images/style/nav/divider.svg') no-repeat center top;
     margin-top: 1px;
     opacity: 0.5;
 }
@@ -256,18 +256,18 @@ table { border-collapse: collapse; border-spacing: 0; }
 .containerHeader {
     height: 44px;
     width: 100%;
-    background-image: url('/images/style/cathead-l.svg');
+    background-image: url('./images/style/cathead-l.svg');
     background-repeat: no-repeat;
 }
 
 .containerHeaderRight {
-    background: url('/images/style/cathead-r.svg') no-repeat right top;
+    background: url('./images/style/cathead-r.svg') no-repeat right top;
 }
 
 .containerHeaderMain {
     width: 100%;
     height: 44px;
-    background: url('/images/style/cathead-m.svg') repeat-x left top;
+    background: url('./images/style/cathead-m.svg') repeat-x left top;
     border-top-left-radius: var(--radius-lg);
     border-top-right-radius: var(--radius-lg);
 }
