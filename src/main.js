@@ -72,6 +72,9 @@ class DriftGame {
         this.lastTime = 0;
         this.driftComboTimer = 0;
         this.driftComboMultiplier = 1;
+        this._hudEls = null;
+        this._driftZoneEls = null;
+        this._handbrakeEl = null;
 
         // Race state
         this.isPaused = false;
@@ -262,6 +265,7 @@ class DriftGame {
 
             try {
                 const { DynamicTrackEvolution } = await import('./tracks/DynamicTrackEvolution.js');
+                this.DynamicTrackEvolution = DynamicTrackEvolution;
                 this.trackEvolution = new DynamicTrackEvolution({
                     enabled: true,
                     gridResolution: 5.0,
@@ -328,30 +332,26 @@ class DriftGame {
                 console.warn('VRSystem failed to init:', e);
                 this.vrSystem = null;
             }
-        } catch (e) {
-            console.warn('Optional subsystem init failed (non-fatal):', e);
+            } catch (e) {
+                console.error('Optional subsystems init failed:', e);
+                // Continue with core functionality even if optional systems fail
+            }
         }
+
+        this.updateLoading(85, 'Setting up UI...');
+
+        await this.ui.init();
+        this.updateLoading(100, 'Ready!');
+
+        this.setupEventListeners();
+
+        // Game loop will be started by startGame() when user clicks "Start Race"
+        // The startGame() method (lines 1531+) handles this defensively
+
+        setTimeout(() => {
+            document.getElementById('loading-screen').classList.add('hidden');
+        }, 500);
     }
-
-    this.updateLoading(85, 'Setting up UI...');
-
-    await this.ui.init();
-    this.updateLoading(100, 'Ready!');
-
-    this.setupEventListeners();
-
-    if (coreOk) {
-        this.game.start();
-        this.lastTime = performance.now();
-        this.gameLoop();
-        this.setupLoopSelfTest();
-    }
-
-    setTimeout(() => {
-        document.getElementById('loading-screen').classList.add('hidden');
-    }, 500);
-}
-
     updateLoading(percent, text) {
         const progress = document.getElementById('loading-progress');
         const loadingText = document.getElementById('loading-text');
@@ -935,6 +935,7 @@ class DriftGame {
         this.ui.showDriftMessage('Loading Track Evolution...', 0, 'info');
         try {
             const { DynamicTrackEvolution } = await import('./tracks/DynamicTrackEvolution.js');
+            this.DynamicTrackEvolution = DynamicTrackEvolution;
             this.trackEvolution = new DynamicTrackEvolution({
                 enabled: true,
                 gridResolution: 5.0,
@@ -1180,6 +1181,10 @@ class DriftGame {
     update(delta) {
         this.game.physics.update(delta);
 
+        // Let Game.js handle simulation systems (particles, audio, telemetry,
+        // damage, rubber marks, drift trail, etc.) after physics step
+        this.game.update(delta);
+
         const vehicle = this.game.physics.getVehicle();
         if (vehicle) {
             // Track lap time during session
@@ -1258,43 +1263,51 @@ class DriftGame {
             this.updateDriftCombo(delta, vehicle);
 
             // Drift zone bar - shows ideal drift angle range (20-50 degrees for max points)
-            const driftZoneBar = document.getElementById('drift-zone-bar');
-            const driftZoneFill = document.getElementById('drift-zone-fill');
-            const driftZoneMarker = document.getElementById('drift-zone-marker');
-            if (driftZoneBar && driftZoneFill && driftZoneMarker) {
+            let dz = this._driftZoneEls;
+            if (!dz) {
+                dz = this._driftZoneEls = {
+                    bar: document.getElementById('drift-zone-bar'),
+                    fill: document.getElementById('drift-zone-fill'),
+                    marker: document.getElementById('drift-zone-marker')
+                };
+            }
+            if (dz.bar && dz.fill && dz.marker) {
                 const driftAngle = Math.abs(vehicle.getDriftAngle());
                 const speed = vehicle.getSpeedKmh();
                 const inDrift = driftAngle > 15 && speed > 30;
-                driftZoneBar.style.display = inDrift ? 'block' : 'none';
+                dz.bar.style.display = inDrift ? 'block' : 'none';
                 if (inDrift) {
                     // Zone is 20-50 degrees, map to bar width
                     const zoneStart = 20;
                     const zoneEnd = 50;
                     const fillPct = Math.min(100, (driftAngle / zoneEnd) * 100);
-                    driftZoneFill.style.width = fillPct + '%';
+                    dz.fill.style.width = fillPct + '%';
                     // Color: green when in optimal zone
                     if (driftAngle >= zoneStart && driftAngle <= zoneEnd) {
-                        driftZoneFill.style.background = '#44ff44';
+                        dz.fill.style.background = '#44ff44';
                     } else if (driftAngle > zoneEnd) {
-                        driftZoneFill.style.background = '#ff4400';
+                        dz.fill.style.background = '#ff4400';
                     } else {
-                        driftZoneFill.style.background = '#ffff00';
+                        dz.fill.style.background = '#ffff00';
                     }
                     // Marker at center of optimal zone (35 deg)
                     const markerPct = (35 / zoneEnd) * 100;
-                    driftZoneMarker.style.left = markerPct + '%';
+                    dz.marker.style.left = markerPct + '%';
                 }
             }
 
             // Handbrake flash
-            const handbrakeFlash = document.getElementById('handbrake-flash');
-            if (handbrakeFlash && vehicle.handbrake) {
-                handbrakeFlash.style.display = 'block';
-                handbrakeFlash.style.opacity = '1';
+            let hb = this._handbrakeEl;
+            if (!hb) {
+                hb = this._handbrakeEl = document.getElementById('handbrake-flash');
+            }
+            if (hb && vehicle.handbrake) {
+                hb.style.display = 'block';
+                hb.style.opacity = '1';
                 clearTimeout(this._handbrakeTimeout);
                 this._handbrakeTimeout = setTimeout(() => {
-                    handbrakeFlash.style.opacity = '0';
-                    setTimeout(() => { handbrakeFlash.style.display = 'none'; }, 300);
+                    hb.style.opacity = '0';
+                    setTimeout(() => { hb.style.display = 'none'; }, 300);
                 }, 150);
             }
 
@@ -1322,7 +1335,7 @@ class DriftGame {
                     vehicle.maxPower = vehicle.specs.power * wearImpact.power;
                 }
                 if (vehicle.specs.torque) {
-                    vehicle.specs.torque = vehicle.specs.torque * wearImpact.torque;
+                    vehicle.torqueMultiplier = wearImpact.torque;
                 }
                 // Tire grip multipliers applied per-wheel
                 this.wearSystem.applyToVehicle(vehicle);
@@ -1367,16 +1380,27 @@ class DriftGame {
         const gear = vehicle.getGear();
         const driftAngle = Math.abs(vehicle.getDriftAngle());
 
-        document.getElementById('speed-value').innerHTML = Math.round(speed) + '<span class="hud-unit">km/h</span>';
-        document.getElementById('rpm-value').innerHTML = (rpm / 1000).toFixed(1) + '<span class="hud-unit">k</span>';
-        document.getElementById('gear-value').textContent = gear === 0 ? 'N' : gear === -1 ? 'R' : gear;
-        document.getElementById('drift-angle').textContent = Math.round(driftAngle) + '°';
-        document.getElementById('score-value').textContent = this.game.score;
+        let els = this._hudEls;
+        if (!els) {
+            els = this._hudEls = {
+                speed: document.getElementById('speed-value'),
+                rpm: document.getElementById('rpm-value'),
+                gear: document.getElementById('gear-value'),
+                drift: document.getElementById('drift-angle'),
+                score: document.getElementById('score-value'),
+                lap: document.getElementById('lap-value')
+            };
+        }
+
+        if (els.speed) els.speed.innerHTML = Math.round(speed) + '<span class="hud-unit">km/h</span>';
+        if (els.rpm) els.rpm.innerHTML = (rpm / 1000).toFixed(1) + '<span class="hud-unit">k</span>';
+        if (els.gear) els.gear.textContent = gear === 0 ? 'N' : gear === -1 ? 'R' : gear;
+        if (els.drift) els.drift.textContent = Math.round(driftAngle) + '°';
+        if (els.score) els.score.textContent = this.game.score;
 
         // Lap counter
-        const lapEl = document.getElementById('lap-value');
-        if (lapEl) {
-            lapEl.textContent = this.raceLapsCompleted > 0
+        if (els.lap) {
+            els.lap.textContent = this.raceLapsCompleted > 0
                 ? Math.min(this.raceLapsCompleted, this.raceLaps)
                 : 1;
         }
@@ -1937,9 +1961,9 @@ class DriftGame {
         }
 
         // Re-initialize track evolution for new track
-        if (this.trackEvolution) {
+        if (this.trackEvolution && this.DynamicTrackEvolution) {
             this.trackEvolution.dispose();
-            this.trackEvolution = new DynamicTrackEvolution({
+            this.trackEvolution = new this.DynamicTrackEvolution({
                 enabled: true,
                 gridResolution: 5.0
             });
