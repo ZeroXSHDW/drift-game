@@ -523,6 +523,15 @@ export class AdvancedVehiclePhysics {
     }
     
     update(delta) {
+        // A single non-finite value (bad external state, degenerate frame)
+        // used to poison the suspension integration permanently because the
+        // force accumulator was never cleared. Recover instead of locking up.
+        if (!Number.isFinite(this.position.x) || !Number.isFinite(this.velocity.x) ||
+            !Number.isFinite(this.quaternion.w)) {
+            this.reset();
+            return;
+        }
+
         this.processInput(delta);
         this.updateSuspension(delta);
         this.calculateForces(delta);
@@ -795,7 +804,20 @@ export class AdvancedVehiclePhysics {
                 }
                 
                 // Wheel spin
-                const targetSpin = localVel.z / 0.35;
+                // For driven wheels under throttle, target spin should be above road speed
+                // to create slip ratio and generate drive force via the tire model.
+                // This closes the drivetrain loop: engine torque → wheel spin → slip ratio → longitudinal force.
+                let targetSpin;
+                const isDriven = !isFront && this.drivetrain !== 'fwd' || isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd');
+                if (isDriven && this.throttle > 0) {
+                    // Target spin = road speed + extra from engine torque / wheel radius
+                    // The factor 60/(2π) converts RPM-derived torque to angular velocity,
+                    // scaled by throttle and a physics factor to produce realistic slip.
+                    const torqueFactor = Math.min(1, this.throttle * 2);
+                    targetSpin = localVel.z / 0.35 + (totalTorque / Math.max(wheel.load, 100)) * 0.5 * torqueFactor;
+                } else {
+                    targetSpin = localVel.z / 0.35;
+                }
                 wheel.spin += (targetSpin - wheel.spin) * delta * 30;
                 wheel.rotation += wheel.spin * delta;
                 
@@ -946,7 +968,10 @@ export class AdvancedVehiclePhysics {
         // Chassis flex - torsional twist lags behind angular velocity
         const targetFlex = this.angularVelocity.y * 0.1;
         this.flexAngle += (targetFlex - this.flexAngle) * delta * this.torsionalRigidity / 10000;
-        const flexEffectiveYaw = this.angularVelocity.y * delta - this.flexAngle * this.chassisFlex * 0.5;
+        // Flex must scale with delta like any angular rate. Treating it as a
+        // fixed per-frame angle made it exceed the real yaw (0.46 rad vs
+        // ~0.02 rad at 60 Hz) and sent the car into an uncontrollable spin.
+        const flexEffectiveYaw = (this.angularVelocity.y - this.flexAngle * this.chassisFlex) * delta;
         
         // Angular damping (aero + tire resistance) - frame-rate independent
         this.angularVelocity.y *= Math.pow(0.985, delta);
@@ -1163,6 +1188,14 @@ export class AdvancedVehiclePhysics {
         this.boostPressure = 0;
         this.wastegateDuty = 0;
         this.brakeTemp = [20, 20, 20, 20];
+
+        // Clear integrator state so stale (possibly non-finite) values from
+        // earlier frames cannot poison the next suspension step.
+        this.forces.set(0, 0, 0);
+        this.torque = 0;
+        this.cornerLoads = [0, 0, 0, 0];
+        this.euler.set(0, 0, 0);
+        this.angularVelocity.set(0, 0, 0);
         
         // Reset wheels
         Object.keys(this.wheels).forEach(key => {

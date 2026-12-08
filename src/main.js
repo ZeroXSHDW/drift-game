@@ -1836,6 +1836,9 @@ class DriftGame {
         const vehicle = this.game.physics.getVehicle();
         const track = this.tracks.getCurrentTrack();
         if (vehicle && track) {
+            // Full physics reset first so a spin-out or corrupted frame can't
+            // leave stale suspension/force state behind the reposition.
+            if (typeof vehicle.reset === 'function') vehicle.reset();
             vehicle.position.copy(track.startPosition);
             vehicle.quaternion.setFromEuler(track.startRotation);
             vehicle.velocity.set(0, 0, 0);
