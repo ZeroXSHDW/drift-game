@@ -293,7 +293,7 @@ export class UIManager {
         container.innerHTML = '';
         
         this.carIds.forEach(id => {
-            const car = this.game.cars[id];
+            const car = this.game.cars.getCar(id);
             const btn = document.createElement('button');
             btn.className = 'car-btn menu-btn' + (id === this.game.cars.getCurrentCarId() ? ' active' : '');
             btn.innerHTML = `
@@ -314,7 +314,7 @@ export class UIManager {
             carContainer.innerHTML = '';
 
             this.carIds.forEach(id => {
-                const car = this.game.cars[id];
+                const car = this.game.cars.getCar(id);
                 const active = id === this.game.cars.getCurrentCarId();
                 const btn = document.createElement('button');
                 btn.className = 'menu-btn car-btn' + (active ? ' active' : '');
@@ -331,7 +331,7 @@ export class UIManager {
 
             const hint = document.getElementById('menu-car-hint');
             if (hint) {
-                const car = this.game.cars[this.game.cars.getCurrentCarId()];
+                const car = this.game.cars.getCar(this.game.cars.getCurrentCarId());
                 hint.textContent = car ? `${car.name} · ${car.specs.power} kW / ${car.specs.torque} Nm` : '';
             }
         }
@@ -530,7 +530,7 @@ export class UIManager {
     }
     
     showCarInfo(carId) {
-        const car = this.game.cars[carId];
+        const car = this.game.cars.getCar(carId);
         if (!car) return;
         
         let panel = document.getElementById('car-info-panel');
