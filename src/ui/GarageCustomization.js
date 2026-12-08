@@ -715,6 +715,7 @@ export class GaragePanel {
         this.currentTab = 'paint';
         this.isVisible = false;
         this.carId = null;
+        this.liveryEditor = null;
     }
     
     init() {
@@ -760,6 +761,7 @@ export class GaragePanel {
                 <button class="garage-tab" data-tab="lighting" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Lighting</button>
                 <button class="garage-tab" data-tab="suspension" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Suspension</button>
                 <button class="garage-tab" data-tab="interior" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Interior</button>
+                <button class="garage-tab" data-tab="livery" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Livery</button>
             </div>
             
             <div id="garage-content" style="flex: 1; overflow-y: auto; padding: 24px 32px; display: grid; grid-template-columns: 1fr 350px; gap: 24px;">
@@ -789,6 +791,8 @@ export class GaragePanel {
                     </div>
                     <div id="garage-tab-interior" class="garage-tab-content" style="display: none;">
                         ${this.createInteriorControls()}
+                    </div>
+                    <div id="garage-tab-livery" class="garage-tab-content" style="display: none;">
                     </div>
                     
                     <div style="margin-top: auto; display: flex; gap: 12px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);">
@@ -1200,7 +1204,8 @@ export class GaragePanel {
         
         // Update car name
         const car = this.game.cars.getCar(carId);
-        document.getElementById('garage-car-name').textContent = car ? `${car.make} ${car.model}` : carId;
+        const carLabel = car ? (car.make && car.model ? `${car.make} ${car.model}` : car.name || carId) : carId;
+        document.getElementById('garage-car-name').textContent = carLabel;
         
         // Load car into garage viewport
         this.loadGarageCar(carId);
@@ -1243,7 +1248,7 @@ export class GaragePanel {
             this.garageScene.add(this.garageCar);
             
             // Ensure materials are updated
-            this.garage.traverse(child => {
+            this.garageCar.traverse(child => {
                 if (child.isMesh) {
                     child.castShadow = true;
                     child.receiveShadow = true;
@@ -1276,42 +1281,97 @@ export class GaragePanel {
         document.querySelectorAll('.garage-tab-content').forEach(content => {
             content.style.display = content.id === `garage-tab-${tabId}` ? 'block' : 'none';
         });
+        
+        // Lazy-load LiveryEditor when switching to the Livery tab
+        if (tabId === 'livery' && !this.liveryEditor) {
+            this.loadLiveryEditor();
+        }
     }
     
+    loadLiveryEditor() {
+        // Lazy load the LiveryEditor module
+        import('./LiveryEditor.js').then(module => {
+            const LiveryEditor = module.default;
+            this.liveryEditor = new LiveryEditor(this.garage.carManager, this);
+            
+            // Inject LiveryEditor into the livery tab content
+            const liveryContent = document.getElementById('garage-tab-livery');
+            if (liveryContent) {
+                // Clear existing content
+                liveryContent.innerHTML = '';
+                
+                // Create container for LiveryEditor canvas
+                const editorContainer = document.createElement('div');
+                editorContainer.style.cssText = 'position: relative; width: 100%; height: 100%;';
+                
+                // Add LiveryEditor to container
+                this.liveryEditor.container = editorContainer;
+                editorContainer.appendChild(this.liveryEditor.canvas);
+                
+                // Add controls overlay
+                const controlsOverlay = document.createElement('div');
+                controlsOverlay.style.cssText = 'position: absolute; top: 0; right: 0; width: 350px; height: 100%; background: rgba(0,0,0,0.3); padding: 20px; overflow-y: auto;';
+                
+                // Add layer controls
+                const layerControls = document.createElement('div');
+                layerControls.innerHTML = `
+                    <h4 style="color: #ff6b35; margin: 0 0 12px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Livery Layers</h4>
+                    <div id="livery-layers-list" style="margin-bottom: 16px;"></div>
+                    <button style="width: 100%; padding: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; cursor: pointer; margin-bottom: 8px;">Add Paint Layer</button>
+                    <button style="width: 100%; padding: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; cursor: pointer; margin-bottom: 8px;">Add Decal</button>
+                    <button style="width: 100%; padding: 10px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; color: #fff; cursor: pointer; margin-bottom: 8px;">Add Stripe</button>
+                    <button style="width: 100%; padding: 10px; background: linear-gradient(135deg, #ff6b35, #f7931e); border: none; border-radius: 6px; color: #fff; font-weight: 600; cursor: pointer;">Apply to Car</button>
+                `;
+                controlsOverlay.appendChild(layerControls);
+                
+                // Add event listeners for layer buttons (fixing this-binding issues with inline onclick)
+                const layerButtons = layerControls.querySelectorAll('button');
+                layerButtons[0].addEventListener('click', () => { if (this.liveryEditor) this.liveryEditor.addLayer('paint'); });
+                layerButtons[1].addEventListener('click', () => { if (this.liveryEditor) this.liveryEditor.addLayer('decal'); });
+                layerButtons[2].addEventListener('click', () => { if (this.liveryEditor) this.liveryEditor.addLayer('stripe'); });
+                
+                editorContainer.appendChild(controlsOverlay);
+                liveryContent.appendChild(editorContainer);
+            }
+        }).catch(err => {
+            console.error('Failed to load LiveryEditor:', err);
+        });
+    }
+
     setupEventListeners() {
         // Close button
         document.getElementById('garage-close').addEventListener('click', () => this.hide());
-        
+
         // Tab buttons
         document.querySelectorAll('.garage-tab').forEach(btn => {
             btn.addEventListener('click', () => this.switchTab(btn.dataset.tab));
         });
-        
+
         // Reset button
         document.getElementById('garage-reset').addEventListener('click', () => {
             this.garage.reset();
             this.loadGarageCar(this.carId);
             this.refreshControls();
         });
-        
+
         // Save button
         document.getElementById('garage-save').addEventListener('click', () => {
             this.garage.saveCustomization();
             this.hide();
             this.game.ui.showDriftMessage('Customization Saved!', 0, 'success');
         });
-        
+
         // Panel click to close
         this.panel.addEventListener('click', (e) => {
             if (e.target === this.panel) this.hide();
         });
-        
+
         // Setup control listeners (delegated)
         this.panel.addEventListener('input', (e) => this.handleControlInput(e));
         this.panel.addEventListener('change', (e) => this.handleControlChange(e));
         this.panel.addEventListener('click', (e) => this.handleControlClick(e));
     }
-    
+
     handleControlInput(e) {
         const id = e.target.id;
         const value = e.target.value;

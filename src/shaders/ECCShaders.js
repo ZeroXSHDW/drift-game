@@ -130,7 +130,7 @@ export const ColorGradeShader = {
             vec3 color = texel.rgb * exposure;
 
             // Contrast around middle gray
-            color = mix(0.5, color, contrast);
+            color = mix(vec3(0.5), color, contrast);
 
             // Saturation in HSL
             vec3 hsl = rgbToHsl(color);

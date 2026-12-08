@@ -216,6 +216,9 @@ export class DynamicTrackEvolution {
         });
         this.tempMesh = new THREE.InstancedMesh(geometry, tempMaterial, cellCount);
         this.tempMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        // InstancedMesh only creates instanceColor lazily inside setColorAt();
+        // updateVisuals() writes this array directly, so allocate it up front.
+        this.tempMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cellCount * 3), 3);
         this.tempMesh.frustumCulled = false;
         this.visualGroup.add(this.tempMesh);
 
@@ -398,6 +401,7 @@ export class DynamicTrackEvolution {
 
     updateVisuals() {
         if (!this.rubberMesh || !this.marbleMesh || !this.tempMesh) return;
+        if (!this.rubberMesh.instanceColor || !this.marbleMesh.instanceColor || !this.tempMesh.instanceColor) return;
 
         const rubberColor = new THREE.Color();
         const marbleColor = new THREE.Color();

@@ -215,7 +215,7 @@ export class EnhancedAIOpponent {
     update(delta, playerVehicle, allOpponents, gameMode = 'race') {
         this.updateAI(delta, playerVehicle, allOpponents, gameMode);
         this.updatePhysics(delta);
-        this.updateMesh();
+        this.updateMesh(delta);
         this.recordTelemetry(delta);
     }
 
@@ -240,7 +240,7 @@ export class EnhancedAIOpponent {
         this.applyAdaptiveDifficulty(delta, playerVehicle);
 
         // Steer toward target
-        const steerInput = this.calculateSteering(targetPos);
+        const steerInput = this.calculateSteering(targetPos, delta);
         this.steering = this.applySteeringSmoothing(steerInput, delta);
 
         // Speed control with trail braking
@@ -304,7 +304,12 @@ export class EnhancedAIOpponent {
         const lookahead = this.lookaheadBase * speedFactor * (this.personality.skill * 0.5 + 0.5);
 
         const targetIndex = (bestIndex + Math.floor(lookahead / 5)) % line.length;
-        return line[targetIndex].clone();
+        // Guard against an index that can fall out of range when speed or
+        // skill is not finite (e.g. a bad frame upstream), which previously
+        // threw and froze the whole race loop.
+        const target = line[targetIndex] || line[bestIndex] || line[0];
+        if (!target) return this.position.clone().add(new THREE.Vector3(0, 0, 20));
+        return target.clone();
     }
 
     updateDriftBattle(delta, playerVehicle, allOpponents, targetPos) {
@@ -463,7 +468,7 @@ export class EnhancedAIOpponent {
         this.throttle = Math.min(this.throttle * 1.1, 1.0);
     }
 
-    calculateSteering(targetPos) {
+    calculateSteering(targetPos, delta = 1 / 60) {
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
         const toTarget = targetPos.clone().sub(this.position);
         toTarget.y = 0;
@@ -805,7 +810,7 @@ export class EnhancedAIOpponent {
         this.lapTime += delta;
     }
 
-    updateMesh() {
+    updateMesh(delta = 1 / 60) {
         if (this.mesh) {
             this.mesh.position.copy(this.position);
             this.mesh.quaternion.copy(this.quaternion);

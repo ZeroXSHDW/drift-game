@@ -1,5 +1,31 @@
 // Game Modes System - Touge, Drift Battle, Gymkhana, and more
 import * as THREE from 'three';
+import { AIManager } from '../ai/AIManager.js';
+
+/**
+ * Car meshes are THREE.Group instances, so they have no top-level material.
+ * Recolour cloned body panels by walking the hierarchy instead.
+ */
+function tintCarMesh(mesh, colorHex) {
+    if (!mesh || colorHex === undefined) return;
+    mesh.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        if (!child.userData || !child.userData.paint) return;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const tinted = mats.map((m) => {
+            const copy = m.clone();
+            if (copy.color) copy.color.setHex(colorHex);
+            return copy;
+        });
+        child.material = Array.isArray(child.material) ? tinted : tinted[0];
+    });
+    // Cloned groups lose their live wheel references (userData is
+    // JSON-serialised), so re-link them for wheel animation.
+    mesh.userData = mesh.userData || {};
+    mesh.userData.wheels = ['wheel_0', 'wheel_1', 'wheel_2', 'wheel_3']
+        .map((name) => mesh.getObjectByName(name))
+        .filter(Boolean);
+}
 
 export const GAME_MODES = {
     FREE_ROAM: 'freeRoam',
@@ -364,16 +390,17 @@ class DriftBattleMode extends BaseGameMode {
         const track = this.game.tracks.getCurrentTrack();
         const car = this.game.cars.getCurrentCar();
         if (track && car) {
-            this.game.driftGame.ai = new this.game.driftGame.ai.constructor(track, { 
+            const aiManager = new AIManager(track, {
                 opponentCount: 1,
                 battleMode: true
             });
+            aiManager.spawnOpponents(car.specs);
+            this.game.driftGame.ai = aiManager;
             
             const opponentMesh = this.game.cars.carMeshes[this.game.cars.currentCarId]?.clone();
             if (opponentMesh) {
                 opponentMesh.visible = true;
-                opponentMesh.material = opponentMesh.material.clone();
-                opponentMesh.material.color.setHex(0x0088ff); // Blue opponent
+                tintCarMesh(opponentMesh, 0x0088ff); // Blue opponent
                 this.game.scene.add(opponentMesh);
                 this.game.driftGame.ai.setMeshes([opponentMesh]);
                 state.opponent = this.game.driftGame.ai.opponents[0];
@@ -556,8 +583,7 @@ class TougeMode extends BaseGameMode {
             const mesh = this.game.cars.carMeshes[this.game.cars.currentCarId]?.clone();
             if (mesh) {
                 mesh.visible = true;
-                mesh.material = mesh.material.clone();
-                mesh.material.color.setHex([0x888888, 0xaa4444, 0x4444aa, 0x44aa44][i % 4]);
+                tintCarMesh(mesh, [0x888888, 0xaa4444, 0x4444aa, 0x44aa44][i % 4]);
                 
                 // Position along track
                 const t = i / 8;
@@ -1088,9 +1114,8 @@ class DriftTrainMode extends BaseGameMode {
             const mesh = this.game.cars.carMeshes[this.game.cars.currentCarId]?.clone();
             if (mesh) {
                 mesh.visible = true;
-                mesh.material = mesh.material.clone();
                 const hue = (i / state.trainSize) * 360;
-                mesh.material.color.setHSL(hue / 360, 0.8, 0.5);
+                tintCarMesh(mesh, new THREE.Color().setHSL(hue / 360, 0.8, 0.5).getHex());
                 this.game.scene.add(mesh);
                 
                 state.gaps.push({ target: 5 + i * 2, current: 0 });

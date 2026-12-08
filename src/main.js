@@ -122,6 +122,12 @@ class DriftGame {
         try {
             await this.game.init();
             this.game.career = this.career;
+            // Game modes are constructed with this DriftGame instance but they
+            // read world state via .physics/.scene/.driftGame, which live on the
+            // inner Game. Expose them here so every mode works.
+            this.physics = this.game.physics;
+            this.scene = this.game.scene;
+            this.driftGame = this;
             this.updateLoading(30, 'Loading cars...');
 
             await this.cars.init(this.game.scene, this.game.physics, { useGLTF: false });
@@ -338,6 +344,7 @@ class DriftGame {
         this.game.start();
         this.lastTime = performance.now();
         this.gameLoop();
+        this.setupLoopSelfTest();
     }
 
     setTimeout(() => {
@@ -950,7 +957,68 @@ class DriftGame {
         }
     }
 
+    /**
+     * Lightweight self-test: an independent rAF frame counter that reports
+     * live FPS, gameLoop call count, and per-frame renderer draw calls.
+     * Writes to document.title and a fixed #dg-selftest DOM element.
+     * (Browser-automation-independent observability: title + DOM.)
+     */
+    setupLoopSelfTest() {
+        const g = this;
+        const st = { frames: 0, t0: performance.now(), fps: 0, lastDraws: -1, lastTris: -1, lastTex: -1, lastGeom: -1, lastGap: -1, lastCost: -1, gapMax: 0 };
+        let el = document.getElementById('dg-selftest');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'dg-selftest';
+            el.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:99998;background:rgba(0,0,0,0.75);color:#0f0;font:11px/1.4 monospace;padding:4px 8px;border-radius:4px;pointer-events:none;max-width:60%;white-space:pre;overflow:hidden;';
+            document.body.appendChild(el);
+        }
+        const tick = () => {
+            st.frames++;
+            const now = performance.now();
+            // Measure the gap between the ticker's OWN consecutive rAF callbacks.
+            // If rAF is firing at 60Hz this is ~16ms; if Safari is throttling
+            // the tab it jumps to hundreds of ms. This is the single most
+            // diagnostic signal: it tells us whether the starvation is at the
+            // rAF scheduling level (browser) or inside the frame body (JS).
+            if (st.lastTick != null) {
+                const gap = now - st.lastTick;
+                st.lastGap = gap;
+                if (gap > st.gapMax) st.gapMax = gap;
+            }
+            st.lastTick = now;
+            if (now - st.t0 >= 2000) {
+                st.fps = Math.round(st.frames * 1000 / (now - st.t0));
+                st.frames = 0;
+                st.t0 = now;
+                const loopCalls = g.__loopCalls || 0;
+                const gRunning = g.game && g.game.running;
+                const gSmoke = g.game && g.game.gpuSmoke;
+                const errs = window.__dgErrs || [];
+                // draws/tris/tex/geom are captured inside gameLoop() post-render (accurate)
+                const cost = st.lastCost; // main-path frame body cost (ms), measured in gameLoop
+                // Per-phase averages (ms per frame) over the last 2s window,
+                // ranked descending. phaseAcc/phaseN are written by gameLoop().
+                let phaseStr = '';
+                if (st.phaseAcc && st.phaseN > 0) {
+                    const top = [...st.phaseAcc.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+                    phaseStr = ' | PH ' + top.map(([k, v]) => `${k} ${(v / st.phaseN).toFixed(1)}`).join(' ');
+                    st.phaseAcc = new Map();
+                    st.phaseN = 0;
+                }
+                const summary = `FPS ${st.fps} | loop ${loopCalls} | run ${gRunning} | smk ${gSmoke ? 'ok' : 'MISSING'} | d/f ${st.lastDraws} | t/f ${st.lastTris} | tex ${st.lastTex} | geom ${st.lastGeom} | err ${errs.length} | gap ${st.lastGap != null ? Math.round(st.lastGap) + 'ms' : '?'} | cost ${cost != null ? cost.toFixed(1) + 'ms' : '?'}${phaseStr}`;
+                document.title = `[${summary}] Drift Game`;
+                el.textContent = summary + (errs.length ? ` :: ${errs.slice(-2).join(' | ').slice(0, 300)}` : '');
+                st.gapMax = 0;
+            }
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        window.__dgSelfTest = st;
+    }
+
     gameLoop() {
+        this.__loopCalls = (this.__loopCalls || 0) + 1;
         if (!this.game.running) return;
 
         const now = performance.now();
@@ -959,86 +1027,154 @@ class DriftGame {
 
         this.input.update(delta);
 
+        // Reset renderer.info at frame start (autoReset is disabled in
+        // createRenderer()) so stats accumulate across ALL ECC composer
+        // passes this frame, not just the last one. Covers both paths
+        // below (countdown + main).
+        if (this.game.renderer) this.game.renderer.info.reset();
+
         // Update countdown
         if (this.countdownActive) {
             this.updateCountdown(delta);
             this.game.render();
+            this.captureRenderStats();
             this.ui.updateTelemetryHUD();
             this.updateDamageHUD();
             requestAnimationFrame(() => this.gameLoop());
             return;
         }
 
-        if (!this.isPaused && this.game.sessionActive) {
-            this.update(delta);
+        // Per-phase cost accounting (only when the self-test ticker is live).
+        // Accumulates ms per named phase across frames; the ticker reports
+        // per-frame averages every 2s so we can see which subsystem owns the
+        // ~250ms frame cost behind the 2 FPS reading.
+        const st = window.__dgSelfTest;
+        const acc = st ? (st.phaseAcc = st.phaseAcc || new Map()) : null;
+        let pt = now;
+        const mark = (name) => {
+            if (!acc) return;
+            const t = performance.now();
+            acc.set(name, (acc.get(name) || 0) + (t - pt));
+            pt = t;
+        };
 
-            // Update game modes
-            if (this.gameModes) {
-                this.gameModes.update(delta);
-            }
+        try {
+            if (!this.isPaused && this.game.sessionActive) {
+                this.update(delta);
+                mark('update');
 
-            // Update car damage system
-            if (this.game.damageSystem) {
-                this.game.damageSystem.update(delta);
-            }
-
-            // Update force feedback
-            if (this.forceFeedback) {
-                this.forceFeedback.update(delta);
-            }
-
-            // Update car wear system
-            if (this.wearSystem) {
-                this.wearSystem.update(delta, this.game.physics.getVehicle(), this.game.physics);
-            }
-
-            // Update dynamic track evolution
-            if (this.trackEvolution) {
-                const vehicles = [this.game.physics.getVehicle()];
-                if (this.enhancedAI) {
-                    vehicles.push(...this.enhancedAI.getOpponents().map(o => o));
+                // Update game modes
+                if (this.gameModes) {
+                    this.gameModes.update(delta);
+                    mark('gameModes');
                 }
-                this.trackEvolution.update(delta, vehicles);
+
+                // Update car damage system
+                if (this.game.damageSystem) {
+                    this.game.damageSystem.update(delta);
+                    mark('damage');
+                }
+
+                // Update force feedback
+                if (this.forceFeedback) {
+                    this.forceFeedback.update(delta);
+                    mark('forceFB');
+                }
+
+                // Update car wear system
+                if (this.wearSystem) {
+                    this.wearSystem.update(delta, this.game.physics.getVehicle(), this.game.physics);
+                    mark('wear');
+                }
+
+                // Update dynamic track evolution
+                if (this.trackEvolution) {
+                    const vehicles = [this.game.physics.getVehicle()];
+                    if (this.enhancedAI) {
+                        vehicles.push(...this.enhancedAI.getOpponents().map(o => o));
+                    }
+                    this.trackEvolution.update(delta, vehicles);
+                    mark('trackEvo');
+                }
+
+                // Update advanced telemetry
+                if (this.advancedTelemetry) {
+                    this.advancedTelemetry.update(delta);
+                    mark('telemetry');
+                }
+
+                // Update enhanced AI
+                if (this.enhancedAI) {
+                    const playerVehicle = this.game.physics.getVehicle();
+                    const gameMode = this.gameModes?.currentMode || 'race';
+                    this.enhancedAI.update(delta, playerVehicle, gameMode);
+                    mark('enhAI');
+                }
+
+                // Update VR system
+                if (this.vrSystem) {
+                    this.vrSystem.update(delta);
+                    mark('vr');
+                }
+
+                // Update AI opponents (legacy)
+                if (this.ai) {
+                    const playerVehicle = this.game.physics.getVehicle();
+                    this.ai.update(delta, playerVehicle);
+                    mark('ai');
+                }
+
+                // Update tutorial hints
+                this.updateHints(delta);
+                mark('hints');
             }
 
-            // Update advanced telemetry
-            if (this.advancedTelemetry) {
-                this.advancedTelemetry.update(delta);
-            }
+            this.game.render();
+            mark('render');
 
-            // Update enhanced AI
-            if (this.enhancedAI) {
-                const playerVehicle = this.game.physics.getVehicle();
-                const gameMode = this.gameModes?.currentMode || 'race';
-                this.enhancedAI.update(delta, playerVehicle, gameMode);
-            }
+            // Capture accurate per-frame renderer stats (post-render, pre-auto-reset)
+            this.captureRenderStats();
 
-            // Update VR system
-            if (this.vrSystem) {
-                this.vrSystem.update(delta);
-            }
+            // Update telemetry HUD and mini-map
+            this.ui.updateTelemetryHUD();
+            mark('hud');
+            const track = this.tracks.getCurrentTrack();
+            this.ui.updateMiniMap(this.game.physics.getVehicle(), track);
+            mark('minimap');
 
-            // Update AI opponents (legacy)
-            if (this.ai) {
-                const playerVehicle = this.game.physics.getVehicle();
-                this.ai.update(delta, playerVehicle);
-            }
+            // Update damage HUD
+            this.updateDamageHUD();
+            mark('dmgHUD');
 
-            // Update tutorial hints
-            this.updateHints(delta);
+            if (acc) {
+                const total = performance.now() - now;
+                acc.set('total', (acc.get('total') || 0) + total);
+                st.phaseN = (st.phaseN || 0) + 1;
+                st.lastCost = total; // main-path frame body cost (ms) for the ticker
+            }
+        } catch (e) {
+            // Record frame errors (capped at 10) so the rAF chain survives
+            // and the self-test ticker surfaces them via the title channel.
+            const errs = window.__dgErrs || (window.__dgErrs = []);
+            errs.push(String((e && e.message) || e) + ' @ ' + ((e && e.stack) ? String(e.stack).split('\n').slice(1, 2).join(' ') : '<no stack>'));
+            if (errs.length > 10) errs.splice(0, errs.length - 10);
         }
 
-        this.game.render();
-
-        // Update telemetry HUD and mini-map
-        this.ui.updateTelemetryHUD();
-        const track = this.tracks.getCurrentTrack();
-        this.ui.updateMiniMap(this.game.physics.getVehicle(), track);
-
-        // Update damage HUD
-        this.updateDamageHUD();
-
         requestAnimationFrame(() => this.gameLoop());
+    }
+
+    /**
+     * Copies post-render renderer.info stats into the self-test ticker.
+     * Called after game.render() on both the countdown and main paths.
+     */
+    captureRenderStats() {
+        if (!window.__dgSelfTest) return;
+        const ri = this.game.renderer && this.game.renderer.info;
+        if (!ri) return;
+        window.__dgSelfTest.lastDraws = ri.render.calls;
+        window.__dgSelfTest.lastTris = ri.render.triangles;
+        window.__dgSelfTest.lastTex = ri.memory ? ri.memory.textures : -1;
+        window.__dgSelfTest.lastGeom = ri.memory ? ri.memory.geometries : -1;
     }
 
     update(delta) {
@@ -1392,20 +1528,28 @@ class DriftGame {
                 this.replaySystem.saveToLocalStorage('last');
             }
 
-            // Spawn AI opponents
+            // Spawn AI opponents (reduced count for performance, sharing materials)
             const car = this.cars.getCurrentCar();
             if (car) {
-                this.ai = new AIManager(track, { opponentCount: 6 });
+                this.ai = new AIManager(track, { opponentCount: 3 });
                 // Create AI opponent logic objects first
                 this.ai.spawnOpponents(car.specs);
                 const opponentMeshes = [];
-                for (let i = 0; i < this.ai.opponents.length; i++) {
-                    const mesh = this.cars.carMeshes[this.cars.currentCarId]?.clone();
-                    if (mesh) {
+                const baseMesh = this.cars.carMeshes[this.cars.currentCarId];
+                if (baseMesh) {
+                    for (let i = 0; i < this.ai.opponents.length; i++) {
+                        const mesh = baseMesh.clone();
                         mesh.visible = true;
-                        mesh.material = mesh.material.clone();
                         mesh.userData = mesh.userData || {};
+                        // Object3D.copy() JSON-serialises userData, so the cloned
+                        // group's wheel list becomes plain objects. Re-link the
+                        // real wheel Groups so the AI can spin them.
+                        mesh.userData.wheels = ['wheel_0', 'wheel_1', 'wheel_2', 'wheel_3']
+                            .map(name => mesh.getObjectByName(name))
+                            .filter(Boolean);
                         mesh.userData.isAI = true;
+                        // Share materials (no clone) for performance - AI cars don't need
+                        // independent recoloring - this avoids expensive material.clone() ops
                         opponentMeshes.push(mesh);
                         this.game.scene.add(mesh);
                     }

@@ -461,6 +461,21 @@ export class AudioEngine {
         document.addEventListener('click', () => this._createContext(), { once: true });
         document.addEventListener('keydown', () => this._createContext(), { once: true });
     }
+
+    // Public entry point used by Game.startSession()/init(). Safe to call any
+    // number of times; browsers only allow audio to start from a user gesture,
+    // so any failure is non-fatal and the click/keydown listeners created in
+    // the constructor will retry on the next interaction.
+    init() {
+        if (!this.enabled) return;
+        if (!this.audioContext) {
+            this._createContext().catch((e) => {
+                console.warn('Audio engine init deferred:', e);
+            });
+        } else if (this.audioContext.state === 'suspended') {
+            this.audioContext.resume().catch(() => {});
+        }
+    }
     
     async _createContext() {
         if (this.audioContext) return;

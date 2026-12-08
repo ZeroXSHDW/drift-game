@@ -39,6 +39,7 @@ export class PhotoMode {
         this.originalCamera = this.game.camera.clone();
         this.originalRenderer = { ...this.game.renderer };
         this.originalPostProcessing = this.game.postProcessing;
+        this.originalBackground = this.game.scene.background;
         this.game.renderer.toneMappingExposure = this.exposure;
         this.applyFilter();
         this.game.sessionActive = false;
@@ -50,7 +51,8 @@ export class PhotoMode {
             this.game.camera.copy(this.originalCamera);
         }
         this.game.renderer.toneMappingExposure = 1.3;
-        this.game.scene.background = new THREE.Color(0x0a0a0f);
+        if (this.originalBackground !== undefined) this.game.scene.background = this.originalBackground;
+        else this.game.scene.background = new THREE.Color(0x0a0a0f);
         this.game.sessionActive = true;
     }
 
@@ -79,32 +81,47 @@ export class PhotoMode {
         this.game.camera.updateProjectionMatrix();
     }
 
+    /**
+     * Photo filters tint the backdrop, but the scene background may be a
+     * texture/skybox (or null) rather than a THREE.Color. Only touch real
+     * colors so filters never throw.
+     */
+    _setBackgroundHex(hex) {
+        const scene = this.game.scene;
+        if (!scene) return;
+        const bg = scene.background;
+        if (bg && typeof bg.setHex === 'function') {
+            bg.setHex(hex);
+        } else if (!bg) {
+            scene.background = new THREE.Color(hex);
+        }
+    }
+
     applyFilter() {
         if (!this.game.renderer) return;
-        switch (this.filter) {
-            case 'warm':
+        switch (this.filter) {            case 'warm':
                 this.game.renderer.toneMappingExposure = 1.4;
-                this.game.scene.background.setHex(0x1a1010);
+                this._setBackgroundHex(0x1a1010);
                 break;
             case 'cool':
                 this.game.renderer.toneMappingExposure = 1.0;
-                this.game.scene.background.setHex(0x101a1a);
+                this._setBackgroundHex(0x101a1a);
                 break;
             case 'cinematic':
                 this.game.renderer.toneMappingExposure = 1.1;
-                this.game.scene.background.setHex(0x0a0a0f);
+                this._setBackgroundHex(0x0a0a0f);
                 break;
             case 'noir':
                 this.game.renderer.toneMappingExposure = 1.5;
-                this.game.scene.background.setHex(0x050505);
+                this._setBackgroundHex(0x050505);
                 break;
             case 'vintage':
                 this.game.renderer.toneMappingExposure = 0.9;
-                this.game.scene.background.setHex(0x1a1a10);
+                this._setBackgroundHex(0x1a1a10);
                 break;
             default:
                 this.game.renderer.toneMappingExposure = this.exposure;
-                this.game.scene.background.setHex(0x0a0a0f);
+                this._setBackgroundHex(0x0a0a0f);
         }
     }
 

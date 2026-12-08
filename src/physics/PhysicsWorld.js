@@ -1,7 +1,7 @@
 // Physics World with Advanced Vehicle Dynamics
 import * as THREE from 'three';
 import { PacejkaTireModel, SuspensionSystem, Differential } from './AdvancedPhysics.js';
-import { TireCompoundManager } from './TireCompounds.js';
+import { TireCompoundManager, TirePressureModel } from './TireCompounds.js';
 import { TrackSurfaceManager } from '../tracks/TrackSurfaceManager.js';
 
 // Module-scope scratch vectors to reduce GC pressure in hot loops
@@ -39,6 +39,7 @@ export class PhysicsWorld {
 
         // Tire compound system
         this.tireCompounds = new TireCompoundManager();
+        this.tirePressureModel = new TirePressureModel();
     }
     
     async init(trackId = 'drift_course_1') {
@@ -522,7 +523,7 @@ export class AdvancedVehiclePhysics {
     }
     
     update(delta) {
-        this.processInput();
+        this.processInput(delta);
         this.updateSuspension(delta);
         this.calculateForces(delta);
         this.integrate(delta);
@@ -531,7 +532,7 @@ export class AdvancedVehiclePhysics {
         this.updateBrakes(delta);
     }
     
-    processInput() {
+    processInput(delta = 0) {
         const input = window.driftGame?.input;
         if (!input) return;
         
@@ -627,8 +628,11 @@ export class AdvancedVehiclePhysics {
             // Wheel world position
             const wheelPos = _scratchWheelPos.copy(this.wheelPositions[key]).applyQuaternion(this.quaternion).add(this.position);
             
-            // Raycast for ground contact
-            const raycast = this.world.raycast(wheelPos, _scratchDown, 0.5);
+            // Raycast for ground contact. The chassis origin rides at ~0.5m
+            // and wheel attachment points sit ~0.35m above it, so a 0.5m ray
+            // can never reach the y=0 ground plane. Use a wheel-radius-scale
+            // reach so tyres actually make contact and generate force.
+            const raycast = this.world.raycast(wheelPos, _scratchDown, 2.0);
             wheel.contact = raycast.hit;
             
             // Get surface properties from track surface manager (position-based)
@@ -780,8 +784,12 @@ export class AdvancedVehiclePhysics {
                 }
                 
                 // Update pressure based on temperature
-                if (this.tireCompoundManager) {
-                    const compound = this.tireCompoundManager.getCompound(this.currentTireCompound);
+                if (this.world?.tirePressureModel) {
+                    const coldPressure = isFront ? this.frontTirePressure : this.rearTirePressure;
+                    wheel.pressure = this.world.tirePressureModel.getEffectivePressure(coldPressure, wheel.temperature);
+                } else if (this.tireCompoundManager?.getEffectivePressure) {
+                    // Backwards-compatible fallback if the pressure model was
+                    // ever folded into the compound manager.
                     const coldPressure = isFront ? this.frontTirePressure : this.rearTirePressure;
                     wheel.pressure = this.tireCompoundManager.getEffectivePressure(coldPressure, wheel.temperature);
                 }

@@ -25,14 +25,14 @@ export class ECCPostProcessingManager {
         this.camera = camera;
         this.options = {
             enabled: options.enabled !== false,
-            bloom: { strength: 1.3, radius: 0.6, threshold: 0.05 },
             chromaticAberration: { enabled: true, offset: 0.002 },
-            motionBlur: { enabled: true, intensity: 0.4, samples: 12 },
+            motionBlur: { enabled: true, intensity: 0.4, samples: 4 },
             colorGrade: { exposure: 1.1, contrast: 1.15, saturation: 1.15, warmth: 0.03 },
             vignette: { enabled: true, intensity: 0.4, radius: 1.1, feather: 1.2 },
-            filmGrain: { enabled: true, intensity: 0.025 },
+            filmGrain: { enabled: false, intensity: 0.025 },
             depthOfField: { enabled: false, focalDistance: 15, focalLength: 0.04, aperture: 0.015 },
-            ssao: { enabled: true, radius: 8, bias: 0.025, samples: 16 },
+            ssao: { enabled: false, kernelSize: 8, kernelRadius: 8, radius: 8, bias: 0.025, samples: 16 },
+            bloom: { strength: 1.3, radius: 0.6, threshold: 0.05, mips: 3 },
             ...options
         };
 
@@ -65,20 +65,23 @@ export class ECCPostProcessingManager {
         });
 
         this.composer = new EffectComposer(this.renderer);
-        this.composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        // Full-resolution chain at 1x pixel ratio: the 9-pass chain is
+        // fragment-bound, and 2x PR quadruples cost of every pass.
+        this.composer.setPixelRatio(1);
         this.composer.setSize(width, height);
 
         // 1. Render pass - base scene
         this.passes.render = new RenderPass(this.scene, this.camera);
         this.composer.addPass(this.passes.render);
 
-        // 2. SSAO - ambient occlusion
+        // 2. SSAO - ambient occlusion (off by default: the pass re-renders
+        // the scene for depth/normal buffers, i.e. 2 extra full scene passes)
         if (this.options.ssao.enabled) {
-            this.passes.ssao = new SSAOPass(this.scene, this.camera, width, height);
-            this.passes.ssao.radius = this.options.ssao.radius;
-            this.passes.ssao.bias = this.options.ssao.bias;
-            this.passes.ssao.samples = this.options.ssao.samples;
-            this.passes.ssao.kernelRadius = this.options.ssao.radius;
+            // r160 API: kernelSize is a constructor arg; .samples/.radius/.bias
+            // do not exist on SSAOPass (they were dead config before).
+            const kernelSize = this.options.ssao.kernelSize ?? 8;
+            this.passes.ssao = new SSAOPass(this.scene, this.camera, width, height, kernelSize);
+            this.passes.ssao.kernelRadius = this.options.ssao.kernelRadius ?? this.options.ssao.radius ?? 8;
             this.composer.addPass(this.passes.ssao);
         }
 
@@ -89,6 +92,9 @@ export class ECCPostProcessingManager {
             this.options.bloom.radius,
             this.options.bloom.threshold
         );
+        // nMips is only read at render/setSize time, so reducing it after
+        // construction is safe and skips the 4th/5th blur mip pair.
+        this.passes.bloom.nMips = this.options.bloom.mips ?? 3;
         this.composer.addPass(this.passes.bloom);
 
         // 4. Chromatic aberration - color fringing

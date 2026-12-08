@@ -14,8 +14,6 @@ const INSTANCE_VERTEX_SHADER = `
     uniform float deltaTime;
     uniform vec3 gravity;
     uniform vec3 wind;
-    uniform mat4 viewMatrix;
-    uniform mat4 projectionMatrix;
     uniform float cameraNear;
     uniform float cameraFar;
     
@@ -123,13 +121,13 @@ const INSTANCE_VERTEX_SHADER = `
         // World position for depth
         vWorldPos = pos;
         
-        // Billboard rotation
+        // Billboard rotation (using Three.js built-in uniforms)
         vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
         vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         
-        vec3 vertexPos = position.xy.x * camRight * size + position.xy.y * camUp * size;
+        vec3 vertexPos = position.x * camRight * size + position.y * camUp * size;
         
-        vec4 mvPosition = viewMatrix * vec4(pos + vertexPos, 1.0);
+        vec4 mvPosition = modelViewMatrix * vec4(pos + vertexPos, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         
         // Store updated attributes for next frame (via transform feedback simulation)
@@ -144,7 +142,6 @@ const INSTANCE_FRAGMENT_SHADER = `
     varying vec3 vWorldPos;
     
     uniform float time;
-    uniform vec3 cameraPosition;
     uniform sampler2D noiseTexture;
     
     void main() {
@@ -221,11 +218,8 @@ export class GPUSmokeSystem {
                 deltaTime: { value: 1/60 },
                 gravity: { value: new THREE.Vector3(0, -9.81, 0) },
                 wind: { value: new THREE.Vector3(0, 0, 0) },
-                viewMatrix: { value: new THREE.Matrix4() },
-                projectionMatrix: { value: new THREE.Matrix4() },
                 cameraNear: { value: 0.1 },
                 cameraFar: { value: 4000 },
-                cameraPosition: { value: new THREE.Vector3() },
                 noiseTexture: { value: this.noiseTexture }
             },
             transparent: true,
@@ -285,6 +279,7 @@ export class GPUSmokeSystem {
     
     setCamera(camera) {
         this.camera = camera;
+        // Three.js auto-injects and manages viewMatrix/projectionMatrix/cameraPosition
     }
     
     allocate() {
@@ -483,9 +478,7 @@ export class GPUSmokeSystem {
         this.material.uniforms.time.value = time;
         this.material.uniforms.deltaTime.value = delta;
         if (this.camera) {
-            this.material.uniforms.cameraPosition.value.copy(this.camera.position);
-            this.material.uniforms.viewMatrix.value.copy(this.camera.matrixWorldInverse);
-            this.material.uniforms.projectionMatrix.value.copy(this.camera.projectionMatrix);
+            // cameraPosition is auto-injected by Three.js, no manual update needed
         }
         
         // Update particle life on CPU (could move to GPU with transform feedback)

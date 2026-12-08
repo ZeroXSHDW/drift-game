@@ -67,7 +67,7 @@ export class AIOpponent {
     update(delta, playerVehicle, allOpponents) {
         this.updateAI(delta, playerVehicle, allOpponents);
         this.updatePhysics(delta);
-        this.updateMesh();
+        this.updateMesh(delta);
     }
 
     updateAI(delta, playerVehicle, allOpponents) {
@@ -191,7 +191,7 @@ export class AIOpponent {
         this.position.y = 0.5;
     }
 
-    updateMesh() {
+    updateMesh(delta = 1 / 60) {
         if (this.mesh) {
             this.mesh.position.copy(this.position);
             this.mesh.quaternion.copy(this.quaternion);
@@ -201,7 +201,7 @@ export class AIOpponent {
             if (wheels) {
                 const wheelKeys = ['fl', 'fr', 'rl', 'rr'];
                 wheelKeys.forEach((key, i) => {
-                    if (wheels[i]) {
+                    if (wheels[i] && wheels[i].rotation) {
                         wheels[i].rotation.x += this.velocity.length() * delta * 0.3;
                         wheels[i].rotation.z = this.steering * 0.5;
                     }

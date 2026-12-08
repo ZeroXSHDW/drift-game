@@ -40,6 +40,15 @@ export class CarManager {
 
     defineCars() {
         this.cars = {
+            charger: {
+                id: 'charger', name: '1969 Dodge Charger R/T',
+                category: 'Muscle Car', drivetrain: 'RWD',
+                specs: { mass: 1760, power: 375, torque: 480, maxPowerRPM: 6000, maxTorqueRPM: 4500, redline: 6500, dragCoefficient: 0.32, downforceCoefficient: 0.08, frontalArea: 2.3, tireGrip: 1.15, tireStiffness: 28, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.92, torsionalRigidity: 19500 },
+                color: 0x000000, secondaryColor: 0x660000, wheelColor: 0x222222, brakeColor: 0xff0000,
+                bodyType: 'muscle',
+                paint: { metallic: 0.92, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08 },
+                description: 'Iconic American muscle. Big V8, rear-wheel drive, and a legendary drift silhouette.'
+            },
             nissan_370z: {
                 id: 'nissan_370z', name: 'Nissan 370Z Nismo',
                 category: 'Sports Coupe', drivetrain: 'RWD',
@@ -586,5 +595,9 @@ export class CarManager {
 
     getAllCars() {
         return this.cars;
+    }
+
+    getCar(id) {
+        return this.cars[id] || null;
     }
 }

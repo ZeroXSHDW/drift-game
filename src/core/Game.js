@@ -346,6 +346,11 @@ export class Game {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.5;
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        // autoReset=true (default) makes each EffectComposer pass reset renderer.info,
+        // so post-frame reads only show the final fullscreen pass. Disable it and call
+        // renderer.info.reset() manually at frame start in gameLoop() so stats accumulate
+        // across all ECC pipeline passes.
+        this.renderer.info.autoReset = false;
         document.getElementById('game-container').appendChild(this.renderer.domElement);
         
         // Update quality manager with actual renderer
