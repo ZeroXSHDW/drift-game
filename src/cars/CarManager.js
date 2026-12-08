@@ -120,6 +120,15 @@ export class CarManager {
                 bodyType: 'coupe',
                 paint: { metallic: 0.89, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
                 description: 'The drift silhouette. SR20DET turbo, short wheelbase, instant angle. Pro drift staple.'
+            },
+            bmw_m3: {
+                id: 'bmw_m3', name: 'BMW M3 E92',
+                category: 'German Tuner', drivetrain: 'RWD',
+                specs: { mass: 1480, power: 414, torque: 440, maxPowerRPM: 8300, maxTorqueRPM: 3700, redline: 8200, dragCoefficient: 0.28, downforceCoefficient: 0.12, frontalArea: 2.1, tireGrip: 1.22, tireStiffness: 27, diffType: 'lsd', hasTurbo: true, maxBoost: 0.7, chassisFlex: 0.97, torsionalRigidity: 25000 },
+                color: 0x0066cc, secondaryColor: 0x1a1a1a, wheelColor: 0x444444, brakeColor: 0x0066cc,
+                bodyType: 'coupe',
+                paint: { metallic: 0.93, roughness: 0.11, clearcoat: 1.0, clearcoatRoughness: 0.09 },
+                description: 'German perfection. High-revving NA inline-6, precise steering, track-capable suspension. Timeless M aesthetic.'
             }
         };
     }
