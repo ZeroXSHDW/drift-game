@@ -9,6 +9,9 @@ const INSTANCE_VERTEX_SHADER = `
     attribute float instanceRotation;
     attribute float instanceLife;
     attribute float instanceMaxLife;
+    attribute float instanceActive;
+    attribute float instanceTurbulence;
+    attribute float instanceTempFactor;
     
     uniform float time;
     uniform float deltaTime;
@@ -21,6 +24,8 @@ const INSTANCE_VERTEX_SHADER = `
     varying float vLifeRatio;
     varying float vSize;
     varying vec3 vWorldPos;
+    varying float vTurbulence;
+    varying float vTempFactor;
     
     // Simplex noise for turbulence
     vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -86,9 +91,16 @@ const INSTANCE_VERTEX_SHADER = `
     }
     
     void main() {
+        if (instanceActive == 0.0) {
+            gl_Position = vec4(0.0, 0.0, -1000.0, 1.0);
+            return;
+        }
+        
         // Calculate life ratio
         float lifeRatio = instanceLife / instanceMaxLife;
         vLifeRatio = lifeRatio;
+        vTurbulence = instanceTurbulence;
+        vTempFactor = instanceTempFactor;
         
         // Update position with velocity (simulated on GPU)
         vec3 pos = instancePosition;
@@ -97,25 +109,30 @@ const INSTANCE_VERTEX_SHADER = `
         // Apply gravity
         vel += gravity * deltaTime * lifeRatio * 0.5;
         
-        // Apply wind with turbulence
-        float turb = snoise(pos * 0.5 + time * 0.3) * 0.5;
+        // Apply wind with turbulence - more organic movement
+        float turb = snoise(pos * 0.3 + time * 0.2 + instanceTurbulence) * 0.8;
+        float turb2 = snoise(pos * 0.6 + time * 0.4 + instanceTurbulence * 2.0) * 0.4;
         vel += wind * deltaTime * (1.0 + turb);
+        vel.x += turb * deltaTime * 2.0;
+        vel.z += turb2 * deltaTime * 2.0;
         
-        // Add buoyancy (hot smoke rises)
-        vel.y += deltaTime * (1.0 - lifeRatio) * 2.0;
+        // Add buoyancy (hot smoke rises more)
+        float buoyancy = (1.0 - lifeRatio) * (1.0 + vTempFactor * 2.0);
+        vel.y += deltaTime * buoyancy * 3.0;
         
-        // Drag
-        vel *= pow(0.98, deltaTime * 60.0);
+        // Drag - decreases over life
+        float drag = pow(0.985, deltaTime * 60.0);
+        vel *= drag * (0.8 + lifeRatio * 0.2);
         
         pos += vel * deltaTime;
         
-        // Size grows over life
-        float size = instanceSize * (0.3 + lifeRatio * 1.5);
+        // Size grows over life with turbulence
+        float size = instanceSize * (0.4 + lifeRatio * 1.8 + instanceTurbulence * 0.3);
         vSize = size;
         
-        // Color fades with life
-        vec3 color = instanceColor.rgb * (1.0 - lifeRatio * 0.5);
-        float alpha = instanceColor.a * (1.0 - lifeRatio) * (1.0 - lifeRatio);
+        // Color fades with life - hotter smoke is darker
+        vec3 color = instanceColor.rgb * (1.0 - lifeRatio * 0.4);
+        float alpha = instanceColor.a * (1.0 - lifeRatio) * (1.0 - lifeRatio) * (0.7 + lifeRatio * 0.3);
         vColor = color;
         
         // World position for depth
@@ -125,13 +142,17 @@ const INSTANCE_VERTEX_SHADER = `
         vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
         vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         
-        vec3 vertexPos = position.x * camRight * size + position.y * camUp * size;
+        // Add rotation to billboard
+        float rot = instanceRotation + time * 0.1;
+        vec3 rotatedRight = cos(rot) * camRight + sin(rot) * camUp;
+        vec3 rotatedUp = -sin(rot) * camRight + cos(rot) * camUp;
+        
+        vec3 vertexPos = position.x * rotatedRight * size + position.y * rotatedUp * size;
         
         vec4 mvPosition = modelViewMatrix * vec4(pos + vertexPos, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         
-        // Store updated attributes for next frame (via transform feedback simulation)
-        // Note: Actual position update happens in JS for simplicity, but could use transform feedback
+        // Store updated attributes for next frame
     }
 `;
 
@@ -140,30 +161,63 @@ const INSTANCE_FRAGMENT_SHADER = `
     varying float vLifeRatio;
     varying float vSize;
     varying vec3 vWorldPos;
+    varying float vTurbulence;
+    varying float vTempFactor;
     
     uniform float time;
     uniform sampler2D noiseTexture;
+    uniform vec3 cameraPosition;
+    uniform float density;
     
     void main() {
-        // Soft circular particle with noise
+        // Soft circular particle with multiple noise layers for organic shape
         vec2 uv = gl_PointCoord - 0.5;
         float dist = length(uv);
         
-        // Noise for organic shape
-        float noise = texture2D(noiseTexture, gl_PointCoord * 4.0 + time * 0.1).r;
-        float alpha = smoothstep(0.5, 0.0, dist) * (0.7 + noise * 0.3);
+        // Multi-octave noise for organic, volumetric look
+        float noise1 = texture2D(noiseTexture, gl_PointCoord * 8.0 + time * 0.05).r;
+        float noise2 = texture2D(noiseTexture, gl_PointCoord * 16.0 - time * 0.03).r;
+        float noise3 = texture2D(noiseTexture, gl_PointCoord * 4.0 + time * 0.08).r;
         
-        // Fresnel edge glow
-        float fresnel = pow(1.0 - dist * 2.0, 2.0);
+        // Combine noise layers
+        float noise = (noise1 * 0.5 + noise2 * 0.3 + noise3 * 0.2);
         
-        // Volumetric lighting approximation
+        // Soft edge with noise perturbation
+        float edge = smoothstep(0.5, 0.15, dist - noise * 0.15);
+        
+        // Core density - higher in center
+        float core = smoothstep(0.0, 0.3, 0.3 - dist);
+        
+        // Volumetric falloff
+        float volumetric = pow(1.0 - dist * 1.8, 2.0);
+        
+        // Combine
+        float alpha = (core * 0.6 + volumetric * 0.4) * edge;
+        
+        // Life-based fade
+        alpha *= (1.0 - vLifeRatio * 0.4) * (0.8 + vLifeRatio * 0.2);
+        
+        // Fresnel edge glow for backlit smoke
+        float fresnel = pow(1.0 - dist * 1.5, 3.0) * 0.3;
+        
+        // Volumetric lighting approximation - light scattering through smoke
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
-        float scatter = pow(max(0.0, dot(viewDir, vec3(0.0, 1.0, 0.0))), 3.0) * (1.0 - vLifeRatio);
+        vec3 lightDir = normalize(vec3(0.5, 1.0, 0.3)); // Sun direction
+        float scatterAngle = dot(viewDir, lightDir);
+        float scatter = pow(max(0.0, scatterAngle), 8.0) * (1.0 - vLifeRatio) * 0.5;
         
-        vec3 finalColor = vColor + vec3(scatter * 0.3, scatter * 0.2, scatter * 0.1);
-        float finalAlpha = alpha * (1.0 - vLifeRatio * 0.3);
+        // Temperature-based color shift - hotter = darker, more gray
+        vec3 tempColor = vColor * (1.0 - vTempFactor * 0.4) + vec3(vTempFactor * 0.3, vTempFactor * 0.25, vTempFactor * 0.2);
+        
+        // Final color with scattering
+        vec3 finalColor = tempColor * (0.7 + core * 0.3) + vec3(scatter * 0.8, scatter * 0.5, scatter * 0.3) + vec3(fresnel);
+        
+        // Add subtle emission for very fresh smoke
+        float emission = (1.0 - vLifeRatio) * 0.15 * core;
+        finalColor += vec3(emission);
         
         // Premultiply alpha for additive blending
+        float finalAlpha = alpha * density;
         gl_FragColor = vec4(finalColor * finalAlpha, finalAlpha);
     }
 `;
@@ -196,6 +250,8 @@ export class GPUSmokeSystem {
         const instanceLives = new Float32Array(this.maxParticles);
         const instanceMaxLives = new Float32Array(this.maxParticles);
         const instanceActive = new Uint8Array(this.maxParticles);
+        const instanceTurbulence = new Float32Array(this.maxParticles);
+        const instanceTempFactor = new Float32Array(this.maxParticles);
         
         quadGeo.setAttribute('instancePosition', new THREE.InstancedBufferAttribute(instancePositions, 3));
         quadGeo.setAttribute('instanceVelocity', new THREE.InstancedBufferAttribute(instanceVelocities, 3));
@@ -205,6 +261,8 @@ export class GPUSmokeSystem {
         quadGeo.setAttribute('instanceLife', new THREE.InstancedBufferAttribute(instanceLives, 1));
         quadGeo.setAttribute('instanceMaxLife', new THREE.InstancedBufferAttribute(instanceMaxLives, 1));
         quadGeo.setAttribute('instanceActive', new THREE.InstancedBufferAttribute(instanceActive, 1, true));
+        quadGeo.setAttribute('instanceTurbulence', new THREE.InstancedBufferAttribute(instanceTurbulence, 1));
+        quadGeo.setAttribute('instanceTempFactor', new THREE.InstancedBufferAttribute(instanceTempFactor, 1));
         
         // Noise texture for organic shapes
         this.noiseTexture = this.createNoiseTexture(64);
@@ -220,7 +278,9 @@ export class GPUSmokeSystem {
                 wind: { value: new THREE.Vector3(0, 0, 0) },
                 cameraNear: { value: 0.1 },
                 cameraFar: { value: 4000 },
-                noiseTexture: { value: this.noiseTexture }
+                noiseTexture: { value: this.noiseTexture },
+                cameraPosition: { value: new THREE.Vector3() },
+                density: { value: 1.0 }
             },
             transparent: true,
             depthWrite: false,
@@ -242,6 +302,8 @@ export class GPUSmokeSystem {
         this.lives = instanceLives;
         this.maxLives = instanceMaxLives;
         this.active = instanceActive;
+        this.turbulence = instanceTurbulence;
+        this.tempFactors = instanceTempFactor;
         
         // Free list for O(1) allocation
         this.freeList = [];
@@ -297,7 +359,7 @@ export class GPUSmokeSystem {
         if (idx !== -1) this.activeIndices.splice(idx, 1);
     }
     
-    spawn(position, velocity, color, size, life) {
+    spawn(position, velocity, color, size, life, turbulence = Math.random(), tempFactor = 0) {
         const index = this.allocate();
         if (index === undefined) return;
         
@@ -322,6 +384,8 @@ export class GPUSmokeSystem {
         this.lives[index] = life;
         this.maxLives[index] = life;
         this.active[index] = 1;
+        this.turbulence[index] = turbulence;
+        this.tempFactors[index] = tempFactor;
         
         this.activeIndices.push(index);
         
@@ -362,13 +426,16 @@ export class GPUSmokeSystem {
             
             const variation = 0.85 + Math.random() * 0.3;
             const particleColor = color.clone().multiplyScalar(variation);
+            const turbulence = Math.random();
             
             this.spawn(
                 spawnPos,
                 spawnVel,
                 particleColor,
                 0.4 + intensity * 0.6 + tempFactor * 0.4 + Math.random() * 0.3,
-                0.8 + Math.random() * 1.5 * (1 + intensity * 0.5)
+                0.8 + Math.random() * 1.5 * (1 + intensity * 0.5),
+                turbulence,
+                tempFactor
             );
         }
     }
@@ -410,13 +477,16 @@ export class GPUSmokeSystem {
             
             const variation = 0.85 + Math.random() * 0.3;
             const particleColor = color.clone().multiplyScalar(variation);
+            const turbulence = Math.random();
             
             this.spawn(
                 spawnPos,
                 vel,
                 particleColor,
                 0.3 + intensity * 0.5 + tempFactor * 0.3 + Math.random() * 0.3,
-                0.5 + Math.random() * 1.2 * (1 + intensity * 0.5)
+                0.5 + Math.random() * 1.2 * (1 + intensity * 0.5),
+                turbulence,
+                tempFactor
             );
         }
     }
@@ -440,6 +510,8 @@ export class GPUSmokeSystem {
             
             const variation = 0.8 + Math.random() * 0.4;
             const color = baseColor.clone().multiplyScalar(variation);
+            const turbulence = Math.random();
+            const tempFactor = 0.3; // Donut smoke is typically hot
             
             const spawnPos = position.clone().add(new THREE.Vector3(
                 Math.cos(angle) * radius,
@@ -458,7 +530,9 @@ export class GPUSmokeSystem {
                 vel,
                 color,
                 0.5 + intensity * 0.4 + Math.random() * 0.3,
-                1.0 + Math.random() * 1.5
+                1.0 + Math.random() * 1.5,
+                turbulence,
+                tempFactor
             );
         }
     }
@@ -478,7 +552,7 @@ export class GPUSmokeSystem {
         this.material.uniforms.time.value = time;
         this.material.uniforms.deltaTime.value = delta;
         if (this.camera) {
-            // cameraPosition is auto-injected by Three.js, no manual update needed
+            this.material.uniforms.cameraPosition.value.copy(this.camera.position);
         }
         
         // Update particle life on CPU (could move to GPU with transform feedback)
@@ -498,6 +572,8 @@ export class GPUSmokeSystem {
         this.mesh.geometry.attributes.instanceSize.needsUpdate = true;
         this.mesh.geometry.attributes.instanceLife.needsUpdate = true;
         this.mesh.geometry.attributes.instanceActive.needsUpdate = true;
+        this.mesh.geometry.attributes.instanceTurbulence.needsUpdate = true;
+        this.mesh.geometry.attributes.instanceTempFactor.needsUpdate = true;
         
         // Update draw range
         this.mesh.count = this.activeIndices.length;

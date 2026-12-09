@@ -175,6 +175,51 @@ export class TrackManager {
                 skyColor: 0x110022,
                 fogColor: 0x110022,
                 timeOfDay: 'night'
+            },
+            snow_mountain: {
+                id: 'snow_mountain',
+                name: 'Alpine Snow Drift',
+                description: 'Snow-covered mountain pass with icy grip and frosty scenery',
+                difficulty: 'Hard',
+                bestTime: null,
+                layout: 'snow',
+                cones: this.generateSnowCones(),
+                boundaries: this.generateSnowBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, 0),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0x88aaff,
+                fogColor: 0x88aaff,
+                timeOfDay: 'day'
+            },
+            canyon_drift: {
+                id: 'canyon_drift',
+                name: 'Red Rock Canyon',
+                description: 'Deep desert canyon with high-speed sweepers and elevation drops',
+                difficulty: 'Medium',
+                bestTime: null,
+                layout: 'canyon',
+                cones: this.generateCanyonCones(),
+                boundaries: this.generateCanyonBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, 0),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0xea8a44,
+                fogColor: 0xea8a44,
+                timeOfDay: 'sunset'
+            },
+            old_school: {
+                id: 'old_school',
+                name: 'Old School Touge',
+                description: 'Classic 90s mountain touge - the spiritual home of drifting',
+                difficulty: 'Expert',
+                bestTime: null,
+                layout: 'oldschool',
+                cones: this.generateOldSchoolCones(),
+                boundaries: this.generateOldSchoolBoundaries(),
+                startPosition: new THREE.Vector3(-40, 1, -40),
+                startRotation: new THREE.Euler(0, Math.PI / 4, 0),
+                skyColor: 0x4a6a8a,
+                fogColor: 0x4a6a8a,
+                timeOfDay: 'dawn'
             }
         };
 
@@ -196,7 +241,20 @@ export class TrackManager {
             desert_canyon: [],
             forest_run: [],
             coastal_cliffs: [],
-            nightclub: []
+            nightclub: [],
+            snow_mountain: [
+                [0, 65], [25, 60], [50, 35], [60, 0], [50, -35], [25, -60],
+                [0, -65], [-25, -60], [-50, -35], [-60, 0], [-50, 35], [-25, 60]
+            ],
+            canyon_drift: [
+                [0, 70], [30, 65], [55, 40], [65, 0], [55, -40], [30, -65],
+                [0, -70], [-30, -65], [-55, -40], [-65, 0], [-55, 40], [-30, 65]
+            ],
+            old_school: [
+                [-40, -35], [-20, -40], [0, -45], [20, -40], [40, -35],
+                [45, -20], [45, 0], [45, 20], [40, 35], [20, 40], [0, 45],
+                [-20, 40], [-40, 35], [-45, 20], [-45, 0], [-45, -20]
+            ]
         };
 
         for (const [trackId, points] of Object.entries(lineConfigs)) {
@@ -1473,6 +1531,163 @@ export class TrackManager {
         return cones;
     }
 
+    generateSnowCones() {
+        const cones = [];
+        // Snow mountain - wide sweeping corners with elevation
+        for (let i = 0; i < 20; i++) {
+            const t = i / 20 * Math.PI * 2;
+            const radius = 50 + Math.sin(i * 0.6) * 12;
+            const x = Math.cos(t) * radius;
+            const z = Math.sin(t) * radius;
+            const y = Math.sin(t * 1.5) * 8 + Math.cos(t * 0.5) * 5;
+            
+            cones.push({
+                position: new THREE.Vector3(x + (Math.random() - 0.5) * 6, y, z + (Math.random() - 0.5) * 6),
+                type: i % 5 === 0 ? 'apex' : 'standard',
+                points: i % 5 === 0 ? 250 : 150,
+                driftZone: true,
+                surface: 'snow',
+                id: `snow_${i}`
+            });
+            
+            // Inner banking cones
+            cones.push({
+                position: new THREE.Vector3(x * 0.65, y + 2, z * 0.65),
+                type: 'banking',
+                points: 180,
+                driftZone: true,
+                id: `snow_bank_${i}`
+            });
+        }
+        return cones;
+    }
+
+    generateSnowBoundaries() {
+        const boundaries = [];
+        // Wide track boundaries for snow
+        for (let i = 0; i < 40; i++) {
+            const t = i / 40 * Math.PI * 2;
+            const outerR = 70;
+            const innerR = 35;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateCanyonCones() {
+        const cones = [];
+        // Canyon - high speed sweepers with dramatic elevation
+        for (let i = 0; i < 24; i++) {
+            const t = i / 24 * Math.PI * 2;
+            const radius = 55 + Math.sin(i * 0.8) * 18;
+            const x = Math.cos(t) * radius;
+            const z = Math.sin(t) * radius;
+            const y = Math.sin(t * 2) * 15 + Math.cos(t * 0.3) * 10;
+            
+            cones.push({
+                position: new THREE.Vector3(x + (Math.random() - 0.5) * 5, y, z + (Math.random() - 0.5) * 5),
+                type: i % 6 === 0 ? 'apex' : 'standard',
+                points: i % 6 === 0 ? 300 : 150,
+                driftZone: true,
+                surface: 'asphalt',
+                id: `canyon_${i}`
+            });
+            
+            // Canyon wall proximity cones
+            if (i % 3 === 0) {
+                cones.push({
+                    position: new THREE.Vector3(x * 0.55, y - 5, z * 0.55),
+                    type: 'wall',
+                    points: 200,
+                    driftZone: true,
+                    id: `canyon_wall_${i}`
+                });
+            }
+        }
+        return cones;
+    }
+
+    generateCanyonBoundaries() {
+        const boundaries = [];
+        // Canyon walls
+        for (let i = 0; i < 48; i++) {
+            const t = i / 48 * Math.PI * 2;
+            const outerR = 85;
+            const innerR = 25;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateOldSchoolCones() {
+        const cones = [];
+        // Old school touge - tight, technical, authentic 90s feel
+        const tougeCorners = [
+            { center: new THREE.Vector3(-45, 0, -45), radius: 12, banking: 5 },
+            { center: new THREE.Vector3(0, 0, -45), radius: 8, banking: 0 },
+            { center: new THREE.Vector3(45, 0, -45), radius: 12, banking: 5 },
+            { center: new THREE.Vector3(45, 0, 0), radius: 10, banking: 3 },
+            { center: new THREE.Vector3(45, 0, 45), radius: 12, banking: 5 },
+            { center: new THREE.Vector3(0, 0, 45), radius: 8, banking: 0 },
+            { center: new THREE.Vector3(-45, 0, 45), radius: 12, banking: 5 },
+            { center: new THREE.Vector3(-45, 0, 0), radius: 10, banking: 3 },
+        ];
+        
+        tougeCorners.forEach((corner, ci) => {
+            const coneCount = Math.floor(corner.radius);
+            for (let i = 0; i < coneCount; i++) {
+                const angle = -Math.PI / 2 + i * Math.PI / (coneCount - 1);
+                const y = corner.banking;
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        y,
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: i === Math.floor(coneCount / 2) ? 'apex' : 'standard',
+                    points: i === Math.floor(coneCount / 2) ? 300 : 120,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    id: `oldschool_${ci}_${i}`
+                });
+            }
+        });
+        
+        // Linking straights with transition cones
+        for (let i = 0; i < 8; i++) {
+            const p1 = tougeCorners[i].center;
+            const p2 = tougeCorners[(i + 1) % tougeCorners.length].center;
+            for (let s = 1; s < 4; s++) {
+                const u = s / 4;
+                const pos = p1.clone().lerp(p2, u);
+                cones.push({
+                    position: new THREE.Vector3(pos.x, 0, pos.z),
+                    type: 'transition',
+                    points: 100,
+                    driftZone: true,
+                    id: `oldschool_link_${i}_${s}`
+                });
+            }
+        }
+        
+        return cones;
+    }
+
+    generateOldSchoolBoundaries() {
+        const boundaries = [];
+        // Tight touge boundaries
+        for (let i = 0; i < 32; i++) {
+            const t = i / 32 * Math.PI * 2;
+            const outerR = 55;
+            const innerR = 22;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
     createConeLine(start, end, count) {
         const positions = [];
         for (let i = 0; i < count; i++) {
@@ -1675,6 +1890,13 @@ export class TrackManager {
             });
             container.appendChild(btn);
         });
+
+        // Update track hint
+        const hint = document.getElementById('menu-track-hint');
+        if (hint) {
+            const track = this.tracks[this.currentTrackId];
+            hint.textContent = track ? `${track.layout} · ${track.timeOfDay}` : '';
+        }
     }
     
     checkConeCollisions(vehicle) {

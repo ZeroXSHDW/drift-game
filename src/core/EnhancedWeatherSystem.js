@@ -631,7 +631,7 @@ export class EnhancedWeatherSystem {
             lerp = phase - 2;
         } else {
             from = this.dayNightCycle.sunset;
-            to = this.dayNightCycle.day;
+            to = this.dayNightCycle.night;
             lerp = phase - 3;
         }
         
@@ -654,12 +654,16 @@ export class EnhancedWeatherSystem {
             this.sunLight.color.setHex(sunColor);
             this.sunLight.intensity = finalSunIntensity;
             
-            const angle = (t * Math.PI * 2) - Math.PI / 2;
-            const sunDistance = 200;
+            // Elliptical arc with seasonal tilt
+            const tYear = this.timeCycle * 4; // full year cycle mapped to day/night phases
+            const seasonalTilt = Math.sin(tYear * 0.5) * 0.3; // slow tilt oscillation
+            const ellipseX = 200 * (0.7 + 0.3 * Math.sin(tYear * 0.2)); // slowly varying X axis
+            const ellipseY = 100 + 50 * Math.sin(tYear * 0.5); // slowly varying Y axis
+            const angle = tYear - Math.PI / 2;
             this.sunLight.position.set(
-                Math.cos(angle) * sunDistance,
-                Math.sin(angle) * sunDistance * 0.5 + 100,
-                Math.sin(angle) * sunDistance * 0.3
+                Math.cos(angle) * ellipseX,
+                Math.sin(angle) * ellipseY * (0.5 + seasonalTilt) + 100,
+                Math.sin(angle) * ellipseX * 0.3
             );
         }
         

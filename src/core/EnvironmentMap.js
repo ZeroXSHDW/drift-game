@@ -1,5 +1,6 @@
 // Environment Map System - Procedural cubemap for reflections & PBR with dynamic skybox
 import * as THREE from 'three';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 
 export class EnvironmentMap {
     constructor(scene, renderer, options = {}) {
@@ -120,6 +121,42 @@ export class EnvironmentMap {
         this.envMap.encoding = THREE.sRGBEncoding;
         this.scene.environment = this.envMap;
         this.scene.background = this.envMap;
+    }
+
+    async loadHDRI(url = 'assets/hdri/royopark_field_2k.hdr') {
+        // Try to load HDRI; fall back to procedural sky on error
+        try {
+            const rgbeLoader = new RGBELoader();
+            const hdrTexture = await rgbeLoader.loadAsync(url);
+            hdrTexture.encoding = THREE.sRGBEncoding;
+            // Set as scene environment and background
+            this.scene.environment = hdrTexture;
+            this.scene.background = hdrTexture;
+            // Replace procedural sky with HDRI sky
+            this.envScene.traverse((child) => {
+                if (child.isMesh && child !== this.sunMesh && child !== this.clouds) {
+                    child.visible = false;
+                }
+            });
+            // Add HDRI equirect sphere as overlay
+            const equirectGeo = new THREE.SphereGeometry(500, 32, 32);
+            equirectGeo.scale(-1, 1, 1);
+            const equirectMat = new THREE.MeshBasicMaterial({ map: hdrTexture });
+            const equirectMesh = new THREE.Mesh(equirectGeo, equirectMat);
+            equirectMesh.position.set(0, 0, 0);
+            this.envScene.add(equirectMesh);
+            this.hdriTexture = hdrTexture;
+            return hdrTexture;
+        } catch (e) {
+            console.warn('HDRI load failed, falling back to procedural sky:', e.message);
+            // Ensure procedural sky is visible
+            this.envScene.traverse((child) => {
+                if (child.isMesh && child !== this.sunMesh && child !== this.clouds) {
+                    child.visible = true;
+                }
+            });
+            return null;
+        }
     }
 
     update(time = 0, weatherTimeOfDay = 'day') {

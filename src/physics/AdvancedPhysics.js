@@ -90,10 +90,15 @@ export class PacejkaTireModel {
         
         // Compound modifiers
         this.compoundModifiers = {
-            soft: { grip: 1.15, wearRate: 1.5, tempOptimal: 85 },
-            medium: { grip: 1.0, wearRate: 1.0, tempOptimal: 90 },
-            hard: { grip: 0.88, wearRate: 0.6, tempOptimal: 95 }
+            soft: { grip: 1.15, wearRate: 1.5, tempOptimal: 85, stiffness: 1.0 },
+            medium: { grip: 1.0, wearRate: 1.0, tempOptimal: 90, stiffness: 1.05 },
+            hard: { grip: 0.88, wearRate: 0.6, tempOptimal: 95, stiffness: 1.15 }
         };
+        
+        // Relaxation length for transient response
+        this.relaxationLength = 0.3; // meters
+        this.slipAngleHistory = 0;
+        this.slipRatioHistory = 0;
     }
     
     calculateForces(slipRatio, slipAngle, camberAngle, normalLoad, wheelSpeed, isDriven) {
@@ -231,7 +236,7 @@ export class PacejkaTireModel {
         const rho_x = kappa / slipMag;
         const rho_y = alpha / slipMag;
         
-        // Combined factors
+        // Combined factors - MF 6.1 approach
         const Bx = c.rBx1 * Math.cos(Math.atan(c.rBx2 * kappa));
         const By = c.rBy1 * Math.cos(Math.atan(c.rBy2 * alpha));
         
@@ -245,10 +250,20 @@ export class PacejkaTireModel {
         const Gx = Math.cos(c.rCx1 * Math.atan(Bx * Fx_denom * (1 - Ex) + Ex * Math.atan(Bx * Fx_denom)));
         const Gy = Math.cos(c.rCy1 * Math.atan(By * Fy_denom * (1 - Ey) + Ey * Math.atan(By * Fy_denom)));
         
-        return {
-            Fx: Fx0 * Gx * rho_x,
-            Fy: Fy0 * Gy * rho_y
-        };
+        // Friction circle concept - combined force cannot exceed friction limit
+        const Fx_combined = Fx0 * Gx * rho_x;
+        const Fy_combined = Fy0 * Gy * rho_y;
+        
+        // Elliptical friction circle normalization
+        const frictionLimit = Math.sqrt(Fx_combined * Fx_combined + Fy_combined * Fy_combined);
+        const maxForce = Fz * 1.2; // Theoretical max
+        
+        if (frictionLimit > maxForce) {
+            const scale = maxForce / frictionLimit;
+            return { Fx: Fx_combined * scale, Fy: Fy_combined * scale };
+        }
+        
+        return { Fx: Fx_combined, Fy: Fy_combined };
     }
     
     updateWear(slipRatio, slipAngle, Fz, wheelSpeed) {
@@ -267,6 +282,63 @@ export class PacejkaTireModel {
     }
 }
 
+// Enhanced Pacejka with transient response and relaxation length
+export class EnhancedPacejkaTire {
+    constructor(coefficients = {}) {
+        this.pacejka = new PacejkaTireModel(coefficients);
+        
+        // Relaxation lengths (distance for force to build up)
+        this.sigma_x = 0.3; // longitudinal relaxation length
+        this.sigma_y = 0.3; // lateral relaxation length
+        
+        // Slip states for relaxation
+        this.slipRatioFiltered = 0;
+        this.slipAngleFiltered = 0;
+        
+        // Hysteresis state
+        this.Fx_prev = 0;
+        this.Fy_prev = 0;
+    }
+    
+    calculateForces(slipRatio, slipAngle, camberAngle, normalLoad, wheelSpeed, isDriven, deltaTime) {
+        // Apply relaxation filtering for transient response
+        if (wheelSpeed > 0.1) {
+            const alpha_x = 1 - Math.exp(-wheelSpeed * deltaTime / this.sigma_x);
+            const alpha_y = 1 - Math.exp(-wheelSpeed * deltaTime / this.sigma_y);
+            
+            this.slipRatioFiltered += (slipRatio - this.slipRatioFiltered) * alpha_x;
+            this.slipAngleFiltered += (slipAngle - this.slipAngleFiltered) * alpha_y;
+        } else {
+            this.slipRatioFiltered = slipRatio;
+            this.slipAngleFiltered = slipAngle;
+        }
+        
+        // Calculate forces with filtered slips
+        const forces = this.pacejka.calculateForces(
+            this.slipRatioFiltered,
+            this.slipAngleFiltered,
+            camberAngle,
+            normalLoad,
+            wheelSpeed,
+            isDriven
+        );
+        
+        // Hysteresis - force doesn't instantly follow slip
+        const hysteresisFactor = 0.95;
+        forces.Fx = forces.Fx * (1 - hysteresisFactor) + this.Fx_prev * hysteresisFactor;
+        forces.Fy = forces.Fy * (1 - hysteresisFactor) + this.Fy_prev * hysteresisFactor;
+        
+        this.Fx_prev = forces.Fx;
+        this.Fy_prev = forces.Fy;
+        
+        return forces;
+    }
+    
+    getPacejka() {
+        return this.pacejka;
+    }
+}
+
 // Suspension System
 export class SuspensionSystem {
     constructor(specs = {}) {
@@ -281,6 +353,7 @@ export class SuspensionSystem {
             springRate: specs.frontSpringRate || 45000, // N/m
             damperRate: specs.frontDamperRate || 3500, // Ns/m
             damperRateRebound: specs.frontDamperRateRebound || 5000,
+            damperRateLowSpeed: specs.frontDamperRateLowSpeed || 1500, // Low speed compression
             antiRollBarRate: specs.frontARBRate || 25000,
             motionRatio: specs.frontMotionRatio || 0.9,
             camberGain: specs.frontCamberGain || -0.5, // deg per mm
@@ -290,7 +363,9 @@ export class SuspensionSystem {
             scrubRadius: specs.scrubRadius || 0.03,
             maxTravel: specs.frontMaxTravel || 0.1,
             bumpStopRate: specs.frontBumpStopRate || 500000,
-            bumpStopPreload: specs.frontBumpStopPreload || 0.02
+            bumpStopPreload: specs.frontBumpStopPreload || 0.02,
+            reboundStopRate: specs.frontReboundStopRate || 300000,
+            reboundStopPreload: specs.frontReboundStopPreload || 0.015
         };
         
         // Rear suspension
@@ -299,13 +374,16 @@ export class SuspensionSystem {
             springRate: specs.rearSpringRate || 50000,
             damperRate: specs.rearDamperRate || 4000,
             damperRateRebound: specs.rearDamperRateRebound || 6000,
+            damperRateLowSpeed: specs.rearDamperRateLowSpeed || 2000,
             antiRollBarRate: specs.rearARBRate || 20000,
             motionRatio: specs.rearMotionRatio || 0.85,
             camberGain: specs.rearCamberGain || -0.3,
             toeGain: specs.rearToeGain || 0.015,
             maxTravel: specs.rearMaxTravel || 0.1,
             bumpStopRate: specs.rearBumpStopRate || 500000,
-            bumpStopPreload: specs.rearBumpStopPreload || 0.02
+            bumpStopPreload: specs.rearBumpStopPreload || 0.02,
+            reboundStopRate: specs.rearReboundStopRate || 300000,
+            reboundStopPreload: specs.rearReboundStopPreload || 0.015
         };
         
         // State
@@ -315,6 +393,9 @@ export class SuspensionSystem {
         this.rearVelocity = [0, 0];
         this.rideHeight = [0.15, 0.15, 0.15, 0.15]; // FL, FR, RL, RR
         this.staticRideHeight = 0.15;
+        
+        // Dynamic spring rates (progressive)
+        this.useProgressiveSprings = specs.progressiveSprings !== false;
     }
     
     update(delta, vehicle) {
@@ -333,11 +414,30 @@ export class SuspensionSystem {
             const travel = isFront ? this.frontTravel : this.rearTravel;
             const vel = isFront ? this.frontVelocity : this.rearVelocity;
             
-            // Spring force
-            const springForce = loads[i] - susp.springRate * travel[i] * susp.motionRatio;
+            // Progressive spring rate
+            let springRate = susp.springRate;
+            if (this.useProgressiveSprings) {
+                const travelRatio = Math.abs(travel[i]) / susp.maxTravel;
+                springRate *= (1 + travelRatio * 0.5); // 50% stiffer at full compression
+            }
             
-            // Damper force
-            const damperRate = vel[i] > 0 ? susp.damperRate : susp.damperRateRebound;
+            // Spring force
+            const springForce = loads[i] - springRate * travel[i] * susp.motionRatio;
+            
+            // Damper force - digressive with low-speed / high-speed split
+            let damperRate;
+            const velAbs = Math.abs(vel[i]);
+            if (vel[i] > 0) {
+                // Compression - digressive
+                if (velAbs < 0.05) {
+                    damperRate = susp.damperRateLowSpeed;
+                } else {
+                    damperRate = susp.damperRate * Math.pow(velAbs / 0.05, 0.3); // Digressive
+                }
+            } else {
+                // Rebound
+                damperRate = susp.damperRateRebound;
+            }
             const damperForce = damperRate * vel[i] * susp.motionRatio;
             
             // Anti-roll bar
@@ -347,13 +447,20 @@ export class SuspensionSystem {
             // Bump stop
             let bumpForce = 0;
             const maxTravel = susp.maxTravel;
-            if (Math.abs(travel[i]) > maxTravel - susp.bumpStopPreload) {
-                const penetration = Math.abs(travel[i]) - (maxTravel - susp.bumpStopPreload);
-                bumpForce = susp.bumpStopRate * penetration * Math.sign(travel[i]);
+            if (travel[i] > maxTravel - susp.bumpStopPreload) {
+                const penetration = travel[i] - (maxTravel - susp.bumpStopPreload);
+                bumpForce = susp.bumpStopRate * penetration;
+            }
+            
+            // Rebound stop
+            let reboundForce = 0;
+            if (travel[i] < -maxTravel + susp.reboundStopPreload) {
+                const penetration = -travel[i] - (maxTravel - susp.reboundStopPreload);
+                reboundForce = -susp.reboundStopRate * penetration;
             }
             
             // Total force
-            const totalForce = springForce + damperForce + arbForce + bumpForce;
+            const totalForce = springForce + damperForce + arbForce + bumpForce + reboundForce;
             
             // Update travel (simplified - in reality this comes from wheel position)
             const accel = totalForce / (mass / 4);
@@ -466,6 +573,7 @@ export class Differential {
         
         this.lockState = 0;
         this.temperature = 80;
+        this.wear = 0;
     }
     
     calculateLock(engineTorque, wheelSpeedDiff, throttle, brake) {
@@ -508,6 +616,7 @@ export class Differential {
         
         // Thermal model
         this.temperature += Math.abs(diffTorque) * wheelSpeedDiff * 0.001 - (this.temperature - 80) * 0.01;
+        this.wear += Math.abs(diffTorque) * wheelSpeedDiff * 1e-6;
         
         return lock;
     }
@@ -535,72 +644,6 @@ export class Differential {
 // ============================================================================
 // PHASE 2 PHYSICS: Advanced Improvements
 // ============================================================================
-
-/**
- * Enhanced Pacejka Tire Model with slip angle refinement
- * Implements lateral force generation based on slip angle (α)
- * and combined longitudinal/lateral slip effects
- */
-export class EnhancedPacejkaTire {
-    constructor() {
-        // Phase 2 coefficients - slip angle sensitivity
-        this.B = 10.0;  // Slip angle stiffness factor
-        this.C = 1.4;     // Shape factor
-        this.D = 1.0;     // Magnitude factor
-        this.E = 0.1;     // Curvature factor
-        
-        // Combined slip parameters
-        this.longitudinalFactor = 0.7;
-        this.lateralFactor = 0.85;
-    }
-    
-    /**
-     * Calculate lateral force based on slip angle (in radians)
-     * Fy = D * sin(C * arctan(B * α - E * (B * α - arctan(B * α))))
-     */
-    lateralForce(slipAngle, load, camber = 0) {
-        const alpha = THREE.MathUtils.clamp(slipAngle, -Math.PI / 2, Math.PI / 2);
-        
-        // Camber thrust adjustment
-        const camberEffect = camber * 150; // N per degree of camber
-        
-        // Pacejka magic formula for lateral force
-        const fy = this.D * load * Math.sin(
-            this.C * Math.atan(
-                this.B * alpha - 
-                this.E * (this.B * alpha - Math.atan(this.B * alpha))
-            )
-        );
-        
-        // Combined with camber effect
-        return fy + camberEffect * load;
-    }
-    
-    /**
-     * Combined longitudinal and lateral slip force
-     * Accounts for force coupling at high combined slip angles
-     */
-    combinedForce(slipLongitudinal, slipLateral, load) {
-        // Calculate individual forces
-        const fx = this.longitudinalForce(slipLongitudinal, load);
-        const fy = this.lateralForce(slipLateral, load);
-        
-        // Combined effect - forces reduce each other at high slip
-        const coupling = Math.sqrt(fx * fx + fy * fy);
-        const reductionFactor = Math.cos(Math.atan2(fy, fx) * 0.15);
-        
-        return {
-            fx: fx * reductionFactor,
-            fy: fy * reductionFactor,
-            total: coupling * reductionFactor
-        };
-    }
-    
-    longitudinalForce(slipRatio, load) {
-        // Simplified longitudinal force model
-        return this.D * load * Math.tanh(this.B * slipRatio);
-    }
-}
 
 /**
  * Tire Pressure and Temperature Effects Model
@@ -695,24 +738,85 @@ export class AdvancedSuspension {
  * Aerodynamic Model with downforce and drag
  */
 export class AeroModel {
-    constructor() {
-        this.liftCoeff = 0.3;    // Downforce coefficient
-        this.dragCoeff = 0.35;   // Drag coefficient
-        this.area = 2.2;         // Frontal area (m²)
+    constructor(specs = {}) {
+        this.liftCoeff = specs.liftCoeff || 0.3;    // Downforce coefficient
+        this.dragCoeff = specs.dragCoeff || 0.35;   // Drag coefficient
+        this.area = specs.area || 2.2;              // Frontal area (m²)
+        
+        // Aero balance
+        this.frontDownforceRatio = specs.frontDownforceRatio || 0.5;
+        this.rearDownforceRatio = 1 - this.frontDownforceRatio;
+        
+        // DRS
+        this.drsEnabled = specs.drsEnabled || false;
+        this.drsDragReduction = specs.drsDragReduction || 0.3;
+        this.drsDownforceReduction = specs.drsDownforceReduction || 0.5;
+        this.drsActive = false;
+        
+        // Ground effect
+        this.groundEffectEnabled = specs.groundEffectEnabled || false;
+        this.groundEffectPeak = specs.groundEffectPeak || 0.15; // Ride height for max downforce
+        this.groundEffectRange = specs.groundEffectRange || 0.1;
+        
+        // Aero map
+        this.aeroMap = specs.aeroMap || null; // Optional lookup table
+        
+        // State
+        this.downforce = 0;
+        this.drag = new THREE.Vector3();
+        this.lift = new THREE.Vector3();
     }
     
-    update(velocity, angleOfAttack = 0) {
+    update(velocity, angleOfAttack = 0, rideHeight = 0.15, drsZone = false) {
         const v = velocity.length();
         const vSq = v * v;
+        const rho = 1.225; // Air density
+        
+        // DRS logic
+        if (this.drsEnabled && drsZone && v > 22) { // ~80 km/h
+            this.drsActive = true;
+        } else {
+            this.drsActive = false;
+        }
+        
+        const dragCoeff = this.drsActive ? this.dragCoeff * (1 - this.drsDragReduction) : this.dragCoeff;
+        const liftCoeff = this.drsActive ? this.liftCoeff * (1 - this.drsDownforceReduction) : this.liftCoeff;
         
         // Downforce (negative lift)
-        this.downforce = -(this.liftCoeff * this.area * vSq) / (2 * 1.225);
+        let downforce = -(liftCoeff * this.area * vSq) / (2 * rho);
         
-        // Drag
-        this.drag = -(this.dragCoeff * this.area * vSq) / (2 * 1.225) * (velocity.clone().normalize());
+        // Ground effect
+        if (this.groundEffectEnabled) {
+            const heightFactor = 1 - Math.abs(rideHeight - this.groundEffectPeak) / this.groundEffectRange;
+            if (heightFactor > 0) {
+                downforce *= (1 + heightFactor * 0.5); // Up to 50% more downforce
+            }
+        }
         
-        // Total aerodynamic force
-        return this.downforce + this.drag;
+        this.downforce = downforce;
+        
+        // Drag - avoid normalize on zero vector
+        const dragMagnitude = (dragCoeff * this.area * vSq) / (2 * rho);
+        if (v > 0.001) {
+            this.drag.copy(velocity).normalize().multiplyScalar(-dragMagnitude);
+        } else {
+            this.drag.set(0, 0, 0);
+        }
+        
+        // Split downforce front/rear
+        const frontDownforce = downforce * this.frontDownforceRatio;
+        const rearDownforce = downforce * this.rearDownforceRatio;
+        
+        // Total aerodynamic force vector (applied at aero center)
+        this.lift.set(0, downforce, 0);
+        
+        return {
+            downforce: this.downforce,
+            drag: this.drag.clone(),
+            frontDownforce,
+            rearDownforce,
+            drsActive: this.drsActive
+        };
     }
 }
 
@@ -720,11 +824,13 @@ export class AeroModel {
  * Phase 2 Differential with torque biasing and lock-up control
  */
 export class AdvancedDifferential {
-    constructor() {
-        this.type = 'Torsen'; // 'Locker', 'Torsen', 'Viscous', 'Electronic'
-        this.bias = 2.0;      // Torque bias ratio
+    constructor(specs = {}) {
+        this.type = specs.type || 'Torsen'; // 'Locker', 'Torsen', 'Viscous', 'Electronic'
+        this.bias = specs.bias || 2.0;      // Torque bias ratio
         this.maxTorque = 0;
         this.state = 0;       // 0-1 lock state
+        this.preload = specs.preload || 50;
+        this.rampAngle = specs.rampAngle || 45;
     }
     
     update(engineTorque, wheelSlippage, throttle) {
@@ -779,18 +885,305 @@ export class AdvancedDifferential {
     }
 }
 
+/**
+ * Chassis Flex Model - Torsional and bending flexibility
+ */
+export class ChassisFlexModel {
+    constructor(specs = {}) {
+        this.torsionalRigidity = specs.torsionalRigidity || 20000; // Nm/deg
+        this.bendingRigidity = specs.bendingRigidity || 15000; // Nm/m
+        this.maxTwist = specs.maxTwist || 2.0; // degrees
+        
+        this.twistAngle = 0;
+        this.bendDisplacement = 0;
+    }
+    
+    update(torque, lateralAccel, deltaTime) {
+        // Torsional flex from engine torque and differential lock
+        const targetTwist = THREE.MathUtils.clamp(
+            torque / this.torsionalRigidity * (180 / Math.PI),
+            -this.maxTwist,
+            this.maxTwist
+        );
+        this.twistAngle += (targetTwist - this.twistAngle) * deltaTime * 10;
+        
+        // Bending flex from lateral loads
+        const targetBend = THREE.MathUtils.clamp(
+            lateralAccel * 0.1,
+            -0.05,
+            0.05
+        );
+        this.bendDisplacement += (targetBend - this.bendDisplacement) * deltaTime * 5;
+        
+        return {
+            twistAngle: this.twistAngle * Math.PI / 180,
+            bendDisplacement: this.bendDisplacement
+        };
+    }
+}
+
+/**
+ * Driveline Compliance Model - Torsional compliance in driveshaft, diff, halfshafts
+ */
+export class DrivelineComplianceModel {
+    constructor(specs = {}) {
+        this.stiffness = specs.stiffness || 5000; // Nm/rad
+        this.damping = specs.damping || 50; // Nms/rad
+        this.inertia = specs.inertia || 0.5; // kg*m^2
+        
+        this.twistAngle = 0;
+        this.twistVelocity = 0;
+    }
+    
+    update(inputTorque, outputTorque, deltaTime) {
+        // Torsional spring-damper
+        const netTorque = inputTorque - outputTorque - this.damping * this.twistVelocity - this.stiffness * this.twistAngle;
+        
+        this.twistVelocity += netTorque / this.inertia * deltaTime;
+        this.twistAngle += this.twistVelocity * deltaTime;
+        
+        // Limit twist
+        this.twistAngle = THREE.MathUtils.clamp(this.twistAngle, -0.5, 0.5);
+        
+        // Output torque transmitted through compliant shaft
+        const transmittedTorque = this.stiffness * this.twistAngle + this.damping * this.twistVelocity;
+        
+        return {
+            twistAngle: this.twistAngle,
+            transmittedTorque,
+            twistVelocity: this.twistVelocity
+        };
+    }
+}
+
+/**
+ * Brake System with ABS, brake bias, and thermal fade
+ */
+export class BrakeSystem {
+    constructor(specs = {}) {
+        this.maxPressure = specs.maxPressure || 100; // bar
+        this.brakeBias = specs.brakeBias || 0.65; // Front bias
+        this.frontRotorDiameter = specs.frontRotorDiameter || 0.34;
+        this.rearRotorDiameter = specs.rearRotorDiameter || 0.30;
+        this.frontPadArea = specs.frontPadArea || 0.004;
+        this.rearPadArea = specs.rearPadArea || 0.003;
+        this.padFriction = specs.padFriction || 0.4;
+        
+        // ABS
+        this.absEnabled = specs.absEnabled !== false;
+        this.absSlipThreshold = specs.absSlipThreshold || 0.15;
+        this.absReleaseRate = specs.absReleaseRate || 0.8;
+        this.absReapplyRate = specs.absReapplyRate || 1.2;
+        
+        // Thermal
+        this.frontTemp = [20, 20];
+        this.rearTemp = [20, 20];
+        this.fadeFactor = 1.0;
+        
+        // Pressure state
+        this.targetPressure = [0, 0, 0, 0];
+        this.currentPressure = [0, 0, 0, 0];
+    }
+    
+    update(deltaTime, throttle, brakeInput, wheelSpeeds, vehicleSpeed) {
+        // Target pressure from driver input
+        const targetPressure = brakeInput * this.maxPressure;
+        this.targetPressure[0] = targetPressure * this.brakeBias;
+        this.targetPressure[1] = targetPressure * this.brakeBias;
+        this.targetPressure[2] = targetPressure * (1 - this.brakeBias);
+        this.targetPressure[3] = targetPressure * (1 - this.brakeBias);
+        
+        // ABS logic
+        if (this.absEnabled && brakeInput > 0.1) {
+            for (let i = 0; i < 4; i++) {
+                const slip = this.calculateSlip(wheelSpeeds[i], vehicleSpeed);
+                if (slip > this.absSlipThreshold) {
+                    // Release pressure
+                    this.targetPressure[i] *= this.absReleaseRate;
+                } else if (slip < this.absSlipThreshold * 0.5) {
+                    // Reapply
+                    this.targetPressure[i] *= this.absReapplyRate;
+                    this.targetPressure[i] = Math.min(this.targetPressure[i], 
+                        brakeInput * this.maxPressure * (i < 2 ? this.brakeBias : 1 - this.brakeBias));
+                }
+            }
+        }
+        
+        // Pressure dynamics (hydraulic lag)
+        for (let i = 0; i < 4; i++) {
+            this.currentPressure[i] += (this.targetPressure[i] - this.currentPressure[i]) * deltaTime * 30;
+        }
+        
+        // Calculate brake torque
+        const brakeTorques = [];
+        for (let i = 0; i < 4; i++) {
+            const isFront = i < 2;
+            const rotorDiameter = isFront ? this.frontRotorDiameter : this.rearRotorDiameter;
+            const padArea = isFront ? this.frontPadArea : this.rearPadArea;
+            
+            // Clamping force from hydraulic pressure
+            const clampForce = this.currentPressure[i] * 1e5 * padArea; // Pa * m^2 = N
+            
+            // Brake torque = clampForce * friction * effective radius
+            const effectiveRadius = rotorDiameter / 2 - 0.02; // Pad center
+            const torque = clampForce * this.padFriction * effectiveRadius;
+            
+            // Apply fade
+            const temp = isFront ? this.frontTemp[i] : this.rearTemp[i];
+            const fade = this.getFadeFactor(temp);
+            
+            brakeTorques.push(torque * fade);
+        }
+        
+        // Update temperatures
+        for (let i = 0; i < 4; i++) {
+            const isFront = i < 2;
+            const power = brakeTorques[i] * Math.abs(wheelSpeeds[i]);
+            
+            if (isFront) {
+                this.frontTemp[i] += power * deltaTime * 0.0001 - (this.frontTemp[i] - 20) * deltaTime * 0.05;
+            } else {
+                this.rearTemp[i] += power * deltaTime * 0.0001 - (this.rearTemp[i] - 20) * deltaTime * 0.05;
+            }
+        }
+        
+        return brakeTorques;
+    }
+    
+    calculateSlip(wheelSpeed, vehicleSpeed) {
+        if (vehicleSpeed < 0.5) return 0;
+        return 1 - wheelSpeed / vehicleSpeed;
+    }
+    
+    getFadeFactor(temp) {
+        if (temp < 100) return 1.0;
+        if (temp < 300) return 1.0 - (temp - 100) / 200 * 0.3;
+        if (temp < 500) return 0.7 - (temp - 300) / 200 * 0.4;
+        return 0.3;
+    }
+}
+
+/**
+ * Steering System with Ackermann, speed sensitivity, and force feedback
+ */
+export class SteeringSystem {
+    constructor(specs = {}) {
+        this.maxAngle = specs.maxAngle || Math.PI / 3; // ~60 degrees
+        this.steeringRatio = specs.steeringRatio || 14;
+        this.ackermannPercentage = specs.ackermannPercentage || 1.0;
+        
+        // Speed sensitivity
+        this.speedSensitivity = specs.speedSensitivity !== false;
+        this.minRatio = specs.minRatio || 10;
+        this.maxRatio = specs.maxRatio || 20;
+        this.speedFactor = specs.speedFactor || 100; // km/h for full ratio change
+        
+        // Power assist
+        this.powerAssist = specs.powerAssist !== false;
+        this.assistCurve = specs.assistCurve || 'linear';
+        
+        // Force feedback
+        this.ffbEnabled = specs.ffbEnabled !== false;
+        this.ffbStrength = specs.ffbStrength || 1.0;
+        this.ffbDamping = specs.ffbDamping || 0.1;
+        this.ffbFriction = specs.ffbFriction || 0.05;
+        
+        // State
+        this.currentAngle = 0;
+        this.targetAngle = 0;
+        this.steeringVelocity = 0;
+        this.prevAngle = 0;
+    }
+    
+    update(deltaTime, inputAngle, vehicleSpeed, aligningTorque) {
+        // Speed-sensitive steering ratio
+        let ratio = this.steeringRatio;
+        if (this.speedSensitivity) {
+            const speedKmh = vehicleSpeed * 3.6;
+            const factor = THREE.MathUtils.clamp(speedKmh / this.speedFactor, 0, 1);
+            ratio = THREE.MathUtils.lerp(this.minRatio, this.maxRatio, factor);
+        }
+        
+        // Target wheel angle
+        this.targetAngle = inputAngle * ratio * (Math.PI / 180); // Convert from degrees
+        this.targetAngle = THREE.MathUtils.clamp(this.targetAngle, -this.maxAngle, this.maxAngle);
+        
+        // Steering dynamics (first order lag)
+        this.currentAngle += (this.targetAngle - this.currentAngle) * deltaTime * 20;
+        
+        // Calculate Ackermann angles for each wheel
+        const wheelbase = 2.8;
+        const trackWidth = 1.6;
+        const turnRadius = wheelbase / Math.tan(Math.abs(this.currentAngle) + 1e-6);
+        
+        const ackermannFactor = this.ackermannPercentage;
+        const innerAngle = Math.atan(wheelbase / (turnRadius - trackWidth / 2)) * ackermannFactor;
+        const outerAngle = Math.atan(wheelbase / (turnRadius + trackWidth / 2)) * ackermannFactor;
+        
+        const sign = Math.sign(this.currentAngle) || 1;
+        const flAngle = sign > 0 ? innerAngle : outerAngle;
+        const frAngle = sign > 0 ? outerAngle : innerAngle;
+        
+        // Force feedback torque
+        let ffbTorque = 0;
+        if (this.ffbEnabled) {
+            // Aligning torque from tires
+            ffbTorque = aligningTorque * this.ffbStrength;
+            
+            // Damping
+            ffbTorque -= this.steeringVelocity * this.ffbDamping;
+            
+            // Friction
+            if (this.steeringVelocity !== 0) {
+                ffbTorque -= Math.sign(this.steeringVelocity) * this.ffbFriction;
+            }
+            
+            // Self-aligning torque at high speed
+            const speedKmh = vehicleSpeed * 3.6;
+            if (speedKmh > 50) {
+                ffbTorque += this.currentAngle * speedKmh * 0.001;
+            }
+        }
+        
+        this.steeringVelocity = (this.currentAngle - this.prevAngle) / deltaTime;
+        this.prevAngle = this.currentAngle;
+        
+        return {
+            flAngle: flAngle * sign,
+            frAngle: frAngle * sign,
+            rlAngle: 0,
+            rrAngle: 0,
+            currentAngle: this.currentAngle,
+            ffbTorque
+        };
+    }
+}
+
 // Export all Phase 2 physics
 export const Phase2Physics = {
     EnhancedPacejkaTire,
     TirePressureThermalModel,
     AdvancedSuspension,
     AeroModel,
-    AdvancedDifferential
+    AdvancedDifferential,
+    ChassisFlexModel,
+    DrivelineComplianceModel,
+    BrakeSystem,
+    SteeringSystem
 };
 
 // Export all
 export const AdvancedPhysics = {
     PacejkaTireModel,
+    EnhancedPacejkaTire,
     SuspensionSystem,
-    Differential
+    Differential,
+    TirePressureThermalModel,
+    AdvancedSuspension,
+    AeroModel,
+    AdvancedDifferential,
+    ChassisFlexModel,
+    DrivelineComplianceModel,
+    BrakeSystem,
+    SteeringSystem
 };

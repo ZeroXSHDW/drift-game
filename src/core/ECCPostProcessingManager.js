@@ -1,5 +1,5 @@
 // ECC Post-Processing Manager - Advanced Cinematic Compositing
-// HDR, Bloom, Motion Blur, Chromatic Aberration, Color Grade, Vignette, Film Grain, DOF
+// HDR, Bloom, Motion Blur, Chromatic Aberration, Color Grade, Vignette, Film Grain, DOF, Lens Flares, SSR
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -15,7 +15,10 @@ import {
     BloomCompositeShader,
     VignetteShader,
     FilmGrainShader,
-    DepthOfFieldShader
+    DepthOfFieldShader,
+    VolumetricFogShader,
+    LensFlareShader,
+    SSRShader
 } from '../shaders/ECCShaders.js';
 
 export class ECCPostProcessingManager {
@@ -25,14 +28,22 @@ export class ECCPostProcessingManager {
         this.camera = camera;
         this.options = {
             enabled: options.enabled !== false,
-            chromaticAberration: { enabled: true, offset: 0.002 },
-            motionBlur: { enabled: true, intensity: 0.4, samples: 4 },
-            colorGrade: { exposure: 1.1, contrast: 1.15, saturation: 1.15, warmth: 0.03 },
-            vignette: { enabled: true, intensity: 0.4, radius: 1.1, feather: 1.2 },
-            filmGrain: { enabled: false, intensity: 0.025 },
-            depthOfField: { enabled: false, focalDistance: 15, focalLength: 0.04, aperture: 0.015 },
+            chromaticAberration: { enabled: true, offset: 0.002, radialOffset: 0.0008 },
+            motionBlur: { enabled: true, intensity: 0.4, samples: 4, shutterAngle: 180.0 },
+            colorGrade: { 
+                exposure: 1.1, contrast: 1.15, saturation: 1.15, warmth: 0.03,
+                lift: new THREE.Vector3(0, 0, 0), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1),
+                filmCurve: 0.3, tint: 0, shadows: 0, highlights: 0,
+                vignetteAmount: 0, vignetteRadius: 1.0, vignetteFeather: 0.5
+            },
+            vignette: { enabled: true, intensity: 0.4, radius: 1.1, feather: 1.2, shape: 0.0, color: new THREE.Vector3(0, 0, 0) },
+            filmGrain: { enabled: false, intensity: 0.025, size: 1.0, grainType: 1, temporalJitter: 0.5 },
+            depthOfField: { enabled: false, focalDistance: 15, focalLength: 0.04, aperture: 0.015, bokehShape: 0.0, maxBlur: 0.02, nearBlurMax: 0.015, farBlurMax: 0.02 },
             ssao: { enabled: false, kernelSize: 8, kernelRadius: 8, radius: 8, bias: 0.025, samples: 16 },
             bloom: { strength: 1.3, radius: 0.6, threshold: 0.05, mips: 3 },
+            volumetricFog: { enabled: true, fogDensity: 0.1, fogHeight: 50.0, lightIntensity: 1.5, sunIntensity: 1.0, mieScattering: 0.005, rayleighScattering: 0.003 },
+            lensFlare: { enabled: true, threshold: 0.9, ghostCount: 8, anamorphicRatio: 2.39, flareTint: new THREE.Vector3(1.0, 0.8, 0.5) },
+            ssr: { enabled: false, thickness: 0.5, maxSteps: 32, fadeDistance: 50.0, fresnel: 0.025 },
             ...options
         };
 
@@ -41,6 +52,7 @@ export class ECCPostProcessingManager {
         this.customPasses = {};
         this.depthTexture = null;
         this.velocityTexture = null;
+        this.normalTexture = null;
         this.clock = new THREE.Clock();
 
         if (this.options.enabled) {
@@ -55,6 +67,14 @@ export class ECCPostProcessingManager {
         // Depth texture for DOF
         this.depthTexture = new THREE.DepthTexture(width, height);
         this.depthTexture.type = THREE.UnsignedShortType;
+
+        // Normal texture for SSR
+        this.normalTexture = new THREE.WebGLRenderTarget(width, height, {
+            format: THREE.RGBAFormat,
+            type: THREE.HalfFloatType,
+            minFilter: THREE.NearestFilter,
+            magFilter: THREE.NearestFilter
+        });
 
         // Velocity texture for motion blur (rendered from scene)
         this.velocityTexture = new THREE.WebGLRenderTarget(width, height, {
@@ -101,6 +121,7 @@ export class ECCPostProcessingManager {
         if (this.options.chromaticAberration.enabled) {
             this.customPasses.chromaticAberration = new ShaderPass(ChromaticAberrationShader);
             this.customPasses.chromaticAberration.uniforms['offset'].value = this.options.chromaticAberration.offset;
+            this.customPasses.chromaticAberration.uniforms['radialOffset'].value = this.options.chromaticAberration.radialOffset;
             this.customPasses.chromaticAberration.uniforms['aspect'].value = width / height;
             this.composer.addPass(this.customPasses.chromaticAberration);
         }
@@ -111,17 +132,58 @@ export class ECCPostProcessingManager {
         this.customPasses.colorGrade.uniforms['contrast'].value = this.options.colorGrade.contrast;
         this.customPasses.colorGrade.uniforms['saturation'].value = this.options.colorGrade.saturation;
         this.customPasses.colorGrade.uniforms['warmth'].value = this.options.colorGrade.warmth;
+        this.customPasses.colorGrade.uniforms['lift'].value = this.options.colorGrade.lift;
+        this.customPasses.colorGrade.uniforms['gamma'].value = this.options.colorGrade.gamma;
+        this.customPasses.colorGrade.uniforms['gain'].value = this.options.colorGrade.gain;
+        this.customPasses.colorGrade.uniforms['filmCurve'].value = this.options.colorGrade.filmCurve;
+        this.customPasses.colorGrade.uniforms['tint'].value = this.options.colorGrade.tint;
+        this.customPasses.colorGrade.uniforms['shadows'].value = this.options.colorGrade.shadows;
+        this.customPasses.colorGrade.uniforms['highlights'].value = this.options.colorGrade.highlights;
+        this.customPasses.colorGrade.uniforms['vignetteAmount'].value = this.options.colorGrade.vignetteAmount;
+        this.customPasses.colorGrade.uniforms['vignetteRadius'].value = this.options.colorGrade.vignetteRadius;
+        this.customPasses.colorGrade.uniforms['vignetteFeather'].value = this.options.colorGrade.vignetteFeather;
         this.composer.addPass(this.customPasses.colorGrade);
 
-        // 6. Motion blur - velocity-based
+        // 6. Volumetric fog - atmospheric scattering and light rays
+        this.customPasses.volumetricFog = new ShaderPass(VolumetricFogShader);
+        this.customPasses.volumetricFog.uniforms['tDepth'].value = this.depthTexture;
+        this.customPasses.volumetricFog.uniforms['fogColor'].value = new THREE.Color(0x446688);
+        this.customPasses.volumetricFog.uniforms['fogDensity'].value = this.options.volumetricFog.fogDensity;
+        this.customPasses.volumetricFog.uniforms['fogHeight'].value = this.options.volumetricFog.fogHeight;
+        this.customPasses.volumetricFog.uniforms['lightPosition'].value = new THREE.Vector3(100, 200, 100);
+        this.customPasses.volumetricFog.uniforms['lightIntensity'].value = this.options.volumetricFog.lightIntensity;
+        this.customPasses.volumetricFog.uniforms['lightColor'].value = new THREE.Color(0xffeecc);
+        this.customPasses.volumetricFog.uniforms['timeOfDay'].value = 0.5;
+        this.customPasses.volumetricFog.uniforms['windDirection'].value = new THREE.Vector2(0.5, 0.0);
+        this.customPasses.volumetricFog.uniforms['windStrength'].value = this.options.volumetricFog.windStrength;
+        this.customPasses.volumetricFog.uniforms['cameraNear'].value = this.camera.near;
+        this.customPasses.volumetricFog.uniforms['cameraFar'].value = this.camera.far;
+        this.customPasses.volumetricFog.uniforms['sunDirection'].value = new THREE.Vector3(0.5, 0.7, 0.3).normalize();
+        this.customPasses.volumetricFog.uniforms['sunIntensity'].value = this.options.volumetricFog.sunIntensity;
+        this.customPasses.volumetricFog.uniforms['mieScattering'].value = this.options.volumetricFog.mieScattering;
+        this.customPasses.volumetricFog.uniforms['rayleighScattering'].value = this.options.volumetricFog.rayleighScattering;
+        this.composer.addPass(this.customPasses.volumetricFog);
+
+        // 7. Lens flares - anamorphic lens flares for bright lights
+        if (this.options.lensFlare.enabled) {
+            this.customPasses.lensFlare = new ShaderPass(LensFlareShader);
+            this.customPasses.lensFlare.uniforms['threshold'].value = this.options.lensFlare.threshold;
+            this.customPasses.lensFlare.uniforms['ghostCount'].value = this.options.lensFlare.ghostCount;
+            this.customPasses.lensFlare.uniforms['anamorphicRatio'].value = this.options.lensFlare.anamorphicRatio;
+            this.customPasses.lensFlare.uniforms['flareTint'].value = this.options.lensFlare.flareTint;
+            this.composer.addPass(this.customPasses.lensFlare);
+        }
+
+        // 8. Motion blur - velocity-based
         if (this.options.motionBlur.enabled) {
             this.customPasses.motionBlur = new ShaderPass(MotionBlurShader);
             this.customPasses.motionBlur.uniforms['intensity'].value = this.options.motionBlur.intensity;
             this.customPasses.motionBlur.uniforms['samples'].value = this.options.motionBlur.samples;
+            this.customPasses.motionBlur.uniforms['shutterAngle'].value = this.options.motionBlur.shutterAngle;
             this.composer.addPass(this.customPasses.motionBlur);
         }
 
-        // 7. Depth of field - selective focus
+        // 9. Depth of field - selective focus
         if (this.options.depthOfField.enabled) {
             this.customPasses.dof = new ShaderPass(DepthOfFieldShader);
             this.customPasses.dof.uniforms['tDepth'].value = this.depthTexture;
@@ -129,27 +191,52 @@ export class ECCPostProcessingManager {
             this.customPasses.dof.uniforms['focalLength'].value = this.options.depthOfField.focalLength;
             this.customPasses.dof.uniforms['aperture'].value = this.options.depthOfField.aperture;
             this.customPasses.dof.uniforms['aspect'].value = width / height;
+            this.customPasses.dof.uniforms['bokehShape'].value = this.options.depthOfField.bokehShape;
+            this.customPasses.dof.uniforms['maxBlur'].value = this.options.depthOfField.maxBlur;
+            this.customPasses.dof.uniforms['nearBlurMax'].value = this.options.depthOfField.nearBlurMax;
+            this.customPasses.dof.uniforms['farBlurMax'].value = this.options.depthOfField.farBlurMax;
             this.composer.addPass(this.customPasses.dof);
         }
 
-        // 8. Vignette - dark corners
+        // 10. Screen Space Reflections
+        if (this.options.ssr.enabled) {
+            this.customPasses.ssr = new ShaderPass(SSRShader);
+            this.customPasses.ssr.uniforms['tDepth'].value = this.depthTexture;
+            this.customPasses.ssr.uniforms['tNormal'].value = this.normalTexture.texture;
+            this.customPasses.ssr.uniforms['cameraNear'].value = this.camera.near;
+            this.customPasses.ssr.uniforms['cameraFar'].value = this.camera.far;
+            this.customPasses.ssr.uniforms['cameraProjectionMatrix'].value = this.camera.projectionMatrix;
+            this.customPasses.ssr.uniforms['cameraInverseProjectionMatrix'].value = this.camera.projectionMatrixInverse;
+            this.customPasses.ssr.uniforms['resolution'].value = new THREE.Vector2(width, height);
+            this.customPasses.ssr.uniforms['thickness'].value = this.options.ssr.thickness;
+            this.customPasses.ssr.uniforms['maxSteps'].value = this.options.ssr.maxSteps;
+            this.customPasses.ssr.uniforms['fadeDistance'].value = this.options.ssr.fadeDistance;
+            this.customPasses.ssr.uniforms['fresnel'].value = this.options.ssr.fresnel;
+            this.composer.addPass(this.customPasses.ssr);
+        }
+
+        // 11. Vignette - dark corners
         if (this.options.vignette.enabled) {
             this.customPasses.vignette = new ShaderPass(VignetteShader);
             this.customPasses.vignette.uniforms['intensity'].value = this.options.vignette.intensity;
             this.customPasses.vignette.uniforms['radius'].value = this.options.vignette.radius;
             this.customPasses.vignette.uniforms['feather'].value = this.options.vignette.feather;
+            this.customPasses.vignette.uniforms['shape'].value = this.options.vignette.shape;
+            this.customPasses.vignette.uniforms['color'].value = this.options.vignette.color;
             this.composer.addPass(this.customPasses.vignette);
         }
 
-        // 9. Film grain - analog texture
+        // 12. Film grain - analog texture
         if (this.options.filmGrain.enabled) {
             this.customPasses.filmGrain = new ShaderPass(FilmGrainShader);
             this.customPasses.filmGrain.uniforms['intensity'].value = this.options.filmGrain.intensity;
-            this.customPasses.filmGrain.uniforms['size'].value = 1.0;
+            this.customPasses.filmGrain.uniforms['size'].value = this.options.filmGrain.size;
+            this.customPasses.filmGrain.uniforms['grainType'].value = this.options.filmGrain.grainType;
+            this.customPasses.filmGrain.uniforms['temporalJitter'].value = this.options.filmGrain.temporalJitter;
             this.composer.addPass(this.customPasses.filmGrain);
         }
 
-        // 10. Output pass - final tone mapping
+        // 13. Output pass - final tone mapping
         this.passes.output = new OutputPass();
         this.composer.addPass(this.passes.output);
     }
@@ -166,8 +253,20 @@ export class ECCPostProcessingManager {
             this.depthTexture.image.height = height;
             this.depthTexture.needsUpdate = true;
         }
+        if (this.normalTexture) {
+            this.normalTexture.setSize(width, height);
+        }
         if (this.velocityTexture) {
             this.velocityTexture.setSize(width, height);
+        }
+        if (this.customPasses.chromaticAberration) {
+            this.customPasses.chromaticAberration.uniforms['aspect'].value = width / height;
+        }
+        if (this.customPasses.dof) {
+            this.customPasses.dof.uniforms['aspect'].value = width / height;
+        }
+        if (this.customPasses.ssr) {
+            this.customPasses.ssr.uniforms['resolution'].value.set(width, height);
         }
     }
 
@@ -237,9 +336,50 @@ export class ECCPostProcessingManager {
         }
     }
 
+    setLensFlare(enabled, threshold, ghostCount) {
+        this.options.lensFlare.enabled = enabled;
+        this.options.lensFlare.threshold = threshold;
+        this.options.lensFlare.ghostCount = ghostCount;
+        if (this.customPasses.lensFlare) {
+            this.customPasses.lensFlare.uniforms['threshold'].value = threshold;
+            this.customPasses.lensFlare.uniforms['ghostCount'].value = ghostCount;
+        }
+    }
+
+    setSSR(enabled, thickness, maxSteps, fadeDistance) {
+        this.options.ssr.enabled = enabled;
+        this.options.ssr.thickness = thickness;
+        this.options.ssr.maxSteps = maxSteps;
+        this.options.ssr.fadeDistance = fadeDistance;
+        if (this.customPasses.ssr) {
+            this.customPasses.ssr.uniforms['thickness'].value = thickness;
+            this.customPasses.ssr.uniforms['maxSteps'].value = maxSteps;
+            this.customPasses.ssr.uniforms['fadeDistance'].value = fadeDistance;
+        }
+    }
+
+    setVolumetricFog(fogDensity, fogHeight, lightIntensity, sunIntensity) {
+        this.options.volumetricFog.fogDensity = fogDensity;
+        this.options.volumetricFog.fogHeight = fogHeight;
+        this.options.volumetricFog.lightIntensity = lightIntensity;
+        this.options.volumetricFog.sunIntensity = sunIntensity;
+        if (this.customPasses.volumetricFog) {
+            this.customPasses.volumetricFog.uniforms['fogDensity'].value = fogDensity;
+            this.customPasses.volumetricFog.uniforms['fogHeight'].value = fogHeight;
+            this.customPasses.volumetricFog.uniforms['lightIntensity'].value = lightIntensity;
+            this.customPasses.volumetricFog.uniforms['sunIntensity'].value = sunIntensity;
+        }
+    }
+
     setTime(time) {
         if (this.customPasses.filmGrain) {
             this.customPasses.filmGrain.uniforms['time'].value = time;
+        }
+        if (this.customPasses.volumetricFog) {
+            this.customPasses.volumetricFog.uniforms['timeOfDay'].value = time * 0.001;
+        }
+        if (this.customPasses.lensFlare) {
+            this.customPasses.lensFlare.uniforms['time'].value = time;
         }
     }
 
@@ -255,6 +395,7 @@ export class ECCPostProcessingManager {
     dispose() {
         if (this.composer) this.composer.dispose();
         if (this.depthTexture) this.depthTexture.dispose();
+        if (this.normalTexture) this.normalTexture.dispose();
         if (this.velocityTexture) this.velocityTexture.dispose();
         Object.values(this.customPasses).forEach(pass => {
             if (pass.dispose) pass.dispose();

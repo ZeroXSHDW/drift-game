@@ -6,7 +6,7 @@ export class CarManager {
     constructor() {
         this.cars = {};
         this.currentCar = null;
-        this.currentCarId = 'toyota_gr86';
+        this.currentCarId = 'audi_s3';
         this.scene = null;
         this.physics = null;
         this.carMeshes = {};
@@ -47,7 +47,8 @@ export class CarManager {
                 color: 0x000000, secondaryColor: 0x660000, wheelColor: 0x222222, brakeColor: 0xff0000,
                 bodyType: 'muscle',
                 paint: { metallic: 0.92, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08 },
-                description: 'Iconic American muscle. Big V8, rear-wheel drive, and a legendary drift silhouette.'
+                description: 'Iconic American muscle. Big V8, rear-wheel drive, and a legendary drift silhouette.',
+                engineSound: { type: 'v8', cylinders: 8, idleRpm: 650, redline: 6500, character: 'deep_rumble', exhaustNote: 'loud', turboWhistle: false, gearWhine: 0.15 }
             },
             nissan_370z: {
                 id: 'nissan_370z', name: 'Nissan 370Z Nismo',
@@ -56,7 +57,8 @@ export class CarManager {
                 color: 0xff6600, secondaryColor: 0x000000, wheelColor: 0x222222, brakeColor: 0xff6600,
                 bodyType: 'coupe',
                 paint: { metallic: 0.88, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.14 },
-                description: 'Classic Z-car. High-revving NA V6, legendary drift pedigree.'
+                description: 'Classic Z-car. High-revving NA V6, legendary drift pedigree.',
+                engineSound: { type: 'v6', cylinders: 6, idleRpm: 750, redline: 7500, character: 'raspy', exhaustNote: 'sport', turboWhistle: false, gearWhine: 0.1 }
             },
             toyota_gr86: {
                 id: 'toyota_gr86', name: 'Toyota GR86',
@@ -65,7 +67,8 @@ export class CarManager {
                 color: 0xff3366, secondaryColor: 0x111111, wheelColor: 0x333333, brakeColor: 0xff3366,
                 bodyType: 'coupe',
                 paint: { metallic: 0.85, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.16 },
-                description: 'Lightweight, balanced, affordable. The modern drift king.'
+                description: 'Lightweight, balanced, affordable. The modern drift king.',
+                engineSound: { type: 'boxer4', cylinders: 4, idleRpm: 800, redline: 7500, character: 'boxer_rumble', exhaustNote: 'sport', turboWhistle: false, gearWhine: 0.08 }
             },
             mazda_mx5: {
                 id: 'mazda_mx5', name: 'Mazda MX-5 Miata ND2',
@@ -74,7 +77,8 @@ export class CarManager {
                 color: 0xcc0000, secondaryColor: 0x000000, wheelColor: 0x444444, brakeColor: 0xcc0000,
                 bodyType: 'roadster',
                 paint: { metallic: 0.87, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
-                description: 'Ultra-light, perfect balance. Momentum drifting at its finest.'
+                description: 'Ultra-light, perfect balance. Momentum drifting at its finest.',
+                engineSound: { type: 'inline4', cylinders: 4, idleRpm: 800, redline: 7500, character: 'high_revving', exhaustNote: 'crisp', turboWhistle: false, gearWhine: 0.05 }
             },
             nissan_gt_r: {
                 id: 'nissan_gt_r', name: 'Nissan GT-R R35',
@@ -83,7 +87,8 @@ export class CarManager {
                 color: 0xb70000, secondaryColor: 0x1a1a1a, wheelColor: 0x0a0a0a, brakeColor: 0xb70000,
                 bodyType: 'coupe',
                 paint: { metallic: 0.96, roughness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.06 },
-                description: 'Godzilla. AWD launch control, telemetry-driven precision, ultimate grip.'
+                description: 'Godzilla. AWD launch control, telemetry-driven precision, ultimate grip.',
+                engineSound: { type: 'v6_turbo', cylinders: 6, idleRpm: 700, redline: 7000, character: 'mechanical_growl', exhaustNote: 'aggressive', turboWhistle: true, gearWhine: 0.25 }
             },
             toyota_supra: {
                 id: 'toyota_supra', name: 'Toyota Supra Mk4',
@@ -92,7 +97,8 @@ export class CarManager {
                 color: 0xffcc00, secondaryColor: 0x111111, wheelColor: 0x222222, brakeColor: 0xffcc00,
                 bodyType: 'coupe',
                 paint: { metallic: 0.9, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.11 },
-                description: 'Legendary 2JZ inline-6. Tuner favorite with endless aftermarket potential.'
+                description: 'Legendary 2JZ inline-6. Tuner favorite with endless aftermarket potential.',
+                engineSound: { type: 'inline6_turbo', cylinders: 6, idleRpm: 750, redline: 7000, character: 'smooth_growl', exhaustNote: 'legendary', turboWhistle: true, gearWhine: 0.15 }
             },
             mazda_rx7: {
                 id: 'mazda_rx7', name: 'Mazda RX-7 FD',
@@ -101,7 +107,8 @@ export class CarManager {
                 color: 0xff0000, secondaryColor: 0x000000, wheelColor: 0x444444, brakeColor: 0xff0000,
                 bodyType: 'coupe',
                 paint: { metallic: 0.87, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
-                description: 'Rotary engine wail. Lightweight, balanced, perfect drift machine.'
+                description: 'Rotary engine wail. Lightweight, balanced, perfect drift machine.',
+                engineSound: { type: 'rotary', cylinders: 2, idleRpm: 900, redline: 8000, character: 'rotary_scream', exhaustNote: 'unique', turboWhistle: true, gearWhine: 0.1 }
             },
             toyota_ae86: {
                 id: 'toyota_ae86', name: 'Toyota AE86 Sprinter Trueno',
@@ -110,7 +117,8 @@ export class CarManager {
                 color: 0xf5f5f0, secondaryColor: 0x111111, wheelColor: 0x555555, brakeColor: 0xf5f5f0,
                 bodyType: 'coupe',
                 paint: { metallic: 0.82, roughness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.18 },
-                description: 'The tofu-delivery legend. Featherweight, low-grip, pure momentum drifting. Tsuchiya-approved.'
+                description: 'The tofu-delivery legend. Featherweight, low-grip, pure momentum drifting. Tsuchiya-approved.',
+                engineSound: { type: 'inline4', cylinders: 4, idleRpm: 850, redline: 7800, character: 'high_revving', exhaustNote: 'crisp', turboWhistle: false, gearWhine: 0.05 }
             },
             nissan_silvia: {
                 id: 'nissan_silvia', name: 'Nissan Silvia S15 Spec-R',
@@ -119,7 +127,8 @@ export class CarManager {
                 color: 0x2244cc, secondaryColor: 0x0a0a0a, wheelColor: 0x333333, brakeColor: 0x2244cc,
                 bodyType: 'coupe',
                 paint: { metallic: 0.89, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
-                description: 'The drift silhouette. SR20DET turbo, short wheelbase, instant angle. Pro drift staple.'
+                description: 'The drift silhouette. SR20DET turbo, short wheelbase, instant angle. Pro drift staple.',
+                engineSound: { type: 'inline4_turbo', cylinders: 4, idleRpm: 800, redline: 7500, character: 'turbo_whistle', exhaustNote: 'aggressive', turboWhistle: true, gearWhine: 0.12 }
             },
             bmw_m3: {
                 id: 'bmw_m3', name: 'BMW M3 E92',
@@ -128,7 +137,78 @@ export class CarManager {
                 color: 0x0066cc, secondaryColor: 0x1a1a1a, wheelColor: 0x444444, brakeColor: 0x0066cc,
                 bodyType: 'coupe',
                 paint: { metallic: 0.93, roughness: 0.11, clearcoat: 1.0, clearcoatRoughness: 0.09 },
-                description: 'German perfection. High-revving NA inline-6, precise steering, track-capable suspension. Timeless M aesthetic.'
+                description: 'German perfection. High-revving NA inline-6, precise steering, track-capable suspension. Timeless M aesthetic.',
+                engineSound: { type: 'v8', cylinders: 8, idleRpm: 700, redline: 8200, character: 'high_rev_v8', exhaustNote: 'race', turboWhistle: false, gearWhine: 0.2 }
+            },
+            audi_s3: {
+                id: 'audi_s3', name: 'Audi S3 Sportback',
+                category: 'German Tuner', drivetrain: 'RWD',
+                specs: { mass: 1460, power: 300, torque: 380, maxPowerRPM: 5200, maxTorqueRPM: 4000, redline: 6800, dragCoefficient: 0.29, downforceCoefficient: 0.10, frontalArea: 2.05, tireGrip: 1.18, tireStiffness: 26, diffType: 'lsd', hasTurbo: true, maxBoost: 0.8, chassisFlex: 0.96, torsionalRigidity: 18500 },
+                color: 0x3399ff, secondaryColor: 0x1a1a1a, wheelColor: 0x333333, brakeColor: 0x3399ff,
+                bodyType: 'coupe',
+                paint: { metallic: 0.91, roughness: 0.13, clearcoat: 1.0, clearcoatRoughness: 0.1 },
+                description: 'German tuner profile. Turbo inline-5, precise handling, rally-inspired AWD heritage that shines on Tarmac.',
+                engineSound: { type: 'inline5_turbo', cylinders: 5, idleRpm: 750, redline: 6800, character: 'five_cylinder_growl', exhaustNote: 'rally', turboWhistle: true, gearWhine: 0.15 }
+            },
+            nissan_180sx: {
+                id: 'nissan_180sx', name: 'Nissan 180SX Type X',
+                category: 'JDM Icon', drivetrain: 'RWD',
+                specs: { mass: 1150, power: 202, torque: 275, maxPowerRPM: 6400, maxTorqueRPM: 4800, redline: 7200, dragCoefficient: 0.33, downforceCoefficient: 0.08, frontalArea: 1.9, tireGrip: 1.15, tireStiffness: 24, diffType: 'lsd', hasTurbo: true, maxBoost: 0.9, chassisFlex: 0.93, torsionalRigidity: 13500 },
+                color: 0x66aaff, secondaryColor: 0x111111, wheelColor: 0x333333, brakeColor: 0x66aaff,
+                bodyType: 'coupe',
+                paint: { metallic: 0.88, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.14 },
+                description: 'S13 hatchback sibling to the Silvia. CA18DET/SR20DET turbo, pop-up headlights, drift culture icon.',
+                engineSound: { type: 'inline4_turbo', cylinders: 4, idleRpm: 850, redline: 7200, character: 'turbo_whistle', exhaustNote: 'aggressive', turboWhistle: true, gearWhine: 0.12 }
+            },
+            bmw_e30: {
+                id: 'bmw_e30', name: 'BMW M3 E30',
+                category: 'German Tuner', drivetrain: 'RWD',
+                specs: { mass: 1200, power: 192, torque: 240, maxPowerRPM: 6750, maxTorqueRPM: 4750, redline: 7200, dragCoefficient: 0.34, downforceCoefficient: 0.05, frontalArea: 1.95, tireGrip: 1.15, tireStiffness: 23, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.98, torsionalRigidity: 14000 },
+                color: 0x990000, secondaryColor: 0x000000, wheelColor: 0x444444, brakeColor: 0x990000,
+                bodyType: 'sedan',
+                paint: { metallic: 0.85, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.16 },
+                description: 'The original M3. S14 inline-4, boxy perfection, touring car legend. Raw analog driving.',
+                engineSound: { type: 'inline4', cylinders: 4, idleRpm: 850, redline: 7200, character: 'motorsport', exhaustNote: 'race', turboWhistle: false, gearWhine: 0.1 }
+            },
+            mazda_rx8: {
+                id: 'mazda_rx8', name: 'Mazda RX-8 Spirit R',
+                category: 'JDM Icon', drivetrain: 'RWD',
+                specs: { mass: 1320, power: 228, torque: 216, maxPowerRPM: 8250, maxTorqueRPM: 5500, redline: 9000, dragCoefficient: 0.31, downforceCoefficient: 0.12, frontalArea: 1.9, tireGrip: 1.18, tireStiffness: 25, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.95, torsionalRigidity: 16500 },
+                color: 0xff3300, secondaryColor: 0x000000, wheelColor: 0x333333, brakeColor: 0xff3300,
+                bodyType: 'coupe',
+                paint: { metallic: 0.87, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
+                description: 'Last rotary production car. 13B-MSP Renesis, 9000 RPM redline, 50:50 weight balance. Unique wail.',
+                engineSound: { type: 'rotary', cylinders: 2, idleRpm: 900, redline: 9000, character: 'rotary_scream', exhaustNote: 'unique', turboWhistle: false, gearWhine: 0.08 }
+            },
+            honda_s2000: {
+                id: 'honda_s2000', name: 'Honda S2000 CR',
+                category: 'JDM Icon', drivetrain: 'RWD',
+                specs: { mass: 1265, power: 247, torque: 218, maxPowerRPM: 8300, maxTorqueRPM: 7500, redline: 9000, dragCoefficient: 0.30, downforceCoefficient: 0.15, frontalArea: 1.8, tireGrip: 1.2, tireStiffness: 26, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.97, torsionalRigidity: 18000 },
+                color: 0xffff00, secondaryColor: 0x000000, wheelColor: 0x333333, brakeColor: 0xffff00,
+                bodyType: 'roadster',
+                paint: { metallic: 0.9, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.11 },
+                description: 'F20C inline-4, highest specific output NA engine. 9000 RPM, digital precision, roadster perfection.',
+                engineSound: { type: 'inline4_highrev', cylinders: 4, idleRpm: 900, redline: 9000, character: 'vtec_scream', exhaustNote: 'high_rev', turboWhistle: false, gearWhine: 0.05 }
+            },
+            nissan_r32: {
+                id: 'nissan_r32', name: 'Nissan Skyline GT-R R32',
+                category: 'JDM Icon', drivetrain: 'AWD',
+                specs: { mass: 1430, power: 276, torque: 353, maxPowerRPM: 6800, maxTorqueRPM: 4400, redline: 7600, dragCoefficient: 0.33, downforceCoefficient: 0.20, frontalArea: 2.1, tireGrip: 1.35, tireStiffness: 30, diffType: 'awd', hasTurbo: true, maxBoost: 1.0, chassisFlex: 0.94, torsionalRigidity: 22000 },
+                color: 0x003366, secondaryColor: 0x1a1a1a, wheelColor: 0x0a0a0a, brakeColor: 0x003366,
+                bodyType: 'coupe',
+                paint: { metallic: 0.94, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08 },
+                description: 'Godzilla\'s birth. RB26DETT, ATTESA E-TS AWD, Super-HICAS. Group A dominator.',
+                engineSound: { type: 'rb26', cylinders: 6, idleRpm: 800, redline: 7600, character: 'rb26_growl', exhaustNote: 'legendary', turboWhistle: true, gearWhine: 0.2 }
+            },
+            toyota_ke70: {
+                id: 'toyota_ke70', name: 'Toyota Corolla KE70',
+                category: 'JDM Icon', drivetrain: 'RWD',
+                specs: { mass: 880, power: 75, torque: 124, maxPowerRPM: 5600, maxTorqueRPM: 3600, redline: 6200, dragCoefficient: 0.38, downforceCoefficient: 0.01, frontalArea: 1.8, tireGrip: 0.9, tireStiffness: 16, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 1.05, torsionalRigidity: 7500 },
+                color: 0xffcc00, secondaryColor: 0x111111, wheelColor: 0x555555, brakeColor: 0xffcc00,
+                bodyType: 'coupe',
+                paint: { metallic: 0.75, roughness: 0.25, clearcoat: 1.0, clearcoatRoughness: 0.22 },
+                description: 'Ultra-lightweight budget drift missile. 3K/4K/5K/7K engines, live axle, infinite angle potential.',
+                engineSound: { type: 'classic_inline4', cylinders: 4, idleRpm: 850, redline: 6200, character: 'classic', exhaustNote: 'retro', turboWhistle: false, gearWhine: 0.03 }
             }
         };
     }

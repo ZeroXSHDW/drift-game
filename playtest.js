@@ -1,48 +1,49 @@
-// Playtest script to verify full game loop and FPS
-import { browser } from './src/browser-api.js';
+// Playtest script to verify full game loop and FPS using Playwright
+import { chromium } from 'playwright';
 
 async function playtest() {
   console.log('Starting playtest...');
   
-  // Open game in background mode (headless=false to see what's happening)
-  const browser = await browser_open({ url: 'http://localhost:3009', headless: false });
+  const browser = await chromium.launch({ headless: false });
+  const page = await browser.newPage();
   
   // Wait for game to load
   console.log('Waiting for game to load...');
-  await new Promise(r => setTimeout(r, 5000));
+  await page.goto('http://localhost:3002', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.waitForTimeout(5000);
   
-  // Check initial FPS
-  const title = await browser_evaluate_js('document.title');
+  // Check initial FPS from document.title
+  const title = await page.evaluate(() => document.title);
   console.log('Initial title:', title);
   
   // Get self-test data
-  const selfTest = await browser_evaluate_js('window.__dgSelfTest');
+  const selfTest = await page.evaluate(() => window.__dgSelfTest);
   console.log('Self-test:', JSON.stringify(selfTest, null, 2));
   
   // Try to find the "Start Race" button or similar
-  const startRaceBtn = await browser_query_selector('button, .btn, [onclick], [on-click]');
-  console.log('Found clickable elements');
+  const buttons = await page.$$('button, .btn, [onclick], [on-click]');
+  console.log('Found clickable elements:', buttons.length);
   
   // Look for car selection or start race
-  const startBtn = await browser_query_selector('button:has-text("Start Race"), button:has-text("Play"), #start-btn, .start-button');
+  const startBtn = await page.$('button:has-text("Go"), button:has-text("Start"), button:has-text("Play"), #btn-start, .start-button');
   if (startBtn) {
     console.log('Found start button, clicking...');
-    await browser_click(startBtn);
+    await startBtn.click();
   } else {
     console.log('No start button found, checking self-test element...');
-    const selftest = await browser_query_selector('#dg-selftest');
+    const selftest = await page.$('#dg-selftest');
     if (selftest) {
-      const text = await browser_get_text(selftest);
+      const text = await selftest.textContent();
       console.log('Self-test content:', text);
     }
   }
   
   // Wait and check FPS during gameplay
-  await new Promise(r => setTimeout(r, 3000));
-  const midTitle = document.title;
+  await page.waitForTimeout(3000);
+  const midTitle = await page.evaluate(() => document.title);
   console.log('Mid-game title:', midTitle);
   
-  await browser_close();
+  await browser.close();
 }
 
 playtest().catch(console.error);

@@ -2,6 +2,192 @@
 // Real-time engine sound with load/RPM layers, gear whine, turbo spool, backfire
 import * as THREE from 'three';
 
+// Car-specific engine profiles
+const CAR_ENGINE_PROFILES = {
+    v8: { 
+        baseFreq: 35, 
+        harmonicWeights: [1.0, 0.6, 0.4, 0.3, 0.2, 0.15, 0.1, 0.08], 
+        exhaustFreq: 28, 
+        whineAmount: 0.1,
+        layers: [
+            { name: 'idle', rpmRange: [600, 2000], baseFreq: 35, harmonics: [1, 1.5, 2, 2.5, 3] },
+            { name: 'low', rpmRange: [1500, 3000], baseFreq: 70, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'mid', rpmRange: [2500, 4500], baseFreq: 140, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'high', rpmRange: [4000, 6000], baseFreq: 280, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'redline', rpmRange: [5500, 7000], baseFreq: 420, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+        ]
+    },
+    v6: { 
+        baseFreq: 42, 
+        harmonicWeights: [1.0, 0.5, 0.35, 0.25, 0.18, 0.12], 
+        exhaustFreq: 35, 
+        whineAmount: 0.08,
+        layers: [
+            { name: 'idle', rpmRange: [700, 2200], baseFreq: 42, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'low', rpmRange: [2000, 3800], baseFreq: 84, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'mid', rpmRange: [3500, 5500], baseFreq: 168, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'high', rpmRange: [5000, 7000], baseFreq: 336, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'redline', rpmRange: [6500, 8000], baseFreq: 504, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] }
+        ]
+    },
+    inline4: { 
+        baseFreq: 55, 
+        harmonicWeights: [1.0, 0.4, 0.25, 0.15, 0.1, 0.08], 
+        exhaustFreq: 48, 
+        whineAmount: 0.05,
+        layers: [
+            { name: 'idle', rpmRange: [750, 2500], baseFreq: 55, harmonics: [1, 2, 3, 4] },
+            { name: 'low', rpmRange: [2200, 4200], baseFreq: 110, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'mid', rpmRange: [3800, 5800], baseFreq: 220, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'high', rpmRange: [5300, 7500], baseFreq: 440, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'redline', rpmRange: [7000, 8500], baseFreq: 660, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] }
+        ]
+    },
+    inline6: { 
+        baseFreq: 40, 
+        harmonicWeights: [1.0, 0.7, 0.5, 0.35, 0.25, 0.18], 
+        exhaustFreq: 33, 
+        whineAmount: 0.06,
+        layers: [
+            { name: 'idle', rpmRange: [700, 2200], baseFreq: 40, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'low', rpmRange: [2000, 3800], baseFreq: 80, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'mid', rpmRange: [3500, 5500], baseFreq: 160, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'high', rpmRange: [5000, 7000], baseFreq: 320, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+            { name: 'redline', rpmRange: [6500, 8500], baseFreq: 480, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+        ]
+    },
+    inline5: { 
+        baseFreq: 48, 
+        harmonicWeights: [1.0, 0.55, 0.35, 0.22, 0.15], 
+        exhaustFreq: 40, 
+        whineAmount: 0.07,
+        layers: [
+            { name: 'idle', rpmRange: [700, 2200], baseFreq: 48, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'low', rpmRange: [2000, 3800], baseFreq: 96, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'mid', rpmRange: [3500, 5500], baseFreq: 192, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'high', rpmRange: [5000, 7000], baseFreq: 384, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'redline', rpmRange: [6500, 8000], baseFreq: 576, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] }
+        ]
+    },
+    boxer4: { 
+        baseFreq: 50, 
+        harmonicWeights: [1.0, 0.3, 0.4, 0.2, 0.15, 0.1], 
+        exhaustFreq: 42, 
+        whineAmount: 0.04,
+        layers: [
+            { name: 'idle', rpmRange: [750, 2500], baseFreq: 50, harmonics: [1, 1.5, 2, 2.5, 3] },
+            { name: 'low', rpmRange: [2200, 4200], baseFreq: 100, harmonics: [1, 1.5, 2, 2.5, 3, 3.5] },
+            { name: 'mid', rpmRange: [3800, 5800], baseFreq: 200, harmonics: [1, 1.5, 2, 2.5, 3, 3.5, 4] },
+            { name: 'high', rpmRange: [5300, 7500], baseFreq: 400, harmonics: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5] },
+            { name: 'redline', rpmRange: [7000, 8500], baseFreq: 600, harmonics: [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] }
+        ]
+    },
+    rotary: { 
+        baseFreq: 65, 
+        harmonicWeights: [1.0, 0.8, 0.6, 0.45, 0.35, 0.25], 
+        exhaustFreq: 55, 
+        whineAmount: 0.03,
+        layers: [
+            { name: 'idle', rpmRange: [800, 2500], baseFreq: 65, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'low', rpmRange: [2200, 4500], baseFreq: 130, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'mid', rpmRange: [4000, 6500], baseFreq: 260, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'high', rpmRange: [6000, 8000], baseFreq: 520, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+            { name: 'redline', rpmRange: [7500, 9500], baseFreq: 780, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+        ]
+    },
+    v6_turbo: { 
+        baseFreq: 42, 
+        harmonicWeights: [1.0, 0.5, 0.35, 0.25, 0.18, 0.12], 
+        exhaustFreq: 35, 
+        whineAmount: 0.15,
+        layers: [
+            { name: 'idle', rpmRange: [700, 2200], baseFreq: 42, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'low', rpmRange: [2000, 3800], baseFreq: 84, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'mid', rpmRange: [3500, 5500], baseFreq: 168, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'high', rpmRange: [5000, 7000], baseFreq: 336, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'redline', rpmRange: [6500, 8000], baseFreq: 504, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] }
+        ]
+    },
+    inline6_turbo: { 
+        baseFreq: 40, 
+        harmonicWeights: [1.0, 0.7, 0.5, 0.35, 0.25, 0.18], 
+        exhaustFreq: 33, 
+        whineAmount: 0.12,
+        layers: [
+            { name: 'idle', rpmRange: [700, 2200], baseFreq: 40, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'low', rpmRange: [2000, 3800], baseFreq: 80, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'mid', rpmRange: [3500, 5500], baseFreq: 160, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'high', rpmRange: [5000, 7000], baseFreq: 320, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+            { name: 'redline', rpmRange: [6500, 8500], baseFreq: 480, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+        ]
+    },
+    inline4_turbo: { 
+        baseFreq: 55, 
+        harmonicWeights: [1.0, 0.4, 0.25, 0.15, 0.1, 0.08], 
+        exhaustFreq: 48, 
+        whineAmount: 0.15,
+        layers: [
+            { name: 'idle', rpmRange: [750, 2500], baseFreq: 55, harmonics: [1, 2, 3, 4] },
+            { name: 'low', rpmRange: [2200, 4200], baseFreq: 110, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'mid', rpmRange: [3800, 5800], baseFreq: 220, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'high', rpmRange: [5300, 7500], baseFreq: 440, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'redline', rpmRange: [7000, 8500], baseFreq: 660, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] }
+        ]
+    },
+    inline5_turbo: { 
+        baseFreq: 48, 
+        harmonicWeights: [1.0, 0.55, 0.35, 0.22, 0.15], 
+        exhaustFreq: 40, 
+        whineAmount: 0.18,
+        layers: [
+            { name: 'idle', rpmRange: [700, 2200], baseFreq: 48, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'low', rpmRange: [2000, 3800], baseFreq: 96, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'mid', rpmRange: [3500, 5500], baseFreq: 192, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'high', rpmRange: [5000, 7000], baseFreq: 384, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'redline', rpmRange: [6500, 8000], baseFreq: 576, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] }
+        ]
+    },
+    inline4_highrev: { 
+        baseFreq: 55, 
+        harmonicWeights: [1.0, 0.45, 0.3, 0.2, 0.15, 0.12], 
+        exhaustFreq: 48, 
+        whineAmount: 0.05,
+        layers: [
+            { name: 'idle', rpmRange: [800, 3000], baseFreq: 55, harmonics: [1, 2, 3, 4] },
+            { name: 'low', rpmRange: [2500, 5000], baseFreq: 110, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'mid', rpmRange: [4500, 7000], baseFreq: 220, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'high', rpmRange: [6500, 8500], baseFreq: 440, harmonics: [1, 2, 3, 4, 5, 6, 7] },
+            { name: 'redline', rpmRange: [8000, 9500], baseFreq: 660, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] }
+        ]
+    },
+    rb26: { 
+        baseFreq: 40, 
+        harmonicWeights: [1.0, 0.75, 0.55, 0.4, 0.28, 0.2], 
+        exhaustFreq: 33, 
+        whineAmount: 0.18,
+        layers: [
+            { name: 'idle', rpmRange: [800, 2500], baseFreq: 40, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'low', rpmRange: [2200, 4200], baseFreq: 80, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'mid', rpmRange: [3800, 5800], baseFreq: 160, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
+            { name: 'high', rpmRange: [5300, 7000], baseFreq: 320, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+            { name: 'redline', rpmRange: [6500, 8000], baseFreq: 480, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }
+        ]
+    },
+    classic_inline4: { 
+        baseFreq: 60, 
+        harmonicWeights: [1.0, 0.35, 0.2, 0.12, 0.08], 
+        exhaustFreq: 52, 
+        whineAmount: 0.02,
+        layers: [
+            { name: 'idle', rpmRange: [800, 2500], baseFreq: 60, harmonics: [1, 2, 3] },
+            { name: 'low', rpmRange: [2200, 4000], baseFreq: 120, harmonics: [1, 2, 3, 4] },
+            { name: 'mid', rpmRange: [3500, 5500], baseFreq: 240, harmonics: [1, 2, 3, 4, 5] },
+            { name: 'high', rpmRange: [5000, 6200], baseFreq: 480, harmonics: [1, 2, 3, 4, 5, 6] },
+            { name: 'redline', rpmRange: [5800, 6500], baseFreq: 720, harmonics: [1, 2, 3, 4, 5, 6, 7] }
+        ]
+    }
+};
+
 export class GranularEngineAudio {
     constructor(audioContext, options = {}) {
         this.audioContext = audioContext;
@@ -10,14 +196,17 @@ export class GranularEngineAudio {
         this.masterGain.connect(audioContext.destination);
         
         // Engine state
-        this.rpm = 800; // idle RPM
-        this.targetRpm = 800;
-        this.load = 0; // 0-1 throttle position
+        this.rpm = 0;
+        this.targetRpm = 0;
+        this.load = 0;
         this.gear = 1;
         this.maxRpm = options.maxRpm || 8500;
         this.idleRpm = options.idleRpm || 800;
         this.redline = options.redline || 8000;
         this.cylinders = options.cylinders || 6;
+        
+        // Car-specific sound profile
+        this.soundProfile = options.soundProfile || { type: 'inline6', cylinders: 6, idleRpm: 800, redline: 8000, character: 'smooth', turboWhistle: false, gearWhine: 0.1 };
         
         // Audio nodes
         this.oscillators = [];
@@ -26,14 +215,8 @@ export class GranularEngineAudio {
         this.granularBuffers = [];
         this.granularSources = [];
         
-        // Load layers (different RPM ranges)
-        this.layers = [
-            { name: 'idle', rpmRange: [800, 2000], baseFreq: 40, harmonics: [1, 2, 3, 4, 5] },
-            { name: 'low', rpmRange: [1500, 3500], baseFreq: 80, harmonics: [1, 2, 3, 4, 5, 6] },
-            { name: 'mid', rpmRange: [3000, 5500], baseFreq: 160, harmonics: [1, 2, 3, 4, 5, 6, 7, 8] },
-            { name: 'high', rpmRange: [5000, 7500], baseFreq: 320, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
-            { name: 'redline', rpmRange: [7000, 9000], baseFreq: 480, harmonics: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
-        ];
+        // Load layers (different RPM ranges) - will be set from profile
+        this.layers = [];
         
         // Gear whine
         this.gearWhine = null;
@@ -58,7 +241,8 @@ export class GranularEngineAudio {
         this.transmissionWhine = null;
         this.transmissionGain = null;
         
-        // Initialize
+        // Initialize with profile
+        this._applySoundProfile();
         this._initLayers();
         this._initGearWhine();
         this._initTurbo();
@@ -74,6 +258,17 @@ export class GranularEngineAudio {
         // Update interval
         this.updateInterval = null;
         this.start();
+    }
+    
+    _applySoundProfile() {
+        const profile = CAR_ENGINE_PROFILES[this.soundProfile.type] || CAR_ENGINE_PROFILES.inline6;
+        this.layers = profile.layers;
+        this.cylinders = this.soundProfile.cylinders;
+        this.idleRpm = this.soundProfile.idleRpm;
+        this.redline = this.soundProfile.redline;
+        this.maxRpm = this.soundProfile.redline + 500;
+        this.rpm = this.idleRpm;
+        this.targetRpm = this.idleRpm;
     }
     
     _initLayers() {
@@ -432,6 +627,54 @@ export class GranularEngineAudio {
             turboPsi: this.turboPsi
         };
     }
+    
+    setSoundProfile(profile) {
+        // Store the new profile
+        this.soundProfile = profile;
+        
+        // Re-apply the sound profile
+        const engineProfile = CAR_ENGINE_PROFILES[this.soundProfile.type] || CAR_ENGINE_PROFILES.inline6;
+        
+        // Update engine parameters
+        this.cylinders = this.soundProfile.cylinders;
+        this.idleRpm = this.soundProfile.idleRpm;
+        this.redline = this.soundProfile.redline;
+        this.maxRpm = this.soundProfile.redline + 500;
+        
+        // Update layers
+        this.layers = engineProfile.layers;
+        
+        // Rebuild oscillators for new layers
+        this._rebuildLayers();
+        
+        // Update gear whine amount
+        if (this.gearWhineGain) {
+            this.gearWhineAmount = this.soundProfile.gearWhine || 0.1;
+        }
+        
+        // Update turbo whistle presence
+        this.hasTurboWhistle = this.soundProfile.turboWhistle || false;
+    }
+    
+    _rebuildLayers() {
+        // Stop existing oscillators
+        this.oscillators.forEach(layer => layer.forEach(osc => {
+            try { osc.stop(); } catch(e) {}
+        }));
+        
+        // Clear arrays
+        this.oscillators = [];
+        this.gains = [];
+        this.filters = [];
+        
+        // Recreate layers
+        this._initLayers();
+        
+        // Reconnect exhaust resonance to new fundamental
+        if (this.exhaustResonance && this.oscillators[0] && this.oscillators[0][0]) {
+            this.oscillators[0][0].connect(this.exhaustResonance);
+        }
+    }
 }
 
 // Integration with main AudioEngine
@@ -451,6 +694,9 @@ export class AudioEngine {
         this.lastGear = 1;
         this.lastSpeed = 0;
         
+        // Current car sound profile
+        this.currentCarSoundProfile = null;
+        
         if (this.enabled) {
             this._initAudioContext();
         }
@@ -461,7 +707,15 @@ export class AudioEngine {
         document.addEventListener('click', () => this._createContext(), { once: true });
         document.addEventListener('keydown', () => this._createContext(), { once: true });
     }
-
+    
+    // Set the car sound profile (call when car changes)
+    setCarSoundProfile(profile) {
+        this.currentCarSoundProfile = profile;
+        if (this.engineAudio) {
+            this.engineAudio.setSoundProfile(profile);
+        }
+    }
+    
     // Public entry point used by Game.startSession()/init(). Safe to call any
     // number of times; browsers only allow audio to start from a user gesture,
     // so any failure is non-fatal and the click/keydown listeners created in
@@ -487,13 +741,14 @@ export class AudioEngine {
             await this.audioContext.resume();
         }
         
-        // Create granular engine audio
+        // Create granular engine audio with car-specific profile
         this.engineAudio = new GranularEngineAudio(this.audioContext, {
             masterVolume: this.masterVolume,
-            maxRpm: 8500,
-            idleRpm: 800,
-            redline: 8000,
-            cylinders: 6
+            maxRpm: this.currentCarSoundProfile?.redline ? this.currentCarSoundProfile.redline + 500 : 8500,
+            idleRpm: this.currentCarSoundProfile?.idleRpm || 800,
+            redline: this.currentCarSoundProfile?.redline || 8000,
+            cylinders: this.currentCarSoundProfile?.cylinders || 6,
+            soundProfile: this.currentCarSoundProfile || { type: 'inline6', cylinders: 6, idleRpm: 800, redline: 8000, character: 'smooth', turboWhistle: false, gearWhine: 0.1 }
         });
         
         // Create ambient/tire audio

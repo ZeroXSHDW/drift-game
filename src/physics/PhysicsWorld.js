@@ -1,6 +1,16 @@
 // Physics World with Advanced Vehicle Dynamics
 import * as THREE from 'three';
-import { PacejkaTireModel, SuspensionSystem, Differential } from './AdvancedPhysics.js';
+import { 
+    PacejkaTireModel, 
+    EnhancedPacejkaTire,
+    SuspensionSystem, 
+    Differential,
+    AeroModel,
+    ChassisFlexModel,
+    DrivelineComplianceModel,
+    BrakeSystem,
+    SteeringSystem
+} from './AdvancedPhysics.js';
 import { TireCompoundManager, TirePressureModel } from './TireCompounds.js';
 import { TrackSurfaceManager } from '../tracks/TrackSurfaceManager.js';
 
@@ -498,7 +508,70 @@ export class AdvancedVehiclePhysics {
         this.redline = specs.redline || 7000;
         this.idleRPM = 800;
         
-        // Brake system
+        // Aero Model (advanced)
+        this.aeroModel = new AeroModel({
+            liftCoeff: this.downforceCoefficient,
+            dragCoeff: this.dragCoefficient,
+            area: this.frontalArea,
+            frontDownforceRatio: this.aeroBalance,
+            drsEnabled: specs.drsEnabled || false,
+            drsDragReduction: this.drsDragReduction,
+            drsDownforceReduction: specs.drsDownforceReduction || 0.5,
+            groundEffectEnabled: specs.groundEffectEnabled || false,
+            groundEffectPeak: specs.groundEffectPeak || 0.15,
+            groundEffectRange: specs.groundEffectRange || 0.1
+        });
+        
+        // Chassis Flex Model
+        this.chassisFlexModel = new ChassisFlexModel({
+            torsionalRigidity: this.torsionalRigidity,
+            bendingRigidity: specs.bendingRigidity || 15000,
+            maxTwist: specs.maxChassisTwist || 2.0
+        });
+        
+        // Driveline Compliance Model
+        this.drivelineCompliance = new DrivelineComplianceModel({
+            stiffness: specs.drivelineStiffness || 5000,
+            damping: specs.drivelineDamping || 50,
+            inertia: specs.drivelineInertia || 0.5
+        });
+        
+        // Brake System (advanced)
+        this.brakeSystem = new BrakeSystem({
+            maxPressure: specs.brakeMaxPressure || 100,
+            brakeBias: this.brakeBias,
+            frontRotorDiameter: specs.frontRotorDiameter || 0.34,
+            rearRotorDiameter: specs.rearRotorDiameter || 0.30,
+            frontPadArea: specs.frontPadArea || 0.004,
+            rearPadArea: specs.rearPadArea || 0.003,
+            padFriction: specs.padFriction || 0.4,
+            absEnabled: specs.absEnabled !== false,
+            absSlipThreshold: specs.absSlipThreshold || 0.15
+        });
+        
+        // Steering System (advanced)
+        this.steeringSystem = new SteeringSystem({
+            maxAngle: this.maxSteerAngle,
+            steeringRatio: this.steeringRatio,
+            ackermannPercentage: specs.ackermannPercentage || 1.0,
+            speedSensitivity: this.speedSensitiveSteering !== false,
+            minRatio: specs.steeringMinRatio || 10,
+            maxRatio: specs.steeringMaxRatio || 20,
+            speedFactor: specs.steeringSpeedFactor || 100,
+            powerAssist: specs.powerSteering !== false,
+            ffbEnabled: specs.ffbEnabled !== false,
+            ffbStrength: specs.ffbStrength || 1.0,
+            ffbDamping: specs.ffbDamping || 0.1,
+            ffbFriction: specs.ffbFriction || 0.05
+        });
+        
+        // Enhanced tire models with relaxation
+        this.tireModels = {
+            front: new EnhancedPacejkaTire(specs.frontTire || {}),
+            rear: new EnhancedPacejkaTire(specs.rearTire || {})
+        };
+        
+        // Brake system (legacy - keep for compatibility)
         this.brakeBias = specs.brakeBias || 0.65;
         this.brakePressure = [0, 0, 0, 0];
         this.brakeTemp = [20, 20, 20, 20];
@@ -534,11 +607,63 @@ export class AdvancedVehiclePhysics {
 
         this.processInput(delta);
         this.updateSuspension(delta);
+        
+        // Update advanced physics models
+        this.updateAdvancedPhysics(delta);
+        
         this.calculateForces(delta);
         this.integrate(delta);
         this.updateWheels(delta);
         this.updateDrivetrain(delta);
         this.updateBrakes(delta);
+    }
+    
+    updateAdvancedPhysics(delta) {
+        // Update Aero Model
+        const aeroResult = this.aeroModel.update(
+            this.velocity,
+            0, // angle of attack
+            this.suspension.rideHeight ? this.suspension.rideHeight[2] : 0.15, // rear ride height
+            false // drs zone - could be track-dependent
+        );
+        
+        // Store aero results for force calculation
+        this.aeroDownforce = aeroResult.downforce;
+        this.aeroDrag = aeroResult.drag;
+        this.aeroFrontDownforce = aeroResult.frontDownforce;
+        this.aeroRearDownforce = aeroResult.rearDownforce;
+        this.drsActive = aeroResult.drsActive;
+        
+        // Update Chassis Flex
+        const engineTorque = this.getEngineTorque(this.engineRPM);
+        const lateralAccel = this.forces.x / this.mass;
+        const flexResult = this.chassisFlexModel.update(engineTorque * this.throttle, lateralAccel, delta);
+        this.chassisTwistAngle = flexResult.twistAngle;
+        this.chassisBendDisplacement = flexResult.bendDisplacement;
+        
+        // Update Driveline Compliance
+        const inputShaftTorque = engineTorque * this.throttle * (1 + this.boostPressure * 0.4);
+        const outputShaftTorque = this.outputShaftTorque || 0;
+        const drivelineResult = this.drivelineCompliance.update(inputShaftTorque, outputShaftTorque, delta);
+        this.drivetrainAngle = drivelineResult.twistAngle;
+        this.outputShaftTorque = drivelineResult.transmittedTorque;
+        
+        // Update Brake System
+        const wheelSpeeds = [
+            this.wheels.fl.spin * 0.35,
+            this.wheels.fr.spin * 0.35,
+            this.wheels.rl.spin * 0.35,
+            this.wheels.rr.spin * 0.35
+        ];
+        const vehicleSpeed = this.velocity.length();
+        const brakeTorques = this.brakeSystem.update(delta, this.throttle, this.brake, wheelSpeeds, vehicleSpeed);
+        this.brakeTorques = brakeTorques;
+        
+        // Update Steering System
+        const aligningTorque = (this.wheels.fl.aligningTorque || 0) + (this.wheels.fr.aligningTorque || 0);
+        const steeringResult = this.steeringSystem.update(delta, this.targetSteering / this.steeringRatio, vehicleSpeed, aligningTorque);
+        this.steeringAngle = steeringResult.flAngle; // Use inner wheel angle
+        this.ffbTorque = steeringResult.ffbTorque;
     }
     
     processInput(delta = 0) {
@@ -606,9 +731,17 @@ export class AdvancedVehiclePhysics {
         }
         const totalTorque = engineTorque * throttle * (1 + this.boostPressure * 0.4);
         
-        // Aerodynamic forces
-        this.calculateAeroForces(delta);
-
+        // Advanced Aerodynamic forces (from aero model updated in updateAdvancedPhysics)
+        // Downforce
+        if (this.aeroDownforce !== undefined) {
+            this.forces.addScaledVector(up, this.aeroDownforce); // Negative = downforce
+        }
+        
+        // Drag
+        if (this.aeroDrag) {
+            this.forces.add(this.aeroDrag);
+        }
+        
         // Rolling resistance
         const rollingResistance = this.mass * 9.81 * 0.015;
         this.forces.addScaledVector(forward, -rollingResistance * Math.sign(this.velocity.dot(forward)));
@@ -624,6 +757,13 @@ export class AdvancedVehiclePhysics {
         
         // Lateral weight transfer (body roll)
         const latTransfer = this.mass * accelLat * this.cgHeight / this.trackWidth * this.weightTransferSensitivity * this.lateralTransferFactor;
+        
+        // Chassis flex effect on weight distribution
+        if (this.chassisTwistAngle) {
+            // Torsional flex shifts load diagonally
+            const flexTransfer = Math.abs(this.chassisTwistAngle) * this.mass * 9.81 * 0.1;
+            // This is a simplified model - in reality would depend on corner stiffness
+        }
         
         // Process each wheel with Pacejka tire model
         const wheelKeys = ['fl', 'fr', 'rl', 'rr'];
@@ -711,7 +851,8 @@ export class AdvancedVehiclePhysics {
                     wheel.camber,
                     normalLoad * compoundGrip * pressureEffect * trackEvoGrip,
                     Math.abs(localVel.z),
-                    !isFront && this.drivetrain !== 'fwd' // Driven wheels
+                    !isFront && this.drivetrain !== 'fwd', // Driven wheels
+                    delta
                 );
                 
                 // Apply forces in world space
@@ -733,9 +874,9 @@ export class AdvancedVehiclePhysics {
                     longForce += (totalTorque / wheelRadius) * axleSplit * 0.5;
                 }
                 
-                // Add brake force
-                if (this.brake > 0) {
-                    const brakeForce = this.brake * 10000 * (isFront ? this.brakeBias : (1 - this.brakeBias));
+                // Add brake force from advanced brake system
+                if (this.brakeTorques && this.brakeTorques[i] > 0) {
+                    const brakeForce = this.brakeTorques[i] / wheelRadius;
                     longForce -= brakeForce;
                 }
                 

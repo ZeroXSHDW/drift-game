@@ -156,6 +156,31 @@ export class PerformanceQualityManager {
         this.frameTime = 0;
         this.lastFrameTime = performance.now();
         
+        // Detailed performance metrics
+        this.metrics = {
+            gpuTime: 0,
+            cpuTime: 0,
+            drawCalls: 0,
+            triangles: 0,
+            textures: 0,
+            geometries: 0,
+            memoryUsed: 0
+        };
+        
+        // Frame time graph data
+        this.frameTimeHistory = [];
+        this.frameTimeHistorySize = 300; // 5 seconds at 60fps
+        
+        // LOD system
+        this.lodEnabled = true;
+        this.lodDistances = [20, 50, 100]; // Default, will be overridden by preset
+        
+        // Memory management
+        this.texturePool = new Map();
+        this.geometryPool = new Map();
+        this.maxTextureMemory = 512 * 1024 * 1024; // 512MB
+        this.maxGeometryMemory = 256 * 1024 * 1024; // 256MB
+        
         // Callbacks for applying settings
         this.onQualityChange = options.onQualityChange || (() => {});
         
@@ -184,6 +209,11 @@ export class PerformanceQualityManager {
         this.currentPreset = force ? 'custom' : name;
         this.currentSettings = newSettings;
         
+        // Update LOD distances from preset
+        if (newSettings.carDetail?.lodDistances) {
+            this.lodDistances = newSettings.carDetail.lodDistances;
+        }
+        
         // Apply settings
         this.applySettings();
         
@@ -211,6 +241,99 @@ export class PerformanceQualityManager {
         }
     }
     
+    // Memory management
+    registerTexture(texture, sizeBytes) {
+        const id = texture.uuid || Math.random().toString(36).substr(2, 9);
+        this.texturePool.set(id, { texture, size: sizeBytes, lastUsed: Date.now() });
+        this.updateMemoryStats();
+    }
+    
+    registerGeometry(geometry, sizeBytes) {
+        const id = geometry.uuid || Math.random().toString(36).substr(2, 9);
+        this.geometryPool.set(id, { geometry, size: sizeBytes, lastUsed: Date.now() });
+        this.updateMemoryStats();
+    }
+    
+    unregisterTexture(texture) {
+        const id = texture.uuid;
+        if (id && this.texturePool.has(id)) {
+            this.texturePool.delete(id);
+            this.updateMemoryStats();
+        }
+    }
+    
+    unregisterGeometry(geometry) {
+        const id = geometry.uuid;
+        if (id && this.geometryPool.has(id)) {
+            this.geometryPool.delete(id);
+            this.updateMemoryStats();
+        }
+    }
+    
+    updateMemoryStats() {
+        let textureMemory = 0;
+        let geometryMemory = 0;
+        
+        for (const entry of this.texturePool.values()) {
+            textureMemory += entry.size;
+        }
+        for (const entry of this.geometryPool.values()) {
+            geometryMemory += entry.size;
+        }
+        
+        this.metrics.textures = this.texturePool.size;
+        this.metrics.geometries = this.geometryPool.size;
+        this.metrics.memoryUsed = textureMemory + geometryMemory;
+        
+        // Auto-cleanup if over budget
+        if (textureMemory > this.maxTextureMemory) {
+            this.cleanupOldTextures();
+        }
+        if (geometryMemory > this.maxGeometryMemory) {
+            this.cleanupOldGeometries();
+        }
+    }
+    
+    cleanupOldTextures() {
+        const entries = Array.from(this.texturePool.entries())
+            .sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+        
+        // Remove oldest 25%
+        const removeCount = Math.ceil(entries.length * 0.25);
+        for (let i = 0; i < removeCount; i++) {
+            const [id, entry] = entries[i];
+            if (entry.texture) entry.texture.dispose();
+            this.texturePool.delete(id);
+        }
+        console.log(`[Performance] Cleaned up ${removeCount} old textures`);
+    }
+    
+    cleanupOldGeometries() {
+        const entries = Array.from(this.geometryPool.entries())
+            .sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+        
+        // Remove oldest 25%
+        const removeCount = Math.ceil(entries.length * 0.25);
+        for (let i = 0; i < removeCount; i++) {
+            const [id, entry] = entries[i];
+            if (entry.geometry) entry.geometry.dispose();
+            this.geometryPool.delete(id);
+        }
+        console.log(`[Performance] Cleaned up ${removeCount} old geometries`);
+    }
+    
+    getLODLevel(distance) {
+        if (!this.lodEnabled) return 0;
+        if (distance < this.lodDistances[0]) return 0;
+        if (distance < this.lodDistances[1]) return 1;
+        if (distance < this.lodDistances[2]) return 2;
+        return 3; // Culled
+    }
+    
+    shouldRenderObject(distance, maxDistance = this.lodDistances[2]) {
+        return distance <= maxDistance;
+    }
+    
     update(delta) {
         // Calculate FPS
         const now = performance.now();
@@ -221,6 +344,20 @@ export class PerformanceQualityManager {
         this.fpsHistory.push(fps);
         if (this.fpsHistory.length > this.fpsHistorySize) {
             this.fpsHistory.shift();
+        }
+        
+        // Frame time history for graphing
+        this.frameTimeHistory.push(this.frameTime);
+        if (this.frameTimeHistory.length > this.frameTimeHistorySize) {
+            this.frameTimeHistory.shift();
+        }
+        
+        // Update metrics from renderer if available
+        if (this.renderer && this.renderer.info) {
+            this.metrics.drawCalls = this.renderer.info.render.calls;
+            this.metrics.triangles = this.renderer.info.render.triangles;
+            this.metrics.textures = this.renderer.info.memory.textures;
+            this.metrics.geometries = this.renderer.info.memory.geometries;
         }
         
         // Auto-adjust quality based on performance
@@ -243,14 +380,34 @@ export class PerformanceQualityManager {
         return Math.min(...this.fpsHistory);
     }
     
+    getFrameTimeStats() {
+        if (this.frameTimeHistory.length === 0) return { min: 0, max: 0, avg: 0, p99: 0 };
+        const sorted = [...this.frameTimeHistory].sort((a, b) => a - b);
+        return {
+            min: sorted[0],
+            max: sorted[sorted.length - 1],
+            avg: sorted.reduce((a, b) => a + b, 0) / sorted.length,
+            p99: sorted[Math.floor(sorted.length * 0.99)]
+        };
+    }
+    
     getPerformanceStats() {
+        const frameStats = this.getFrameTimeStats();
         return {
             currentFPS: Math.round(1000 / this.frameTime),
             averageFPS: Math.round(this.getAverageFPS()),
             minFPS: Math.round(this.getMinFPS()),
             frameTime: Math.round(this.frameTime * 100) / 100,
+            frameTimeStats: {
+                min: Math.round(frameStats.min * 100) / 100,
+                max: Math.round(frameStats.max * 100) / 100,
+                avg: Math.round(frameStats.avg * 100) / 100,
+                p99: Math.round(frameStats.p99 * 100) / 100
+            },
             preset: this.currentPreset,
-            pixelRatio: this.currentSettings.pixelRatio
+            pixelRatio: this.currentSettings.pixelRatio,
+            metrics: { ...this.metrics },
+            memoryMB: Math.round(this.metrics.memoryUsed / (1024 * 1024) * 100) / 100
         };
     }
     

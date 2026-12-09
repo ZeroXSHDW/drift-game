@@ -179,8 +179,13 @@ class DriftGame {
             // Initialize audio on first interaction
             this.game.audio.init();
 
-            // Initialize setup manager for current car
+            // Set initial car sound profile
             const currentCar = this.cars.getCurrentCar();
+            if (currentCar && currentCar.engineSound && this.game.audio.setCarSoundProfile) {
+                this.game.audio.setCarSoundProfile(currentCar.engineSound);
+            }
+
+            // Initialize setup manager for current car
             if (currentCar) {
                 this.setupManager.init(currentCar.id, currentCar.specs);
                 // Load saved setup if exists
@@ -1039,7 +1044,10 @@ class DriftGame {
             this.updateCountdown(delta);
             this.game.render();
             this.captureRenderStats();
-            this.ui.updateTelemetryHUD();
+            // Telemetry HUD only during actual gameplay
+            if (this.game.physics?.getVehicle()) {
+                this.ui.updateTelemetryHUD();
+            }
             this.updateDamageHUD();
             requestAnimationFrame(() => this.gameLoop());
             return;
@@ -1136,9 +1144,11 @@ class DriftGame {
             // Capture accurate per-frame renderer stats (post-render, pre-auto-reset)
             this.captureRenderStats();
 
-            // Update telemetry HUD and mini-map
-            this.ui.updateTelemetryHUD();
-            mark('hud');
+            // Update telemetry HUD and mini-map (only during actual gameplay with vehicle)
+            if (this.game.physics?.getVehicle()) {
+                this.ui.updateTelemetryHUD();
+                mark('hud');
+            }
             const track = this.tracks.getCurrentTrack();
             this.ui.updateMiniMap(this.game.physics.getVehicle(), track);
             mark('minimap');
@@ -1946,6 +1956,14 @@ class DriftGame {
             const carMesh = this.cars.getCarMesh();
             if (carMesh) {
                 this.game.damageSystem.init();
+            }
+        }
+
+        // Update audio engine with new car's sound profile
+        if (this.game.audio && this.game.audio.setCarSoundProfile) {
+            const car = this.cars.getCurrentCar();
+            if (car && car.engineSound) {
+                this.game.audio.setCarSoundProfile(car.engineSound);
             }
         }
     }

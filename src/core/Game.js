@@ -58,6 +58,9 @@ export class Game {
         this.cameraMode = 0;
         this.cameraOffset = new THREE.Vector3(0, 3, -8);
         this.cameraTarget = new THREE.Vector3();
+        this.cameraTransition = null;
+        this.lastImpactTime = 0;
+        this.lastImpactForce = 0;
 
         // Game state
         this.score = 0;
@@ -1160,6 +1163,11 @@ export class Game {
             this.gpuSmoke.update(delta);
         }
 
+        // Handle camera transitions
+        if (this.cameraTransition) {
+            this.updateCameraTransition(delta);
+        }
+
         this.render();
     }
 
@@ -1414,54 +1422,230 @@ export class Game {
 
         let targetPos, targetLook;
 
-        switch (this.cameraMode) {
-            case 0:
-                // Chase cam - offset camera to outside of drift
-                const camOffset = pos.clone()
-                    .sub(forward.multiplyScalar(10))
-                    .add(up.multiplyScalar(4));
-                if (Math.abs(driftLean) > 0.1) {
-                    // Move camera to outside of drift and look into the drift
-                    camOffset.addScaledVector(right, -driftLean * 6);
-                    targetLook = pos.clone()
-                        .add(forward.multiplyScalar(18))
-                        .addScaledVector(right, driftLean * 8);
-                } else {
-                    targetLook = pos.clone().add(forward.multiplyScalar(18));
-                }
-                targetPos = camOffset;
-                break;
-            case 1:
-                targetPos = pos.clone().add(up.multiplyScalar(2.0)).add(forward.multiplyScalar(1.2));
-                targetLook = pos.clone().add(forward.multiplyScalar(30));
-                break;
-            case 2:
-                targetPos = pos.clone().add(up.multiplyScalar(1.5)).add(right.multiplyScalar(0.5)).add(forward.multiplyScalar(0.8));
-                targetLook = pos.clone().add(forward.multiplyScalar(30)).add(up.multiplyScalar(0.8));
-                break;
-            case 3:
-                targetPos = pos.clone().add(new THREE.Vector3(0, 55, 0));
-                targetLook = pos.clone();
-                break;
-        }
+        // Camera mode presets
+        const cameraPresets = {
+            0: { name: 'Chase', offset: new THREE.Vector3(0, 4, -10), lookAhead: 18, driftOffset: 6, height: 4 },
+            1: { name: 'Hood', offset: new THREE.Vector3(0, 1.2, 1.5), lookAhead: 30, driftOffset: 0, height: 1.2 },
+            2: { name: 'Cockpit', offset: new THREE.Vector3(0.5, 1.5, 0.8), lookAhead: 30, driftOffset: 0, height: 1.5 },
+            3: { name: 'Top-Down', offset: new THREE.Vector3(0, 55, 0), lookAhead: 0, driftOffset: 0, height: 55 },
+            4: { name: 'Cinematic Low', offset: new THREE.Vector3(0, 0.8, -6), lookAhead: 20, driftOffset: 4, height: 0.8 },
+            5: { name: 'Cinematic Wide', offset: new THREE.Vector3(0, 6, -18), lookAhead: 35, driftOffset: 8, height: 6 },
+            6: { name: 'Bumper', offset: new THREE.Vector3(0, 0.6, -2.5), lookAhead: 25, driftOffset: 2, height: 0.6 },
+            7: { name: 'Helicopter', offset: new THREE.Vector3(0, 30, -20), lookAhead: 40, driftOffset: 5, height: 30 }
+        };
 
-        const lerpFactor = 0.08 + Math.abs(vehicle.driftAngle) * 0.025;
+        const preset = cameraPresets[this.cameraMode] || cameraPresets[0];
+
+        // Calculate base camera position
+        let camOffset = pos.clone()
+            .add(forward.multiplyScalar(preset.offset.z))
+            .add(up.multiplyScalar(preset.offset.y))
+            .add(right.multiplyScalar(preset.offset.x));
+
+        // Drift camera behavior - lean into drift for immersion
+        if (Math.abs(driftLean) > 0.05 && preset.driftOffset > 0) {
+            const driftIntensity = Math.min(Math.abs(driftLean), 1.0);
+            // Move camera to outside of drift
+            camOffset.addScaledVector(right, -driftLean * preset.driftOffset * driftIntensity);
+            // Look into the drift
+            targetLook = pos.clone()
+                .add(forward.multiplyScalar(preset.lookAhead))
+                .addScaledVector(right, driftLean * preset.driftOffset * 1.2 * driftIntensity)
+                .add(up.multiplyScalar(preset.height * 0.3));
+        } else {
+            targetLook = pos.clone()
+                .add(forward.multiplyScalar(preset.lookAhead))
+                .add(up.multiplyScalar(preset.height * 0.3));
+        }
+        targetPos = camOffset;
+
+        // Adaptive lerp factor - faster when drifting for responsiveness
+        const speed = vehicle.getSpeedKmh();
+        const baseLerp = 0.06 + Math.abs(vehicle.driftAngle) * 0.03;
+        const speedLerp = Math.min(speed / 500, 0.15);
+        const lerpFactor = Math.min(baseLerp + speedLerp, 0.3);
+
+        // Smooth position interpolation
         this.camera.position.lerp(targetPos, lerpFactor);
         this.camera.lookAt(targetLook);
 
-        // Camera shake based on drift intensity and speed
-        if (Math.abs(vehicle.driftAngle) > 0.3) {
-            const shakeX = (Math.random() - 0.5) * Math.abs(vehicle.driftAngle) * 0.15;
-            const shakeY = (Math.random() - 0.5) * Math.abs(vehicle.driftAngle) * 0.15;
-            this.camera.position.x += shakeX;
-            this.camera.position.y += shakeY;
-        }
+        // Camera shake based on drift intensity, speed, and surface
+        this.updateCameraShake(delta, vehicle);
 
         // FOV shift based on speed (sense of speed)
-        const speed = vehicle.getSpeedKmh();
-        const targetFov = 65 + Math.min(speed / 200, 15);
-        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, delta * 2);
+        const targetFov = this.calculateTargetFOV(vehicle, preset);
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, delta * 3);
         this.camera.updateProjectionMatrix();
+
+        // Update camera effects
+        this.updateCameraEffects(delta, vehicle);
+    }
+
+    updateCameraShake(delta, vehicle) {
+        const driftAngle = Math.abs(vehicle.driftAngle || 0);
+        const speed = vehicle.getSpeedKmh();
+        
+        // Base shake from drifting
+        let shakeIntensity = 0;
+        if (driftAngle > 0.25) {
+            shakeIntensity += driftAngle * 0.08;
+        }
+        
+        // High speed vibration
+        if (speed > 150) {
+            shakeIntensity += (speed - 150) / 1000;
+        }
+
+        // Surface vibration (rough roads, rumble strips)
+        const surfaceRoughness = this.getSurfaceRoughness(vehicle);
+        shakeIntensity += surfaceRoughness * 0.05;
+
+        // Impact shake (from collisions)
+        if (this.lastImpactTime && performance.now() - this.lastImpactTime < 500) {
+            const impactAge = (performance.now() - this.lastImpactTime) / 500;
+            shakeIntensity += (1 - impactAge) * this.lastImpactForce * 0.1;
+        }
+
+        shakeIntensity = Math.min(shakeIntensity, 0.5);
+
+        if (shakeIntensity > 0.01) {
+            const shakeX = (Math.random() - 0.5) * shakeIntensity;
+            const shakeY = (Math.random() - 0.5) * shakeIntensity * 0.7;
+            const shakeZ = (Math.random() - 0.5) * shakeIntensity * 0.3;
+            
+            this.camera.position.x += shakeX;
+            this.camera.position.y += shakeY;
+            this.camera.position.z += shakeZ;
+            
+            // Rotational shake
+            const rotX = (Math.random() - 0.5) * shakeIntensity * 0.02;
+            const rotY = (Math.random() - 0.5) * shakeIntensity * 0.02;
+            this.camera.rotateX(rotX);
+            this.camera.rotateY(rotY);
+        }
+    }
+
+    getSurfaceRoughness(vehicle) {
+        if (!vehicle.wheels) return 0;
+        let maxRoughness = 0;
+        Object.values(vehicle.wheels).forEach(wheel => {
+            if (wheel.contact && wheel.surfaceRoughness !== undefined) {
+                maxRoughness = Math.max(maxRoughness, wheel.surfaceRoughness);
+            }
+        });
+        return maxRoughness;
+    }
+
+    calculateTargetFOV(vehicle, preset) {
+        const speed = vehicle.getSpeedKmh();
+        const driftAngle = Math.abs(vehicle.driftAngle || 0);
+        
+        let baseFov = 65;
+        
+        // Speed-based FOV
+        baseFov += Math.min(speed / 180, 20);
+        
+        // Drift-based FOV (wider when drifting for better peripheral vision)
+        if (driftAngle > 0.3) {
+            baseFov += Math.min(driftAngle * 10, 15);
+        }
+        
+        // Preset-specific adjustments
+        if (preset.name === 'Cockpit') baseFov -= 5;
+        if (preset.name === 'Bumper') baseFov += 10;
+        if (preset.name === 'Helicopter') baseFov -= 10;
+        
+        return THREE.MathUtils.clamp(baseFov, 45, 110);
+    }
+
+    updateCameraEffects(delta, vehicle) {
+        // Chromatic aberration intensity based on speed
+        if (this.eccPostProcessing && this.eccPostProcessing.uniforms) {
+            const speed = vehicle.getSpeedKmh();
+            const chromaticIntensity = Math.min(speed / 400, 0.01);
+            if (this.eccPostProcessing.uniforms.chromaticAberration) {
+                this.eccPostProcessing.uniforms.chromaticAberration.value = chromaticIntensity;
+            }
+        }
+
+        // Vignette intensity when drifting
+        if (this.eccPostProcessing && this.eccPostProcessing.uniforms) {
+            const driftAngle = Math.abs(vehicle.driftAngle || 0);
+            const vignetteIntensity = driftAngle > 0.3 ? Math.min(driftAngle * 0.3, 0.5) : 0.15;
+            if (this.eccPostProcessing.uniforms.vignette) {
+                this.eccPostProcessing.uniforms.vignette.value = vignetteIntensity;
+            }
+        }
+    }
+
+    // Camera transition system
+    setCameraMode(mode, duration = 1.0) {
+        if (mode === this.cameraMode) return;
+        
+        this.cameraTransition = {
+            from: this.cameraMode,
+            to: mode,
+            startTime: performance.now(),
+            duration: duration * 1000,
+            fromPos: this.camera.position.clone(),
+            fromTarget: new THREE.Vector3().copy(this.camera.getWorldDirection(new THREE.Vector3())).add(this.camera.position),
+            fromFov: this.camera.fov
+        };
+        this.cameraMode = mode;
+    }
+
+    // Replay camera system
+    getReplayCameraState() {
+        const vehicle = this.physics.getVehicle();
+        if (!vehicle) return null;
+
+        const chassis = vehicle.chassisBody;
+        const pos = new THREE.Vector3().copy(chassis.position);
+        const quat = new THREE.Quaternion().copy(chassis.quaternion);
+
+        return {
+            position: this.camera.position.clone(),
+            target: new THREE.Vector3().copy(this.camera.getWorldDirection(new THREE.Vector3())).add(this.camera.position),
+            fov: this.camera.fov,
+            vehiclePosition: pos.clone(),
+            vehicleRotation: quat.clone(),
+            vehicleSpeed: vehicle.getSpeedKmh(),
+            vehicleDriftAngle: vehicle.driftAngle,
+            timestamp: performance.now()
+        };
+    }
+
+    applyReplayCameraState(state) {
+        if (!state) return;
+        this.camera.position.copy(state.position);
+        this.camera.lookAt(state.target);
+        this.camera.fov = state.fov;
+        this.camera.updateProjectionMatrix();
+    }
+
+    registerImpact(force) {
+        this.lastImpactTime = performance.now();
+        this.lastImpactForce = force;
+    }
+
+    updateCameraTransition(delta) {
+        if (!this.cameraTransition) return;
+
+        const elapsed = performance.now() - this.cameraTransition.startTime;
+        const progress = Math.min(elapsed / this.cameraTransition.duration, 1.0);
+
+        // Smooth easing
+        const eased = this.easeInOutCubic(progress);
+
+        // For now, just complete the transition instantly since we're already using lerp in updateCamera
+        // This could be expanded for more complex transitions
+        if (progress >= 1.0) {
+            this.cameraTransition = null;
+        }
+    }
+
+    easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
 
     updateHUD() {
@@ -1893,7 +2077,9 @@ export class Game {
     }
 
     nextCameraMode() {
-        this.cameraMode = (this.cameraMode + 1) % 4;
+        const maxMode = 7; // 8 camera modes (0-7)
+        const newMode = (this.cameraMode + 1) % (maxMode + 1);
+        this.setCameraMode(newMode, 0.5);
     }
 
     dispose() {
