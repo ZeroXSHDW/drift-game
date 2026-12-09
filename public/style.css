@@ -41,6 +41,8 @@
 /* --- Base Typography --- */
 html, body {
     height: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     font: normal 14px Tahoma, Verdana, Arial, sans-serif;
     color: var(--text-primary);
     background: var(--bg-primary) url('./images/bg.svg') repeat;
@@ -285,12 +287,18 @@ table { border-collapse: collapse; border-spacing: 0; }
 /* --- Game Container (full screen canvas) --- */
 #game-container {
     width: 100%;
+    max-width: 100%;
     height: 100vh;
     position: fixed;
     top: 0;
     left: 0;
     z-index: 10;
     background: #000;
+    overflow: hidden;
+}
+#game-container canvas {
+    display: block;
+    max-width: 100%;
 }
 
 /* --- Loading Screen --- */
@@ -1027,9 +1035,41 @@ table { border-collapse: collapse; border-spacing: 0; }
 }
 
 /* --- Responsive --- */
-@media (max-width: 960px) {
+@media (max-width: 980px) {
     #siteWrapper, #header, #navWrapper, #mainContent, .container {
         width: 100%;
+        max-width: 100%;
+    }
+    #header {
+        height: auto;
+    }
+    #navWrapper {
+        height: auto;
+        min-height: 44px;
+    }
+    .red ul.mega-menu {
+        width: 100%;
+        height: auto;
+        margin-left: 0;
+        padding-top: 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-around;
+    }
+    .red ul.mega-menu > li {
+        float: none;
+        width: auto;
+        height: auto;
+        margin-top: 0;
+        flex: 1 1 auto;
+    }
+    .red ul.mega-menu > li.divider {
+        display: none;
+    }
+    .red ul.mega-menu > li > a {
+        float: none;
+        width: 100%;
+        padding: 10px 8px;
     }
     .containerContent {
         width: 100%;
