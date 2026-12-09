@@ -16,6 +16,7 @@
     "perfect:once": "MAX_CYCLES=1 node scripts/autonomous-perfection-loop.js"
   },
   "devDependencies": {
+    "gh-pages": "^6.3.0",
     "terser": "^5.51.4",
     "vite": "^5.0.0"
   },
