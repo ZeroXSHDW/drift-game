@@ -29,6 +29,18 @@
     --transition-fast: 0.12s ease;
     --transition-normal: 0.2s ease;
     --transition-slow: 0.3s ease;
+
+    /* Telemetry semantic state colors (mapped onto the design system accents) */
+    --tele-cold: var(--accent-blue);
+    --tele-ok: var(--accent-green);
+    --tele-hot: var(--accent-orange);
+    --tele-critical: var(--accent-red);
+    --tele-grade-s: #ff00ff;
+    --tele-grade-a: var(--accent-blue);
+    --tele-grade-b: var(--accent-green);
+    --tele-grade-c: var(--accent-orange);
+    --tele-grade-d: var(--accent-red);
+    --tele-grade-e: var(--text-secondary);
 }
 
 /* --- Reset --- */
@@ -370,7 +382,7 @@ table { border-collapse: collapse; border-spacing: 0; }
     left: 0;
     width: 100%;
     height: 100%;
-    background: var(--bg-primary);
+    background: rgba(228, 240, 219, 0.85);
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -382,6 +394,13 @@ table { border-collapse: collapse; border-spacing: 0; }
 #menu-screen.hidden {
     opacity: 0;
     visibility: hidden;
+}
+
+#menu-car-preview {
+    width: 400px;
+    height: 300px;
+    margin-bottom: 2rem;
+    position: relative;
 }
 
 .menu-title {
@@ -592,6 +611,130 @@ table { border-collapse: collapse; border-spacing: 0; }
     gap: 12px;
 }
 
+/* --- Telemetry HUD --- */
+#telemetry-hud {
+    position: fixed;
+    bottom: 20px;
+    left: 50px;
+    background: rgba(10, 10, 15, 0.85);
+    border: 1px solid rgba(255, 107, 53, 0.3);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    min-width: 320px;
+    pointer-events: none;
+    z-index: 100;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    color: #ccc;
+}
+
+#telemetry-hud .tele-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+}
+
+#telemetry-hud .tele-wheel {
+    text-align: center;
+}
+
+#telemetry-hud .tele-label {
+    font-size: 0.7rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+#telemetry-hud .tele-value {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+#telemetry-hud .tele-value-small {
+    font-size: 0.7rem;
+    color: #888;
+    margin-top: 2px;
+}
+
+/* Tire temperature state colors - gradient from cold to critical */
+#telemetry-hud .tele-value.tire-cold { color: var(--tele-cold); }
+#telemetry-hud .tele-value.tire-optimal { color: var(--tele-ok); }
+#telemetry-hud .tele-value.tire-hot { color: var(--tele-hot); }
+#telemetry-hud .tele-value.tire-overheat { color: var(--tele-critical); }
+
+#telemetry-hud .tele-value-small.brake-cold { color: var(--tele-cold); }
+#telemetry-hud .tele-value-small.brake-optimal { color: var(--tele-ok); }
+#telemetry-hud .tele-value-small.brake-hot { color: var(--tele-hot); }
+#telemetry-hud .tele-value-small.brake-overheat { color: var(--tele-critical); }
+
+#telemetry-hud .shift-light {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #333;
+    border: 1px solid #555;
+}
+
+#telemetry-hud .shift-light.active {
+    background: var(--accent-red);
+    box-shadow: 0 0 8px var(--accent-red);
+}
+
+#telemetry-hud #drift-grade {
+    font-size: 1.5rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+/* Drift grade state colors - data-grade attribute selectors */
+#telemetry-hud .drift-grade[data-grade="S"] { color: var(--tele-grade-s); }
+#telemetry-hud .drift-grade[data-grade="A"] { color: var(--tele-grade-a); }
+#telemetry-hud .drift-grade[data-grade="B"] { color: var(--tele-grade-b); }
+#telemetry-hud .drift-grade[data-grade="C"] { color: var(--tele-grade-c); }
+#telemetry-hud .drift-grade[data-grade="D"] { color: var(--tele-grade-d); }
+#telemetry-hud .drift-grade[data-grade="E"] { color: var(--tele-grade-e); }
+
+/* Legacy class-based selectors for backward compatibility */
+#telemetry-hud .drift-grade.S { color: var(--tele-grade-s); }
+#telemetry-hud .drift-grade.A { color: var(--tele-grade-a); }
+#telemetry-hud .drift-grade.B { color: var(--tele-grade-b); }
+#telemetry-hud .drift-grade.C { color: var(--tele-grade-c); }
+#telemetry-hud .drift-grade.D { color: var(--tele-grade-d); }
+#telemetry-hud .drift-grade.E { color: var(--tele-grade-e); }
+
+#telemetry-hud .drift-angle-meter {
+    background: rgba(0, 0, 0, 0.3);
+    height: 8px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    transition: width var(--transition-fast);
+}
+
+/* Drift meter state colors - data-zone attribute selectors: ok<0.4, warn>0.4, danger>0.7 */
+#telemetry-hud .drift-angle-meter[data-zone="ok"] { background: var(--tele-ok); }
+#telemetry-hud .drift-angle-meter[data-zone="warn"] { background: var(--tele-hot); }
+#telemetry-hud .drift-angle-meter[data-zone="danger"] { background: var(--tele-critical); }
+
+/* Legacy class-based selectors for backward compatibility */
+#telemetry-hud .drift-angle-meter.warn { background: var(--tele-hot); }
+#telemetry-hud .drift-angle-meter.medium { background: var(--tele-hot); }
+#telemetry-hud .drift-angle-meter.strong { background: var(--tele-critical); }
+
+/* HUD footer section */
+#telemetry-hud .hud-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 107, 53, 0.2);
+}
+
+#telemetry-hud .angle-meter-container {
+    margin-top: 8px;
+}
+
 .drift-indicator {
     background: linear-gradient(180deg, var(--bg-panel) 0%, #e0ecf8 100%);
     border: 1px solid var(--border-light);
@@ -704,6 +847,168 @@ table { border-collapse: collapse; border-spacing: 0; }
     color: var(--accent-blue);
     box-shadow: 0 0 16px rgba(0, 90, 182, 0.4);
 }
+
+/* --- Car Cards (welcome menu grid) --- */
+.car-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: linear-gradient(180deg, #ffffff 0%, #f5f9fc 100%);
+    border: 2px solid var(--border-medium);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    overflow: hidden;
+}
+
+.car-card:hover {
+    border-color: var(--accent-blue);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.car-card.active {
+    border-color: var(--accent-orange);
+    background: linear-gradient(180deg, #fffcf5 0%, #fff8eb 100%);
+    box-shadow: 0 0 16px rgba(230, 132, 5, 0.4);
+}
+
+.car-card.active::after {
+    content: '✓';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent-orange);
+}
+
+.car-card-thumb {
+    width: 100%;
+    height: 64px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-panel);
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+
+.car-card-thumb svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.car-card-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+.car-card-meta {
+    font-size: 0.65rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+.car-card-meta .category-label,
+.car-card-meta .drivetrain-label {
+    background: var(--bg-panel);
+    border-radius: 2px;
+    padding: 1px 4px;
+    border: 1px solid var(--border-light);
+    font-weight: 500;
+}
+
+/* --- Track Cards (welcome menu grid) --- */
+.track-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    background: linear-gradient(180deg, #ffffff 0%, #f5f9fc 100%);
+    border: 2px solid var(--border-medium);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    overflow: hidden;
+}
+
+.track-card:hover {
+    border-color: var(--accent-blue);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.track-card.active {
+    border-color: var(--accent-blue);
+    background: linear-gradient(180deg, var(--bg-panel) 0%, #e0ecf8 100%);
+    box-shadow: 0 0 16px rgba(0, 90, 182, 0.4);
+}
+
+.track-card.active::after {
+    content: '✓';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+}
+
+.track-card-thumb {
+    width: 100%;
+    height: 48px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-panel);
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+
+.track-card-thumb svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.track-card-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.2;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+.track-card-desc {
+    font-size: 0.6rem;
+    color: var(--text-secondary);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+.track-card-diff {
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+    align-self: flex-start;
+    font-family: Tahoma, Verdana, sans-serif;
+}
+
+.track-card-diff.Easy { background: #d4f5d4; color: #1a9c28; }
+.track-card-diff.Medium { background: #fff3d4; color: #b38600; }
+.track-card-diff.Hard { background: #ffe0e0; color: #cc0000; }
+.track-card-diff.Expert { background: #ffd4d4; color: #990000; }
+.track-card-diff.Practice { background: #d4e8ff; color: #005ab6; }
 
 /* --- Controls Help --- */
 .controls-help {
