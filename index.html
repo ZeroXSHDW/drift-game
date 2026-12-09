@@ -9,39 +9,11 @@
     <link rel="icon" type="image/svg+xml" href="./images/style/background.svg">
     <link rel="apple-touch-icon" href="./images/style/background.svg">
     <title>Drift Game - JDM Drifting</title>
-<<<<<<< HEAD
-    <link rel="stylesheet" href="/style.css">
-    <link rel="icon" type="image/svg+xml" href="/images/style/background.svg">
-
-    <script>
-      (function() {
-        var panel = null;
-        function ensurePanel() {
-          if (panel || !document.body) return null;
-          panel = document.createElement('div');
-          panel.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;max-height:40%;overflow:auto;background:rgba(8,44,81,0.95);color:#cc0000;font-family:monospace;font-size:11px;padding:10px;z-index:99999;border:1px solid #cc0000;border-radius:5px;display:none;';
-          panel.id = 'js-error-panel';
-          document.body.appendChild(panel);
-          return panel;
-        }
-        // Script runs in <head> where document.body is null — defer until body exists.
-        if (document.body) {
-          ensurePanel();
-        } else {
-          document.addEventListener('DOMContentLoaded', ensurePanel);
-        }
-        function show(msg) {
-          ensurePanel();
-          if (!panel) return;
-          panel.style.display = 'block';
-          var d = document.createElement('div'); d.textContent = msg; d.style.marginBottom = '6px'; panel.appendChild(d);
-        }
-        window.onerror = function(msg, url, line) { show('ERROR: ' + msg + ' at ' + url + ':' + line); return true; };
-        window.onunhandledrejection = function(e) { show('UNHANDLED: ' + String(e.reason)); };
-      })();
-    </script>
-
-    
+    <link rel="canonical" href="https://drift.muezli-server.com/">
+    <meta property="og:url" content="https://drift.muezli-server.com/">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="icon" type="image/svg+xml" href="./images/style/background.svg">
+    <script src="./error-guard.js"></script>
   <script type="module" crossorigin src="/assets/index-5W0pp0JY.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/three-BUyl5Yse.js">
   <link rel="modulepreload" crossorigin href="/assets/ui-B2O3meO6.js">
@@ -54,70 +26,6 @@
   <link rel="modulepreload" crossorigin href="/assets/cars-CRdxR1Gb.js">
   <link rel="modulepreload" crossorigin href="/assets/input-BgoX3YIe.js">
   <link rel="modulepreload" crossorigin href="/assets/career-BJJTPuow.js">
-||||||| f87f581
-    <link rel="stylesheet" href="/style.css">
-    <link rel="icon" type="image/svg+xml" href="/images/style/background.svg">
-
-    <script>
-      (function() {
-        var panel = null;
-        function ensurePanel() {
-          if (panel || !document.body) return null;
-          panel = document.createElement('div');
-          panel.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;max-height:40%;overflow:auto;background:rgba(8,44,81,0.95);color:#cc0000;font-family:monospace;font-size:11px;padding:10px;z-index:99999;border:1px solid #cc0000;border-radius:5px;display:none;';
-          panel.id = 'js-error-panel';
-          document.body.appendChild(panel);
-          return panel;
-        }
-        // Script runs in <head> where document.body is null — defer until body exists.
-        if (document.body) {
-          ensurePanel();
-        } else {
-          document.addEventListener('DOMContentLoaded', ensurePanel);
-        }
-        function show(msg) {
-          ensurePanel();
-          if (!panel) return;
-          panel.style.display = 'block';
-          var d = document.createElement('div'); d.textContent = msg; d.style.marginBottom = '6px'; panel.appendChild(d);
-        }
-        window.onerror = function(msg, url, line) { show('ERROR: ' + msg + ' at ' + url + ':' + line); return true; };
-        window.onunhandledrejection = function(e) { show('UNHANDLED: ' + String(e.reason)); };
-      })();
-    </script>
-
-    
-  <script type="module" crossorigin src="/assets/index-CFsDYrDp.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/three-DTzkkQqz.js">
-  <link rel="modulepreload" crossorigin href="/assets/ui-Hr3L9P55.js">
-  <link rel="modulepreload" crossorigin href="/assets/tracks-BykplwBW.js">
-  <link rel="modulepreload" crossorigin href="/assets/physics-BcjTeH3L.js">
-  <link rel="modulepreload" crossorigin href="/assets/telemetry-C7cMx8kH.js">
-  <link rel="modulepreload" crossorigin href="/assets/core-BnSpV_3a.js">
-  <link rel="modulepreload" crossorigin href="/assets/ai-DuVO9dQj.js">
-  <link rel="modulepreload" crossorigin href="/assets/racing-DChmb0sH.js">
-  <link rel="modulepreload" crossorigin href="/assets/cars-BT_3PFz9.js">
-  <link rel="modulepreload" crossorigin href="/assets/input-CBcreKXA.js">
-  <link rel="modulepreload" crossorigin href="/assets/career-BXLFyc_9.js">
-=======
-    <link rel="canonical" href="https://drift.muezli-server.com/">
-    <meta property="og:url" content="https://drift.muezli-server.com/">
-    <link rel="stylesheet" href="./style.css">
-    <link rel="icon" type="image/svg+xml" href="./images/style/background.svg">
-    <script src="./error-guard.js"></script>
-  <script type="module" crossorigin src="/assets/index-xBouZrWt.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/three-DTzkkQqz.js">
-  <link rel="modulepreload" crossorigin href="/assets/ui-BEqR0nOV.js">
-  <link rel="modulepreload" crossorigin href="/assets/tracks-BykplwBW.js">
-  <link rel="modulepreload" crossorigin href="/assets/physics-BcjTeH3L.js">
-  <link rel="modulepreload" crossorigin href="/assets/telemetry-C7cMx8kH.js">
-  <link rel="modulepreload" crossorigin href="/assets/core-BnSpV_3a.js">
-  <link rel="modulepreload" crossorigin href="/assets/ai-DuVO9dQj.js">
-  <link rel="modulepreload" crossorigin href="/assets/racing-DChmb0sH.js">
-  <link rel="modulepreload" crossorigin href="/assets/cars-BT_3PFz9.js">
-  <link rel="modulepreload" crossorigin href="/assets/input-CBcreKXA.js">
-  <link rel="modulepreload" crossorigin href="/assets/career-BXLFyc_9.js">
->>>>>>> origin/main
 </head>
 <body>
     <div id="siteWrapper">
