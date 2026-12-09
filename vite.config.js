@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite';
 
+const basePath = process.env.VITE_BASE_PATH || '/';
+
 export default defineConfig({
     root: '.',
-    base: '/',
+    base: basePath,
     publicDir: 'public',
     build: {
         outDir: 'dist',
@@ -73,7 +75,7 @@ export default defineConfig({
     },
     experimental: {
         renderBuiltUrl(filename) {
-            return `/${filename}`;
+            return `${basePath.replace(/\/$/, '')}/${filename}`;
         }
     }
 });

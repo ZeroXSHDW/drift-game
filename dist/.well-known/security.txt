@@ -1,0 +1,6 @@
+Contact: https://muezli-server.com/contact
+Contact: mailto:hello@zerodevllc.com
+Expires: 2027-08-22T00:00:00Z
+Preferred-Languages: en
+Canonical: https://drift.muezli-server.com/.well-known/security.txt
+Policy: https://drift.muezli-server.com/SECURITY.md
