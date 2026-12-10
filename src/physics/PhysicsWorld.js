@@ -779,6 +779,12 @@ export class AdvancedVehiclePhysics {
             // Wheel world position
             const wheelPos = _scratchWheelPos.copy(this.wheelPositions[key]).applyQuaternion(this.quaternion).add(this.position);
             
+            // Guard against null world (e.g., during initialization/destruction)
+            if (!this.world) {
+                wheel.contact = false;
+                return;
+            }
+            
             // Raycast for ground contact. The chassis origin rides at ~0.5m
             // and wheel attachment points sit ~0.35m above it, so a 0.5m ray
             // can never reach the y=0 ground plane. Use a wheel-radius-scale

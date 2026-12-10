@@ -9,7 +9,7 @@ async function playtest() {
   
   // Wait for game to load
   console.log('Waiting for game to load...');
-  await page.goto('http://localhost:3002', { waitUntil: 'networkidle', timeout: 30000 });
+  await page.goto('http://localhost:5173', { waitUntil: 'networkidle', timeout: 30000 });
   await page.waitForTimeout(5000);
   
   // Check initial FPS from document.title

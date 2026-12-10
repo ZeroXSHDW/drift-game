@@ -24,7 +24,6 @@ const INSTANCE_VERTEX_SHADER = `
     varying float vLifeRatio;
     varying float vSize;
     varying vec3 vWorldPos;
-    varying float vTurbulence;
     varying float vTempFactor;
     
     // Simplex noise for turbulence
@@ -99,7 +98,6 @@ const INSTANCE_VERTEX_SHADER = `
         // Calculate life ratio
         float lifeRatio = instanceLife / instanceMaxLife;
         vLifeRatio = lifeRatio;
-        vTurbulence = instanceTurbulence;
         vTempFactor = instanceTempFactor;
         
         // Update position with velocity (simulated on GPU)
@@ -161,7 +159,6 @@ const INSTANCE_FRAGMENT_SHADER = `
     varying float vLifeRatio;
     varying float vSize;
     varying vec3 vWorldPos;
-    varying float vTurbulence;
     varying float vTempFactor;
     
     uniform float time;
@@ -217,7 +214,9 @@ const INSTANCE_FRAGMENT_SHADER = `
         finalColor += vec3(emission);
         
         // Premultiply alpha for additive blending
-        float finalAlpha = alpha * density;
+        // Use vSize to scale alpha - larger particles are more visible
+        float sizeFactor = clamp(vSize / 4.0, 0.5, 1.5); // Normalize size to reasonable alpha range
+        float finalAlpha = alpha * density * sizeFactor;
         gl_FragColor = vec4(finalColor * finalAlpha, finalAlpha);
     }
 `;

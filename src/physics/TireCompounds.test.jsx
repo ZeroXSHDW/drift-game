@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import TireCompoundManager from './TireCompounds.js';
-import TirePressureModel from './TirePressureModel.js';
+import { TireCompoundManager, TirePressureModel } from './TireCompounds.js';
 
 let tireCompoundManager;
 

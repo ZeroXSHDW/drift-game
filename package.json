@@ -19,6 +19,7 @@
     "@vitest/coverage-v8": "^1.1.0",
     "gh-pages": "^6.3.0",
     "jsdom": "^31.0.1",
+    "playwright": "^1.66.0-alpha-2026-11-18",
     "terser": "^5.51.4",
     "vite": "^5.0.0",
     "vitest": "^1.6.0"

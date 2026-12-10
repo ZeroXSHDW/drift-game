@@ -723,7 +723,6 @@ export const LensFlareShader = {
         sunPosition: { value: new THREE.Vector3(0, 1, 0) },
         sunColor: { value: new THREE.Color(0xffeeaa) },
         sunIntensity: { value: 1.0 },
-        cameraPosition: { value: new THREE.Vector3(0, 0, 0) },
         time: { value: 0.0 },
         threshold: { value: 0.9 },
         ghostCount: { value: 8 },
@@ -743,7 +742,6 @@ export const LensFlareShader = {
         uniform vec3 sunPosition;
         uniform vec3 sunColor;
         uniform float sunIntensity;
-        uniform vec3 cameraPosition;
         uniform float time;
         uniform float threshold;
         uniform int ghostCount;
