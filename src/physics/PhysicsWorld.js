@@ -160,6 +160,8 @@ export class PhysicsWorld {
         // Deposit marks at rear wheels
         const rearWheels = ['rl', 'rr'];
         rearWheels.forEach(key => {
+            if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+            
             const wheelPos = vehicle.wheelPositions[key].clone()
                 .applyQuaternion(vehicle.quaternion)
                 .add(vehicle.position);

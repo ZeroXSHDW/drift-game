@@ -335,6 +335,8 @@ export class ForceFeedbackSystem {
         ['fl', 'fr', 'rl', 'rr'].forEach(key => {
             const wheel = vehicle.wheels[key];
             if (wheel.contact) {
+                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+                
                 const wheelPos = vehicle.wheelPositions[key].clone()
                     .applyQuaternion(vehicle.quaternion)
                     .add(vehicle.position);
@@ -420,11 +422,15 @@ export class ForceFeedbackSystem {
         // Surface-dependent intensity
         let surfaceRoughness = 0.3; // Default asphalt
         if (this.physicsWorld && this.physicsWorld.trackSurfaceManager) {
-            const wheelPos = vehicle.wheelPositions.fl.clone()
-                .applyQuaternion(vehicle.quaternion)
-                .add(vehicle.position);
-            const surface = this.physicsWorld.getSurfaceProperties(wheelPos.x, wheelPos.z);
-            surfaceRoughness = surface.roughness || 0.3;
+            if (!vehicle.wheelPositions?.fl || !vehicle.quaternion || !vehicle.position) {
+                surfaceRoughness = 0.3;
+            } else {
+                const wheelPos = vehicle.wheelPositions.fl.clone()
+                    .applyQuaternion(vehicle.quaternion)
+                    .add(vehicle.position);
+                const surface = this.physicsWorld.getSurfaceProperties(wheelPos.x, wheelPos.z);
+                surfaceRoughness = surface.roughness || 0.3;
+            }
         }
 
         this.state.roadVibration = Math.abs(roadTexture) * surfaceRoughness * this.options.roadGain * THREE.MathUtils.clamp(speedKmh / 200, 0.1, 1);

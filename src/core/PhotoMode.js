@@ -31,7 +31,7 @@ export class PhotoMode {
         if (!this.options.enabled) return;
         this.active = true;
         const vehicle = this.game.physics.getVehicle();
-        if (vehicle) {
+        if (vehicle && vehicle.position) {
             this.cameraPos.copy(vehicle.position)
                 .add(new THREE.Vector3(0, 5, -12));
             this.cameraTarget.copy(vehicle.position);
@@ -66,7 +66,7 @@ export class PhotoMode {
 
         const vehicle = this.game.physics.getVehicle();
 
-        if (this.cameraMode === 'orbit' && vehicle) {
+        if (this.cameraMode === 'orbit' && vehicle && vehicle.position) {
             this.orbitAngle += 0.5 * delta;
             const x = vehicle.position.x + Math.cos(this.orbitAngle) * this.orbitDistance;
             const z = vehicle.position.z + Math.sin(this.orbitAngle) * this.orbitDistance;

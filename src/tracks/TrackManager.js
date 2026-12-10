@@ -1901,6 +1901,7 @@ export class TrackManager {
     
     checkConeCollisions(vehicle) {
         if (!vehicle) return;
+        if (!vehicle.position) return;
         
         const vehiclePos = vehicle.position;
         
@@ -1985,9 +1986,11 @@ export class TrackManager {
     checkCheckpoints(vehicle) {
         // Simplified checkpoint system
         if (!vehicle) return;
+        if (!vehicle.position) return;
         
         // Check if crossed start/finish
         const track = this.currentTrack;
+        if (!track || !track.startPosition) return;
         const startPos = track.startPosition;
         const dist = vehicle.position.distanceTo(startPos);
         

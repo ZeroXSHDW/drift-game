@@ -926,7 +926,7 @@ class DriftGame {
             this.loadTrackEvolution();
         } else if (this.trackEvolution) {
             const vehicle = this.game.physics.getVehicle();
-            if (vehicle) {
+            if (vehicle && vehicle.position) {
                 const props = this.trackEvolution.getSurfaceProperties(vehicle.position.x, vehicle.position.z);
                 this.ui.showDriftMessage(
                     `Track: Grip ${(props.grip*100).toFixed(0)}% | Rubber ${(props.rubber*100).toFixed(0)}% | Marbles ${(props.marbles*100).toFixed(0)}% | Temp ${props.temperature.toFixed(1)}°C`,
@@ -1197,6 +1197,8 @@ class DriftGame {
 
         const vehicle = this.game.physics.getVehicle();
         if (vehicle) {
+            if (!vehicle.position || !vehicle.quaternion) return;
+            
             // Track lap time during session
             if (this.game.sessionActive && !this.isPaused && !this.countdownActive) {
                 this.game.lapTime += delta * 1000;
@@ -1478,7 +1480,7 @@ class DriftGame {
         const gripEl = document.getElementById('track-grip');
         if (gripEl && this.trackEvolution && this.game.physics) {
             const vehicle = this.game.physics.getVehicle();
-            if (vehicle) {
+            if (vehicle && vehicle.position) {
                 const props = this.trackEvolution.getSurfaceProperties(vehicle.position.x, vehicle.position.z);
                 const gripPercent = Math.round(props.grip * 100);
                 gripEl.textContent = gripPercent + '%';
@@ -1550,10 +1552,13 @@ class DriftGame {
 
             const track = this.tracks.getCurrentTrack();
             if (track && this.game.physics.vehicle) {
-                this.game.physics.vehicle.position.copy(track.startPosition);
-                this.game.physics.vehicle.quaternion.setFromEuler(track.startRotation);
-                this.game.physics.vehicle.velocity.set(0, 0, 0);
-                this.game.physics.vehicle.angularVelocity.set(0, 0, 0);
+                const vehicle = this.game.physics.vehicle;
+                if (!vehicle.position || !vehicle.quaternion) return;
+                
+                vehicle.position.copy(track.startPosition);
+                vehicle.quaternion.setFromEuler(track.startRotation);
+                vehicle.velocity.set(0, 0, 0);
+                vehicle.angularVelocity.set(0, 0, 0);
             }
 
             // Start replay recording
@@ -1870,6 +1875,8 @@ class DriftGame {
         const vehicle = this.game.physics.getVehicle();
         const track = this.tracks.getCurrentTrack();
         if (vehicle && track) {
+            if (!vehicle.position || !vehicle.quaternion) return;
+            
             // Full physics reset first so a spin-out or corrupted frame can't
             // leave stale suspension/force state behind the reposition.
             if (typeof vehicle.reset === 'function') vehicle.reset();

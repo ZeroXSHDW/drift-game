@@ -276,6 +276,7 @@ class TimeTrialMode extends BaseGameMode {
     checkSectors(vehicle, state) {
         const track = this.game.tracks.getCurrentTrack();
         if (!track || !track.checkpoints) return;
+        if (!vehicle || !vehicle.position) return;
         
         const pos = vehicle.position;
         const currentCP = track.checkpoints[state.currentSector];
@@ -417,6 +418,7 @@ class DriftBattleMode extends BaseGameMode {
         const vehicle = this.game.physics.getVehicle();
         const opponent = state.opponent;
         if (!vehicle || !opponent) return;
+        if (!vehicle.position || !opponent.position) return;
         
         // Calculate proximity and angle sync
         const dist = vehicle.position.distanceTo(opponent.position);
@@ -448,6 +450,7 @@ class DriftBattleMode extends BaseGameMode {
     checkClippingPoints(vehicle, state) {
         const track = this.game.tracks.getCurrentTrack();
         if (!track || !track.clippingPoints) return;
+        if (!vehicle || !vehicle.position) return;
         
         track.clippingPoints.forEach(cp => {
             if (!cp.hit) {
@@ -466,6 +469,7 @@ class DriftBattleMode extends BaseGameMode {
         // Round complete when player crosses finish line
         const track = this.game.tracks.getCurrentTrack();
         if (!track || !track.startPosition) return false;
+        if (!vehicle || !vehicle.position) return false;
         
         const dist = vehicle.position.distanceTo(track.startPosition);
         return dist < 10 && state.round > 0;
@@ -663,6 +667,7 @@ class TougeMode extends BaseGameMode {
     checkSectionProgress(vehicle, state) {
         const track = this.game.tracks.getCurrentTrack();
         if (!track || !track.tougeSections) return;
+        if (!vehicle || !vehicle.position) return;
         
         const section = track.tougeSections[state.section];
         if (!section) return;
@@ -851,6 +856,7 @@ class GymkhanaMode extends BaseGameMode {
     checkFigure8(vehicle, state) {
         const track = this.game.tracks.getCurrentTrack();
         if (!track.figure8Zone) return;
+        if (!vehicle || !vehicle.position) return;
         
         const zone = track.figure8Zone;
         const distToCenter = vehicle.position.distanceTo(zone.center);
@@ -948,6 +954,7 @@ class GymkhanaMode extends BaseGameMode {
     checkParallelPark(vehicle, state) {
         const track = this.game.tracks.getCurrentTrack();
         if (!track.parkSpot) return;
+        if (!vehicle || !vehicle.position) return;
         
         const spot = track.parkSpot;
         const dist = vehicle.position.distanceTo(spot.position);
@@ -971,6 +978,7 @@ class GymkhanaMode extends BaseGameMode {
     checkDriftGates(vehicle, state) {
         const track = this.game.tracks.getCurrentTrack();
         if (!track.driftGates) return;
+        if (!vehicle || !vehicle.position) return;
         
         track.driftGates.forEach(gate => {
             if (gate.passed) return;
@@ -1191,6 +1199,7 @@ class EnduranceMode extends BaseGameMode {
     checkPitEntry(vehicle, state) {
         const track = this.game.tracks.getCurrentTrack();
         if (!track || !track.pitLane) return;
+        if (!vehicle || !vehicle.position) return;
         
         const dist = vehicle.position.distanceTo(track.pitLane.entry);
         if (dist < 10 && vehicle.getSpeedKmh() < 60) {
@@ -1282,6 +1291,7 @@ class CheckpointRushMode extends BaseGameMode {
         
         const vehicle = this.game.physics.getVehicle();
         if (!vehicle) return;
+        if (!vehicle.position) return;
         
         const cp = state.checkpoints[state.currentCheckpoint];
         if (!cp) {

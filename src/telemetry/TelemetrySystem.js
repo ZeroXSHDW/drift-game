@@ -29,6 +29,7 @@ export class TelemetrySystem {
 
     recordFrame(vehicle, input, delta) {
         if (!this.recording || !vehicle) return;
+        if (!vehicle.position || !vehicle.quaternion || !vehicle.velocity || !vehicle.angularVelocity) return;
 
         const frame = {
             t: this.frameCount * delta,

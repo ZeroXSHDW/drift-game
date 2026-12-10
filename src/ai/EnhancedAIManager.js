@@ -432,6 +432,8 @@ export class EnhancedAIOpponent {
     }
 
     isAhead(vehicle) {
+        if (!vehicle.position || !this.position || !this.quaternion) return false;
+        
         const toVehicle = vehicle.position.clone().sub(this.position);
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
         return forward.dot(toVehicle.normalize()) > 0;

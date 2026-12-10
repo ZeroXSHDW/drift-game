@@ -667,6 +667,7 @@ export class AudioEngine {
 
     updateSpatialPositions() {
         if (!this.vehicle) return;
+        if (!this.vehicle.position || !this.vehicle.quaternion) return;
 
         const pos = this.vehicle.position;
         const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.vehicle.quaternion);

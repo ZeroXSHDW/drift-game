@@ -265,6 +265,8 @@ export class DynamicTrackEvolution {
         ['fl', 'fr', 'rl', 'rr'].forEach(key => {
             const wheel = vehicle.wheels[key];
             if (!wheel.contact) return;
+            
+            if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
 
             const wheelPos = vehicle.wheelPositions[key].clone()
                 .applyQuaternion(vehicle.quaternion)

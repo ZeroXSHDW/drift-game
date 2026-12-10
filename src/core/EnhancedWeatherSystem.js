@@ -345,7 +345,7 @@ export class EnhancedWeatherSystem {
             
             // Wind from vehicle motion
             let windX = 0, windZ = 0;
-            if (vehicle) {
+            if (vehicle && vehicle.quaternion) {
                 const speed = vehicle.getSpeedKmh?.() || 0;
                 const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(vehicle.quaternion);
                 windX = -forward.x * speed * 0.02;
@@ -464,6 +464,9 @@ export class EnhancedWeatherSystem {
             const speed = vehicle.getSpeedKmh?.() || 0;
             if (speed < 30) return; // Minimum speed for spray
             
+            // Check required vehicle properties exist
+            if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+            
             // Wheel position
             const wheelPos = vehicle.wheelPositions[key].clone()
                 .applyQuaternion(vehicle.quaternion)
@@ -560,8 +563,8 @@ export class EnhancedWeatherSystem {
             if (!wheel || !wheel.contact) return;
             
             const speed = vehicle.getSpeedKmh?.() || 0;
-            const tirePressure = vehicle.tirePressure || 2.2; // bar
-            const treadDepth = vehicle.tireTreadDepth || 8; // mm
+            const tirePressure = vehicle.tirePressure ?? vehicle.frontTirePressure ?? vehicle.rearTirePressure ?? 2.2; // bar
+            const treadDepth = vehicle.tireTreadDepth ?? 8; // mm
             
             // Aquaplaning speed formula (simplified NASA formula)
             // V_aquaplane = 9 * sqrt(tire_pressure_psi) * (1 - water_depth / tread_depth)

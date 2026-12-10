@@ -1006,8 +1006,10 @@ export class Game {
 
     updateCarLights(vehicle) {
         if (!vehicle || !this.headlights || !this.taillights) return;
-
+        
         const chassis = vehicle.chassisBody;
+        if (!chassis) return;
+        
         const quat = new THREE.Quaternion().copy(chassis.quaternion);
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
 
@@ -1175,8 +1177,9 @@ export class Game {
         this.physics.update(delta);
 
         const vehicle = this.physics.getVehicle();
-        if (vehicle) {
-            // Update drift analytics
+        if (!vehicle || !vehicle.position || !vehicle.velocity) return;
+        
+        // Update drift analytics
             this.updateDriftAnalytics(vehicle, delta);
 
             // Audio - Granular engine synthesis
@@ -1195,6 +1198,8 @@ export class Game {
                 rearWheels.forEach(key => {
                     const wheel = vehicle.wheels[key];
                     if (wheel && wheel.contact) {
+                        if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+                        
                         const wheelPos = vehicle.wheelPositions[key].clone()
                             .applyQuaternion(vehicle.quaternion)
                             .add(vehicle.position);
@@ -1256,6 +1261,7 @@ export class Game {
         const speedKmh = vehicle.getSpeedKmh();
         const isDonut = speedKmh < 15 && avgRearSpin > 50 && vehicle.throttle > 0.5;
         if (isDonut) {
+            if (!vehicle.position) return;
             const rearPos = vehicle.position.clone();
             const compoundData = this.physics.getTireCompoundData?.();
             const compoundId = compoundData ? compoundData.id : 'medium';
@@ -1266,6 +1272,8 @@ export class Game {
         rearWheels.forEach(key => {
             const wheel = vehicle.wheels[key];
             if (wheel && wheel.contact) {
+                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+                
                 const wheelPos = vehicle.wheelPositions[key].clone()
                     .applyQuaternion(vehicle.quaternion)
                     .add(vehicle.position);
@@ -1311,7 +1319,6 @@ export class Game {
 
             // Update drift trail visual
             this.updateDriftTrail(vehicle, delta);
-        }
 
         // Update particles
         this.particles.update(delta);
@@ -1374,6 +1381,7 @@ export class Game {
     updateCollisionDamage(delta) {
         const vehicle = this.physics.getVehicle();
         if (!vehicle || !this.damageSystem) return;
+        if (!vehicle.position || !vehicle.velocity) return;
 
         const speed = vehicle.getSpeedKmh();
         const pos = vehicle.position;
@@ -1409,6 +1417,8 @@ export class Game {
         if (!vehicle) return;
 
         const chassis = vehicle.chassisBody;
+        if (!chassis) return;
+        
         const pos = new THREE.Vector3().copy(chassis.position);
         const quat = new THREE.Quaternion().copy(chassis.quaternion);
 
@@ -1600,6 +1610,8 @@ export class Game {
         if (!vehicle) return null;
 
         const chassis = vehicle.chassisBody;
+        if (!chassis) return null;
+        
         const pos = new THREE.Vector3().copy(chassis.position);
         const quat = new THREE.Quaternion().copy(chassis.quaternion);
 
@@ -1939,6 +1951,7 @@ export class Game {
 
     updateDriftTrail(vehicle, delta) {
         if (!this.driftTrail) return;
+        if (!vehicle || !vehicle.position) return;
 
         const isDrifting = vehicle.isDrifting && vehicle.getSpeedKmh() > 30;
         const pos = vehicle.position;

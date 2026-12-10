@@ -284,6 +284,8 @@ export class TrackEvolution {
                 const wheel = vehicle.wheels[key];
                 if (!wheel || !wheel.contact) return;
                 
+                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+                
                 const wheelPos = vehicle.wheelPositions[key].clone()
                     .applyQuaternion(vehicle.quaternion)
                     .add(vehicle.position);
@@ -380,6 +382,8 @@ export class TrackEvolution {
                 const wheel = vehicle.wheels[key];
                 if (!wheel || !wheel.contact) return;
                 
+                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+                
                 const wheelPos = vehicle.wheelPositions[key].clone()
                     .applyQuaternion(vehicle.quaternion)
                     .add(vehicle.position);
@@ -434,6 +438,8 @@ export class TrackEvolution {
     _recordHistory(vehicles, delta) {
         vehicles.forEach(vehicle => {
             if (vehicle.isPlayer) {
+                if (!vehicle.position || !vehicle.quaternion) return;
+                
                 this.history.push({
                     time: performance.now(),
                     position: vehicle.position.clone(),

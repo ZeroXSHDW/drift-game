@@ -1851,6 +1851,7 @@ export class UIManager {
     updateMiniMap(vehicle, track) {
         if (!this.minimapCtx) this.ensureMiniMap();
         if (!vehicle || !track) return;
+        if (!vehicle.position) return;
 
         const ctx = this.minimapCtx;
         const cx = 90, cy = 90;
