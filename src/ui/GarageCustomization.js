@@ -327,7 +327,7 @@ export class GarageCustomization {
                 
                 switch (paint.type) {
                     case 'metallic':
-                        material = new THREE.MeshStandardMaterial({
+                        material = new THREE.MeshPhysicalMaterial({
                             color: baseColor,
                             metalness: paint.metalness,
                             roughness: paint.roughness,
@@ -339,8 +339,7 @@ export class GarageCustomization {
                         material = new THREE.MeshStandardMaterial({
                             color: baseColor,
                             metalness: 0,
-                            roughness: 0.9,
-                            clearcoat: 0
+                            roughness: 0.9
                         });
                         break;
                     case 'pearlescent':
@@ -356,7 +355,7 @@ export class GarageCustomization {
                         });
                         break;
                     case 'chrome':
-                        material = new THREE.MeshStandardMaterial({
+                        material = new THREE.MeshPhysicalMaterial({
                             color: baseColor,
                             metalness: 1.0,
                             roughness: 0.05,
@@ -365,7 +364,7 @@ export class GarageCustomization {
                         });
                         break;
                     case 'carbon':
-                        material = new THREE.MeshStandardMaterial({
+                        material = new THREE.MeshPhysicalMaterial({
                             color: 0x111111,
                             metalness: 0.3,
                             roughness: 0.6,

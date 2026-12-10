@@ -640,7 +640,7 @@ export class Game {
         
         // Car body (simple box for now)
         const bodyGeo = new THREE.BoxGeometry(2.8, 0.6, 4.5);
-        const bodyMat = new THREE.MeshStandardMaterial({
+        const bodyMat = new THREE.MeshPhysicalMaterial({
             color: 0xff3366,
             metalness: 0.85,
             roughness: 0.18,

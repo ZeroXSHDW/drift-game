@@ -466,6 +466,13 @@ export class LiveryEditor {
         this.emit('change');
     }
 
+    init(carId) {
+        // Initialize with car livery data if available
+        if (carId) this.carId = carId;
+        this.render();
+        return this; // Return self for chaining
+    }
+
     dispose() {
         this.texture.dispose();
         this.layers = [];

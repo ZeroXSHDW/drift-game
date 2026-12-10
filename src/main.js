@@ -379,7 +379,7 @@ class DriftGame {
         if (btnTracks) btnTracks.addEventListener('click', () => this.ui.showTrackSelection());
         if (btnSettings) btnSettings.addEventListener('click', () => this.ui.showSettings());
 
-        window.addEventListener('keydown', (e) => this.input.onKeyDown(e));
+        window.addEventListener('keydown', (e) => this.handleUnifiedKeyDown(e));
         window.addEventListener('keyup', (e) => this.input.onKeyUp(e));
 
         window.addEventListener('resize', () => this.game.onResize());
@@ -391,160 +391,163 @@ class DriftGame {
         window.addEventListener('gamepaddisconnected', (e) => {
             console.log('Gamepad disconnected');
         });
+    }
 
-        // Weather control keys
-        window.addEventListener('keydown', (e) => {
-            // Weather control keys 1-4 (skipped while photo mode is active,
-            // since photo filters 1-6 use the same number keys)
-            if (!this.game.photo.isActive()) {
-                if (e.key === '1') this.game.weather.setRain(0);
-                if (e.key === '2') this.game.weather.setRain(0.3);
-                if (e.key === '3') this.game.weather.setRain(0.7);
-                if (e.key === '4') this.game.weather.setRain(1.0);
+    handleUnifiedKeyDown(e) {
+        // Handle game-specific keys first (before routing to InputManager)
+        
+        // Weather control keys 1-4 (skipped while photo mode is active,
+        // since photo filters 1-6 use the same number keys)
+        if (!this.game.photo.isActive() && this.game.weather) {
+            if (e.key === '1') { e.preventDefault(); this.game.weather.setRain(0); }
+            if (e.key === '2') { e.preventDefault(); this.game.weather.setRain(0.3); }
+            if (e.key === '3') { e.preventDefault(); this.game.weather.setRain(0.7); }
+            if (e.key === '4') { e.preventDefault(); this.game.weather.setRain(1.0); }
+        }
+
+        // Setup panel - S key (when not in session or with modifier)
+        if (e.key === 's' || e.key === 'S') {
+            if (!this.game.sessionActive || e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                this.toggleSetupPanel();
             }
+        }
 
-            // Setup panel - S key (when not in session or with modifier)
-            if (e.key === 's' || e.key === 'S') {
-                if (!this.game.sessionActive || e.ctrlKey || e.metaKey) {
-                    e.preventDefault();
-                    this.toggleSetupPanel();
-                }
+        // Replay - V key (no modifier: Ctrl+V is the VR toggle)
+        if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (!this.game.sessionActive && this.replaySystem) {
+                this.replaySystem.toggle();
             }
+        }
 
-            // Replay - V key (no modifier: Ctrl+V is the VR toggle)
-            if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                if (!this.game.sessionActive) {
-                    this.toggleReplay();
-                }
-            }
-
-            // Leaderboards - L key (no modifier: Ctrl+L is the livery editor)
-            if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                if (!this.game.sessionActive) {
-                    this.showLeaderboards();
-                }
-            }
-
-            // Dynamic weather toggle - W key
-            if (e.key === 'w' || e.key === 'W') {
-                if (e.ctrlKey || e.metaKey) {
-                    e.preventDefault();
-                    this.toggleDynamicWeather();
-                }
-            }
-
-            // Garage customization - G key (when not in session)
-            if (e.key === 'g' || e.key === 'G') {
-                if (!this.game.sessionActive && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
-                    this.toggleGarage();
-                }
-            }
-
-            // Game Mode Selection - M key for menu, number keys for quick select
-            if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                if (!this.game.sessionActive) {
-                    e.preventDefault();
-                    this.showModeMenu();
-                }
-            }
-
-            // Quick mode keys (when not in session)
+        // Leaderboards - L key (no modifier: Ctrl+L is the livery editor)
+        if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
             if (!this.game.sessionActive) {
-                if (e.key === 'F1') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.FREE_ROAM); }
-                if (e.key === 'F2') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.TIME_TRIAL); }
-                if (e.key === 'F3') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.DRIFT_BATTLE); }
-                if (e.key === 'F4') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.TOUGE); }
-                if (e.key === 'F5') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.GYMKHANA); }
-                if (e.key === 'F6') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.CHECKPOINT_RUSH); }
+                this.showLeaderboards();
             }
+        }
 
-            // Photo mode (no modifier: Ctrl+P is the browser print dialog)
-            if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                this.game.photo.toggle();
-            }
+        // Dynamic weather toggle - W key with modifier
+        if ((e.key === 'w' || e.key === 'W') && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            this.toggleDynamicWeather();
+        }
 
-            // Ghost racing (no modifier: Ctrl+G is the garage)
-            if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                this.toggleGhost();
-            }
-
-            // Screenshot in photo mode
-            if ((e.key === 'Enter' || e.key === ' ') && this.game.photo.isActive()) {
-                this.game.photo.capture();
-            }
-
-            // Photo mode filters
-            if (this.game.photo.isActive()) {
-                if (e.key === '1') this.game.photo.setFilter('none');
-                if (e.key === '2') this.game.photo.setFilter('warm');
-                if (e.key === '3') this.game.photo.setFilter('cool');
-                if (e.key === '4') this.game.photo.setFilter('cinematic');
-                if (e.key === '5') this.game.photo.setFilter('noir');
-                if (e.key === '6') this.game.photo.setFilter('vintage');
-            }
-
-            // Repair shop - R key with Ctrl
-            if ((e.key === 'r' || e.key === 'R') && (e.ctrlKey || e.metaKey)) {
+        // Garage customization - G key with modifier (when not in session)
+        if (e.key === 'g' || e.key === 'G') {
+            if (!this.game.sessionActive && (e.ctrlKey || e.metaKey) && this.garagePanel) {
                 e.preventDefault();
-                this.toggleRepairShop();
+                this.toggleGarage();
             }
+        }
 
-            // VR toggle - V key with Ctrl
-            if ((e.key === 'v' || e.key === 'V') && (e.ctrlKey || e.metaKey)) {
+        // Game Mode Selection - M key for menu (when not in session)
+        if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (!this.game.sessionActive && this.gameModes) {
                 e.preventDefault();
-                this.toggleVR();
+                this.showModeMenu();
             }
+        }
 
-            // Track editor - T key with Ctrl
-            if ((e.key === 't' || e.key === 'T') && (e.ctrlKey || e.metaKey)) {
-                e.preventDefault();
-                this.toggleTrackEditor();
-            }
+        // Quick mode keys (when not in session)
+        if (!this.game.sessionActive && this.gameModes) {
+            if (e.key === 'F1') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.FREE_ROAM); }
+            if (e.key === 'F2') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.TIME_TRIAL); }
+            if (e.key === 'F3') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.DRIFT_BATTLE); }
+            if (e.key === 'F4') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.TOUGE); }
+            if (e.key === 'F5') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.GYMKHANA); }
+            if (e.key === 'F6') { e.preventDefault(); this.gameModes.setMode(GAME_MODES.CHECKPOINT_RUSH); }
+        }
 
-            // Livery editor - L key with Ctrl
-            if ((e.key === 'l' || e.key === 'L') && (e.ctrlKey || e.metaKey)) {
-                e.preventDefault();
-                this.toggleLiveryEditor();
-            }
+        // Photo mode (no modifier: Ctrl+P is the browser print dialog)
+        if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            this.game.photo.toggle();
+        }
 
-            // Telemetry panel - F7
-            if (e.key === 'F7') {
-                e.preventDefault();
-                this.toggleTelemetryPanel();
-            }
+        // Ghost racing (no modifier: Ctrl+G is the garage)
+        if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            this.toggleGhost();
+        }
 
-            // Force feedback settings - F8
-            if (e.key === 'F8') {
-                e.preventDefault();
-                this.toggleForceFeedbackPanel();
-            }
+        // Screenshot in photo mode
+        if ((e.key === 'Enter' || e.key === ' ') && this.game.photo.isActive()) {
+            this.game.photo.capture();
+        }
 
-            // Advanced AI debug - F9
-            if (e.key === 'F9') {
-                e.preventDefault();
-                this.toggleAIDebug();
-            }
+        // Photo mode filters
+        if (this.game.photo.isActive()) {
+            if (e.key === '1') { e.preventDefault(); this.game.photo.setFilter('none'); }
+            if (e.key === '2') { e.preventDefault(); this.game.photo.setFilter('warm'); }
+            if (e.key === '3') { e.preventDefault(); this.game.photo.setFilter('cool'); }
+            if (e.key === '4') { e.preventDefault(); this.game.photo.setFilter('cinematic'); }
+            if (e.key === '5') { e.preventDefault(); this.game.photo.setFilter('noir'); }
+            if (e.key === '6') { e.preventDefault(); this.game.photo.setFilter('vintage'); }
+        }
 
-            // Track evolution debug - F10
-            if (e.key === 'F10') {
-                e.preventDefault();
-                this.toggleTrackEvolutionDebug();
-            }
+        // Repair shop - R key with Ctrl
+        if ((e.key === 'r' || e.key === 'R') && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            this.toggleRepairShop();
+        }
 
-            // Pause / return to menu - Esc
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                if (this.countdownActive) {
-                    this.countdownActive = false;
-                    const panel = document.getElementById('countdown-panel');
-                    if (panel) panel.style.display = 'none';
-                    this.game.sessionActive = true;
-                } else {
-                    this.togglePause();
-                }
+        // VR toggle - V key with Ctrl
+        if ((e.key === 'v' || e.key === 'V') && (e.ctrlKey || e.metaKey) && this.vrSystem) {
+            e.preventDefault();
+            this.toggleVR();
+        }
+
+        // Track editor - T key with Ctrl
+        if ((e.key === 't' || e.key === 'T') && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            this.toggleTrackEditor();
+        }
+
+        // Livery editor - L key with Ctrl
+        if ((e.key === 'l' || e.key === 'L') && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            this.toggleLiveryEditor();
+        }
+
+        // Telemetry panel - F7
+        if (e.key === 'F7') {
+            e.preventDefault();
+            this.toggleTelemetryPanel();
+        }
+
+        // Force feedback settings - F8
+        if (e.key === 'F8') {
+            e.preventDefault();
+            this.toggleForceFeedbackPanel();
+        }
+
+        // Advanced AI debug - F9
+        if (e.key === 'F9') {
+            e.preventDefault();
+            this.toggleAIDebug();
+        }
+
+        // Track evolution debug - F10
+        if (e.key === 'F10') {
+            e.preventDefault();
+            this.toggleTrackEvolutionDebug();
+        }
+
+        // Escape key - pause menu (not routed to InputManager to avoid conflict with menu toggle)
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            if (this.countdownActive) {
+                this.countdownActive = false;
+                const panel = document.getElementById('countdown-panel');
+                if (panel) panel.style.display = 'none';
+                this.game.sessionActive = true;
+            } else {
+                this.togglePause();
             }
-        });
+            return; // Don't pass to InputManager for Escape key
+        }
+
+        // Route remaining keys to InputManager for driving controls
+        this.input.onKeyDown(e);
     }
 
     toggleSetupPanel() {

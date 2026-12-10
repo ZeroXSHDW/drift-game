@@ -26,7 +26,7 @@ export class EnvironmentMap {
             format: THREE.RGBAFormat,
             generateMipmaps: true,
             minFilter: THREE.LinearMipmapLinearFilter,
-            encoding: THREE.sRGBEncoding
+            colorSpace: THREE.SRGBColorSpace
         });
 
         this.cubeCamera = new THREE.CubeCamera(0.1, 2000, this.renderTarget);
@@ -118,7 +118,7 @@ export class EnvironmentMap {
         this.update();
 
         this.envMap = this.renderTarget.texture;
-        this.envMap.encoding = THREE.sRGBEncoding;
+        this.envMap.colorSpace = THREE.SRGBColorSpace;
         this.scene.environment = this.envMap;
         this.scene.background = this.envMap;
     }
@@ -128,7 +128,7 @@ export class EnvironmentMap {
         try {
             const rgbeLoader = new RGBELoader();
             const hdrTexture = await rgbeLoader.loadAsync(url);
-            hdrTexture.encoding = THREE.sRGBEncoding;
+            hdrTexture.colorSpace = THREE.SRGBColorSpace;
             // Set as scene environment and background
             this.scene.environment = hdrTexture;
             this.scene.background = hdrTexture;

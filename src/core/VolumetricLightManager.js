@@ -81,7 +81,7 @@ export class VolumetricLightManager {
                 }
             `,
             transparent: true,
-            additive: true,
+            blending: THREE.AdditiveBlending,
             depthWrite: false,
             side: THREE.BackSide
         });

@@ -4,14 +4,15 @@ import * as THREE from 'three';
 const INSTANCE_VERTEX_SHADER = `
     attribute vec3 instancePosition;
     attribute vec3 instanceVelocity;
-    attribute vec4 instanceColor; // rgb + life
+    attribute vec4 instanceColor; // rgb + alpha
     attribute float instanceSize;
-    attribute float instanceRotation;
+    // Note: THREE.js InstancedMesh auto-adds instanceRotation - DO NOT declare below
+    // attribute float instanceRotation;
     attribute float instanceLife;
     attribute float instanceMaxLife;
-    attribute float instanceActive;
-    attribute float instanceTurbulence;
     attribute float instanceTempFactor;
+    attribute float instanceTurbulence;
+    attribute float instanceActive;
     
     uniform float time;
     uniform float deltaTime;
@@ -163,7 +164,6 @@ const INSTANCE_FRAGMENT_SHADER = `
     
     uniform float time;
     uniform sampler2D noiseTexture;
-    uniform vec3 cameraPosition;
     uniform float density;
     
     void main() {
@@ -278,7 +278,6 @@ export class GPUSmokeSystem {
                 cameraNear: { value: 0.1 },
                 cameraFar: { value: 4000 },
                 noiseTexture: { value: this.noiseTexture },
-                cameraPosition: { value: new THREE.Vector3() },
                 density: { value: 1.0 }
             },
             transparent: true,
@@ -548,11 +547,9 @@ export class GPUSmokeSystem {
         const time = performance.now() * 0.001;
         
         // Update uniforms
+        // Note: cameraPosition is auto-injected by THREE.js, do NOT set it explicitly
         this.material.uniforms.time.value = time;
         this.material.uniforms.deltaTime.value = delta;
-        if (this.camera) {
-            this.material.uniforms.cameraPosition.value.copy(this.camera.position);
-        }
         
         // Update particle life on CPU (could move to GPU with transform feedback)
         for (let i = this.activeIndices.length - 1; i >= 0; i--) {
