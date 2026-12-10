@@ -356,6 +356,14 @@ class DriftGame {
         setTimeout(() => {
             document.getElementById('loading-screen').classList.add('hidden');
         }, 500);
+
+        // Auto-start game with default car/track after loading screen hides
+        // Game will auto-load and auto-play even if no car/track is selected
+        setTimeout(() => {
+            if (!this.game.running) {
+                this.startGame();
+            }
+        }, 100);
     }
     updateLoading(percent, text) {
         const progress = document.getElementById('loading-progress');
@@ -1537,6 +1545,12 @@ class DriftGame {
 
     startGame() {
         try {
+            // Idempotency guard: prevent double-start from auto-start + manual button click
+            if (this.game.running && this.ai) {
+                console.log('startGame: already running, skipping re-initialization');
+                return;
+            }
+
             // Ensure game loop is running (defensive in case core init failed)
             if (!this.game.running) {
                 this.game.start();

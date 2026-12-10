@@ -36,23 +36,29 @@ export class PhotoMode {
                 .add(new THREE.Vector3(0, 5, -12));
             this.cameraTarget.copy(vehicle.position);
         }
-        this.originalCamera = this.game.camera.clone();
-        this.originalRenderer = { ...this.game.renderer };
-        this.originalPostProcessing = this.game.postProcessing;
-        this.originalBackground = this.game.scene.background;
-        this.game.renderer.toneMappingExposure = this.exposure;
+        if (this.game.camera) {
+            this.originalCamera = this.game.camera.clone();
+            this.originalRenderer = { ...this.game.renderer };
+            this.originalPostProcessing = this.game.postProcessing;
+            this.originalBackground = this.game.scene.background;
+            this.game.renderer.toneMappingExposure = this.exposure;
+        }
         this.applyFilter();
         this.game.sessionActive = false;
     }
 
     deactivate() {
         this.active = false;
-        if (this.originalCamera) {
+        if (this.originalCamera && this.game.camera) {
             this.game.camera.copy(this.originalCamera);
         }
-        this.game.renderer.toneMappingExposure = 1.3;
-        if (this.originalBackground !== undefined) this.game.scene.background = this.originalBackground;
-        else this.game.scene.background = new THREE.Color(0x0a0a0f);
+        if (this.game.camera && this.game.renderer) {
+            this.game.renderer.toneMappingExposure = 1.3;
+        }
+        if (this.game.scene) {
+            if (this.originalBackground !== undefined) this.game.scene.background = this.originalBackground;
+            else this.game.scene.background = new THREE.Color(0x0a0a0f);
+        }
         this.game.sessionActive = true;
     }
 
@@ -75,10 +81,12 @@ export class PhotoMode {
             this.cameraTarget.copy(vehicle.position);
         }
 
-        this.game.camera.position.copy(this.cameraPos);
-        this.game.camera.lookAt(this.cameraTarget);
-        this.game.camera.fov = this.fov;
-        this.game.camera.updateProjectionMatrix();
+        if (this.game.camera) {
+            this.game.camera.position.copy(this.cameraPos);
+            this.game.camera.lookAt(this.cameraTarget);
+            this.game.camera.fov = this.fov;
+            this.game.camera.updateProjectionMatrix();
+        }
     }
 
     /**

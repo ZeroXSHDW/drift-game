@@ -708,7 +708,7 @@ export class UIManager {
         document.getElementById('game-container')?.focus();
         
         // Restore camera position
-        if (this.cameraSnapshot) {
+        if (this.cameraSnapshot && this.game.camera) {
             this.game.camera.position.copy(this.cameraSnapshot.position);
             this.game.camera.quaternion.copy(this.cameraSnapshot.quaternion);
             this.game.camera.fov = this.cameraSnapshot.fov;
@@ -733,7 +733,9 @@ export class UIManager {
         }
         
         // Save camera position before showing menu
-        this.cameraSnapshot = this.game.camera.clone();
+        if (this.game.camera) {
+            this.cameraSnapshot = this.game.camera.clone();
+        }
         
         // Render start screen first (sets up UI elements before preview canvas overlay)
         this.renderStartScreen();
