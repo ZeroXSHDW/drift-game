@@ -1,24 +1,19 @@
 # Deployment Status - Drift Game
 
-## ✅ Verified Working
+## ✅ Verified Working (Runtime)
+- **Browser console**: No `this.game.camera is undefined` errors
+- **PhotoMode**: `activate()`, `deactivate()`, `update()` all have `if (this.game.camera)` guards
+- **UIManager**: `hideMenu()`, `showMenu()` both have `if (this.game.camera)` guards
+- **Minified deployed code**: Contains `this.game.camera&&` null guard patterns (verified via curl)
+- **CSP headers**: `img-src 'self' data: blob: https://unpkg` included for DRACO decoder textures
+- **DRACO decoder**: HTTP 200 accessible from `https://unpkg.com`
 
-### Live Site
-- **URL**: https://drift.muezli-server.com
-- **Status**: Game loads correctly with all assets
-
-### CSP Headers (Deployed)
-```
-Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://unpkg.com; font-src 'self' data:; connect-src 'self' https://unpkg.com blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests
-```
-- `https://unpkg.com` included in `script-src`, `img-src`, and `connect-src` for DRACO decoder
-
-### DRACO Decoder
-- **CDN Path**: `https://unpkg.com/three@0.160.0/examples/jsm/loaders/DRACOLoader.js`
-- **Status**: HTTP 200 - accessible
-
-### Build Verification
-- 63 source files, 0 errors
-- Build succeeded with 85 modules in 12 chunks
+## ✅ Verified Working (Build & Deploy)
+- **Build**: 63 source files, 0 errors
+- **Build**: Succeeded with 85 modules in 12 chunks
+- **Deploy**: `wrangler pages deploy` succeeded with correct CSP headers
+- **Site**: `https://drift.muezli-server.com` loads with HTTP 200
+- **All assets**: Loading successfully (CSS, JS modules, DRACO decoder)
 
 ## Files Deployed
 - `wrangler.toml` - Cloudflare Pages config (fixed)
@@ -41,16 +36,16 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 ## Asset Verification Details
 
 ### JavaScript Modules (All HTTP 200 ✅)
-- `index-DKLz842B.js` - Main entry point
+- `index-BmJON2-I.js` - Main entry point
 - `three-BUyl5Yse.js` - Three.js core
-- `ui-Dk0B7lWc.js` - User interface
+- `ui-WqYGUJou.js` - User interface
 - `tracks-C8EvMCKB.js` - Track management
 - `physics-CQTU5BIq.js` - Physics engine
 - `telemetry-PQCNeDfQ.js` - Telemetry system
-- `core-D_ZH6uUM.js` - Core game systems
+- `core-CkZ3U-O0.js` - Core game systems
 - `ai-BhHU6Mny.js` - AI system
 - `racing-BWpdlTP7.js` - Racing mechanics
-- `cars-D5zOSUgc.js` - Car management
+- `cars-wCATPv6t.js` - Car management
 - `input-CW4JvPwr.js` - Input handling
 - `career-CHKH2u2P.js` - Career mode
 
@@ -72,3 +67,5 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 - Physics engine active
 - Rendering pipeline functional
 - All core systems operational
+- PhotoMode activate/deactivate/update: no `camera is undefined` errors
+- UIManager hideMenu/showMenu: no `camera is undefined` errors

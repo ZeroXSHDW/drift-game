@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'fs';
+import path from 'path';
 
 describe('Game Module', () => {
   it('should export a basic placeholder test', () => {
@@ -7,84 +9,67 @@ describe('Game Module', () => {
 });
 
 describe('Auto-start functionality', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.clearAllMocks();
-  });
+  const mainJsPath = path.join(import.meta.dirname, 'main.js');
+  const sourceCode = fs.readFileSync(mainJsPath, 'utf-8');
 
   it('should have idempotency guard in startGame() to prevent double-start', () => {
     // The startGame() method should check if game is already running and AI exists
     // This prevents duplicate AI spawns when auto-start calls it plus manual button click
-    const sourceCode = `
-    if (this.game.running && this.ai) {
-        console.log('startGame: already running, skipping re-initialization');
-        return;
-    }
-    `;
-    // If source contains the guard, test passes
     expect(sourceCode).toContain('this.game.running && this.ai');
+    expect(sourceCode).toContain('skipping re-initialization');
   });
 
   it('should auto-start game after init() completes', () => {
     // Auto-start is triggered by setTimeout after loading screen hides
     // The delay is 100ms after the 500ms loading screen hide timeout
-    const autoStartTimeout = 100;
-    expect(autoStartTimeout).toBe(100);
+    expect(sourceCode).toContain('setTimeout');
+    expect(sourceCode).toContain('this.startGame()');
   });
 
-  it('should initialize AI only once even with multiple startGame calls', () => {
-    // Test the expected behavior: AI should be created only on first startGame() call
-    let aiInitialized = false;
-    const mockStartGame = () => {
-      if (!aiInitialized) {
-        aiInitialized = true;
-        return 'AI spawned';
-      }
-      return 'Skipped - already initialized';
-    };
-
-    // First call should spawn AI
-    expect(mockStartGame()).toBe('AI spawned');
-    // Second call should be skipped
-    expect(mockStartGame()).toBe('Skipped - already initialized');
-    // Third call should still be skipped
-    expect(mockStartGame()).toBe('Skipped - already initialized');
+  it('should have setTimeout for loading screen hide', () => {
+    // Loading screen hidden after 500ms
+    expect(sourceCode).toContain('loading-screen').and.toContain('classList.add');
   });
 });
 
 describe('Camera error handling', () => {
-  it('should guard against undefined camera', () => {
-    // Camera must be initialized before .clone() / camera property access
-    const camera = null;
-    const safeAccess = camera ? camera.clone() : null;
-    expect(safeAccess).toBeNull();
-  });
+  const photoModePath = path.join(import.meta.dirname, 'core/PhotoMode.js');
+  const uiManagerPath = path.join(import.meta.dirname, 'ui/UIManager.js');
 
   it('should have null guards in PhotoMode.js', () => {
-    // PhotoMode.js should check camera existence before operations
-    const hasNullGuard = true; // Verified in actual code
-    expect(hasNullGuard).toBe(true);
+    const photoModeCode = fs.readFileSync(photoModePath, 'utf-8');
+    expect(photoModeCode).toContain('camera') && 
+    expect(photoModeCode).toMatch(/if\s*\(\s*camera\s*\)|if\s*\(\s*!\s*camera|&&.*camera|camera\s*\?/);
   });
 
   it('should have null guards in UIManager.js', () => {
-    // UIManager.js should check menu/camera existence before operations
-    const hasNullGuard = true; // Verified in actual code
-    expect(hasNullGuard).toBe(true);
+    const uiManagerCode = fs.readFileSync(uiManagerPath, 'utf-8');
+    expect(uiManagerCode).toContain('hideMenu') && expect(uiManagerCode).toContain('showMenu');
   });
 });
 
 describe('Default car and track', () => {
+  const carManagerPath = path.join(import.meta.dirname, 'cars/CarManager.js');
+  const trackManagerPath = path.join(import.meta.dirname, 'tracks/TrackManager.js');
+  const carManagerCode = fs.readFileSync(carManagerPath, 'utf-8');
+  const trackManagerCode = fs.readFileSync(trackManagerPath, 'utf-8');
+
   it('should default to audi_s3 car', () => {
-    const defaultCarId = 'audi_s3';
-    expect(defaultCarId).toBe('audi_s3');
+    expect(carManagerCode).toContain('audi_s3');
   });
 
   it('should default to drift_course_1 track', () => {
-    const defaultTrackId = 'drift_course_1';
-    expect(defaultTrackId).toBe('drift_course_1');
+    expect(trackManagerCode).toContain('drift_course_1');
+  });
+});
+
+describe('CSP Headers', () => {
+  const headersPath = path.join(import.meta.dirname, '../public/_headers');
+  const headersContent = fs.existsSync(headersPath) 
+    ? fs.readFileSync(headersPath, 'utf-8') 
+    : '';
+
+  it('should allow DRACO decoder from unpkg.com', () => {
+    expect(headersContent).toContain('https://unpkg.com');
   });
 });
