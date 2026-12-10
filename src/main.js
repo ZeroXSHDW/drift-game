@@ -353,17 +353,14 @@ class DriftGame {
         // Game loop will be started by startGame() when user clicks "Start Race"
         // The startGame() method (lines 1531+) handles this defensively
 
-        setTimeout(() => {
-            document.getElementById('loading-screen').classList.add('hidden');
-        }, 500);
-
         // Auto-start game with default car/track after loading screen hides
         // Game will auto-load and auto-play even if no car/track is selected
+        // Delay must be AFTER loading screen hide (500ms) to ensure proper initialization
         setTimeout(() => {
             if (!this.game.running) {
                 this.startGame();
             }
-        }, 100);
+        }, 550);
     }
     updateLoading(percent, text) {
         const progress = document.getElementById('loading-progress');
@@ -1567,12 +1564,14 @@ class DriftGame {
             const track = this.tracks.getCurrentTrack();
             if (track && this.game.physics.vehicle) {
                 const vehicle = this.game.physics.vehicle;
-                if (!vehicle.position || !vehicle.quaternion) return;
-                
-                vehicle.position.copy(track.startPosition);
-                vehicle.quaternion.setFromEuler(track.startRotation);
-                vehicle.velocity.set(0, 0, 0);
-                vehicle.angularVelocity.set(0, 0, 0);
+                // Guard: only reset vehicle if position/quaternion exist (not on auto-start before physics init)
+                // This allows auto-start to succeed even if physics vehicle isn't fully ready
+                if (vehicle.position && vehicle.quaternion) {
+                    vehicle.position.copy(track.startPosition);
+                    vehicle.quaternion.setFromEuler(track.startRotation);
+                    vehicle.velocity.set(0, 0, 0);
+                    vehicle.angularVelocity.set(0, 0, 0);
+                }
             }
 
             // Start replay recording
