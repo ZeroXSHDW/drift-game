@@ -1571,7 +1571,7 @@ export class UIManager {
     
     applySettings(settings) {
         // Graphics settings
-        if (settings.graphics) {
+        if (settings.graphics && this.game.renderer) {
             const quality = { low: 0.5, medium: 1, high: 1.5, ultra: 2 }[settings.graphics] || 1;
             this.game.renderer.setPixelRatio(Math.min(window.devicePixelRatio * quality, 2));
         }

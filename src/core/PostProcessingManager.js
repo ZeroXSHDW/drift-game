@@ -33,6 +33,9 @@ export class PostProcessingManager {
     }
 
     init() {
+        if (!this.renderer || !this.scene || !this.camera) {
+            return;
+        }
         const width = window.innerWidth;
         const height = window.innerHeight;
 

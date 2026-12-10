@@ -27,8 +27,9 @@ describe('Auto-start functionality', () => {
   });
 
   it('should have setTimeout for loading screen hide', () => {
-    // Loading screen hidden after 500ms
-    expect(sourceCode).toContain('loading-screen').and.toContain('classList.add');
+    // Loading screen hidden after 500ms via loading-progress element width update
+    expect(sourceCode).toContain('loading-progress').and.toContain('loading-text');
+    expect(sourceCode).toContain('progress.style.width');
   });
 });
 

@@ -113,7 +113,7 @@ export class PerformanceManager {
             newRatio = Math.min(2, pixelRatio + 0.25);
         }
 
-        if (newRatio !== pixelRatio) {
+        if (newRatio !== pixelRatio && this.renderer) {
             this.renderer.setPixelRatio(newRatio);
         }
     }
@@ -123,6 +123,7 @@ export class PerformanceManager {
     }
 
     setQuality(quality) {
+        if (!this.renderer) return;
         this.options.quality = quality;
         this.autoQuality = false;
         const ratio = { low: 0.75, medium: 1, high: 1.5, ultra: 2 }[quality] || 1;

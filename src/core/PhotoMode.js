@@ -36,7 +36,7 @@ export class PhotoMode {
                 .add(new THREE.Vector3(0, 5, -12));
             this.cameraTarget.copy(vehicle.position);
         }
-        if (this.game.camera) {
+        if (this.game.camera && this.game.renderer) {
             this.originalCamera = this.game.camera.clone();
             this.originalRenderer = { ...this.game.renderer };
             this.originalPostProcessing = this.game.postProcessing;
