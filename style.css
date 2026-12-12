@@ -411,7 +411,29 @@ html, body {
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
+    gap: 10px;
     padding-bottom: 14px;
+    pointer-events: auto;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.showroom-center-stage.is-dragging {
+    cursor: grabbing;
+}
+
+.showroom-orbit-hint {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: rgba(226, 232, 240, 0.78);
+    background: rgba(7, 10, 18, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 4px 14px;
+    backdrop-filter: blur(8px);
     pointer-events: none;
 }
 
