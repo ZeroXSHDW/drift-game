@@ -11,19 +11,19 @@
     <title>APEX DRIFT — JDM & Motorsport Drifting</title>
     <link rel="canonical" href="https://drift.muezli-server.com/">
     <meta property="og:url" content="https://drift.muezli-server.com/">
-  <script type="module" crossorigin src="/assets/index--hUfdjyA.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/three-Cj6QeBzp.js">
-  <link rel="modulepreload" crossorigin href="/assets/ui-B4d5Ujti.js">
-  <link rel="modulepreload" crossorigin href="/assets/tracks-aGeWWkrb.js">
-  <link rel="modulepreload" crossorigin href="/assets/physics-DkmRICaB.js">
-  <link rel="modulepreload" crossorigin href="/assets/telemetry-hGec7q9z.js">
-  <link rel="modulepreload" crossorigin href="/assets/core-BLe3cqnw.js">
-  <link rel="modulepreload" crossorigin href="/assets/ai-pplrxJkw.js">
-  <link rel="modulepreload" crossorigin href="/assets/racing-BHGUcC2v.js">
-  <link rel="modulepreload" crossorigin href="/assets/cars-CbK6bMCO.js">
-  <link rel="modulepreload" crossorigin href="/assets/input-C9e5Vbd0.js">
-  <link rel="modulepreload" crossorigin href="/assets/career-baQEqYYg.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-DYQUaa7d.css">
+  <script type="module" crossorigin src="/assets/index-NaAwEMwc.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/three-F_ZPs7zW.js">
+  <link rel="modulepreload" crossorigin href="/assets/ui-D81cg43B.js">
+  <link rel="modulepreload" crossorigin href="/assets/tracks-jyXzQql8.js">
+  <link rel="modulepreload" crossorigin href="/assets/physics-CMqtJRAk.js">
+  <link rel="modulepreload" crossorigin href="/assets/telemetry-BHCaX5sb.js">
+  <link rel="modulepreload" crossorigin href="/assets/core-CcJuXSp6.js">
+  <link rel="modulepreload" crossorigin href="/assets/ai-DAElKaqQ.js">
+  <link rel="modulepreload" crossorigin href="/assets/racing-wHdC21Gg.js">
+  <link rel="modulepreload" crossorigin href="/assets/cars-DILAyEly.js">
+  <link rel="modulepreload" crossorigin href="/assets/input-CutITOmH.js">
+  <link rel="modulepreload" crossorigin href="/assets/career-pCUmtlWm.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-eDKiTOjb.css">
 </head>
 <body>
     <!-- Full-Viewport WebGL 3D Canvas -->
@@ -95,6 +95,8 @@
                 </div>
                 <div class="quick-toolbar">
                     <button class="hud-action-btn accent" id="btn-open-garage" type="button" title="Swap Car or Track (G)">GARAGE <kbd>G</kbd></button>
+                    <button class="hud-action-btn active-pill" id="btn-toggle-tandem" type="button" title="Toggle JDM Tandem Lead Rival (T)">TANDEM <kbd>T</kbd></button>
+                    <button class="hud-action-btn" id="btn-toggle-neon" type="button" title="Cycle JDM Neon Underglow (U)">NEON <kbd>U</kbd></button>
                     <button class="hud-action-btn" id="btn-cycle-mode" type="button" title="Game Modes (M)">MODE <kbd>M</kbd></button>
                     <button class="hud-action-btn" id="btn-open-setup" type="button" title="Pro Tuning Setup (Ctrl+S)">TUNE</button>
                     <button class="hud-action-btn" id="btn-cycle-weather" type="button" title="Cycle Time & Weather">SKY: <span id="weather-value">Dry</span></button>
@@ -143,6 +145,7 @@
                         <span class="run-best" id="drift-best-run">0</span>
                     </div>
                 </div>
+                <div class="tandem-prox-pill" id="tandem-proximity-badge" style="display:none;">TANDEM CHASE · 8.0m</div>
             </div>
 
             <!-- Top-Right: Session Score, Mode, Lap & Compact Health Telemetry -->
@@ -193,8 +196,9 @@
             <div class="control-item"><span class="control-key">A D / ← →</span> Steer / Counter</div>
             <div class="control-item"><span class="control-key">Space</span> Hydraulic E-Brake</div>
             <div class="control-item"><span class="control-key">Shift</span> Turbo Overboost</div>
-            <div class="control-item"><span class="control-key">R</span> Reset to Track</div>
-            <div class="control-item"><span class="control-key">G</span> Garage / Cars / Tracks</div>
+            <div class="control-item"><span class="control-key">Q / E</span> Gear Down / Up</div>
+            <div class="control-item"><span class="control-key">T</span> Tandem Lead · <span class="control-key">U</span> Neon</div>
+            <div class="control-item"><span class="control-key">G</span> Garage · <span class="control-key">R</span> Reset</div>
             <div class="control-item"><span class="control-key">C</span> Camera · <span class="control-key">1-4</span> Sky</div>
         </div>
 
