@@ -233,6 +233,9 @@ export class Game {
             enabled: true,
             visible: false
         });
+
+        // Interactive 360° pointer-drag orbit & wheel zoom in Showroom / Garage [G]
+        this.initShowroomOrbitControls();
         
         // Keyboard shortcut for setup UI (F3)
         document.addEventListener('keydown', (e) => {
@@ -415,13 +418,13 @@ export class Game {
         this.sunLight.shadow.mapSize.width = sunShadowSize;
         this.sunLight.shadow.mapSize.height = sunShadowSize;
         this.sunLight.shadow.camera.near = 10;
-        this.sunLight.shadow.camera.far = 360;
-        this.sunLight.shadow.camera.left = -65;
-        this.sunLight.shadow.camera.right = 65;
-        this.sunLight.shadow.camera.top = 65;
-        this.sunLight.shadow.camera.bottom = -65;
-        this.sunLight.shadow.bias = -0.0004;
-        this.sunLight.shadow.normalBias = 0.025;
+        this.sunLight.shadow.camera.far = 320;
+        this.sunLight.shadow.camera.left = -36;
+        this.sunLight.shadow.camera.right = 36;
+        this.sunLight.shadow.camera.top = 36;
+        this.sunLight.shadow.camera.bottom = -36;
+        this.sunLight.shadow.bias = -0.00025;
+        this.sunLight.shadow.normalBias = 0.014;
         this.sunLight.shadow.autoUpdate = true;
         this.scene.add(this.sunLight);
         this.scene.add(this.sunLight.target);
@@ -561,31 +564,55 @@ export class Game {
     }
 
     createGround() {
-        // Procedural micro-textured ground surface (paddock concrete / dark tarmac apron)
+        // High-resolution 1024x1024 motorsport paddock apron with subtle concrete expansion joints & fine aggregate (zero blocky pixels)
         const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
+        canvas.width = 1024;
+        canvas.height = 1024;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#14171f';
-        ctx.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 6500; i++) {
-            const v = 22 + ((Math.random() * 18) | 0);
-            ctx.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
-            ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+
+        // Smooth dark slate-asphalt base
+        const baseGrad = ctx.createLinearGradient(0, 0, 1024, 1024);
+        baseGrad.addColorStop(0, '#191d26');
+        baseGrad.addColorStop(0.5, '#1c212b');
+        baseGrad.addColorStop(1, '#181c25');
+        ctx.fillStyle = baseGrad;
+        ctx.fillRect(0, 0, 1024, 1024);
+
+        // Subtle paddock concrete expansion grid joints
+        ctx.strokeStyle = 'rgba(10, 13, 19, 0.45)';
+        ctx.lineWidth = 2;
+        for (let g = 0; g < 1024; g += 256) {
+            ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 1024); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(1024, g); ctx.stroke();
         }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.lineWidth = 1;
+        for (let g = 2; g < 1024; g += 256) {
+            ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 1024); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(1024, g); ctx.stroke();
+        }
+
+        // Ultra-fine low-contrast micro-speckle (1px, subtle alpha so close-up tarmac looks smooth & natural)
+        for (let i = 0; i < 18000; i++) {
+            const lum = 28 + ((Math.random() * 22) | 0);
+            ctx.fillStyle = `rgba(${lum},${lum + 3},${lum + 7},0.16)`;
+            ctx.fillRect(Math.random() * 1024, Math.random() * 1024, 1.4, 1.4);
+        }
+
         const groundTex = new THREE.CanvasTexture(canvas);
         groundTex.wrapS = THREE.RepeatWrapping;
         groundTex.wrapT = THREE.RepeatWrapping;
-        groundTex.repeat.set(220, 220);
-        groundTex.anisotropy = 8;
+        groundTex.repeat.set(110, 110);
+        const maxAniso = this.renderer?.capabilities?.getMaxAnisotropy?.() || 8;
+        groundTex.anisotropy = Math.min(16, maxAniso);
 
         const groundGeo = new THREE.PlaneGeometry(4000, 4000, 32, 32);
         const groundMat = new THREE.MeshStandardMaterial({
             map: groundTex,
             color: 0xffffff,
-            roughness: 0.9,
-            metalness: 0.08,
-            envMapIntensity: 0.55
+            roughness: 0.86,
+            metalness: 0.06,
+            envMapIntensity: 0.45
         });
         const ground = new THREE.Mesh(groundGeo, groundMat);
         ground.rotation.x = -Math.PI / 2;
@@ -641,26 +668,61 @@ export class Game {
             barrierGroup.add(barrier);
         }
 
-        // Distant city/mountain horizon silhouette ring for depth & skyline parallax
+        // Architectural glass-curtain skyline clusters with open valley vistas to the 360° mountain peaks
         const skylineGroup = new THREE.Group();
+        const facadeCanvas = document.createElement('canvas');
+        facadeCanvas.width = 128;
+        facadeCanvas.height = 256;
+        const fctx = facadeCanvas.getContext('2d');
+        const glassGrad = fctx.createLinearGradient(0, 0, 0, 256);
+        glassGrad.addColorStop(0, '#2a3b54');
+        glassGrad.addColorStop(1, '#182232');
+        fctx.fillStyle = glassGrad;
+        fctx.fillRect(0, 0, 128, 256);
+
+        // Architectural mullions & lit warm/cool curtain-wall window bays
+        for (let r = 0; r < 24; r++) {
+            fctx.fillStyle = '#0f1724';
+            fctx.fillRect(0, r * 10.5, 128, 2.2);
+            for (let c = 0; c < 8; c++) {
+                const lit = ((r * 7 + c * 13) % 11) < 5;
+                fctx.fillStyle = lit
+                    ? (((r + c) % 4 === 0) ? '#bae6fd' : '#fde68a')
+                    : '#24344d';
+                fctx.fillRect(4 + c * 15.5, r * 10.5 + 3, 12, 6.2);
+            }
+        }
+        const facadeTex = new THREE.CanvasTexture(facadeCanvas);
+        facadeTex.wrapS = THREE.RepeatWrapping;
+        facadeTex.wrapT = THREE.RepeatWrapping;
+
         const skylineMat = new THREE.MeshStandardMaterial({
-            color: 0x0d121c,
-            roughness: 0.95,
-            metalness: 0.1
+            map: facadeTex,
+            color: 0xdbeafe,
+            roughness: 0.42,
+            metalness: 0.48
         });
-        const winMat = new THREE.MeshBasicMaterial({ color: 0xffb35c, transparent: true, opacity: 0.35 });
-        for (let i = 0; i < 48; i++) {
-            const angle = (i / 48) * Math.PI * 2;
-            const dist = 480 + (i % 5) * 38;
-            const h = 22 + ((i * 19) % 58);
-            const w = 24 + ((i * 11) % 26);
+        const roofBeaconMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+
+        for (let i = 0; i < 32; i++) {
+            // Leave open scenic mountain valley gaps so horizon feels expansive and natural
+            if (i % 7 === 2 || i % 7 === 3) continue;
+            const angle = (i / 32) * Math.PI * 2;
+            const dist = 510 + (i % 4) * 44;
+            const h = 28 + ((i * 23) % 66);
+            const w = 20 + ((i * 9) % 18);
             const bld = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), skylineMat);
             bld.position.set(Math.cos(angle) * dist, h * 0.5 - 1, Math.sin(angle) * dist);
             bld.rotation.y = -angle;
-            if (i % 3 === 0) {
-                const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 1.2, w + 0.3), winMat);
-                band.position.y = h * 0.32;
-                bld.add(band);
+
+            // Rooftop crown parapet & aviation beacon
+            const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 2.6, w * 0.72), barrierMat);
+            crown.position.y = h * 0.5 + 1.3;
+            bld.add(crown);
+            if (h > 62) {
+                const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.65, 8, 8), roofBeaconMat);
+                beacon.position.set(0, h * 0.5 + 4.2, 0);
+                bld.add(beacon);
             }
             skylineGroup.add(bld);
         }
@@ -1204,30 +1266,82 @@ export class Game {
         const speed = vehicle.getSpeedKmh();
         const pos = vehicle.position;
 
-        // Cone collisions
-        this.physics.coneBodies.forEach((cone, i) => {
+        // Soft rubber clipping cones: knock cone + emit scuff sparks without wrecking structural chassis
+        this.physics.coneBodies.forEach((cone) => {
             const dist = pos.distanceTo(cone.position);
             if (dist < 2.0 && speed > 10) {
-                const impactNormal = new THREE.Vector3()
-                    .subVectors(pos, cone.position)
-                    .normalize();
-                this.damageSystem.applyCollisionDamage(speed, cone.position, impactNormal, null);
-                cone.position.set(9999, 9999, 9999); // Remove hit cone
-                this.particles.spawnSparks(cone.position, new THREE.Vector3(0, 1, 0), 3);
+                cone.position.set(9999, 9999, 9999);
+                this.particles.spawnSparks(pos.clone().setY(0.18), new THREE.Vector3(0, 1, 0), 3);
             }
         });
 
-        // Barrier/wall collisions matched to 340m arena wall
+        // Barrier/wall collisions matched to 340m arena wall (with 450ms cooldown to prevent multi-frame spike)
         const trackRadius = 336;
         const distFromCenter = Math.sqrt(pos.x * pos.x + pos.z * pos.z);
         if (distFromCenter > trackRadius - 10 && speed > 15) {
+            const now = performance.now();
             const impactNormal = new THREE.Vector3(pos.x, 0, pos.z).normalize();
-            const impactPoint = pos.clone().add(impactNormal.multiplyScalar(10));
-            this.damageSystem.applyCollisionDamage(speed, impactPoint, impactNormal, null);
+            if (!this._lastBarrierHitTime || (now - this._lastBarrierHitTime) > 450) {
+                this._lastBarrierHitTime = now;
+                const impactPoint = pos.clone().addScaledVector(impactNormal, 2.2);
+                this.damageSystem.applyCollisionDamage(speed * 0.45, impactPoint, impactNormal, null);
+            }
             // Bounce off barrier
             const reflect = vehicle.velocity.clone().reflect(impactNormal);
             vehicle.velocity.copy(reflect.multiplyScalar(0.4));
         }
+    }
+
+    initShowroomOrbitControls() {
+        this._showroomPitch = 0.28;
+        this._showroomZoom = 6.8;
+        this._showroomLastInteract = 0;
+        this._showroomDragging = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        if (typeof document === 'undefined') return;
+        const stage = document.getElementById('menu-car-preview');
+        if (!stage) return;
+
+        stage.addEventListener('pointerdown', (e) => {
+            if (!this.showroomOrbitActive) return;
+            if (e.target && e.target.closest && e.target.closest('.showroom-car-specs')) return;
+            this._showroomDragging = true;
+            this._showroomLastInteract = performance.now();
+            lastX = e.clientX;
+            lastY = e.clientY;
+            stage.classList.add('is-dragging');
+            try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+            if (!this._showroomDragging || !this.showroomOrbitActive) return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            this._showroomAngle = (this._showroomAngle || 0) - dx * 0.0075;
+            this._showroomPitch = THREE.MathUtils.clamp((this._showroomPitch || 0.28) + dy * 0.0045, 0.08, 0.65);
+            this._showroomLastInteract = performance.now();
+        });
+
+        const endDrag = (e) => {
+            if (!this._showroomDragging) return;
+            this._showroomDragging = false;
+            this._showroomLastInteract = performance.now();
+            stage.classList.remove('is-dragging');
+            try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+
+        stage.addEventListener('wheel', (e) => {
+            if (!this.showroomOrbitActive) return;
+            e.preventDefault();
+            this._showroomZoom = THREE.MathUtils.clamp((this._showroomZoom || 6.8) + e.deltaY * 0.004, 4.4, 10.5);
+            this._showroomLastInteract = performance.now();
+        }, { passive: false });
     }
 
     updateCamera(delta) {
@@ -1240,19 +1354,24 @@ export class Game {
             const baseYaw = Math.atan2(forward.x, forward.z);
             if (!this._wasInShowroom) {
                 this._showroomAngle = baseYaw + 0.68; // Start at dramatic 3/4 front-quarter angle
+                this._showroomPitch = 0.28;
+                this._showroomZoom = 6.8;
                 this._wasInShowroom = true;
-            } else {
-                this._showroomAngle += delta * 0.34;
+            } else if (!this._showroomDragging && (performance.now() - (this._showroomLastInteract || 0)) > 2400) {
+                this._showroomAngle += delta * 0.32;
             }
-            const radius = 7.0;
+            const radius = this._showroomZoom || 6.8;
+            const pitch = this._showroomPitch || 0.28;
+            const horizR = Math.cos(pitch) * radius;
+            const camY = Math.max(0.65, Math.sin(pitch) * radius + 0.15);
             const targetPos = new THREE.Vector3(
-                vehicle.position.x + Math.sin(this._showroomAngle) * radius,
-                vehicle.position.y + 2.0,
-                vehicle.position.z + Math.cos(this._showroomAngle) * radius
+                vehicle.position.x + Math.sin(this._showroomAngle) * horizR,
+                vehicle.position.y + camY,
+                vehicle.position.z + Math.cos(this._showroomAngle) * horizR
             );
-            this.camera.position.lerp(targetPos, Math.min(1, delta * 9));
+            this.camera.position.lerp(targetPos, Math.min(1, delta * (this._showroomDragging ? 18 : 9)));
             this.camera.lookAt(vehicle.position.x, vehicle.position.y + 0.42, vehicle.position.z);
-            this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 48, Math.min(1, delta * 7));
+            this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 46, Math.min(1, delta * 7));
             this.camera.updateProjectionMatrix();
             return;
         }

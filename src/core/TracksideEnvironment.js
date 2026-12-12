@@ -86,18 +86,28 @@ export class TracksideEnvironment {
     }
 
     createDistantSkyline() {
-        // Illuminated metropolitan/harbor skyline towers on the bay horizon
+        // Illuminated architectural glass metropolitan/harbor skyline towers on the bay horizon
         const canvas = document.createElement('canvas');
         canvas.width = 128;
         canvas.height = 256;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#0f172a';
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, '#3a5478');
+        grad.addColorStop(1, '#23354f');
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, 128, 256);
+
+        // Architectural spandrel bands & steel mullions
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        for (let y = 0; y < 256; y += 8) ctx.fillRect(0, y, 128, 2);
+        for (let x = 0; x < 128; x += 12) ctx.fillRect(x, 0, 2, 256);
+
         for (let r = 0; r < 28; r++) {
             for (let c = 0; c < 10; c++) {
-                if (Math.random() > 0.42) {
-                    ctx.fillStyle = Math.random() > 0.22 ? '#fde68a' : '#38bdf8';
-                    ctx.fillRect(8 + c * 11, 10 + r * 8.5, 6, 4.5);
+                const roll = Math.random();
+                if (roll > 0.35) {
+                    ctx.fillStyle = roll > 0.78 ? '#fef08a' : 'rgba(125, 211, 252, 0.62)';
+                    ctx.fillRect(4 + c * 12, 3 + r * 9, 8, 5);
                 }
             }
         }
@@ -105,9 +115,11 @@ export class TracksideEnvironment {
         winTex.wrapS = THREE.RepeatWrapping;
         winTex.wrapT = THREE.RepeatWrapping;
 
-        const towerMat = new THREE.MeshBasicMaterial({
-            color: 0x334155,
-            map: winTex
+        const towerMat = new THREE.MeshStandardMaterial({
+            color: 0xdbeafe,
+            map: winTex,
+            roughness: 0.32,
+            metalness: 0.65
         });
 
         const skylineGroup = new THREE.Group();

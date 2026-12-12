@@ -28,7 +28,7 @@ export class ECCPostProcessingManager {
         this.camera = camera;
         const DEFAULT_OPTIONS = {
             enabled: options ? options.enabled !== false : true,
-            chromaticAberration: { enabled: true, offset: 0.0012, radialOffset: 0.0005 },
+            chromaticAberration: { enabled: true, offset: 0.0, radialOffset: 0.0006 },
             motionBlur: { enabled: false, intensity: 0.25, samples: 4, shutterAngle: 180.0 },
             colorGrade: { 
                 exposure: 1.0, contrast: 1.06, saturation: 1.08, warmth: 0.015,
@@ -93,14 +93,19 @@ export class ECCPostProcessingManager {
             magFilter: THREE.NearestFilter
         });
 
-        const hdrTarget = new THREE.WebGLRenderTarget(width, height, {
-            type: THREE.HalfFloatType,
-            format: THREE.RGBAFormat
-        });
+        const pr = Math.min(window.devicePixelRatio || 1, 1.75);
+        this.pixelRatio = pr;
+        const hdrTarget = new THREE.WebGLRenderTarget(
+            Math.max(1, Math.floor(width * pr)),
+            Math.max(1, Math.floor(height * pr)),
+            {
+                type: THREE.HalfFloatType,
+                format: THREE.RGBAFormat,
+                samples: 4
+            }
+        );
         this.composer = new EffectComposer(this.renderer, hdrTarget);
-        // Full-resolution chain at 1x pixel ratio: the 9-pass chain is
-        // fragment-bound, and 2x PR quadruples cost of every pass.
-        this.composer.setPixelRatio(1);
+        this.composer.setPixelRatio(pr);
         this.composer.setSize(width, height);
 
         // 1. Render pass - base scene
@@ -257,7 +262,10 @@ export class ECCPostProcessingManager {
     }
 
     setSize(width, height) {
+        const pr = Math.min(window.devicePixelRatio || 1, 1.75);
+        this.pixelRatio = pr;
         if (this.composer) {
+            this.composer.setPixelRatio(pr);
             this.composer.setSize(width, height);
         }
         if (this.passes.ssao) {

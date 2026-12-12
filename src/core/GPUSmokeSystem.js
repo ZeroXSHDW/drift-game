@@ -105,13 +105,13 @@ const INSTANCE_VERTEX_SHADER = `
         vec3 pos = instancePosition;
         
         // Smooth organic expansion as the smoke plume billows outward behind the rear tires
-        float size = instanceSize * (0.45 + ageRatio * 2.35 + instanceTurbulence * 0.35);
+        float size = instanceSize * (0.64 + ageRatio * 2.45 + instanceTurbulence * 0.38);
         vSize = size;
         
         vColor = instanceColor.rgb;
-        // Quick fade-in at contact patch, creamy quadratic fade-out as plume dissipates
-        float fadeIn = smoothstep(0.0, 0.08, ageRatio);
-        float fadeOut = pow(1.0 - ageRatio, 1.45);
+        // Quick seamless contact-patch blend, creamy volumetric fade-out as plume dissipates
+        float fadeIn = smoothstep(0.0, 0.045, ageRatio);
+        float fadeOut = pow(1.0 - ageRatio, 1.40);
         vAlpha = instanceColor.a * fadeIn * fadeOut;
         
         vWorldPos = pos;
@@ -127,6 +127,9 @@ const INSTANCE_VERTEX_SHADER = `
         vec3 vertexPos = position.x * rotatedRight * size + position.y * rotatedUp * size;
         
         vec4 mvPosition = modelViewMatrix * vec4(pos + vertexPos, 1.0);
+        // AAA near-camera soft fade so trailing drift smoke never blinds the chase cam or hides your car
+        float camDistFade = smoothstep(3.2, 8.2, -mvPosition.z);
+        vAlpha *= camDistFade;
         gl_Position = projectionMatrix * mvPosition;
     }
 `;
@@ -149,13 +152,13 @@ const INSTANCE_FRAGMENT_SHADER = `
         float dist = length(centered);
         if (dist > 0.5) discard;
         
-        // Organic turbulent cloud edges from tiled noise
-        float n1 = texture2D(noiseTexture, vUv * 2.2 + vec2(time * 0.04, -time * 0.03)).r;
-        float n2 = texture2D(noiseTexture, vUv * 4.5 - vec2(time * 0.06, time * 0.05)).r;
-        float cloudNoise = n1 * 0.65 + n2 * 0.35;
+        // Organic turbulent cumulus cloud edges from 3-octave FBM noise texture
+        float n1 = texture2D(noiseTexture, vUv * 1.6 + vec2(time * 0.035, -time * 0.025)).r;
+        float n2 = texture2D(noiseTexture, vUv * 3.2 - vec2(time * 0.05, time * 0.04)).r;
+        float cloudNoise = n1 * 0.68 + n2 * 0.32;
         
-        float radialMask = smoothstep(0.50, 0.10, dist + (cloudNoise - 0.5) * 0.16);
-        float outAlpha = clamp(radialMask * vAlpha * density * 0.42, 0.0, 0.58);
+        float radialMask = smoothstep(0.50, 0.08, dist + (cloudNoise - 0.5) * 0.24);
+        float outAlpha = clamp(radialMask * vAlpha * density * 0.21, 0.0, 0.26);
         if (outAlpha < 0.008) discard;
         
         // Sunlit top hemisphere, cool blue-grey self-shadowed underside for 3D volume
@@ -207,8 +210,8 @@ export class GPUSmokeSystem {
         quadGeo.setAttribute('instanceTurbulence', new THREE.InstancedBufferAttribute(instanceTurbulence, 1));
         quadGeo.setAttribute('instanceTempFactor', new THREE.InstancedBufferAttribute(instanceTempFactor, 1));
         
-        // Noise texture for organic shapes
-        this.noiseTexture = this.createNoiseTexture(64);
+        // Smooth 3-octave FBM noise texture for organic cumulus smoke plumes
+        this.noiseTexture = this.createNoiseTexture(128);
         
         // Shader material
         this.material = new THREE.ShaderMaterial({
@@ -263,12 +266,41 @@ export class GPUSmokeSystem {
     }
     
     createNoiseTexture(size) {
+        const hash2D = (gx, gy, period) => {
+            const wx = ((gx % period) + period) % period;
+            const wy = ((gy % period) + period) % period;
+            const n = Math.sin(wx * 127.1 + wy * 311.7) * 43758.5453123;
+            return n - Math.floor(n);
+        };
+        const valueNoise = (u, v, period) => {
+            const x = u * period;
+            const y = v * period;
+            const x0 = Math.floor(x);
+            const y0 = Math.floor(y);
+            const fx = x - x0;
+            const fy = y - y0;
+            const sx = fx * fx * (3 - 2 * fx);
+            const sy = fy * fy * (3 - 2 * fy);
+            const n00 = hash2D(x0, y0, period);
+            const n10 = hash2D(x0 + 1, y0, period);
+            const n01 = hash2D(x0, y0 + 1, period);
+            const n11 = hash2D(x0 + 1, y0 + 1, period);
+            const nx0 = n00 + (n10 - n00) * sx;
+            const nx1 = n01 + (n11 - n01) * sx;
+            return nx0 + (nx1 - nx0) * sy;
+        };
+
         const data = new Uint8Array(size * size * 4);
         for (let y = 0; y < size; y++) {
+            const v = y / size;
             for (let x = 0; x < size; x++) {
+                const u = x / size;
                 const idx = (y * size + x) * 4;
-                // Perlin-like noise
-                const val = Math.random() * 255;
+                // 3-octave periodic fractional Brownian motion for soft billowing smoke lobes
+                const fbm = valueNoise(u, v, 6) * 0.55
+                          + valueNoise(u, v, 12) * 0.30
+                          + valueNoise(u, v, 24) * 0.15;
+                const val = Math.max(0, Math.min(255, Math.round(fbm * 255)));
                 data[idx] = val;
                 data[idx + 1] = val;
                 data[idx + 2] = val;
@@ -278,6 +310,9 @@ export class GPUSmokeSystem {
         const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
+        texture.magFilter = THREE.LinearFilter;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.generateMipmaps = true;
         texture.needsUpdate = true;
         return texture;
     }
@@ -397,39 +432,48 @@ export class GPUSmokeSystem {
         const baseColor = compoundColors[compound] || compoundColors.medium;
         const tempFactor = Math.min(1.0, Math.max(0, (temperature - 70) / 65));
         
-        const slipFactor = Math.min(2.2, Math.abs(slipAngle) * 2.4 + Math.abs(slipRatio) * 1.6);
-        const count = Math.min(8, Math.max(2, Math.floor(1.5 + intensity * 2.2 * slipFactor)));
+        const slipFactor = Math.min(2.2, Math.abs(slipAngle) * 2.2 + Math.abs(slipRatio) * 1.4);
+        const count = Math.min(6, Math.max(2, Math.floor(1.8 + intensity * 1.8 * slipFactor)));
         
         const smokeDir = wheelVelocity.lengthSq() > 0.01
             ? wheelVelocity.clone().normalize().multiplyScalar(-0.35)
             : new THREE.Vector3(0, 0, -0.35);
+
+        // Sub-frame trajectory vector so high-speed 150+ km/h drifts stitch into a continuous curtain
+        const frameBackVec = wheelVelocity.clone().multiplyScalar(-0.020);
+        if (frameBackVec.lengthSq() > 1.96) {
+            frameBackVec.normalize().multiplyScalar(1.4);
+        }
         
         for (let i = 0; i < count; i++) {
-            const spawnPos = position.clone().add(new THREE.Vector3(
-                (Math.random() - 0.5) * 0.28,
-                0.04 + Math.random() * 0.14,
-                (Math.random() - 0.5) * 0.28
-            ));
-            
-            // Smoke lingers in world space behind the sliding tire with gentle upward thermal curl
-            const vel = smokeDir.clone().multiplyScalar(1.4 + intensity * 1.8)
+            const subFrameFrac = count > 1 ? (i / count) : 0;
+            const spawnPos = position.clone()
+                .addScaledVector(frameBackVec, subFrameFrac)
                 .add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 1.8,
-                    0.55 + Math.random() * 1.25,
-                    (Math.random() - 0.5) * 1.8
+                    (Math.random() - 0.5) * 0.24,
+                    0.05 + Math.random() * 0.14,
+                    (Math.random() - 0.5) * 0.24
                 ));
             
-            const shade = 0.90 + Math.random() * 0.12;
+            // Smoke lingers in world space behind the sliding tire with gentle upward thermal curl
+            const vel = smokeDir.clone().multiplyScalar(1.25 + intensity * 1.6)
+                .add(new THREE.Vector3(
+                    (Math.random() - 0.5) * 1.55,
+                    0.50 + Math.random() * 1.15,
+                    (Math.random() - 0.5) * 1.55
+                ));
+            
+            const shade = 0.91 + Math.random() * 0.11;
             const particleColor = baseColor.clone().multiplyScalar(shade);
-            particleColor.a = Math.min(0.85, 0.36 + intensity * 0.22);
+            particleColor.a = Math.min(0.86, 0.38 + intensity * 0.22);
             const turbulence = Math.random();
             
             this.spawn(
                 spawnPos,
                 vel,
                 particleColor,
-                0.48 + Math.min(0.85, intensity * 0.34) + Math.random() * 0.28,
-                0.85 + Math.random() * 0.95,
+                0.68 + Math.min(0.95, intensity * 0.38) + Math.random() * 0.26,
+                1.00 + Math.random() * 1.10,
                 turbulence,
                 tempFactor
             );

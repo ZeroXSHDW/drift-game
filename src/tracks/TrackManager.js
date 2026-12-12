@@ -302,48 +302,81 @@ export class TrackManager {
         if (!this._asphaltTextures) this._asphaltTextures = {};
         if (this._asphaltTextures[style]) return this._asphaltTextures[style];
 
+        const S = 1024;
         const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
+        canvas.width = S;
+        canvas.height = S;
         const ctx = canvas.getContext('2d');
 
-        // Rich dark aggregate tarmac base
-        const baseHex = style === 'snow' ? '#2c3442' : (style === 'desert' ? '#2c2826' : '#1e222b');
+        // Rich dark mineral-aggregate tarmac base
+        const baseHex = style === 'snow' ? '#2b3341' : (style === 'desert' ? '#292522' : '#1b1f28');
         ctx.fillStyle = baseHex;
-        ctx.fillRect(0, 0, 512, 512);
+        ctx.fillRect(0, 0, S, S);
 
-        // Micro-aggregate grain + subtle rubbered-in racing groove down center
-        const grooveGrad = ctx.createLinearGradient(0, 0, 512, 0);
-        grooveGrad.addColorStop(0.0, 'rgba(255,255,255,0.03)');
-        grooveGrad.addColorStop(0.25, 'rgba(0,0,0,0.16)');
-        grooveGrad.addColorStop(0.5, 'rgba(0,0,0,0.24)');
-        grooveGrad.addColorStop(0.75, 'rgba(0,0,0,0.16)');
-        grooveGrad.addColorStop(1.0, 'rgba(255,255,255,0.03)');
+        // Twin darkened rubbered-in racing grooves + subtle crown shading
+        const grooveGrad = ctx.createLinearGradient(0, 0, S, 0);
+        grooveGrad.addColorStop(0.0, 'rgba(255,255,255,0.04)');
+        grooveGrad.addColorStop(0.14, 'rgba(0,0,0,0.06)');
+        grooveGrad.addColorStop(0.28, 'rgba(0,0,0,0.26)');
+        grooveGrad.addColorStop(0.50, 'rgba(0,0,0,0.14)');
+        grooveGrad.addColorStop(0.72, 'rgba(0,0,0,0.26)');
+        grooveGrad.addColorStop(0.86, 'rgba(0,0,0,0.06)');
+        grooveGrad.addColorStop(1.0, 'rgba(255,255,255,0.04)');
         ctx.fillStyle = grooveGrad;
-        ctx.fillRect(0, 0, 512, 512);
+        ctx.fillRect(0, 0, S, S);
 
-        for (let i = 0; i < 5500; i++) {
-            const lum = 20 + ((Math.random() * 34) | 0);
-            ctx.fillStyle = `rgba(${lum + 10},${lum + 12},${lum + 16},0.42)`;
-            ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        // Subtle longitudinal tar-sealed asphalt seams & micro-cracks
+        ctx.strokeStyle = 'rgba(8, 10, 14, 0.42)';
+        ctx.lineWidth = 2.2;
+        [268, 512, 758].forEach((seamX, idx) => {
+            ctx.beginPath();
+            ctx.moveTo(seamX, 0);
+            for (let y = 64; y <= S; y += 64) {
+                const wave = Math.sin(y * 0.025 + idx * 2.1) * 3.5;
+                ctx.lineTo(seamX + wave, y);
+            }
+            ctx.stroke();
+        });
+
+        // Multi-scale mineral aggregate grain (basalt + subtle quartz glints)
+        for (let i = 0; i < 18000; i++) {
+            const x = Math.random() * S;
+            const y = Math.random() * S;
+            const isQuartz = i % 11 === 0;
+            const lum = isQuartz ? (58 + ((Math.random() * 34) | 0)) : (16 + ((Math.random() * 30) | 0));
+            const sz = (i % 5 === 0) ? 2.2 : 1.4;
+            ctx.fillStyle = `rgba(${lum + 8},${lum + 10},${lum + 15},${isQuartz ? 0.30 : 0.44})`;
+            ctx.fillRect(x, y, sz, sz);
         }
 
-        // Crisp motorsport track edge lines
-        const edgeColor = style === 'nightclub' ? '#00f0ff' : '#e8eef7';
+        // Crisp motorsport double shoulder lines
+        const edgeColor = style === 'nightclub' ? '#00f0ff' : '#eef3fb';
         ctx.fillStyle = edgeColor;
-        ctx.fillRect(22, 0, 10, 512);
-        ctx.fillRect(480, 0, 10, 512);
+        ctx.fillRect(42, 0, 18, S);
+        ctx.fillRect(964, 0, 18, S);
+        ctx.fillStyle = style === 'nightclub' ? 'rgba(0,240,255,0.35)' : 'rgba(238,243,251,0.35)';
+        ctx.fillRect(66, 0, 4, S);
+        ctx.fillRect(954, 0, 4, S);
 
-        // Center touge dashed line (amber/gold on mountain/touge/city, crisp white elsewhere)
-        ctx.fillStyle = (style === 'mountain' || style === 'city' || style === 'oldschool') ? '#f59e0b' : 'rgba(255,255,255,0.55)';
-        for (let y = 24; y < 512; y += 128) {
-            ctx.fillRect(252, y, 8, 68);
+        // Center touge dashed line + metallic retro-reflective cat's-eye road studs
+        const isAmberCenter = (style === 'mountain' || style === 'city' || style === 'oldschool');
+        const dashColor = isAmberCenter ? '#f59e0b' : 'rgba(248,250,255,0.62)';
+        for (let y = 44; y < S; y += 256) {
+            ctx.fillStyle = dashColor;
+            ctx.fillRect(504, y, 16, 136);
+
+            // Cat's-eye road stud housing midway between dashes
+            const studY = (y + 190) % S;
+            ctx.fillStyle = '#3a4252';
+            ctx.fillRect(502, studY - 7, 20, 14);
+            ctx.fillStyle = style === 'nightclub' ? '#00f0ff' : (isAmberCenter ? '#fbbf24' : '#ffffff');
+            ctx.fillRect(506, studY - 4, 12, 8);
         }
 
         const tex = new THREE.CanvasTexture(canvas);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        tex.anisotropy = 8;
+        tex.anisotropy = 16;
         tex.needsUpdate = true;
         this._asphaltTextures[style] = tex;
         return tex;
@@ -456,6 +489,9 @@ export class TrackManager {
 
         // Outer Armco steel guardrails along high-curvature bends
         this.buildCornerGuardrails(group, sampled, halfW);
+
+        // Cantilevered overhead motorsport circuit streetlamps along outer shoulder
+        this.buildCircuitStreetlamps(group, sampled, halfW, style);
 
         return { curve, sampled, halfW, totalLength: distAcc, clippingZones };
     }
@@ -768,6 +804,15 @@ export class TrackManager {
             roughness: 0.4
         });
 
+        const postGeo = new THREE.BoxGeometry(0.16, 0.90, 0.16);
+        const reflMat = new THREE.MeshStandardMaterial({
+            color: 0xff2a3c,
+            emissive: 0xff1e32,
+            emissiveIntensity: 1.35,
+            roughness: 0.3
+        });
+        const reflGeo = new THREE.BoxGeometry(0.08, 0.12, 0.18);
+
         const step = 6;
         for (let i = 0; i < n; i += step) {
             const prev = sampled[(i - step + n) % n];
@@ -782,23 +827,101 @@ export class TrackManager {
                 const mid = railPos.clone().lerp(nextPos, 0.5);
                 const yaw = Math.atan2(nextPos.x - railPos.x, nextPos.z - railPos.z);
 
-                const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.48, segLen + 0.2), railMat);
-                beam.position.set(mid.x, 0.62, mid.z);
-                beam.rotation.y = yaw;
-                beam.castShadow = true;
-                group.add(beam);
+                // Dual corrugated W-beam Armco horizontal rails (upper + lower)
+                const railSpanGeo = new THREE.BoxGeometry(0.14, 0.21, segLen + 0.26);
+                const upperBeam = new THREE.Mesh(railSpanGeo, railMat);
+                upperBeam.position.set(mid.x, 0.73, mid.z);
+                upperBeam.rotation.y = yaw;
+                upperBeam.castShadow = true;
+                group.add(upperBeam);
 
-                const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.16), railMat);
-                post.position.set(railPos.x, 0.42, railPos.z);
-                group.add(post);
+                const lowerBeam = new THREE.Mesh(railSpanGeo, railMat);
+                lowerBeam.position.set(mid.x, 0.45, mid.z);
+                lowerBeam.rotation.y = yaw;
+                lowerBeam.castShadow = true;
+                group.add(lowerBeam);
+
+                // Grounded steel I-beam posts at start, midpoint, and end so no rail segment ever floats
+                [railPos, mid, nextPos].forEach((p, pIdx) => {
+                    const post = new THREE.Mesh(postGeo, railMat);
+                    post.position.set(p.x, 0.45, p.z);
+                    post.rotation.y = yaw;
+                    post.castShadow = true;
+                    group.add(post);
+
+                    if (pIdx === 1) {
+                        const cap = new THREE.Mesh(reflGeo, reflMat);
+                        cap.position.set(p.x, 0.92, p.z);
+                        cap.rotation.y = yaw;
+                        group.add(cap);
+                    }
+                });
 
                 if (i % (step * 2) === 0) {
                     const sign = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.75, 0.08), chevronMat);
-                    sign.position.set(railPos.x, 1.45, railPos.z);
+                    sign.position.set(railPos.x, 1.48, railPos.z);
                     sign.lookAt(curr.pt.x, 1.2, curr.pt.z);
                     group.add(sign);
                 }
             }
+        }
+    }
+
+    buildCircuitStreetlamps(group, sampled, halfW, style) {
+        const n = sampled.length;
+        if (n < 24) return;
+
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x262f3d, metalness: 0.82, roughness: 0.34 });
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x3b4250, roughness: 0.85, metalness: 0.1 });
+        const bulbColor = style === 'nightclub' ? 0x00f0ff : (style === 'city' ? 0xffb347 : 0xfff3d6);
+        const bulbMat = new THREE.MeshStandardMaterial({
+            color: bulbColor,
+            emissive: bulbColor,
+            emissiveIntensity: 2.3,
+            roughness: 0.2
+        });
+
+        const pedGeo = new THREE.BoxGeometry(0.46, 0.56, 0.46);
+        const poleGeo = new THREE.CylinderGeometry(0.085, 0.135, 6.4, 8);
+        const armGeo = new THREE.CylinderGeometry(0.065, 0.085, 2.5, 8);
+        const headGeo = new THREE.BoxGeometry(0.42, 0.14, 0.82);
+        const lensGeo = new THREE.PlaneGeometry(0.34, 0.68);
+
+        const lampStep = Math.max(18, Math.floor(n / 14));
+        for (let i = 8; i < n - 6; i += lampStep) {
+            const curr = sampled[i];
+            const side = (Math.floor(i / lampStep) % 2 === 0) ? 1 : -1;
+            const poleBase = curr.pt.clone().addScaledVector(curr.right, side * (halfW + 3.4));
+            const inwardAngle = Math.atan2(-curr.right.x * side, -curr.right.z * side);
+
+            const lamp = new THREE.Group();
+            lamp.position.set(poleBase.x, 0, poleBase.z);
+            lamp.rotation.y = inwardAngle;
+
+            const ped = new THREE.Mesh(pedGeo, baseMat);
+            ped.position.y = 0.28;
+            lamp.add(ped);
+
+            const pole = new THREE.Mesh(poleGeo, poleMat);
+            pole.position.y = 3.45;
+            pole.castShadow = true;
+            lamp.add(pole);
+
+            const arm = new THREE.Mesh(armGeo, poleMat);
+            arm.position.set(0, 6.82, 1.05);
+            arm.rotation.x = Math.PI * 0.39;
+            lamp.add(arm);
+
+            const head = new THREE.Mesh(headGeo, poleMat);
+            head.position.set(0, 7.18, 2.15);
+            lamp.add(head);
+
+            const lens = new THREE.Mesh(lensGeo, bulbMat);
+            lens.position.set(0, 7.10, 2.15);
+            lens.rotation.x = Math.PI / 2;
+            lamp.add(lens);
+
+            group.add(lamp);
         }
     }
 
@@ -1375,8 +1498,10 @@ export class TrackManager {
         water.position.set(0, -0.01, -295);
         group.add(water);
 
-        // Stacked shipping container yards placed cleanly outside the drift ribbon
+        // Stacked corrugated shipping container yards placed cleanly outside the drift ribbon
+        const containerTex = this.getContainerTexture();
         const containerPalette = [0xc2410c, 0x0369a1, 0x15803d, 0xb91c1c, 0xd97706, 0x334155];
+        const containerGeo = new THREE.BoxGeometry(2.6, 2.7, 12.2);
         const stacks = [
             [-128, -45, 0], [-128, -20, 0], [-128, 5, 0], [-128, 30, 0],
             [126, -45, 0], [126, -15, 0], [126, 18, 0], [126, 48, 0],
@@ -1389,10 +1514,11 @@ export class TrackManager {
             for (let lv = 0; lv < levels; lv++) {
                 const cMat = new THREE.MeshStandardMaterial({
                     color: containerPalette[(idx + lv) % containerPalette.length],
-                    roughness: 0.62,
-                    metalness: 0.35
+                    map: containerTex,
+                    roughness: 0.56,
+                    metalness: 0.38
                 });
-                const box = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.7, 12.2), cMat);
+                const box = new THREE.Mesh(containerGeo, cMat);
                 box.position.set(sx, 1.35 + lv * 2.72, sz);
                 box.rotation.y = rot;
                 box.castShadow = true;
@@ -1408,31 +1534,129 @@ export class TrackManager {
             group.add(crane);
         });
     }
-    
+
+    getContainerTexture() {
+        if (this._containerTexture) return this._containerTexture;
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+
+        // Neutral mid-light grey base so material.color multiplies cleanly into rich container hues
+        ctx.fillStyle = '#d4dae3';
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Vertical corrugated steel ribs
+        for (let x = 16; x < 496; x += 12) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.fillRect(x, 14, 4, 228);
+            ctx.fillStyle = 'rgba(15, 20, 30, 0.34)';
+            ctx.fillRect(x + 4, 14, 5, 228);
+        }
+
+        // Heavy corner casting frame rails & locking bars
+        ctx.strokeStyle = 'rgba(25, 30, 40, 0.55)';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, 502, 246);
+
+        // Crisp logistics stencil lettering
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.font = '900 34px system-ui, -apple-system, sans-serif';
+        ctx.fillText('APEX CARGO', 42, 92);
+        ctx.font = '700 18px ui-monospace, monospace';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.fillText('APXU 482910-4  //  45G1  MAX GROSS 32,500 KG', 44, 124);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        tex.needsUpdate = true;
+        this._containerTexture = tex;
+        return tex;
+    }
+
     createCrane() {
         const group = new THREE.Group();
-        const mat = new THREE.MeshStandardMaterial({ color: 0xffcc00, roughness: 0.5 });
-        
-        // Tower
-        const towerGeo = new THREE.BoxGeometry(3, 60, 3);
-        const tower = new THREE.Mesh(towerGeo, mat);
-        tower.position.y = 30;
-        tower.castShadow = true;
-        group.add(tower);
-        
-        // Boom
-        const boomGeo = new THREE.BoxGeometry(1, 1, 80);
-        const boom = new THREE.Mesh(boomGeo, mat);
-        boom.position.set(0, 60, 40);
-        boom.castShadow = true;
-        group.add(boom);
-        
-        // Counterweight
-        const cwGeo = new THREE.BoxGeometry(4, 4, 10);
-        const cw = new THREE.Mesh(cwGeo, mat);
-        cw.position.set(0, 60, -30);
+        const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf5b800, roughness: 0.44, metalness: 0.45 });
+        const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.5, metalness: 0.72 });
+        const cabinGlassMat = new THREE.MeshStandardMaterial({
+            color: 0x8ad8ff,
+            emissive: 0x164e63,
+            emissiveIntensity: 0.75,
+            roughness: 0.15,
+            metalness: 0.85
+        });
+
+        // 4 splayed portal gantry legs straddling the dockside apron
+        const legGeo = new THREE.BoxGeometry(1.35, 44, 1.35);
+        [[-5.2, -6.5], [5.2, -6.5], [-5.2, 6.5], [5.2, 6.5]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(legGeo, yellowMat);
+            leg.position.set(lx, 22, lz);
+            leg.rotation.z = lx > 0 ? 0.045 : -0.045;
+            leg.castShadow = true;
+            group.add(leg);
+        });
+
+        // Lower & mid portal tie-beams + diagonal X-braces
+        [14, 29, 43.5].forEach(by => {
+            const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(11.4, 1.2, 14.2), by === 43.5 ? yellowMat : darkSteelMat);
+            crossBeam.position.y = by;
+            group.add(crossBeam);
+        });
+
+        // Upper machinery house & glass operator cab
+        const house = new THREE.Mesh(new THREE.BoxGeometry(7.2, 4.6, 11.5), darkSteelMat);
+        house.position.set(0, 46.5, -2);
+        group.add(house);
+
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 3.2), cabinGlassMat);
+        cab.position.set(0, 42.0, 9.5);
+        group.add(cab);
+
+        // Twin A-frame apex mast + red aviation beacon
+        [-3.6, 3.6].forEach(ax => {
+            const mast = new THREE.Mesh(new THREE.BoxGeometry(1.0, 15, 1.0), yellowMat);
+            mast.position.set(ax, 51, 0);
+            group.add(mast);
+        });
+        const apexBar = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.0, 1.2), yellowMat);
+        apexBar.position.set(0, 58.2, 0);
+        group.add(apexBar);
+
+        const beacon = new THREE.Mesh(
+            new THREE.SphereGeometry(0.45, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xff2a3c })
+        );
+        beacon.position.set(0, 59.1, 0);
+        group.add(beacon);
+
+        // Twin horizontal waterside boom girders + rear counterweight deck
+        [-2.8, 2.8].forEach(bx => {
+            const boom = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.4, 84), yellowMat);
+            boom.position.set(bx, 44.6, 14);
+            boom.castShadow = true;
+            group.add(boom);
+
+            // Forestay suspension tension cable from apex to forward boom tip
+            const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 52, 6), darkSteelMat);
+            cable.position.set(bx, 51.4, 26);
+            cable.rotation.x = Math.PI * 0.42;
+            group.add(cable);
+        });
+
+        const cw = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.6, 9.5), darkSteelMat);
+        cw.position.set(0, 45.2, -24);
         group.add(cw);
-        
+
+        // Trolley + suspended container spreader block
+        const spreader = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 12.2), yellowMat);
+        spreader.position.set(0, 24, 32);
+        group.add(spreader);
+        [-4.5, 4.5].forEach(hz => {
+            const hoist = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 20, 6), darkSteelMat);
+            hoist.position.set(0, 34.3, 32 + hz);
+            group.add(hoist);
+        });
+
         return group;
     }
     
