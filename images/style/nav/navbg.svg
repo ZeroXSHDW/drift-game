@@ -1,0 +1,4 @@
+<svg width="150" height="50" xmlns="http://www.w3.org/2000/svg">
+  <rect width="150" height="50" fill="#005ab6"/>
+  <rect width="150" height="2" y="0" fill="#0088cc" opacity="0.5"/>
+</svg>

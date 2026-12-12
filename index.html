@@ -3,165 +3,272 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Drift Game - JDM Drifting</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { overflow: hidden; background: #0a0a0f; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        #game-container { width: 100vw; height: 100vh; position: relative; }
-        #loading-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; transition: opacity 0.5s ease, visibility 0.5s ease; }
-        #loading-screen.hidden { opacity: 0; visibility: hidden; }
-        .loading-logo { font-size: 3rem; font-weight: 800; background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ff6b35 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 1rem; animation: pulse 2s ease-in-out infinite; }
-        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-        @keyframes pulse-red { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-        .loading-bar { width: 300px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-top: 1rem; }
-        .loading-progress { height: 100%; background: linear-gradient(90deg, #ff6b35, #f7931e); border-radius: 3px; width: 0%; transition: width 0.3s ease; }
-        .loading-text { color: #888; margin-top: 1rem; font-size: 0.9rem; }
-        #hud { position: fixed; top: 20px; left: 20px; right: 20px; bottom: 20px; pointer-events: none; z-index: 100; }
-        .hud-top { display: flex; justify-content: space-between; align-items: flex-start; }
-        .hud-panel { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 107, 53, 0.3); border-radius: 12px; padding: 16px 24px; backdrop-filter: blur(10px); min-width: 180px; }
-        .hud-panel h3 { color: #ff6b35; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; font-weight: 600; }
-        .hud-value { font-size: 2.5rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
-        .hud-unit { font-size: 0.85rem; color: #888; margin-left: 4px; }
-        .hud-bottom { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-end; }
-        .drift-indicator { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 107, 53, 0.3); border-radius: 12px; padding: 16px 24px; backdrop-filter: blur(10px); text-align: center; min-width: 200px; }
-        .drift-angle { font-size: 3rem; font-weight: 700; color: #ff6b35; }
-        .drift-label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
-        .car-selector { display: flex; gap: 12px; flex-wrap: wrap; }
-        .car-btn { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 16px; color: #ccc; cursor: pointer; transition: all 0.2s ease; font-size: 0.85rem; }
-        .car-btn:hover { border-color: #ff6b35; color: #fff; }
-        .car-btn.active { border-color: #ff6b35; background: rgba(255, 107, 53, 0.2); color: #ff6b35; }
-        .track-selector { display: flex; gap: 12px; flex-wrap: wrap; }
-        .track-btn { background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 16px; color: #ccc; cursor: pointer; transition: all 0.2s ease; font-size: 0.85rem; }
-        .track-btn:hover { border-color: #f7931e; color: #fff; }
-        .track-btn.active { border-color: #f7931e; background: rgba(247, 147, 30, 0.2); color: #f7931e; }
-        #menu-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; transition: opacity 0.5s ease, visibility 0.5s ease; }
-        #menu-screen.hidden { opacity: 0; visibility: hidden; }
-        .menu-title { font-size: 4rem; font-weight: 800; background: linear-gradient(135deg, #ff6b35 0%, #f7931e 50%, #ff6b35 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 2rem; text-shadow: 0 0 60px rgba(255, 107, 53, 0.3); }
-        .menu-subtitle { color: #888; font-size: 1.2rem; margin-bottom: 3rem; }
-        .menu-options { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 400px; }
-        .menu-btn { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 20px 32px; color: #fff; font-size: 1.1rem; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; justify-content: center; gap: 12px; }
-        .menu-btn:hover { background: rgba(255, 107, 53, 0.2); border-color: #ff6b35; transform: translateX(8px); }
-        .menu-btn.primary { background: linear-gradient(135deg, rgba(255, 107, 53, 0.3), rgba(247, 147, 30, 0.3)); border-color: #ff6b35; }
-        .menu-btn.primary:hover { background: linear-gradient(135deg, rgba(255, 107, 53, 0.5), rgba(247, 147, 30, 0.5)); }
-        button.menu-btn.car-btn:focus-visible { outline: 2px solid #ff6b35; outline-offset: 2px; }
-        button.menu-btn.car-btn:active { border-color: #ff6b35; background: rgba(255, 107, 53, 0.3); }
-        button.menu-btn.track-btn:focus-visible { outline: 2px solid #f7931e; outline-offset: 2px; }
-        button.menu-btn.track-btn:active { border-color: #f7931e; background: rgba(247, 147, 30, 0.3); }
-        .controls-help { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(10, 10, 15, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; padding: 16px 32px; color: #888; font-size: 0.85rem; display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; z-index: 100; }
-        .control-item { display: flex; align-items: center; gap: 8px; }
-        .control-key { background: rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 4px 10px; font-family: monospace; font-size: 0.75rem; color: #ff6b35; }
-        @media (max-width: 768px) { .menu-title { font-size: 2.5rem; } .hud-panel { padding: 12px 16px; min-width: 140px; } .hud-value { font-size: 1.8rem; } .controls-help { font-size: 0.7rem; gap: 12px; padding: 12px 16px; } }
-
-        .weather-indicator { position: fixed; top: 20px; right: 20px; background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(255, 107, 53, 0.3); border-radius: 12px; padding: 12px 20px; backdrop-filter: blur(10px); z-index: 100; color: #fff; font-size: 0.9rem; display: flex; gap: 16px; align-items: center; }
-        .weather-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
-        .weather-indicator .value { color: #ff6b35; font-weight: 700; }
-        .career-indicator { position: fixed; top: 80px; right: 20px; background: rgba(10, 10, 15, 0.85); border: 1px solid rgba(247, 147, 30, 0.3); border-radius: 12px; padding: 12px 20px; backdrop-filter: blur(10px); z-index: 100; color: #fff; font-size: 0.9rem; }
-        .career-indicator .label { color: #888; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
-        .career-indicator .value { color: #f7931e; font-weight: 700; }
-        .menu-section { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 26px; }
-        .menu-section-label { color: #888; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; font-weight: 600; margin-bottom: 6px; }
-        .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; }
-        .menu-grid .menu-btn { flex-direction: column; padding: 16px 10px; font-size: 0.95rem; justify-content: center; gap: 8px; }
-        .menu-grid .car-btn { color: #fff; border: 2px solid rgba(255,255,255,0.2); text-shadow: 0 0 10px rgba(0,0,0,0.8); }
-        .menu-grid .car-btn.active { border-color: #ff6b35; box-shadow: 0 0 24px rgba(255,107,53,0.45); }
-        .menu-grid .track-btn { color: #fff; border: 2px solid rgba(247,147,30,0.25); text-shadow: 0 0 10px rgba(0,0,0,0.8); }
-        .menu-grid .track-btn.active { border-color: #f7931e; box-shadow: 0 0 24px rgba(247,147,30,0.45); }
-        .menu-hint { color: #666; font-size: 0.85rem; margin-top: 6px; }
-    </style>
-
-
-
-
-
-
-  <script>
-    (function() {
-      var panel = document.createElement('div');
-      panel.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;max-height:40%;overflow:auto;background:rgba(0,0,0,0.9);color:#ff4444;font-family:monospace;font-size:11px;padding:10px;z-index:99999;border:1px solid #ff4444;border-radius:8px;display:none;';
-      panel.id = 'js-error-panel';
-      document.body.appendChild(panel);
-      function show(msg) { panel.style.display = 'block'; var d = document.createElement('div'); d.textContent = msg; d.style.marginBottom = '6px'; panel.appendChild(d); }
-      window.onerror = function(msg, url, line) { show('ERROR: ' + msg + ' at ' + url + ':' + line); return true; };
-      window.onunhandledrejection = function(e) { show('UNHANDLED: ' + String(e.reason)); };
-    })();
-  </script>
-
-
-  <link rel="modulepreload" crossorigin href="/drift-game/assets/three-uJs1P4VA.js">
-    <script type="importmap">
-    {"imports": {"three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"}}
-    </script>
-  <script type="module" crossorigin src="/drift-game/assets/index-DgmemRDt.js"></script>
-  <link rel="modulepreload" crossorigin href="/drift-game/assets/three-uJs1P4VA.js">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#070a12">
+    <meta name="description" content="Apex Drift — High-performance 3D JDM & Motorsport Drift Game with Pacejka tire physics, 17 sculpted drift cars, and 13 circuits">
+    <link rel="icon" type="image/svg+xml" href="./images/style/background.svg">
+    <link rel="apple-touch-icon" href="./images/style/background.svg">
+    <title>APEX DRIFT — JDM & Motorsport Drifting</title>
+    <link rel="canonical" href="https://drift.muezli-server.com/">
+    <meta property="og:url" content="https://drift.muezli-server.com/">
+    <link rel="stylesheet" href="./style.css">
+  <script type="module" crossorigin src="/assets/index-Hn5vzQqc.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/three-Cj6QeBzp.js">
+  <link rel="modulepreload" crossorigin href="/assets/ui-BGNuQrxu.js">
+  <link rel="modulepreload" crossorigin href="/assets/tracks-aGeWWkrb.js">
+  <link rel="modulepreload" crossorigin href="/assets/physics-D15Nrs-k.js">
+  <link rel="modulepreload" crossorigin href="/assets/telemetry-hGec7q9z.js">
+  <link rel="modulepreload" crossorigin href="/assets/core-DIloxwR2.js">
+  <link rel="modulepreload" crossorigin href="/assets/ai-pplrxJkw.js">
+  <link rel="modulepreload" crossorigin href="/assets/racing-BHGUcC2v.js">
+  <link rel="modulepreload" crossorigin href="/assets/cars-CQt2Bw-8.js">
+  <link rel="modulepreload" crossorigin href="/assets/input-Dkuq49ov.js">
+  <link rel="modulepreload" crossorigin href="/assets/career-CGhxJ2YB.js">
 </head>
 <body>
+    <!-- Full-Viewport WebGL 3D Canvas -->
+    <div id="game-container" tabindex="0"></div>
+
+    <!-- Sleek Motorsport Loading Screen -->
     <div id="loading-screen">
-        <div class="loading-logo">DRIFT GAME</div>
+        <div class="loading-brand">
+            <span class="brand-tag">MUEZLI MOTORSPORT</span>
+            <div class="loading-logo">APEX <span>DRIFT</span></div>
+        </div>
         <div class="loading-bar"><div class="loading-progress" id="loading-progress"></div></div>
-        <div class="loading-text" id="loading-text">Initializing...</div>
+        <div class="loading-text" id="loading-text">Initializing 3D Engine...</div>
+        <div class="loading-tip" id="loading-tip"></div>
     </div>
-    <div id="menu-screen">
-        <div class="menu-title">DRIFT GAME</div>
-        <div class="menu-subtitle">Pick a car, choose a track, then start drifting</div>
 
-        <div class="menu-section">
-            <div class="menu-section-label">Car</div>
-            <div class="menu-grid" id="menu-car-selector"></div>
-            <div class="menu-hint" id="menu-car-hint">Toyota GR86 selected</div>
-        </div>
+    <!-- Live 3D Showroom Garage & Circuit Selector Overlay -->
+    <div id="menu-screen" class="hidden">
+        <div class="showroom-backdrop">
+            <header class="showroom-header">
+                <div class="showroom-brand">
+                    <span class="brand-pill">SHOWROOM</span>
+                    <h1>APEX <span>DRIFT</span></h1>
+                    <p class="menu-subtitle" id="active-showroom-summary">Select your drift build &amp; circuit</p>
+                </div>
+                <div class="showroom-actions">
+                    <button class="menu-btn" id="btn-settings" type="button">Settings</button>
+                    <button class="menu-btn primary" id="btn-start" type="button">DRIVE NOW ▸</button>
+                </div>
+            </header>
 
-        <div class="menu-section">
-            <div class="menu-section-label">Track</div>
-            <div class="menu-grid" id="menu-track-selector"></div>
-            <div class="menu-hint" id="menu-track-hint">Harbor Drift Course</div>
-        </div>
+            <div class="showroom-columns">
+                <!-- Left Drawer: 17 Drift Cars -->
+                <section class="showroom-panel">
+                    <div class="panel-header">
+                        <span class="menu-section-label">GARAGE ROSTER (17 CARS)</span>
+                        <span class="menu-hint" id="menu-car-hint">Audi S3 Sportback</span>
+                    </div>
+                    <div class="menu-grid car-grid" id="menu-car-selector"></div>
+                </section>
 
-        <div class="menu-options">
-            <button class="menu-btn primary" id="btn-start">Start Race</button>
-            <button class="menu-btn" id="btn-settings">Settings</button>
+                <!-- Center Window: Unobstructed 3D Orbiting Car View -->
+                <div class="showroom-center-stage" id="menu-car-preview">
+                    <div class="showroom-car-specs" id="showroom-spec-card"></div>
+                </div>
+
+                <!-- Right Drawer: 13 Drift Circuits -->
+                <section class="showroom-panel">
+                    <div class="panel-header">
+                        <span class="menu-section-label">CIRCUITS &amp; TOUGE (13 TRACKS)</span>
+                        <span class="menu-hint" id="menu-track-hint">Harbor Drift Course</span>
+                    </div>
+                    <div class="menu-grid track-grid" id="menu-track-selector"></div>
+                </section>
+            </div>
         </div>
     </div>
-    <div id="game-container"></div>
+
+    <!-- In-Game Motorsport HUD -->
     <div id="hud">
-        <div class="hud-top">
-            <div class="hud-panel"><h3>Speed</h3><div class="hud-value" id="speed-value">0<span class="hud-unit">km/h</span></div></div>
-            <div class="hud-panel"><h3>Gear</h3><div class="hud-value" id="gear-value">N</div></div>
-            <div class="hud-panel"><h3>RPM</h3><div class="hud-value" id="rpm-value">0<span class="hud-unit">k</span></div></div>
-            <div class="hud-panel"><h3>Score</h3><div class="hud-value" id="score-value">0</div></div>
-            <div class="hud-panel"><h3>Mode</h3><div class="hud-value" id="mode-display" style="font-size: 1.2rem; font-weight: 600;">Free Roam</div></div>
-            <div class="hud-panel"><h3>Lap</h3><div class="hud-value" id="lap-value">1</div></div>
+        <!-- Top Bar: Brand / Active Build + Drift Master Scoring Gauge + Session Stats -->
+        <div class="hud-topbar">
+            <!-- Top-Left: Active Car/Track & Quick Action Pills -->
+            <div class="hud-topleft">
+                <div class="brand-badge">
+                    <span class="brand-dot"></span>
+                    <span class="brand-title">APEX <b>DRIFT</b></span>
+                    <span class="active-combo-meta" id="active-car-track-label">Audi S3 · Harbor Drift Course</span>
+                </div>
+                <div class="quick-toolbar">
+                    <button class="hud-action-btn accent" id="btn-open-garage" type="button" title="Swap Car or Track (G)">GARAGE <kbd>G</kbd></button>
+                    <button class="hud-action-btn" id="btn-cycle-mode" type="button" title="Game Modes (M)">MODE <kbd>M</kbd></button>
+                    <button class="hud-action-btn" id="btn-open-setup" type="button" title="Pro Tuning Setup (Ctrl+S)">TUNE</button>
+                    <button class="hud-action-btn" id="btn-cycle-weather" type="button" title="Cycle Time & Weather">SKY: <span id="weather-value">Dry</span></button>
+                    <button class="hud-action-btn" id="btn-cycle-cam" type="button" title="Switch Camera Angle (C)">CAM <kbd>C</kbd></button>
+                    <button class="hud-action-btn" id="btn-toggle-telem" type="button" title="Toggle Telemetry Graphs (F2)">TELEM <kbd>F2</kbd></button>
+                    <button class="hud-action-btn" id="btn-toggle-help" type="button" title="Controls Guide (H)">KEYS <kbd>H</kbd></button>
+                </div>
+            </div>
+
+            <!-- Top-Center: CarX-Style Drift Angle Arc & Live Run Combo Banner -->
+            <div class="hud-drift-master">
+                <div class="drift-angle-header">
+                    <span class="drift-grade-pill" id="drift-grade-badge">READY</span>
+                    <div class="drift-angle-readout">
+                        <span class="drift-angle" id="drift-angle">0°</span>
+                        <span class="drift-label">SLIP ANGLE</span>
+                    </div>
+                    <span class="drift-combo-pill" id="combo-value">1.0x</span>
+                </div>
+
+                <!-- Bidirectional Slip Angle Gauge (-60° .. 0° .. +60°) -->
+                <div class="slip-meter-track">
+                    <div class="slip-meter-half left">
+                        <div class="slip-meter-fill" id="drift-angle-bar-left"></div>
+                    </div>
+                    <div class="slip-meter-center-tick"></div>
+                    <div class="slip-meter-half right">
+                        <div class="slip-meter-fill" id="drift-angle-bar-right"></div>
+                    </div>
+                    <!-- Legacy compatibility hooks -->
+                    <div id="drift-zone-fill" style="display:none;"></div>
+                    <div id="drift-zone-marker" style="display:none;"></div>
+                </div>
+
+                <div class="drift-run-row">
+                    <div class="run-stat">
+                        <span class="run-label" id="drift-zone-status">CURRENT DRIFT</span>
+                        <span class="run-points" id="drift-run-score">0</span>
+                        <span id="drift-zone-score" style="display:none;">0 pts</span>
+                    </div>
+                    <div class="combo-decay-bar">
+                        <div class="combo-decay-fill" id="combo-decay-fill"></div>
+                    </div>
+                    <div class="run-stat align-right">
+                        <span class="run-label">BEST RUN</span>
+                        <span class="run-best" id="drift-best-run">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top-Right: Session Score, Mode, Lap & Compact Health Telemetry -->
+            <div class="hud-topright">
+                <div class="session-card">
+                    <div class="session-stat primary">
+                        <span class="stat-lbl">TOTAL SCORE</span>
+                        <span class="stat-val" id="score-value">0</span>
+                    </div>
+                    <div class="session-divider"></div>
+                    <div class="session-stat">
+                        <span class="stat-lbl">MODE</span>
+                        <span class="stat-val mode-val" id="mode-display">Free Roam</span>
+                    </div>
+                    <div class="session-stat">
+                        <span class="stat-lbl">LAP <span id="lap-value">1</span></span>
+                        <span class="stat-val mono" id="lap-time">0.00s</span>
+                    </div>
+                    <div class="session-stat" id="position-panel" style="display:none;">
+                        <span class="stat-lbl">POS</span>
+                        <span class="stat-val" id="position-value">1st</span>
+                    </div>
+                    <div class="session-stat">
+                        <span class="stat-lbl">CLIPS</span>
+                        <span class="stat-val mono" id="cone-count">0</span>
+                    </div>
+                </div>
+                <div class="micro-status-strip">
+                    <span>FPS <b id="fps-value">60</b></span>
+                    <span>GRIP <b id="track-grip">100%</b></span>
+                    <span>DMG <b id="damage-value">0%</b></span>
+                    <span>WEAR <b id="wear-value">0%</b></span>
+                    <span id="career-value">Lv.1 · $5,000</span>
+                    <span id="vr-status" style="display:none;">Inactive</span>
+                </div>
+            </div>
         </div>
-        <div class="hud-bottom">
-            <div class="drift-indicator"><div class="drift-angle" id="drift-angle">0°</div><div class="drift-label">Drift Angle</div></div>
-            <div class="car-selector" id="car-selector"></div>
-            <div class="track-selector" id="track-selector"></div>
+
+        <!-- Center Dynamic Callouts -->
+        <div id="drift-score-popup"></div>
+        <div id="handbrake-flash">E-BRAKE LOCK</div>
+
+        <!-- Collapsible Controls Cheat-Sheet Card (Bottom-Left above Minimap, toggle with H) -->
+        <div class="controls-help" id="controls-drawer">
+            <div class="controls-title">DRIFT CONTROLS <span class="controls-close" id="btn-close-help">×</span></div>
+            <div class="control-item"><span class="control-key">W / ↑</span> Throttle</div>
+            <div class="control-item"><span class="control-key">S / ↓</span> Brake / Rev</div>
+            <div class="control-item"><span class="control-key">A D / ← →</span> Steer / Counter</div>
+            <div class="control-item"><span class="control-key">Space</span> Hydraulic E-Brake</div>
+            <div class="control-item"><span class="control-key">Shift</span> Turbo Overboost</div>
+            <div class="control-item"><span class="control-key">R</span> Reset to Track</div>
+            <div class="control-item"><span class="control-key">G</span> Garage / Cars / Tracks</div>
+            <div class="control-item"><span class="control-key">C</span> Camera · <span class="control-key">1-4</span> Sky</div>
         </div>
+
+        <!-- Bottom-Right: SVG Radial Motorsport Tachometer, Speed, Gear, Boost, Pedals & 4-Tire Temps -->
+        <div class="hud-tach-cluster">
+            <!-- Mini 4-Wheel Thermal & Brake Card -->
+            <div class="mini-chassis-card">
+                <div class="chassis-title">TIRES °C</div>
+                <div class="tire-mini-grid">
+                    <div class="tire-cell"><span class="t-pos">FL</span><span class="t-val" id="tire-fl-temp">80°</span><span class="b-val" id="brake-fl-temp" style="display:none;">20°</span></div>
+                    <div class="tire-cell"><span class="t-pos">FR</span><span class="t-val" id="tire-fr-temp">80°</span><span class="b-val" id="brake-fr-temp" style="display:none;">20°</span></div>
+                    <div class="tire-cell"><span class="t-pos">RL</span><span class="t-val" id="tire-rl-temp">80°</span><span class="b-val" id="brake-rl-temp" style="display:none;">20°</span></div>
+                    <div class="tire-cell"><span class="t-pos">RR</span><span class="t-val" id="tire-rr-temp">80°</span><span class="b-val" id="brake-rr-temp" style="display:none;">20°</span></div>
+                </div>
+                <div class="pedal-bars">
+                    <div class="pedal-col" title="Throttle">
+                        <div class="pedal-track"><div class="pedal-fill thr" id="pedal-thr-fill"></div></div>
+                        <span>THR</span>
+                    </div>
+                    <div class="pedal-col" title="Brake">
+                        <div class="pedal-track"><div class="pedal-fill brk" id="pedal-brk-fill"></div></div>
+                        <span>BRK</span>
+                    </div>
+                    <div class="pedal-col" title="E-Brake">
+                        <div class="pedal-track"><div class="pedal-fill hbk" id="pedal-hbk-fill"></div></div>
+                        <span>HBK</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Radial SVG Tachometer -->
+            <div class="tacho-dial">
+                <div class="shift-leds" id="shift-lights-row">
+                    <span class="s-led" id="sled-1"></span>
+                    <span class="s-led" id="sled-2"></span>
+                    <span class="s-led" id="sled-3"></span>
+                    <span class="s-led" id="sled-4"></span>
+                    <span class="s-led" id="sled-5"></span>
+                </div>
+                <svg class="tacho-svg" viewBox="0 0 200 200">
+                    <defs>
+                        <linearGradient id="tachoGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#00e5ff" />
+                            <stop offset="65%" stop-color="#ff9100" />
+                            <stop offset="100%" stop-color="#ff1744" />
+                        </linearGradient>
+                    </defs>
+                    <!-- Background 240-deg arc (r=80, circumference=502.65, 240deg=335.1) -->
+                    <circle class="tacho-bg-ring" cx="100" cy="100" r="80"
+                        stroke-dasharray="335.1 502.65" transform="rotate(150 100 100)" />
+                    <!-- Redline zone accent -->
+                    <circle class="tacho-redline-ring" cx="100" cy="100" r="80"
+                        stroke-dasharray="58 502.65" transform="rotate(332 100 100)" />
+                    <!-- Live RPM fill arc -->
+                    <circle class="tacho-fg-ring" id="tacho-arc-fill" cx="100" cy="100" r="80"
+                        stroke="url(#tachoGrad)" stroke-dasharray="0 502.65" transform="rotate(150 100 100)" />
+                </svg>
+                <div class="tacho-center">
+                    <div class="gear-badge" id="gear-value">1</div>
+                    <div class="speed-readout" id="speed-value">0<span class="hud-unit">km/h</span></div>
+                    <div class="rpm-readout" id="rpm-value">0.8<span class="hud-unit">k RPM</span></div>
+                    <div class="boost-pill" id="boost-panel">
+                        <span>BOOST</span>
+                        <b id="boost-value">0</b>
+                        <span id="boost-unit">PSI</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden legacy selector containers (populated cleanly in Showroom instead of cluttering HUD) -->
+        <div id="car-selector" style="display:none;"></div>
+        <div id="track-selector" style="display:none;"></div>
     </div>
-    <div class="controls-help">
-        <div class="control-item"><span class="control-key">W</span> / <span class="control-key">↑</span> Accelerate</div>
-        <div class="control-item"><span class="control-key">S</span> / <span class="control-key">↓</span> Brake/Reverse</div>
-        <div class="control-item"><span class="control-key">A</span> / <span class="control-key">←</span> Steer Left</div>
-        <div class="control-item"><span class="control-key">D</span> / <span class="control-key">→</span> Steer Right</div>
-        <div class="control-item"><span class="control-key">Space</span> Handbrake</div>
-        <div class="control-item"><span class="control-key">Shift</span> Boost</div>
-        <div class="control-item"><span class="control-key">C</span> Camera</div>
-        <div class="control-item"><span class="control-key">R</span> Reset</div>
-        <div class="control-item"><span class="control-key">Esc</span> Menu</div>
-        <div class="control-item"><span class="control-key">1-4</span> Weather (dry→storm)</div>
-        <div class="control-item"><span class="control-key">Ctrl+S</span> Setup Panel</div>
-        <div class="control-item"><span class="control-key">Ctrl+G</span> Garage</div>
-        <div class="control-item"><span class="control-key">Ctrl+R</span> Repair Shop</div>
-        <div class="control-item"><span class="control-key">M</span> Game Modes</div>
-        <div class="control-item"><span class="control-key">Ctrl+V</span> VR</div>
-        <div class="control-item"><span class="control-key">Ctrl+T</span> Track Editor</div>
-        <div class="control-item"><span class="control-key">Ctrl+L</span> Livery Editor</div>
-    </div>
-    <div class="weather-indicator"><span class="label">Weather</span><span class="value" id="weather-value">Dry</span></div>
-    <div class="career-indicator"><span class="label">Career</span><span class="value" id="career-value">Lv.1 · $5,000</span></div>
-    <div class="career-indicator" style="top:140px;"><span class="label">FPS</span><span class="value" id="fps-value">60</span></div>
-    <div class="career-indicator" style="top:200px;"><span class="label">Damage</span><span class="value" id="damage-value" style="color: #44ff44;">0%</span></div>
-    <div class="career-indicator" style="top:230px;"><span class="label">Wear</span><span class="value" id="wear-value" style="color: #44ff44;">0%</span></div>
-    <div class="career-indicator" style="top:260px;"><span class="label">VR</span><span class="value" id="vr-status" style="color: #888;">Inactive</span></div>
-    <div class="career-indicator" style="top:320px;"><span class="label">Track Grip</span><span class="value" id="track-grip" style="color: #44ff44;">100%</span></div>
+
 </body>
 </html>
