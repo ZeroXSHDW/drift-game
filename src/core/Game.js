@@ -121,8 +121,11 @@ export class Game {
         this.createGround();
         this.createTrackEnvironment();
 
-        // Trackside environment (trees, grandstands, fences, banners)
+        // Trackside environment (360 mountain panorama, skyline, trees, grandstands, fences, banners)
         this.trackside = new TracksideEnvironment(this.scene);
+        if (this.isSoftwareGL && this.trackside.envGroup) {
+            this.trackside.envGroup.visible = false;
+        }
 
         // Cloud system (animated skybox clouds)
         this.clouds = new CloudSystem(this.scene);
@@ -165,8 +168,8 @@ export class Game {
             }
         );
         
-        // Advanced SSR with Temporal Accumulation (for wet surfaces/puddles)
-        if (ppSettings.ssr !== false) {
+        // Advanced SSR with Temporal Accumulation (only when explicitly enabled on Ultra hardware GPU)
+        if (!this.isSoftwareGL && ppSettings.ssr && ppSettings.ssr.enabled === true) {
             this.ssr = new SSRManager(this.renderer, this.scene, this.camera, {
                 resolutionScale: qSettings.postProcessing.ssrResolution || 0.5,
                 maxSteps: qSettings.postProcessing.ssrMaxSteps || 64,

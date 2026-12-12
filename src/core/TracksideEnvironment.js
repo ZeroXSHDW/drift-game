@@ -73,19 +73,16 @@ export class TracksideEnvironment {
             geo.setIndex(indices);
             geo.computeVertexNormals();
 
-            const mat = new THREE.MeshStandardMaterial({
+            const mat = new THREE.MeshLambertMaterial({
                 vertexColors: true,
-                roughness: 0.94,
-                metalness: 0.04,
                 side: THREE.DoubleSide
             });
             const mesh = new THREE.Mesh(geo, mat);
-            mesh.frustumCulled = false;
             return mesh;
         };
 
-        this.envGroup.add(buildRing(1020, 144, 68, 52, 0.4, 0x1e293b, 0x475569));
-        this.envGroup.add(buildRing(1460, 144, 118, 86, 2.1, 0x283852, 0xcbd5e1));
+        this.envGroup.add(buildRing(1020, 72, 68, 52, 0.4, 0x1e293b, 0x475569));
+        this.envGroup.add(buildRing(1460, 72, 118, 86, 2.1, 0x283852, 0xcbd5e1));
     }
 
     createDistantSkyline() {
@@ -108,13 +105,9 @@ export class TracksideEnvironment {
         winTex.wrapS = THREE.RepeatWrapping;
         winTex.wrapT = THREE.RepeatWrapping;
 
-        const towerMat = new THREE.MeshStandardMaterial({
-            color: 0x1e293b,
-            emissiveMap: winTex,
-            emissive: new THREE.Color(0xffd28a),
-            emissiveIntensity: 0.75,
-            roughness: 0.55,
-            metalness: 0.35
+        const towerMat = new THREE.MeshBasicMaterial({
+            color: 0x334155,
+            map: winTex
         });
 
         const skylineGroup = new THREE.Group();
@@ -143,8 +136,6 @@ export class TracksideEnvironment {
             const tree = this.createTree();
             tree.position.set(x, 0, z);
             tree.rotation.y = Math.random() * Math.PI * 2;
-            tree.castShadow = true;
-            tree.receiveShadow = true;
             treeGroup.add(tree);
             this.trees.push(tree);
         }
@@ -155,22 +146,20 @@ export class TracksideEnvironment {
     createTree() {
         const tree = new THREE.Group();
 
-        // Trunk
-        const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 4, 8);
-        const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.8 });
+        // Trunk (720m background ring — outside near shadow frustum so skip shadow-pass overhead)
+        const trunkGeo = new THREE.CylinderGeometry(0.3, 0.5, 4, 6);
+        const trunkMat = new THREE.MeshLambertMaterial({ color: 0x3d2b1f });
         const trunk = new THREE.Mesh(trunkGeo, trunkMat);
         trunk.position.y = 2;
-        trunk.castShadow = true;
         tree.add(trunk);
 
         // Foliage layers
-        const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.9 });
-        const layers = 4;
+        const foliageMat = new THREE.MeshLambertMaterial({ color: 0x2d5a27 });
+        const layers = 3;
         for (let l = 0; l < layers; l++) {
-            const layerGeo = new THREE.ConeGeometry(2.5 - l * 0.4, 3 - l * 0.5, 8);
+            const layerGeo = new THREE.ConeGeometry(2.5 - l * 0.5, 3 - l * 0.5, 6);
             const layer = new THREE.Mesh(layerGeo, foliageMat);
-            layer.position.y = 4 + l * 1.2;
-            layer.castShadow = true;
+            layer.position.y = 4 + l * 1.3;
             tree.add(layer);
         }
 

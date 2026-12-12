@@ -77,8 +77,10 @@ try {
     if (Math.abs(d1.drift) > 0.05) pass(`drift works (drift angle ${d1.drift.toFixed(2)} rad, speed ${d1.speed.toFixed(1)} km/h)`); else fail(`no drift (drift angle ${d1.drift})`);
     await page.keyboard.up('Space'); await page.keyboard.up('ArrowRight'); await page.keyboard.up('ArrowLeft');
 
-    // 8. No page errors
-    if (pageErrors.length === 0) pass('no page errors'); else { fail('page errors: ' + pageErrors.slice(0, 3).join(' | ')); }
+    // 8. No page errors or caught gameLoop errors
+    const loopErrs = await page.evaluate(() => window.__dgErrs || []);
+    if (pageErrors.length === 0 && loopErrs.length === 0) pass('no page or loop errors');
+    else { fail('errors: ' + [...pageErrors, ...loopErrs].slice(0, 3).join(' | ')); }
 
     // 9. Screenshot for visual confirmation
     await page.screenshot({ path: '/tmp/drift-game-runtime-verify.png' });

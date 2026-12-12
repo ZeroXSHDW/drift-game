@@ -110,9 +110,14 @@ export class PhysicsWorld {
         }
     }
     
-    update(delta) {
+    update(rawDelta) {
+        const delta = Math.min(Math.max(rawDelta || 0.016, 0.0005), 0.35);
+        const subSteps = Math.max(1, Math.ceil(delta / 0.02));
+        const stepDt = delta / subSteps;
         if (this.vehicle) {
-            this.vehicle.update(delta);
+            for (let s = 0; s < subSteps; s++) {
+                this.vehicle.update(stepDt);
+            }
             this.depositRubberMarks(delta);
         }
         

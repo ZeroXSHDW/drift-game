@@ -1,4 +1,5 @@
 // Main entry point for Drift Game
+import * as THREE from 'three';
 import { Game } from './core/Game.js';
 import { InputManager } from './input/InputManager.js';
 import { CarManager } from './cars/CarManager.js';
@@ -1142,7 +1143,7 @@ class DriftGame {
         if (!this.game.running) return;
 
         const now = performance.now();
-        const delta = Math.min((now - this.lastTime) / 1000, 1 / 30);
+        const delta = Math.min((now - this.lastTime) / 1000, 0.25);
         this.lastTime = now;
 
         this.input.update(delta);
