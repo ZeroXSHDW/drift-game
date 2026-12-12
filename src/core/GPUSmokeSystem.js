@@ -24,6 +24,8 @@ const INSTANCE_VERTEX_SHADER = `
     varying float vSize;
     varying vec3 vWorldPos;
     varying float vTempFactor;
+    varying vec2 vUv;
+    varying float vAlpha;
     
     // Simplex noise for turbulence
     vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -89,58 +91,36 @@ const INSTANCE_VERTEX_SHADER = `
     }
     
     void main() {
-        if (instanceLife <= 0.0 || instanceLife >= instanceMaxLife) {
-            gl_Position = vec4(0.0, 0.0, -1000.0, 1.0);
+        if (instanceLife <= 0.0 || instanceMaxLife <= 0.0) {
+            gl_Position = vec4(0.0, 0.0, -2000.0, 1.0);
             return;
         }
         
-        // Calculate life ratio
-        float lifeRatio = instanceLife / instanceMaxLife;
-        vLifeRatio = lifeRatio;
+        // Progress 0.0 at birth -> 1.0 at end of life
+        float ageRatio = clamp(1.0 - (instanceLife / instanceMaxLife), 0.0, 1.0);
+        vLifeRatio = ageRatio;
         vTempFactor = instanceTempFactor;
+        vUv = uv;
         
-        // Update position with velocity (simulated on GPU)
         vec3 pos = instancePosition;
-        vec3 vel = instanceVelocity;
         
-        // Apply gravity
-        vel += gravity * deltaTime * lifeRatio * 0.5;
-        
-        // Apply wind with turbulence - more organic movement
-        float turb = snoise(pos * 0.3 + time * 0.2 + instanceTurbulence) * 0.8;
-        float turb2 = snoise(pos * 0.6 + time * 0.4 + instanceTurbulence * 2.0) * 0.4;
-        vel += wind * deltaTime * (1.0 + turb);
-        vel.x += turb * deltaTime * 2.0;
-        vel.z += turb2 * deltaTime * 2.0;
-        
-        // Add buoyancy (hot smoke rises more)
-        float buoyancy = (1.0 - lifeRatio) * (1.0 + vTempFactor * 2.0);
-        vel.y += deltaTime * buoyancy * 3.0;
-        
-        // Drag - decreases over life
-        float drag = pow(0.985, deltaTime * 60.0);
-        vel *= drag * (0.8 + lifeRatio * 0.2);
-        
-        pos += vel * deltaTime;
-        
-        // Size grows over life with turbulence
-        float size = instanceSize * (0.4 + lifeRatio * 1.8 + instanceTurbulence * 0.3);
+        // Smooth organic expansion as the smoke plume billows outward behind the rear tires
+        float size = instanceSize * (0.45 + ageRatio * 2.35 + instanceTurbulence * 0.35);
         vSize = size;
         
-        // Color fades with life - hotter smoke is darker
-        vec3 color = instanceColor.rgb * (1.0 - lifeRatio * 0.4);
-        float alpha = instanceColor.a * (1.0 - lifeRatio) * (1.0 - lifeRatio) * (0.7 + lifeRatio * 0.3);
-        vColor = color;
+        vColor = instanceColor.rgb;
+        // Quick fade-in at contact patch, creamy quadratic fade-out as plume dissipates
+        float fadeIn = smoothstep(0.0, 0.08, ageRatio);
+        float fadeOut = pow(1.0 - ageRatio, 1.45);
+        vAlpha = instanceColor.a * fadeIn * fadeOut;
         
-        // World position for depth
         vWorldPos = pos;
         
-        // Billboard rotation (using Three.js built-in uniforms)
+        // Camera-facing billboard quad
         vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
         vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
         
-        // Add rotation to billboard
-        float rot = instanceRotation + time * 0.1;
+        float rot = instanceRotation + ageRatio * (instanceTurbulence - 0.5) * 2.2;
         vec3 rotatedRight = cos(rot) * camRight + sin(rot) * camUp;
         vec3 rotatedUp = -sin(rot) * camRight + cos(rot) * camUp;
         
@@ -148,8 +128,6 @@ const INSTANCE_VERTEX_SHADER = `
         
         vec4 mvPosition = modelViewMatrix * vec4(pos + vertexPos, 1.0);
         gl_Position = projectionMatrix * mvPosition;
-        
-        // Store updated attributes for next frame
     }
 `;
 
@@ -159,63 +137,32 @@ const INSTANCE_FRAGMENT_SHADER = `
     varying float vSize;
     varying vec3 vWorldPos;
     varying float vTempFactor;
+    varying vec2 vUv;
+    varying float vAlpha;
     
     uniform float time;
     uniform sampler2D noiseTexture;
     uniform float density;
     
     void main() {
-        // Soft circular particle with multiple noise layers for organic shape
-        vec2 uv = gl_PointCoord - 0.5;
-        float dist = length(uv);
+        vec2 centered = vUv - 0.5;
+        float dist = length(centered);
+        if (dist > 0.5) discard;
         
-        // Multi-octave noise for organic, volumetric look
-        float noise1 = texture2D(noiseTexture, gl_PointCoord * 8.0 + time * 0.05).r;
-        float noise2 = texture2D(noiseTexture, gl_PointCoord * 16.0 - time * 0.03).r;
-        float noise3 = texture2D(noiseTexture, gl_PointCoord * 4.0 + time * 0.08).r;
+        // Organic turbulent cloud edges from tiled noise
+        float n1 = texture2D(noiseTexture, vUv * 2.2 + vec2(time * 0.04, -time * 0.03)).r;
+        float n2 = texture2D(noiseTexture, vUv * 4.5 - vec2(time * 0.06, time * 0.05)).r;
+        float cloudNoise = n1 * 0.65 + n2 * 0.35;
         
-        // Combine noise layers
-        float noise = (noise1 * 0.5 + noise2 * 0.3 + noise3 * 0.2);
+        float radialMask = smoothstep(0.50, 0.10, dist + (cloudNoise - 0.5) * 0.16);
+        float outAlpha = clamp(radialMask * vAlpha * density * 0.42, 0.0, 0.58);
+        if (outAlpha < 0.008) discard;
         
-        // Soft edge with noise perturbation
-        float edge = smoothstep(0.5, 0.15, dist - noise * 0.15);
+        // Sunlit top hemisphere, cool blue-grey self-shadowed underside for 3D volume
+        float topShade = smoothstep(-0.45, 0.45, centered.y);
+        vec3 litSmoke = mix(vColor * vec3(0.76, 0.80, 0.86), min(vec3(1.0), vColor * 1.06), topShade);
         
-        // Core density - higher in center
-        float core = smoothstep(0.0, 0.3, 0.3 - dist);
-        
-        // Volumetric falloff
-        float volumetric = pow(1.0 - dist * 1.8, 2.0);
-        
-        // Combine
-        float alpha = (core * 0.6 + volumetric * 0.4) * edge;
-        
-        // Life-based fade
-        alpha *= (1.0 - vLifeRatio * 0.4) * (0.8 + vLifeRatio * 0.2);
-        
-        // Fresnel edge glow for backlit smoke
-        float fresnel = pow(1.0 - dist * 1.5, 3.0) * 0.3;
-        
-        // Volumetric lighting approximation - light scattering through smoke
-        vec3 viewDir = normalize(cameraPosition - vWorldPos);
-        vec3 lightDir = normalize(vec3(0.5, 1.0, 0.3)); // Sun direction
-        float scatterAngle = dot(viewDir, lightDir);
-        float scatter = pow(max(0.0, scatterAngle), 8.0) * (1.0 - vLifeRatio) * 0.5;
-        
-        // Temperature-based color shift - hotter = darker, more gray
-        vec3 tempColor = vColor * (1.0 - vTempFactor * 0.4) + vec3(vTempFactor * 0.3, vTempFactor * 0.25, vTempFactor * 0.2);
-        
-        // Final color with scattering
-        vec3 finalColor = tempColor * (0.7 + core * 0.3) + vec3(scatter * 0.8, scatter * 0.5, scatter * 0.3) + vec3(fresnel);
-        
-        // Add subtle emission for very fresh smoke
-        float emission = (1.0 - vLifeRatio) * 0.15 * core;
-        finalColor += vec3(emission);
-        
-        // Premultiply alpha for additive blending
-        // Use vSize to scale alpha - larger particles are more visible
-        float sizeFactor = clamp(vSize / 4.0, 0.5, 1.5); // Normalize size to reasonable alpha range
-        float finalAlpha = alpha * density * sizeFactor;
-        gl_FragColor = vec4(finalColor * finalAlpha, finalAlpha);
+        gl_FragColor = vec4(litSmoke, outAlpha);
     }
 `;
 
@@ -279,13 +226,14 @@ export class GPUSmokeSystem {
             },
             transparent: true,
             depthWrite: false,
-            blending: THREE.AdditiveBlending,
+            blending: THREE.NormalBlending,
             side: THREE.DoubleSide
         });
         
         this.mesh = new THREE.InstancedMesh(quadGeo, this.material, this.maxParticles);
         this.mesh.frustumCulled = false;
-        this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        this.mesh.renderOrder = 5;
+        this.mesh.count = 0;
         this.scene.add(this.mesh);
         
         // Buffers for CPU-side management
@@ -300,9 +248,9 @@ export class GPUSmokeSystem {
         this.turbulence = instanceTurbulence;
         this.tempFactors = instanceTempFactor;
         
-        // Free list for O(1) allocation
+        // Free list pushed descending so index 0 is popped first
         this.freeList = [];
-        for (let i = 0; i < this.maxParticles; i++) this.freeList.push(i);
+        for (let i = this.maxParticles - 1; i >= 0; i--) this.freeList.push(i);
         
         // Active particle indices
         this.activeIndices = [];
@@ -349,6 +297,7 @@ export class GPUSmokeSystem {
     
     free(index) {
         this.active[index] = 0;
+        this.lives[index] = 0;
         this.freeList.push(index);
         const idx = this.activeIndices.indexOf(index);
         if (idx !== -1) this.activeIndices.splice(idx, 1);
@@ -389,14 +338,14 @@ export class GPUSmokeSystem {
     }
     
     spawnTireSmokeGPU(position, velocity, intensity, temperature, compound) {
-        // Compound colors
+        // Realistic billowing white/silver tire smoke
         const compoundColors = {
-            soft: new THREE.Color(1.0, 0.2, 0.4),
-            medium: new THREE.Color(1.0, 0.8, 0.0),
-            hard: new THREE.Color(0.5, 0.5, 0.55),
-            wet: new THREE.Color(0.0, 0.5, 1.0),
-            drift: new THREE.Color(1.0, 0.4, 0.1),
-            semiSlick: new THREE.Color(0.8, 0.2, 0.8)
+            soft: new THREE.Color(0.95, 0.95, 0.98),
+            medium: new THREE.Color(0.92, 0.94, 0.97),
+            hard: new THREE.Color(0.86, 0.88, 0.92),
+            wet: new THREE.Color(0.80, 0.88, 0.96),
+            drift: new THREE.Color(0.96, 0.97, 1.0),
+            semiSlick: new THREE.Color(0.91, 0.93, 0.96)
         };
         
         const baseColor = compoundColors[compound] || compoundColors.medium;
@@ -437,49 +386,50 @@ export class GPUSmokeSystem {
     
     spawnContactPatchSmoke(position, wheelVelocity, slipAngle, slipRatio, intensity, temperature, compound) {
         const compoundColors = {
-            soft: new THREE.Color(1.0, 0.2, 0.4),
-            medium: new THREE.Color(1.0, 0.8, 0.0),
-            hard: new THREE.Color(0.5, 0.5, 0.55),
-            wet: new THREE.Color(0.0, 0.5, 1.0),
-            drift: new THREE.Color(1.0, 0.4, 0.1),
-            semiSlick: new THREE.Color(0.8, 0.2, 0.8)
+            soft: new THREE.Color(0.95, 0.95, 0.98),
+            medium: new THREE.Color(0.92, 0.94, 0.97),
+            hard: new THREE.Color(0.86, 0.88, 0.92),
+            wet: new THREE.Color(0.80, 0.88, 0.96),
+            drift: new THREE.Color(0.96, 0.97, 1.0),
+            semiSlick: new THREE.Color(0.91, 0.93, 0.96)
         };
         
         const baseColor = compoundColors[compound] || compoundColors.medium;
-        const tempFactor = Math.min(1.0, Math.max(0, (temperature - 70) / 60));
-        const color = baseColor.clone().multiplyScalar(1.0 - tempFactor * 0.3);
+        const tempFactor = Math.min(1.0, Math.max(0, (temperature - 70) / 65));
         
-        const slipFactor = Math.min(2.0, Math.abs(slipAngle) * 3 + Math.abs(slipRatio) * 2);
-        const count = Math.min(30, Math.floor(2 + intensity * 6 * slipFactor));
+        const slipFactor = Math.min(2.2, Math.abs(slipAngle) * 2.4 + Math.abs(slipRatio) * 1.6);
+        const count = Math.min(8, Math.max(2, Math.floor(1.5 + intensity * 2.2 * slipFactor)));
         
-        const smokeDir = wheelVelocity.clone().normalize().negate();
-        const lateralDir = new THREE.Vector3(-Math.sin(slipAngle), 0, -Math.cos(slipAngle));
+        const smokeDir = wheelVelocity.lengthSq() > 0.01
+            ? wheelVelocity.clone().normalize().multiplyScalar(-0.35)
+            : new THREE.Vector3(0, 0, -0.35);
         
         for (let i = 0; i < count; i++) {
             const spawnPos = position.clone().add(new THREE.Vector3(
-                (Math.random() - 0.5) * 0.15,
-                Math.random() * 0.1,
-                (Math.random() - 0.5) * 0.15
+                (Math.random() - 0.5) * 0.28,
+                0.04 + Math.random() * 0.14,
+                (Math.random() - 0.5) * 0.28
             ));
             
-            const vel = smokeDir.clone().multiplyScalar(2 + intensity * 4)
-                .add(lateralDir.clone().multiplyScalar(Math.abs(slipAngle) * 6))
+            // Smoke lingers in world space behind the sliding tire with gentle upward thermal curl
+            const vel = smokeDir.clone().multiplyScalar(1.4 + intensity * 1.8)
                 .add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 1.5,
-                    Math.random() * 2.5,
-                    (Math.random() - 0.5) * 1.5
+                    (Math.random() - 0.5) * 1.8,
+                    0.55 + Math.random() * 1.25,
+                    (Math.random() - 0.5) * 1.8
                 ));
             
-            const variation = 0.85 + Math.random() * 0.3;
-            const particleColor = color.clone().multiplyScalar(variation);
+            const shade = 0.90 + Math.random() * 0.12;
+            const particleColor = baseColor.clone().multiplyScalar(shade);
+            particleColor.a = Math.min(0.85, 0.36 + intensity * 0.22);
             const turbulence = Math.random();
             
             this.spawn(
                 spawnPos,
                 vel,
                 particleColor,
-                0.3 + intensity * 0.5 + tempFactor * 0.3 + Math.random() * 0.3,
-                0.5 + Math.random() * 1.2 * (1 + intensity * 0.5),
+                0.48 + Math.min(0.85, intensity * 0.34) + Math.random() * 0.28,
+                0.85 + Math.random() * 0.95,
                 turbulence,
                 tempFactor
             );
@@ -488,12 +438,12 @@ export class GPUSmokeSystem {
     
     spawnDonutSmoke(position, intensity, compound) {
         const compoundColors = {
-            soft: new THREE.Color(1.0, 0.2, 0.4),
-            medium: new THREE.Color(1.0, 0.8, 0.0),
-            hard: new THREE.Color(0.5, 0.5, 0.55),
-            wet: new THREE.Color(0.0, 0.5, 1.0),
-            drift: new THREE.Color(1.0, 0.4, 0.1),
-            semiSlick: new THREE.Color(0.8, 0.2, 0.8)
+            soft: new THREE.Color(0.95, 0.95, 0.98),
+            medium: new THREE.Color(0.92, 0.94, 0.97),
+            hard: new THREE.Color(0.86, 0.88, 0.92),
+            wet: new THREE.Color(0.80, 0.88, 0.96),
+            drift: new THREE.Color(0.96, 0.97, 1.0),
+            semiSlick: new THREE.Color(0.91, 0.93, 0.96)
         };
         
         const baseColor = compoundColors[compound] || compoundColors.medium;
@@ -539,7 +489,10 @@ export class GPUSmokeSystem {
     }
     
     update(delta) {
-        if (this.activeIndices.length === 0) return;
+        if (this.activeIndices.length === 0) {
+            if (this.mesh.count !== 0) this.mesh.count = 0;
+            return;
+        }
         
         const time = performance.now() * 0.001;
         
@@ -548,27 +501,45 @@ export class GPUSmokeSystem {
         this.material.uniforms.time.value = time;
         this.material.uniforms.deltaTime.value = delta;
         
-        // Update particle life on CPU (could move to GPU with transform feedback)
+        // Integrate world-space plume advection, aerodynamic drag, buoyancy, and curl on CPU
+        const dt = Math.min(delta, 0.05);
+        const drag = Math.exp(-1.9 * dt);
+        let maxActiveIdx = -1;
         for (let i = this.activeIndices.length - 1; i >= 0; i--) {
             const index = this.activeIndices[i];
-            this.lives[index] -= delta;
+            this.lives[index] -= dt;
             
             if (this.lives[index] <= 0) {
                 this.free(index);
+                continue;
             }
+            if (index > maxActiveIdx) maxActiveIdx = index;
+
+            const i3 = index * 3;
+            const turb = this.turbulence[index];
+            const swirl = Math.sin(time * 2.2 + turb * 12.57) * 0.65;
+            this.velocities[i3] = this.velocities[i3] * drag + swirl * dt;
+            this.velocities[i3 + 1] = this.velocities[i3 + 1] * drag + 0.85 * dt;
+            this.velocities[i3 + 2] = this.velocities[i3 + 2] * drag + Math.cos(time * 2.0 + turb * 9.4) * 0.65 * dt;
+
+            this.positions[i3] += this.velocities[i3] * dt;
+            this.positions[i3 + 1] += this.velocities[i3 + 1] * dt;
+            this.positions[i3 + 2] += this.velocities[i3 + 2] * dt;
         }
         
+        this.mesh.count = maxActiveIdx + 1;
+        if (this.mesh.count === 0) return;
+
         // Mark attributes for GPU update
         this.mesh.geometry.attributes.instancePosition.needsUpdate = true;
         this.mesh.geometry.attributes.instanceVelocity.needsUpdate = true;
         this.mesh.geometry.attributes.instanceColor.needsUpdate = true;
         this.mesh.geometry.attributes.instanceSize.needsUpdate = true;
+        this.mesh.geometry.attributes.instanceRotation.needsUpdate = true;
         this.mesh.geometry.attributes.instanceLife.needsUpdate = true;
+        this.mesh.geometry.attributes.instanceMaxLife.needsUpdate = true;
         this.mesh.geometry.attributes.instanceTurbulence.needsUpdate = true;
         this.mesh.geometry.attributes.instanceTempFactor.needsUpdate = true;
-        
-        // Update draw range
-        this.mesh.count = this.activeIndices.length;
     }
     
     setWind(wind) {

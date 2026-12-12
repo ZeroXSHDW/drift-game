@@ -14,6 +14,9 @@ export class CarManager {
         this.carModelManager = null;
         this.useGLTF = false;
         this.envMap = null;
+        this.underglowEnabled = false;
+        this.underglowColorIndex = 0;
+        this.underglowPalette = [0x00e5ff, 0xff2a85, 0xff6b1a, 0x39ff14, 0xa855f7];
     }
 
     async init(scene, physics, options = {}) {
@@ -220,6 +223,7 @@ export class CarManager {
         // Shared procedural textures & materials so 17 cars build instantaneously with zero GPU bloat
         this._sharedTireTex = this.createTireTexture();
         this._sharedShadowTex = this.createContactShadowTexture();
+        this._sharedUnderglowTex = this.createUnderglowTexture();
         for (const [id, car] of Object.entries(this.cars)) {
             this.carMeshes[id] = this.createCarMesh(car);
             this.carMeshes[id].visible = false;
@@ -248,6 +252,51 @@ export class CarManager {
         return tex;
     }
 
+    createUnderglowTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 128, 256);
+        const grad = ctx.createRadialGradient(64, 128, 6, 64, 128, 60);
+        grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+        grad.addColorStop(0.48, 'rgba(255, 255, 255, 0.45)');
+        grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        ctx.save();
+        ctx.scale(1.0, 1.9);
+        ctx.beginPath();
+        ctx.arc(64, 67, 58, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        return tex;
+    }
+
+    toggleUnderglow(forceState = null) {
+        if (forceState !== null) {
+            this.underglowEnabled = Boolean(forceState);
+        } else if (!this.underglowEnabled) {
+            this.underglowEnabled = true;
+        } else {
+            this.underglowColorIndex = (this.underglowColorIndex + 1) % (this.underglowPalette.length + 1);
+            if (this.underglowColorIndex === this.underglowPalette.length) {
+                this.underglowEnabled = false;
+                this.underglowColorIndex = 0;
+            }
+        }
+        const activeHex = this.underglowPalette[this.underglowColorIndex] || 0x00e5ff;
+        Object.values(this.carMeshes).forEach(mesh => {
+            const ug = mesh?._carParts?.underglowMesh;
+            if (ug) {
+                ug.visible = this.underglowEnabled;
+                ug.material.color.setHex(activeHex);
+            }
+        });
+        return { enabled: this.underglowEnabled, color: activeHex };
+    }
+
     createCarMesh(car) {
         const group = new THREE.Group();
         // Ground is at local y = -0.50 because physics vehicle center rides at world y = 0.50
@@ -266,6 +315,21 @@ export class CarManager {
         contactShadow.position.set(0, groundY + 0.035, 0);
         contactShadow.renderOrder = 2;
         group.add(contactShadow);
+
+        // Soft JDM Neon Underglow ground projection (toggled with 'U' / NEON button or auto-lit at night)
+        const underglowMat = new THREE.MeshBasicMaterial({
+            map: this._sharedUnderglowTex || this.createUnderglowTexture(),
+            color: this.underglowPalette[this.underglowColorIndex] || 0x00e5ff,
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.78,
+            blending: THREE.AdditiveBlending
+        });
+        const underglowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 4.75).rotateX(-Math.PI / 2), underglowMat);
+        underglowMesh.position.set(0, groundY + 0.042, 0);
+        underglowMesh.renderOrder = 3;
+        underglowMesh.visible = this.underglowEnabled;
+        group.add(underglowMesh);
 
         // Sprung chassis group (rolls and pitches under lateral/longitudinal G-forces)
         const chassisGroup = new THREE.Group();
@@ -320,33 +384,67 @@ export class CarManager {
             chassisGroup.add(hoodPanel);
         }
 
-        // Sculpted tinted glass greenhouse (windshield + side windows + rear fastback glass)
+        // Sculpted tinted glass greenhouse (raked 32° windshield + arched roofline + fastback rear glass)
         const roofGeo = this.createRoofGeometry(car.bodyType, car.id);
         const glassMat = new THREE.MeshPhysicalMaterial({
-            color: 0x0a101a,
-            metalness: 0.15,
-            roughness: 0.06,
+            color: 0x080d16,
+            metalness: 0.12,
+            roughness: 0.05,
             clearcoat: 1.0,
             clearcoatRoughness: 0.03,
             transparent: true,
-            opacity: 0.86,
+            opacity: 0.82,
             envMap: this.envMap,
-            envMapIntensity: 1.8
+            envMapIntensity: 1.35
         });
         const roof = new THREE.Mesh(roofGeo, glassMat);
         roof.castShadow = true;
         roof.name = 'roof';
         chassisGroup.add(roof);
 
-        // Painted roof cap panel on top of greenhouse (except open roadsters)
+        // Interior racing bucket seats + diagonal chromoly roll-bar visible through smoked glass
+        const seatMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.7 });
+        const harnessMat = new THREE.MeshStandardMaterial({ color: car.brakeColor || 0xff2a2a, roughness: 0.4 });
+        [-0.36, 0.36].forEach(sx => {
+            const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.12), seatMat);
+            seatBack.position.set(sx, groundY + dims.hoodH + 0.12, -0.18);
+            seatBack.rotation.x = -0.18;
+            const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.10), harnessMat);
+            headrest.position.set(sx, groundY + dims.hoodH + 0.34, -0.22);
+            chassisGroup.add(seatBack, headrest);
+        });
+        const cageBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, dims.width * 0.66, 8), harnessMat);
+        cageBar.rotation.z = Math.PI / 4.2;
+        cageBar.position.set(0, groundY + dims.hoodH + 0.20, -0.48);
+        chassisGroup.add(cageBar);
+
+        // Structural A-Pillars & Fastback C-Pillars tucked cleanly underneath the roof panel
+        const cabinLen = car.bodyType === 'roadster' ? dims.length * 0.36 : (car.bodyType === 'sedan' ? dims.length * 0.48 : dims.length * 0.46);
+        const cabinH = Math.max(0.22, dims.roofH - (dims.hoodH + 0.01));
+        [-1, 1].forEach(side => {
+            const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.05, cabinH * 0.90, 0.06), bodyMat);
+            aPillar.position.set(side * (dims.width * 0.345), groundY + dims.hoodH + cabinH * 0.44, cabinLen * 0.35 - 0.12);
+            aPillar.rotation.x = -0.52;
+            aPillar.rotation.z = -side * 0.17;
+            chassisGroup.add(aPillar);
+
+            if (car.bodyType !== 'roadster') {
+                const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.075, cabinH * 0.92, 0.095), bodyMat);
+                cPillar.position.set(side * (dims.width * 0.345), groundY + dims.hoodH + cabinH * 0.43, -cabinLen * 0.34 - 0.12);
+                cPillar.rotation.x = car.bodyType === 'sedan' ? 0.46 : 0.62;
+                cPillar.rotation.z = -side * 0.17;
+                chassisGroup.add(cPillar);
+            }
+        });
+
+        // Painted contoured roof panel on top of greenhouse (except open roadsters)
         if (car.bodyType !== 'roadster') {
-            const roofCapGeo = new THREE.BoxGeometry(dims.width * 0.68, 0.035, dims.length * 0.26);
-            const roofCap = new THREE.Mesh(roofCapGeo, isPanda ? bodyMat : carbonMat);
-            roofCap.position.set(0, groundY + dims.roofH + 0.005, -0.14);
+            const roofCapGeo = new THREE.BoxGeometry(dims.width * 0.65, 0.038, cabinLen * 0.52);
+            const roofCap = new THREE.Mesh(roofCapGeo, car.id === 'nissan_gt_r' || car.id === 'bmw_m3' ? carbonMat : bodyMat);
+            roofCap.position.set(0, groundY + dims.roofH + 0.015, -0.13);
             roofCap.castShadow = true;
             chassisGroup.add(roofCap);
         } else {
-            // Dual chromoly roll hoops behind roadster seats
             const hoopMat = new THREE.MeshStandardMaterial({ color: 0xd8dee9, metalness: 0.9, roughness: 0.18 });
             [-0.36, 0.36].forEach(hx => {
                 const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.028, 10, 20, Math.PI), hoopMat);
@@ -364,10 +462,11 @@ export class CarManager {
             chassisGroup.add(mirrorArm, mirrorCap);
         });
 
-        // Recessed dark wheel arches so tires look tucked inside real wheel wells
+        // Recessed dark wheel arches + bolt-on widebody overfender flares
         const archMat = new THREE.MeshBasicMaterial({ color: 0x050608 });
         const frontAxleZ = dims.wheelbase * 0.5;
         const rearAxleZ = -dims.wheelbase * 0.5;
+        const flareArchGeo = new THREE.TorusGeometry(0.395, 0.042, 8, 20, Math.PI);
         [frontAxleZ, rearAxleZ].forEach(az => {
             [-1, 1].forEach(side => {
                 const well = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.36, 20, 1, false, 0, Math.PI), archMat);
@@ -375,8 +474,29 @@ export class CarManager {
                 well.rotation.y = side > 0 ? 0 : Math.PI;
                 well.position.set(side * (halfW - 0.14), groundY + 0.37, az);
                 chassisGroup.add(well);
+
+                const overfender = new THREE.Mesh(flareArchGeo, isPanda ? carbonMat : bodyMat);
+                overfender.rotation.y = Math.PI / 2;
+                overfender.position.set(side * (halfW - 0.015), groundY + 0.38, az);
+                overfender.castShadow = true;
+                chassisGroup.add(overfender);
             });
         });
+
+        // Front bumper aero dive-plane canards + red motorsport tow strap
+        [-1, 1].forEach(side => {
+            const canard = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.02, 0.24), carbonMat);
+            canard.position.set(side * (halfW + 0.02), groundY + 0.23, halfL - 0.18);
+            canard.rotation.z = -side * 0.24;
+            canard.rotation.y = side * 0.18;
+            chassisGroup.add(canard);
+        });
+        const towStrap = new THREE.Mesh(
+            new THREE.BoxGeometry(0.055, 0.11, 0.02),
+            new THREE.MeshBasicMaterial({ color: 0xff2a1a })
+        );
+        towStrap.position.set(halfW * 0.42, groundY + 0.18, halfL + 0.07);
+        chassisGroup.add(towStrap);
 
         // Front bumper mouth + JDM Front-Mount Intercooler (FMIC) + Splitter + Canards
         const grilleMouth = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.62, 0.22, 0.12), archMat);
@@ -470,12 +590,24 @@ export class CarManager {
             }
         });
 
-        // Signature Glowing Taillights (quad circles for GT-R/R32/RX-7, sleek LED blades/bar for others)
+        // Signature Glowing Taillights mounted proud of a recessed smoked JDM rear garnish panel
+        const rearGarnish = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.88, 0.14, 0.04), carbonMat);
+        rearGarnish.position.set(0, groundY + dims.trunkH - 0.08, -halfL + 0.038);
+        chassisGroup.add(rearGarnish);
+
+        // Rear JDM license plate
+        const plateMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.32, 0.14, 0.02),
+            new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 })
+        );
+        plateMesh.position.set(0, groundY + 0.32, -halfL - 0.005);
+        chassisGroup.add(plateMesh);
+
         const tailBaseMat = new THREE.MeshStandardMaterial({
             color: 0xff1a24,
             emissive: 0xd90416,
-            emissiveIntensity: 1.5,
-            roughness: 0.18
+            emissiveIntensity: 2.1,
+            roughness: 0.14
         });
         const isQuadRound = car.id === 'nissan_gt_r' || car.id === 'nissan_r32' || car.id === 'mazda_rx7';
         if (isQuadRound) {
@@ -486,20 +618,20 @@ export class CarManager {
                         tailBaseMat
                     );
                     ring.rotation.x = Math.PI / 2;
-                    ring.position.set(side * (halfW * offsetRatio), groundY + dims.trunkH - 0.08, -halfL + 0.02);
+                    ring.position.set(side * (halfW * offsetRatio), groundY + dims.trunkH - 0.08, -halfL - 0.006);
                     chassisGroup.add(ring);
                 });
             });
         } else {
             [-1, 1].forEach(side => {
                 const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.085, 0.06), tailBaseMat);
-                blade.position.set(side * (halfW * 0.62), groundY + dims.trunkH - 0.08, -halfL + 0.02);
+                blade.position.set(side * (halfW * 0.62), groundY + dims.trunkH - 0.08, -halfL - 0.006);
                 chassisGroup.add(blade);
             });
             // Subtle center LED lightbar on modern tuners
             if (car.id === 'audi_s3' || car.id === 'nissan_silvia' || car.id === 'toyota_gr86') {
                 const centerBar = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.55, 0.035, 0.05), tailBaseMat);
-                centerBar.position.set(0, groundY + dims.trunkH - 0.075, -halfL + 0.022);
+                centerBar.position.set(0, groundY + dims.trunkH - 0.075, -halfL - 0.004);
                 chassisGroup.add(centerBar);
             }
         }
@@ -659,6 +791,7 @@ export class CarManager {
         group._carParts = {
             wheels,
             chassisGroup,
+            underglowMesh,
             taillightMat: tailBaseMat,
             flameOuterMat,
             flameCoreMat,
@@ -688,7 +821,7 @@ export class CarManager {
             if (child.isMesh && child.material && 'envMap' in child.material) {
                 if (child.material.envMap !== this.envMap) {
                     child.material.envMap = this.envMap;
-                    child.material.envMapIntensity = child.userData?.paint ? 1.55 : 1.1;
+                    child.material.envMapIntensity = child.userData?.paint ? 0.78 : 1.05;
                     child.material.needsUpdate = true;
                 }
             }
@@ -846,20 +979,6 @@ export class CarManager {
         return texture;
     }
 
-    createRoofGeometry(type) {
-        const roofPresets = {
-            muscle:   [1.75, 0.42, 2.9],
-            sedan:    [1.65, 0.40, 2.7],
-            coupe:    [1.60, 0.38, 2.5],
-            roadster: [1.50, 0.35, 2.2],
-        };
-        const p = roofPresets[type] || roofPresets.coupe;
-        const geo = new THREE.BoxGeometry(p[0], p[1], p[2]);
-        // Position roof on top of cabin, slightly toward rear for drift look
-        geo.translate(0, 0.62, -0.15);
-        return geo;
-    }
-
     selectCar(carId) {
         if (!this.cars[carId]) return false;
 
@@ -986,21 +1105,26 @@ export class CarManager {
                 const liftOffPop = rpm > redline * 0.68 && (vehicle.throttle || 0) < 0.18 && (ud.prevThrottle || 0) > 0.6;
                 ud.prevThrottle = vehicle.throttle || 0;
 
+                const isOverboost = (vehicle.wastegateDuty || 0) > 0.25 && (vehicle.throttle || 0) > 0.5;
                 if (gearChanged || liftOffPop) {
-                    ud.backfireTimer = 0.14;
-                } else if (revLimiterPop && Math.random() < 0.35) {
-                    ud.backfireTimer = 0.07;
+                    ud.backfireTimer = 0.16;
+                } else if (isOverboost) {
+                    ud.backfireTimer = 0.08;
+                } else if (revLimiterPop && Math.random() < 0.38) {
+                    ud.backfireTimer = 0.08;
                 }
 
                 if ((ud.backfireTimer || 0) > 0) {
                     ud.backfireTimer -= 1 / 60;
-                    const flicker = 0.65 + Math.random() * 0.35;
-                    ud.flameOuterMat.opacity = 0.88 * flicker;
-                    ud.flameCoreMat.opacity = 0.95 * flicker;
+                    const flicker = 0.70 + Math.random() * 0.30;
+                    ud.flameOuterMat.color.setHex(isOverboost ? 0x3b82f6 : 0xff6a00);
+                    ud.flameCoreMat.color.setHex(isOverboost ? 0xe0f2fe : 0x66ccff);
+                    ud.flameOuterMat.opacity = 0.90 * flicker;
+                    ud.flameCoreMat.opacity = 0.96 * flicker;
                     (ud.exhaustFlames || []).forEach(f => {
-                        const s = 0.8 + Math.random() * 0.55;
+                        const s = (isOverboost ? 1.25 : 0.85) + Math.random() * 0.55;
                         f.outer.scale.set(1, s, 1);
-                        f.core.scale.set(1, s * 0.9, 1);
+                        f.core.scale.set(1, s * 0.92, 1);
                     });
                 } else {
                     ud.flameOuterMat.opacity = 0;

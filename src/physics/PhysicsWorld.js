@@ -1227,8 +1227,10 @@ export class AdvancedVehiclePhysics {
             this.boostPressure = THREE.MathUtils.clamp(this.boostPressure, 0, this.maxBoost);
         }
         
-        // Auto gear shifting
-        if (this.gear > 0 && this.engineRPM > this.redline * 0.97 && this.gear < this.gearRatios.length) {
+        // Auto gear shifting (pauses briefly when player manually paddle-shifts with Q / E)
+        if ((this.manualShiftHoldTimer || 0) > 0) {
+            this.manualShiftHoldTimer = Math.max(0, this.manualShiftHoldTimer - delta);
+        } else if (this.gear > 0 && this.engineRPM > this.redline * 0.97 && this.gear < this.gearRatios.length) {
             this.gear++;
         } else if (this.gear > 1 && this.engineRPM < this.redline * 0.35) {
             this.gear--;

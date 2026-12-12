@@ -170,13 +170,17 @@ export class UIManager {
             }
         }
 
-        // Sync run & best run scores from DriftScoreUI
-        if (this.driftScoreUI) {
-            const runEl = document.getElementById('drift-run-score');
-            const bestEl = document.getElementById('drift-best-run');
-            if (runEl) runEl.textContent = Math.floor(this.driftScoreUI.runScore || 0).toLocaleString();
-            if (bestEl) bestEl.textContent = Math.floor(this.driftScoreUI.bestRun || 0).toLocaleString();
-        }
+        // Sync unified live Drift Run & Best Run scores
+        const runEl = document.getElementById('drift-run-score');
+        const bestEl = document.getElementById('drift-best-run');
+        const liveRun = this.game?.currentDriftRunScore !== undefined
+            ? this.game.currentDriftRunScore
+            : (this.driftScoreUI?.runScore || 0);
+        const liveBest = this.game?.bestDriftRunScore !== undefined
+            ? this.game.bestDriftRunScore
+            : (this.driftScoreUI?.bestRun || 0);
+        if (runEl) runEl.textContent = Math.floor(liveRun).toLocaleString();
+        if (bestEl) bestEl.textContent = Math.floor(liveBest).toLocaleString();
 
         // Combo decay bar
         const decayFill = document.getElementById('combo-decay-fill');
@@ -835,18 +839,15 @@ export class UIManager {
     }
     
     updateComboDisplay(multiplier) {
-        const comboEl = document.getElementById('combo-display') || this.createComboDisplay();
-        
-        if (multiplier > 1) {
-            comboEl.style.opacity = '1';
-            comboEl.innerHTML = `
-                <span class="combo-label">COMBO</span>
-                <span class="combo-mult">x${multiplier.toFixed(1)}</span>
-            `;
-            comboEl.classList.add('active');
-        } else {
-            comboEl.style.opacity = '0';
-            comboEl.classList.remove('active');
+        const mult = Math.max(1, Number(multiplier) || 1);
+        const pill = document.getElementById('combo-value');
+        if (pill) {
+            pill.textContent = `${mult.toFixed(1)}x`;
+            if (mult > 1.15) {
+                pill.classList.add('hot');
+            } else {
+                pill.classList.remove('hot');
+            }
         }
     }
     
@@ -1888,6 +1889,26 @@ export class UIManager {
                     ctx.fill();
                 }
             });
+
+            // Tandem Lead Rival directional chevron on minimap
+            const tandem = this.game?.tandemLead;
+            if (tandem?.enabled && tandem?.mesh?.visible && tandem.position) {
+                const [tx, ty] = toMap(tandem.position.x, tandem.position.z);
+                ctx.save();
+                ctx.translate(tx, ty);
+                ctx.rotate(-(tandem.trackYaw || 0));
+                ctx.fillStyle = '#ff4d6d';
+                ctx.shadowColor = '#ff4d6d';
+                ctx.shadowBlur = 7;
+                ctx.beginPath();
+                ctx.moveTo(0, -6.5);
+                ctx.lineTo(4.5, 5.5);
+                ctx.lineTo(0, 2.5);
+                ctx.lineTo(-4.5, 5.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
 
             // Player directional chevron
             const [px, py] = toMap(vehicle.position.x, vehicle.position.z);

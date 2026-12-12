@@ -1154,6 +1154,42 @@ html, body {
     align-items: center;
 }
 
+/* Active Quick-Pill & Tandem Proximity Styling */
+.hud-action-btn.active-pill {
+    border-color: rgba(0, 229, 255, 0.65);
+    background: rgba(0, 229, 255, 0.16);
+    color: #e0faff;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+}
+
+.drift-combo-pill.hot {
+    background: linear-gradient(135deg, rgba(255, 107, 26, 0.32), rgba(255, 23, 68, 0.28));
+    border-color: rgba(255, 179, 0, 0.75);
+    color: #ffd54f;
+    box-shadow: 0 0 14px rgba(255, 107, 26, 0.4);
+}
+
+.tandem-prox-pill {
+    margin-top: 7px;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-align: center;
+    background: rgba(0, 229, 255, 0.14);
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    color: var(--accent-cyan);
+}
+
+.tandem-prox-pill.door-to-door {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(16, 185, 129, 0.75);
+    color: #6ee7b7;
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+}
+
 /* Hide legacy duplicate panels if dynamically injected */
 #drift-score-panel,
 #combo-display {

@@ -16,10 +16,14 @@ export class TireMarksRenderer {
         this.positions = new Float32Array(maxVerts * 3);
         this.colors = new Float32Array(maxVerts * 3);
         this.birthTimes = new Float32Array(maxVerts);
+        this.alphas = new Float32Array(maxVerts);
+        this.edges = new Float32Array(maxVerts);
 
         this.geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
         this.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
         this.geometry.setAttribute('aBirth', new THREE.BufferAttribute(this.birthTimes, 1));
+        this.geometry.setAttribute('aAlpha', new THREE.BufferAttribute(this.alphas, 1));
+        this.geometry.setAttribute('aEdge', new THREE.BufferAttribute(this.edges, 1));
 
         // Set up index buffer for quads
         const index = new Uint32Array(this.maxMarks * 6);
@@ -39,33 +43,42 @@ export class TireMarksRenderer {
             vertexShader: `
                 attribute vec3 color;
                 attribute float aBirth;
+                attribute float aAlpha;
+                attribute float aEdge;
                 varying vec3 vColor;
                 varying float vBirth;
+                varying float vAlpha;
+                varying float vEdge;
                 uniform float uTime;
                 
                 void main() {
                     vColor = color;
                     vBirth = aBirth;
+                    vAlpha = aAlpha;
+                    vEdge = aEdge;
                     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
                 }
             `,
             fragmentShader: `
                 varying vec3 vColor;
                 varying float vBirth;
+                varying float vAlpha;
+                varying float vEdge;
                 uniform float uTime;
                 uniform float uLife;
                 
                 void main() {
                     float age = uTime - vBirth;
-                    // Smooth fade: opacity starts at 1.0, fades to 0 over life
                     float fade = 1.0 - clamp(age / uLife, 0.0, 1.0);
-                    // Use smoothstep for a nicer fade curve
-                    fade = fade * fade; // quadratic ease-out
+                    fade = fade * fade;
                     
-                    // Remove if fully faded
-                    if (fade < 0.01) discard;
+                    // Dual-shoulder tire tread rib profile + soft feathered outer rubber edges
+                    float edgeFeather = smoothstep(1.0, 0.72, abs(vEdge));
+                    float treadGroove = 0.74 + 0.26 * cos(vEdge * 8.5);
+                    float finalAlpha = fade * vAlpha * edgeFeather * treadGroove;
+                    if (finalAlpha < 0.01) discard;
                     
-                    gl_FragColor = vec4(vColor, fade);
+                    gl_FragColor = vec4(vColor, finalAlpha);
                 }
             `,
             uniforms: {
@@ -162,6 +175,7 @@ export class TireMarksRenderer {
         let idx = 0;
 
         const markY = 0.048; // Sits cleanly above y=0.035 asphalt road ribbon without z-fighting
+        const cornerEdges = [1.0, -1.0, -1.0, 1.0];
         for (const mark of this.marks) {
             const corners = [
                 [mark.x0, mark.z0],
@@ -177,6 +191,8 @@ export class TireMarksRenderer {
                 this.colors[idx * 3 + 1] = mark.g;
                 this.colors[idx * 3 + 2] = mark.b;
                 this.birthTimes[idx] = mark.time;
+                this.alphas[idx] = mark.alpha ?? 0.72;
+                this.edges[idx] = cornerEdges[c];
                 idx++;
             }
         }
@@ -186,6 +202,8 @@ export class TireMarksRenderer {
         this.geometry.attributes.position.needsUpdate = true;
         this.geometry.attributes.color.needsUpdate = true;
         this.geometry.attributes.aBirth.needsUpdate = true;
+        this.geometry.attributes.aAlpha.needsUpdate = true;
+        this.geometry.attributes.aEdge.needsUpdate = true;
     }
 
     clear() {

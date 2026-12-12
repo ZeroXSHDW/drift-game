@@ -84,6 +84,8 @@
                 </div>
                 <div class="quick-toolbar">
                     <button class="hud-action-btn accent" id="btn-open-garage" type="button" title="Swap Car or Track (G)">GARAGE <kbd>G</kbd></button>
+                    <button class="hud-action-btn active-pill" id="btn-toggle-tandem" type="button" title="Toggle JDM Tandem Lead Rival (T)">TANDEM <kbd>T</kbd></button>
+                    <button class="hud-action-btn" id="btn-toggle-neon" type="button" title="Cycle JDM Neon Underglow (U)">NEON <kbd>U</kbd></button>
                     <button class="hud-action-btn" id="btn-cycle-mode" type="button" title="Game Modes (M)">MODE <kbd>M</kbd></button>
                     <button class="hud-action-btn" id="btn-open-setup" type="button" title="Pro Tuning Setup (Ctrl+S)">TUNE</button>
                     <button class="hud-action-btn" id="btn-cycle-weather" type="button" title="Cycle Time & Weather">SKY: <span id="weather-value">Dry</span></button>
@@ -132,6 +134,7 @@
                         <span class="run-best" id="drift-best-run">0</span>
                     </div>
                 </div>
+                <div class="tandem-prox-pill" id="tandem-proximity-badge" style="display:none;">TANDEM CHASE · 8.0m</div>
             </div>
 
             <!-- Top-Right: Session Score, Mode, Lap & Compact Health Telemetry -->
@@ -182,8 +185,9 @@
             <div class="control-item"><span class="control-key">A D / ← →</span> Steer / Counter</div>
             <div class="control-item"><span class="control-key">Space</span> Hydraulic E-Brake</div>
             <div class="control-item"><span class="control-key">Shift</span> Turbo Overboost</div>
-            <div class="control-item"><span class="control-key">R</span> Reset to Track</div>
-            <div class="control-item"><span class="control-key">G</span> Garage / Cars / Tracks</div>
+            <div class="control-item"><span class="control-key">Q / E</span> Gear Down / Up</div>
+            <div class="control-item"><span class="control-key">T</span> Tandem Lead · <span class="control-key">U</span> Neon</div>
+            <div class="control-item"><span class="control-key">G</span> Garage · <span class="control-key">R</span> Reset</div>
             <div class="control-item"><span class="control-key">C</span> Camera · <span class="control-key">1-4</span> Sky</div>
         </div>
 

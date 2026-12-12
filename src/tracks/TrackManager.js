@@ -445,13 +445,19 @@ export class TrackManager {
         // Start/Finish Gantry Arch & Checkered Grid at u = 0
         this.buildStartFinishGantry(group, sampled[0], roadWidth, style);
 
-        // Official Glowing Drift Clipping Zones at high-curvature corners
+        // Mid-Circuit Sector 2 Drift Archway at u = 0.5 for sense-of-speed landmarking
+        const midSample = sampled[Math.floor(sampled.length * 0.5)];
+        if (midSample) {
+            this.buildSectorArchway(group, midSample, roadWidth, style);
+        }
+
+        // Official Glowing Drift Clipping Zones + Tire-Wall Stacks & Braking Boards at high-curvature corners
         const clippingZones = this.buildClippingZones(group, sampled, halfW, style);
 
         // Outer Armco steel guardrails along high-curvature bends
         this.buildCornerGuardrails(group, sampled, halfW);
 
-        return { curve, sampled, halfW, totalLength, clippingZones };
+        return { curve, sampled, halfW, totalLength: distAcc, clippingZones };
     }
 
     buildRumbleCurbs(group, sampled, halfW, color1Hex, color2Hex) {
@@ -583,6 +589,50 @@ export class TrackManager {
         group.add(gantry);
     }
 
+    buildSectorArchway(group, sample, roadWidth, style) {
+        const { pt, tan } = sample;
+        const yaw = Math.atan2(tan.x, tan.z);
+        const arch = new THREE.Group();
+        arch.position.set(pt.x, 0, pt.z);
+        arch.rotation.y = yaw;
+
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x181e29, metalness: 0.85, roughness: 0.28 });
+        const span = roadWidth + 2.8;
+        [-1, 1].forEach(side => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 5.8, 0.55), frameMat);
+            leg.position.set(side * span * 0.5, 2.9, 0);
+            arch.add(leg);
+        });
+
+        const signCanvas = document.createElement('canvas');
+        signCanvas.width = 512;
+        signCanvas.height = 80;
+        const ctx = signCanvas.getContext('2d');
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, 512, 80);
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(3, 3, 506, 74);
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CLIPPING SECTOR // FULL LOCK', 256, 41);
+
+        const banner = new THREE.Mesh(
+            new THREE.BoxGeometry(span + 0.6, 1.1, 0.65),
+            new THREE.MeshStandardMaterial({
+                map: new THREE.CanvasTexture(signCanvas),
+                emissive: 0x002633,
+                emissiveIntensity: 0.95,
+                roughness: 0.3
+            })
+        );
+        banner.position.set(0, 5.5, 0);
+        arch.add(banner);
+        group.add(arch);
+    }
+
     buildClippingZones(group, sampled, halfW, style) {
         const zones = [];
         const n = sampled.length;
@@ -632,6 +682,56 @@ export class TrackManager {
                 );
                 pylon.position.set(pylonPos.x, 0.82, pylonPos.z);
                 group.add(pylon);
+
+                // Red-and-white painted motorsport tire-wall barrier stack outside the apex curb
+                if (!this._tireWallRedMat) {
+                    this._tireWallRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.75 });
+                    this._tireWallWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 });
+                    this._tireWallGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 12);
+                }
+                for (let stackIdx = -1; stackIdx <= 1; stackIdx++) {
+                    const stackBase = curr.pt.clone()
+                        .addScaledVector(curr.right, side * (halfW + 1.85))
+                        .addScaledVector(curr.tan, stackIdx * 0.86);
+                    for (let tier = 0; tier < 3; tier++) {
+                        const tire = new THREE.Mesh(
+                            this._tireWallGeo,
+                            (stackIdx + tier + 2) % 2 === 0 ? this._tireWallRedMat : this._tireWallWhiteMat
+                        );
+                        tire.position.set(stackBase.x, 0.15 + tier * 0.29, stackBase.z);
+                        group.add(tire);
+                    }
+                }
+
+                // 100m / 50m motorsport turn-in braking distance marker board upstream of corner
+                const entrySample = sampled[(i - Math.min(10, Math.floor(minGap * 0.45)) + n) % n];
+                if (entrySample) {
+                    if (!this._brakeBoardMat) {
+                        const bc = document.createElement('canvas');
+                        bc.width = 128;
+                        bc.height = 64;
+                        const bctx = bc.getContext('2d');
+                        bctx.fillStyle = '#059669';
+                        bctx.fillRect(0, 0, 128, 64);
+                        bctx.strokeStyle = '#ffffff';
+                        bctx.lineWidth = 5;
+                        bctx.strokeRect(3, 3, 122, 58);
+                        bctx.fillStyle = '#ffffff';
+                        bctx.font = 'bold 34px monospace';
+                        bctx.textAlign = 'center';
+                        bctx.textBaseline = 'middle';
+                        bctx.fillText('100m', 64, 34);
+                        this._brakeBoardMat = new THREE.MeshStandardMaterial({
+                            map: new THREE.CanvasTexture(bc),
+                            roughness: 0.4
+                        });
+                    }
+                    const boardPos = entrySample.pt.clone().addScaledVector(entrySample.right, -side * (halfW + 1.6));
+                    const board = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.65, 0.08), this._brakeBoardMat);
+                    board.position.set(boardPos.x, 0.95, boardPos.z);
+                    board.lookAt(entrySample.pt.x - entrySample.tan.x * 12, 0.95, entrySample.pt.z - entrySample.tan.z * 12);
+                    group.add(board);
+                }
 
                 zones.push({
                     id: `clip_${zones.length}`,
@@ -718,6 +818,7 @@ export class TrackManager {
         track.curve = ribbon.curve;
         track.sampledPoints = ribbon.sampled;
         track.roadHalfWidth = ribbon.halfW;
+        track.totalLength = ribbon.totalLength || 420;
         track.clippingZones = ribbon.clippingZones || [];
 
         // Align vehicle spawn & heading directly onto the Start/Finish straight!
@@ -2302,6 +2403,41 @@ export class TrackManager {
                     window.driftGame?.onClippingZoneHit?.({ zone, bonus, driftAngle: driftDeg, speed: speedKmh });
                 }
             });
+        }
+
+        // Outer guardrail Wall-Tap proximity check (awards WALL TAP bonus + metallic spark shower!)
+        const samples = this.currentTrack?.sampledPoints;
+        const halfW = this.currentTrack?.roadHalfWidth || 8.0;
+        if (samples && samples.length > 10 && vehicle && vehicle.position) {
+            const now = performance.now();
+            const driftDeg = Math.abs(vehicle.getDriftAngle ? vehicle.getDriftAngle() : 0);
+            const speedKmh = vehicle.getSpeedKmh ? vehicle.getSpeedKmh() : 0;
+            if (driftDeg > 22 && speedKmh > 34 && now > (this._wallTapCooldownUntil || 0)) {
+                let bestDistSq = Infinity;
+                let nearestSample = null;
+                for (let i = 0; i < samples.length; i += 3) {
+                    const dx = vehicle.position.x - samples[i].pt.x;
+                    const dz = vehicle.position.z - samples[i].pt.z;
+                    const dSq = dx * dx + dz * dz;
+                    if (dSq < bestDistSq) {
+                        bestDistSq = dSq;
+                        nearestSample = samples[i];
+                    }
+                }
+                if (nearestSample) {
+                    const relX = vehicle.position.x - nearestSample.pt.x;
+                    const relZ = vehicle.position.z - nearestSample.pt.z;
+                    const latOffset = Math.abs(relX * nearestSample.right.x + relZ * nearestSample.right.z);
+                    if (latOffset >= halfW - 1.75 && latOffset <= halfW + 0.85) {
+                        this._wallTapCooldownUntil = now + 2200;
+                        window.driftGame?.onWallTap?.({
+                            position: vehicle.position.clone(),
+                            driftAngle: driftDeg,
+                            speed: speedKmh
+                        });
+                    }
+                }
+            }
         }
 
         // Check collisions

@@ -779,23 +779,41 @@ export class AudioEngine {
     }
     
     _createTireAudio() {
-        // Tire scrub/squeal sounds
+        // Continuous resonant rubber-scrub & drift tire-squeal synthesizer
         this.tireGain = this.audioContext.createGain();
-        this.tireGain.gain.value = 0;
+        this.tireGain.gain.value = 0.0;
         this.tireGain.connect(this.engineAudio.masterGain);
-        
-        // Create tire squeal buffer
-        const duration = 1.0;
+
+        this.tireFilter = this.audioContext.createBiquadFilter();
+        this.tireFilter.type = 'bandpass';
+        this.tireFilter.frequency.value = 1150;
+        this.tireFilter.Q.value = 4.2;
+        this.tireFilter.connect(this.tireGain);
+
+        // Seamless 2s pink-noise + rubber-harmonics loop buffer
+        const duration = 2.0;
         const sampleRate = this.audioContext.sampleRate;
         const length = sampleRate * duration;
         this.tireBuffer = this.audioContext.createBuffer(1, length, sampleRate);
         const data = this.tireBuffer.getChannelData(0);
-        
+        let b0 = 0, b1 = 0, b2 = 0;
         for (let i = 0; i < length; i++) {
             const t = i / sampleRate;
-            const freq = 2000 + Math.sin(t * 50) * 500;
-            data[i] = Math.sin(2 * Math.PI * freq * t) * Math.exp(-t * 2) * 0.3;
+            const white = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            const scrub = (b0 + b1 + b2) * 1.4;
+            const howl = Math.sin(2 * Math.PI * (920 + Math.sin(t * Math.PI * 4) * 85) * t) * 0.22 +
+                         Math.sin(2 * Math.PI * (1480 + Math.cos(t * Math.PI * 3) * 65) * t) * 0.14;
+            data[i] = Math.max(-0.9, Math.min(0.9, scrub + howl));
         }
+
+        this.tireLoopSource = this.audioContext.createBufferSource();
+        this.tireLoopSource.buffer = this.tireBuffer;
+        this.tireLoopSource.loop = true;
+        this.tireLoopSource.connect(this.tireFilter);
+        this.tireLoopSource.start(0);
     }
     
     setVehicle(vehicle) {
@@ -860,12 +878,20 @@ export class AudioEngine {
             Math.abs(vehicle.wheels?.rr?.slipAngle || 0)
         );
         
-        if (maxSlip > 0.15 && speed > 20) {
-            this._playTireSqueal(maxSlip, speed);
+        if (this.tireGain && this.tireFilter && this.tireLoopSource) {
+            const driftDeg = Math.abs(vehicle.getDriftAngle?.() || 0);
+            const slideEnergy = Math.max(maxSlip * 0.75, driftDeg / 42) * Math.min(1, Math.max(0, (speed - 14) / 55));
+            const targetTireGain = slideEnergy > 0.08 ? Math.min(0.26, slideEnergy * 0.24) : 0.0;
+            const now = this.audioContext.currentTime;
+            this.tireGain.gain.setTargetAtTime(targetTireGain, now, 0.045);
+            this.tireFilter.frequency.setTargetAtTime(950 + Math.min(900, speed * 5.5 + driftDeg * 8), now, 0.06);
+            this.tireLoopSource.playbackRate.setTargetAtTime(0.88 + Math.min(0.45, speed / 240), now, 0.08);
         }
         
-        // Backfire on lift-off at high RPM
-        if (this.lastLoad > 0.5 && load < 0.1 && rpm > 5000 && Math.random() < 0.1) {
+        // Backfire pop on high-RPM gearshifts & throttle lift-off
+        const shiftedAtHighRpm = this.lastGear !== undefined && gear !== this.lastGear && rpm > 4200;
+        const liftOffAtHighRpm = this.lastLoad > 0.55 && load < 0.14 && rpm > 4800 && Math.random() < 0.35;
+        if (shiftedAtHighRpm || liftOffAtHighRpm) {
             this.engineAudio.triggerBackfire();
         }
         

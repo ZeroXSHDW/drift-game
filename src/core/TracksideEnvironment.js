@@ -23,11 +23,112 @@ export class TracksideEnvironment {
 
     init() {
         this.envGroup = new THREE.Group();
+        this.createMountainPanorama();
+        this.createDistantSkyline();
         this.createTrees();
         this.createGrandstands();
         this.createFences();
         this.createBanners();
         this.scene.add(this.envGroup);
+    }
+
+    createMountainPanorama() {
+        // 360-degree dual-ring procedural mountain ridge panorama eliminating flat empty horizon lines
+        const buildRing = (radius, segs, baseH, ampH, seedOffset, baseHex, peakHex) => {
+            const positions = [];
+            const colors = [];
+            const indices = [];
+            const cBase = new THREE.Color(baseHex);
+            const cPeak = new THREE.Color(peakHex);
+
+            for (let i = 0; i <= segs; i++) {
+                const a = (i / segs) * Math.PI * 2;
+                const ridge =
+                    Math.sin(a * 5 + seedOffset) * 0.42 +
+                    Math.sin(a * 11 + seedOffset * 1.7) * 0.28 +
+                    Math.cos(a * 19 + seedOffset * 2.3) * 0.18 +
+                    Math.sin(a * 31 + seedOffset * 0.7) * 0.12;
+                const h = Math.max(18, baseH + ridge * ampH);
+                const x = Math.cos(a) * radius;
+                const z = Math.sin(a) * radius;
+
+                // Bottom skirt vertex + ridge peak vertex
+                positions.push(x, -4, z);
+                colors.push(cBase.r * 0.72, cBase.g * 0.75, cBase.b * 0.82);
+
+                positions.push(x * 0.96, h, z * 0.96);
+                const peakMix = THREE.MathUtils.clamp((h - baseH) / Math.max(1, ampH), 0, 1);
+                const col = cBase.clone().lerp(cPeak, peakMix * 0.85);
+                colors.push(col.r, col.g, col.b);
+
+                if (i < segs) {
+                    const b = i * 2;
+                    indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+                }
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geo.setIndex(indices);
+            geo.computeVertexNormals();
+
+            const mat = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                roughness: 0.94,
+                metalness: 0.04,
+                side: THREE.DoubleSide
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.frustumCulled = false;
+            return mesh;
+        };
+
+        this.envGroup.add(buildRing(1020, 144, 68, 52, 0.4, 0x1e293b, 0x475569));
+        this.envGroup.add(buildRing(1460, 144, 118, 86, 2.1, 0x283852, 0xcbd5e1));
+    }
+
+    createDistantSkyline() {
+        // Illuminated metropolitan/harbor skyline towers on the bay horizon
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 128, 256);
+        for (let r = 0; r < 28; r++) {
+            for (let c = 0; c < 10; c++) {
+                if (Math.random() > 0.42) {
+                    ctx.fillStyle = Math.random() > 0.22 ? '#fde68a' : '#38bdf8';
+                    ctx.fillRect(8 + c * 11, 10 + r * 8.5, 6, 4.5);
+                }
+            }
+        }
+        const winTex = new THREE.CanvasTexture(canvas);
+        winTex.wrapS = THREE.RepeatWrapping;
+        winTex.wrapT = THREE.RepeatWrapping;
+
+        const towerMat = new THREE.MeshStandardMaterial({
+            color: 0x1e293b,
+            emissiveMap: winTex,
+            emissive: new THREE.Color(0xffd28a),
+            emissiveIntensity: 0.75,
+            roughness: 0.55,
+            metalness: 0.35
+        });
+
+        const skylineGroup = new THREE.Group();
+        for (let i = 0; i < 22; i++) {
+            const a = -0.75 + (i / 22) * 1.65; // Clustered along scenic bay arc
+            const dist = 540 + (i % 4) * 55;
+            const w = 22 + (i % 3) * 10;
+            const h = 48 + ((i * 29) % 85);
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), towerMat);
+            tower.position.set(Math.cos(a) * dist, h * 0.5 - 1, Math.sin(a) * dist);
+            tower.rotation.y = -a;
+            skylineGroup.add(tower);
+        }
+        this.envGroup.add(skylineGroup);
     }
 
     createTrees() {

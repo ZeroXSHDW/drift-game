@@ -80,7 +80,7 @@ export class ParticleSystem {
                     vColor = color;
                     vAlpha = alpha;
                     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                    gl_PointSize = clamp(size * uPixelRatio * (340.0 / max(1.0, -mvPosition.z)), 2.0, 260.0);
+                    gl_PointSize = clamp(size * uPixelRatio * (230.0 / max(1.2, -mvPosition.z)), 2.0, 96.0);
                     gl_Position = projectionMatrix * mvPosition;
                 }
             `,
@@ -221,9 +221,9 @@ export class ParticleSystem {
                 0.45 + Math.random() * 1.1,
                 (Math.random() - 0.5) * 1.4
             ));
-            const baseSize = 0.85 + Math.min(1.4, intensity * 0.55) + Math.random() * 0.45;
-            const life = 1.0 + Math.random() * 0.95;
-            const alpha = Math.min(0.62, 0.26 + intensity * 0.16);
+            const baseSize = 0.45 + Math.min(0.75, intensity * 0.30) + Math.random() * 0.28;
+            const life = 0.75 + Math.random() * 0.65;
+            const alpha = Math.min(0.38, 0.16 + intensity * 0.10);
 
             this.spawn(position.clone().add(spawnOffset), smokeVel, color, baseSize, life, alpha);
         }

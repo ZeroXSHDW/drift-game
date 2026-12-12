@@ -371,6 +371,8 @@ class DriftGame {
 
         // Top-Left Motorsport Quick Toolbar Buttons
         document.getElementById('btn-open-garage')?.addEventListener('click', () => this.toggleShowroom());
+        document.getElementById('btn-toggle-tandem')?.addEventListener('click', () => this.toggleTandemLead());
+        document.getElementById('btn-toggle-neon')?.addEventListener('click', () => this.cycleNeonUnderglow());
         document.getElementById('btn-cycle-mode')?.addEventListener('click', () => this.showModeMenu());
         document.getElementById('btn-open-setup')?.addEventListener('click', () => this.toggleSetupPanel());
         document.getElementById('btn-cycle-weather')?.addEventListener('click', () => this.cycleAtmospherePreset());
@@ -431,6 +433,11 @@ class DriftGame {
             this.game.weather.setTimeOfDay?.(p.tod);
             this.game.weather.setRain?.(p.rain);
         }
+        // Auto-light JDM neon underglow at night for midnight street-drift atmosphere
+        if (p.tod === 'night' && this.cars && !this.cars.underglowEnabled) {
+            this.cars.toggleUnderglow(true);
+            document.getElementById('btn-toggle-neon')?.classList.add('active-pill');
+        }
         const wBadge = document.getElementById('weather-value');
         if (wBadge) wBadge.textContent = p.label;
         this.ui.showDriftMessage(`SKY: ${p.label.toUpperCase()}`, 0, 'info');
@@ -459,6 +466,32 @@ class DriftGame {
         if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
             document.getElementById('controls-drawer')?.classList.toggle('collapsed');
+            return;
+        }
+
+        // Toggle JDM Tandem Lead Rival Car with T
+        if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.toggleTandemLead();
+            return;
+        }
+
+        // Cycle JDM Neon Underglow with U
+        if ((e.key === 'u' || e.key === 'U') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.cycleNeonUnderglow();
+            return;
+        }
+
+        // Manual Paddle Gear Shift: Q = Downshift (rev-match blip), E = Upshift
+        if ((e.key === 'q' || e.key === 'Q') && !e.ctrlKey && !e.metaKey && !e.altKey && !this.ui?.menuVisible) {
+            e.preventDefault();
+            this.shiftManualGear(-1);
+            return;
+        }
+        if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey && !e.altKey && !this.ui?.menuVisible) {
+            e.preventDefault();
+            this.shiftManualGear(1);
             return;
         }
 
@@ -1305,6 +1338,8 @@ class DriftGame {
 
             this.tracks.update(delta, vehicle);
 
+            this.updateTandemLead(delta, vehicle);
+
             this.game.updateCamera(delta);
 
             this.updateHUD();
@@ -1591,33 +1626,49 @@ class DriftGame {
     updateDriftCombo(delta, vehicle) {
         if (!vehicle) return;
 
+        if (this.currentDriftRunScore === undefined) this.currentDriftRunScore = 0;
+        if (this.bestDriftRunScore === undefined) this.bestDriftRunScore = 0;
+
         const driftAngle = Math.abs(vehicle.getDriftAngle());
         const speed = vehicle.getSpeedKmh();
 
         if (driftAngle > 12 && speed > 20) {
             this.driftComboTimer = 2.2;
             this._activeSlideDuration = (this._activeSlideDuration || 0) + delta;
-            // Smooth combo multiplier ramp while holding sustained drifts & transitions
-            if (this._activeSlideDuration > 0.6) {
-                this.game.comboMultiplier = Math.min(10, (this.game.comboMultiplier || 1) + delta * 0.35);
+            if (this._activeSlideDuration > 0.5) {
+                this.game.comboMultiplier = Math.min(10, (this.game.comboMultiplier || 1) + delta * 0.38);
             }
             // Detect quick drift transition (Manji / S-bend snap from +angle to -angle!)
             const signed = vehicle.getDriftAngle();
             if (this._lastDriftSign && Math.sign(signed) !== 0 && Math.sign(signed) !== this._lastDriftSign && driftAngle > 15) {
                 this.game.comboMultiplier = Math.min(10, (this.game.comboMultiplier || 1) + 0.5);
-                const transBonus = Math.round(200 * this.game.comboMultiplier);
+                const transBonus = Math.round(220 * this.game.comboMultiplier);
                 this.game.score += transBonus;
+                this.currentDriftRunScore += transBonus;
                 this.ui.showDriftMessage('TRANSITION! MANJI', transBonus, 'transition');
             }
             if (driftAngle > 14) this._lastDriftSign = Math.sign(signed);
 
-            const points = Math.max(5, Math.floor(Math.min(driftAngle, 85) * Math.min(speed, 260) * 0.045 * this.game.comboMultiplier));
+            const scoreBefore = this.game.score || 0;
             this.game.addDriftPoints(driftAngle, speed, delta);
+            const frameEarned = Math.max(0, (this.game.score || 0) - scoreBefore);
+            this.currentDriftRunScore += frameEarned;
+            if (this.currentDriftRunScore > this.bestDriftRunScore) {
+                this.bestDriftRunScore = this.currentDriftRunScore;
+            }
+
+            const points = Math.max(5, Math.floor(Math.min(driftAngle, 85) * Math.min(speed, 260) * 0.045 * this.game.comboMultiplier));
             this.showDriftPointsPopup(points, driftAngle);
         } else {
             this._activeSlideDuration = 0;
             this.driftComboTimer = Math.max(0, (this.driftComboTimer || 0) - delta);
             if (this.driftComboTimer <= 0) {
+                if (this.currentDriftRunScore >= 250) {
+                    const banked = Math.floor(this.currentDriftRunScore);
+                    if (banked > this.bestDriftRunScore) this.bestDriftRunScore = banked;
+                    this.ui.showDriftMessage('DRIFT RUN BANKED!', banked, 'best');
+                }
+                this.currentDriftRunScore = 0;
                 this.game.comboMultiplier = 1;
                 this._lastDriftSign = 0;
             }
@@ -1734,6 +1785,10 @@ class DriftGame {
             } else {
                 this.ai = null;
             }
+
+            // Spawn or refresh live JDM Tandem Lead Rival Car ahead on the circuit spline
+            if (this.tandemEnabled === undefined) this.tandemEnabled = true;
+            this.initTandemLead();
 
             // Initialize race position tracking
             this.totalRacers = 1 + (this.ai?.opponents?.length || 0);
@@ -2128,12 +2183,14 @@ class DriftGame {
         }
         const lbl = document.getElementById('active-car-track-label');
         if (lbl && activeCar && activeTrack) lbl.textContent = `${activeCar.name} · ${activeTrack.name}`;
+        this.initTandemLead();
     }
 
     changeTrack(trackId) {
         this.tracks.selectTrack(trackId);
         this.tracks.reset();
         this.resetCarToTrack();
+        this.initTandemLead();
         if (this.game.tireMarksRenderer) {
             this.game.tireMarksRenderer.clear();
         }
@@ -2178,10 +2235,231 @@ class DriftGame {
         this.driftComboTimer = 2.4;
         const awarded = Math.round(bonus * this.game.comboMultiplier);
         this.game.score = (this.game.score || 0) + awarded;
+        this.currentDriftRunScore = (this.currentDriftRunScore || 0) + awarded;
+        if (this.currentDriftRunScore > (this.bestDriftRunScore || 0)) {
+            this.bestDriftRunScore = this.currentDriftRunScore;
+        }
         this.game.conesHit = (this.game.conesHit || 0) + 1;
         const coneEl = document.getElementById('cone-count');
         if (coneEl) coneEl.textContent = String(this.game.conesHit);
         this.ui.showDriftMessage(`CLIPPING ZONE (${Math.round(driftAngle)}°)!`, awarded, 'apex');
+    }
+
+    onWallTap({ position, driftAngle }) {
+        this.game.comboMultiplier = Math.min((this.game.comboMultiplier || 1) + 0.4, 10);
+        this.driftComboTimer = 2.3;
+        const awarded = Math.round(550 * this.game.comboMultiplier);
+        this.game.score = (this.game.score || 0) + awarded;
+        this.currentDriftRunScore = (this.currentDriftRunScore || 0) + awarded;
+        if (position && this.game.particles) {
+            this.game.particles.spawnSparks(position, new THREE.Vector3(0, 3.4, 0), 2.2);
+        }
+        this.ui.showDriftMessage(`WALL TAP (${Math.round(driftAngle)}°)!`, awarded, 'transition');
+    }
+
+    cycleNeonUnderglow() {
+        if (!this.cars?.toggleUnderglow) return;
+        const res = this.cars.toggleUnderglow();
+        const btn = document.getElementById('btn-toggle-neon');
+        if (btn) btn.classList.toggle('active-pill', res.enabled);
+        this.ui.showDriftMessage(res.enabled ? 'JDM NEON UNDERGLOW: ON' : 'JDM NEON UNDERGLOW: OFF', 0, 'info');
+    }
+
+    shiftManualGear(dir) {
+        const vehicle = this.game.physics?.getVehicle();
+        if (!vehicle || !vehicle.gearRatios) return;
+        const maxGear = vehicle.gearRatios.length;
+        const nextGear = THREE.MathUtils.clamp((vehicle.gear || 1) + dir, 1, maxGear);
+        if (nextGear !== vehicle.gear) {
+            vehicle.gear = nextGear;
+            vehicle.manualShiftHoldTimer = 4.5;
+            if (dir < 0) {
+                vehicle.engineRPM = Math.min(vehicle.redline * 0.92, (vehicle.engineRPM || 3000) * 1.32);
+            }
+            this.ui.showDriftMessage(`GEAR ${nextGear} (MANUAL)`, 0, 'info');
+        }
+    }
+
+    toggleTandemLead(forceState = null) {
+        this.tandemEnabled = forceState !== null ? Boolean(forceState) : !this.tandemEnabled;
+        const btn = document.getElementById('btn-toggle-tandem');
+        if (btn) btn.classList.toggle('active-pill', this.tandemEnabled);
+        if (!this.tandemEnabled) {
+            if (this.tandemLead?.mesh && this.game.scene) {
+                this.game.scene.remove(this.tandemLead.mesh);
+                this.tandemLead.mesh.visible = false;
+            }
+            if (this.tandemLead) this.tandemLead.enabled = false;
+            const badge = document.getElementById('tandem-proximity-badge');
+            if (badge) badge.style.display = 'none';
+            this.ui.showDriftMessage('TANDEM LEAD RIVAL: OFF (SOLO)', 0, 'info');
+        } else {
+            this.initTandemLead();
+            const rivalName = this.tandemLead?.carName || 'JDM Rival';
+            this.ui.showDriftMessage(`TANDEM LEAD: ${rivalName.toUpperCase()}`, 0, 'apex');
+        }
+    }
+
+    initTandemLead() {
+        if (this.tandemLead?.mesh && this.game.scene) {
+            this.game.scene.remove(this.tandemLead.mesh);
+        }
+        const btn = document.getElementById('btn-toggle-tandem');
+        if (btn) btn.classList.toggle('active-pill', Boolean(this.tandemEnabled));
+        if (!this.tandemEnabled || !this.game.scene || !this.cars) return;
+
+        const track = this.tracks.getCurrentTrack();
+        if (!track?.curve) return;
+
+        const playerCarId = this.cars.getCurrentCarId();
+        const rivalRoster = ['toyota_ae86', 'nissan_silvia', 'toyota_supra', 'mazda_rx7', 'nissan_180sx'];
+        const rivalId = rivalRoster.find(id => id !== playerCarId && this.cars.carMeshes[id]) || 'toyota_ae86';
+        const template = this.cars.carMeshes[rivalId];
+        const rivalCar = this.cars.getCar(rivalId);
+        if (!template) return;
+
+        const mesh = template.clone();
+        mesh.visible = true;
+        mesh.userData = { isTandemLead: true, carId: rivalId };
+        mesh._wheels = ['wheel_0', 'wheel_1', 'wheel_2', 'wheel_3']
+            .map(n => mesh.getObjectByName(n))
+            .filter(Boolean);
+        this.game.scene.add(mesh);
+
+        const totalLen = Math.max(220, track.totalLength || 460);
+        const startU = 22 / totalLen; // 22m ahead on the grid!
+        const startPt = track.curve.getPointAt(startU % 1);
+        const startTan = track.curve.getTangentAt(startU % 1).setY(0).normalize();
+        const yaw = Math.atan2(startTan.x, startTan.z);
+        mesh.position.set(startPt.x, 0.5, startPt.z);
+        mesh.rotation.set(0, yaw, 0);
+
+        this.tandemLead = {
+            enabled: true,
+            carId: rivalId,
+            carName: rivalCar?.name || 'Toyota AE86',
+            mesh,
+            u: startU % 1,
+            speedMs: 22,
+            slipRad: 0,
+            wheelRot: 0,
+            trackYaw: yaw,
+            position: mesh.position,
+            calloutCooldown: 0
+        };
+    }
+
+    updateTandemLead(delta, playerVehicle) {
+        const lead = this.tandemLead;
+        const badge = document.getElementById('tandem-proximity-badge');
+        if (!lead?.enabled || !lead.mesh || !this.tandemEnabled) {
+            if (badge) badge.style.display = 'none';
+            return;
+        }
+        const track = this.tracks.getCurrentTrack();
+        if (!track?.curve) return;
+
+        const dt = Math.min(delta, 0.05);
+        const totalLen = Math.max(220, track.totalLength || 460);
+
+        // Look ahead on spline to gauge corner curvature & drift direction
+        const uPrev = (lead.u - 0.015 + 1) % 1;
+        const uCurr = lead.u % 1;
+        const uNext = (lead.u + 0.020) % 1;
+        const tanPrev = track.curve.getTangentAt(uPrev).setY(0).normalize();
+        const tanCurr = track.curve.getTangentAt(uCurr).setY(0).normalize();
+        const tanNext = track.curve.getTangentAt(uNext).setY(0).normalize();
+
+        // Signed curvature: >0 = turning right, <0 = turning left
+        const curvature = tanPrev.x * tanNext.z - tanPrev.z * tanNext.x;
+        const absCurv = Math.abs(curvature);
+
+        // Gentle pace matching so rival stays excitingly catchable for door-to-door tandem runs
+        let targetSpeedMs = absCurv > 0.16 ? 19.5 : 25.5;
+        if (playerVehicle?.position) {
+            const distToPlayer = lead.mesh.position.distanceTo(playerVehicle.position);
+            const playerSpeedMs = (playerVehicle.getSpeedKmh?.() || 0) / 3.6;
+            if (distToPlayer > 36 && playerSpeedMs > 4) {
+                // Wait up slightly if player fell behind
+                targetSpeedMs = Math.max(13.5, Math.min(targetSpeedMs, playerSpeedMs * 0.86));
+            } else if (distToPlayer < 16) {
+                targetSpeedMs = Math.max(targetSpeedMs, Math.min(31, playerSpeedMs * 1.02));
+            }
+        }
+        lead.speedMs = THREE.MathUtils.lerp(lead.speedMs, targetSpeedMs, Math.min(1, dt * 3.5));
+        lead.u = (lead.u + (lead.speedMs * dt) / totalLen) % 1;
+
+        const pt = track.curve.getPointAt(lead.u);
+        const right = new THREE.Vector3(-tanCurr.z, 0, tanCurr.x);
+        // Swing slightly wide toward outer clipping line during high-angle slides
+        const targetSlip = absCurv > 0.06
+            ? THREE.MathUtils.clamp(Math.sign(curvature) * (0.28 + absCurv * 1.45), -0.74, 0.74)
+            : 0;
+        lead.slipRad = THREE.MathUtils.lerp(lead.slipRad, targetSlip, Math.min(1, dt * 5.2));
+
+        const apexSwing = THREE.MathUtils.clamp(-lead.slipRad * 2.1, -2.4, 2.4);
+        lead.mesh.position.set(pt.x + right.x * apexSwing, 0.5, pt.z + right.z * apexSwing);
+        const trackYaw = Math.atan2(tanCurr.x, tanCurr.z);
+        lead.trackYaw = trackYaw;
+        // Nose points INTO the corner while chassis slides along tangent!
+        lead.mesh.rotation.set(0, trackYaw - lead.slipRad, lead.slipRad * 0.07);
+
+        // Spin & counter-steer rival's 4 wheels
+        lead.wheelRot += (lead.speedMs / 0.35) * dt;
+        if (lead.mesh._wheels) {
+            lead.mesh._wheels.forEach((w, idx) => {
+                if (idx < 2) w.rotation.y = lead.slipRad * 0.82; // Counter-steer into the slide!
+                const spinChild = w.children?.[1] || w;
+                spinChild.rotation.x = lead.wheelRot;
+            });
+        }
+
+        // Emit real billowing tire smoke from the Tandem Lead Car's rear tires when drifting!
+        if (Math.abs(lead.slipRad) > 0.20 && !this.game.isSoftwareGL) {
+            const rearOffset = new THREE.Vector3(0, -0.24, -1.32).applyEuler(lead.mesh.rotation);
+            const smokePos = lead.mesh.position.clone().add(rearOffset);
+            const smokeVel = tanCurr.clone().multiplyScalar(lead.speedMs * 0.25);
+            if (this.game.gpuSmoke) {
+                this.game.gpuSmoke.spawnContactPatchSmoke(smokePos, smokeVel, lead.slipRad, 0.6, 1.15, 95, 'drift');
+            } else if (this.game.particles) {
+                this.game.particles.spawnTireSmokeContactPatch(smokePos, smokeVel, lead.slipRad, 0.6, 1.0, 95, 'drift');
+            }
+        }
+
+        // Door-to-Door Tandem Proximity Bonus when player chases in drift!
+        if (playerVehicle?.position && badge) {
+            const dist = lead.mesh.position.distanceTo(playerVehicle.position);
+            const playerDriftDeg = Math.abs(playerVehicle.getDriftAngle?.() || 0);
+            const playerSpeed = playerVehicle.getSpeedKmh?.() || 0;
+
+            if (dist < 22 && !this.countdownActive) {
+                badge.style.display = 'block';
+                const doorToDoor = dist < 9.5 && playerDriftDeg > 13 && playerSpeed > 25;
+                badge.classList.toggle('door-to-door', doorToDoor);
+                badge.textContent = doorToDoor
+                    ? `DOOR-TO-DOOR TANDEM · ${dist.toFixed(1)}m (2.0x)`
+                    : `TANDEM CHASE · ${dist.toFixed(1)}m`;
+
+                if (playerDriftDeg > 13 && playerSpeed > 25 && dist < 18) {
+                    const proxMult = doorToDoor ? 2.2 : 1.35;
+                    const tandemPts = Math.max(2, Math.round(playerDriftDeg * proxMult * dt * 16));
+                    this.game.score = (this.game.score || 0) + tandemPts;
+                    this.currentDriftRunScore = (this.currentDriftRunScore || 0) + tandemPts;
+                    this.driftComboTimer = 2.3;
+
+                    const now = performance.now();
+                    if (doorToDoor && now > (lead.calloutCooldown || 0)) {
+                        lead.calloutCooldown = now + 3200;
+                        const doorBonus = Math.round(400 * (this.game.comboMultiplier || 1));
+                        this.game.score += doorBonus;
+                        this.currentDriftRunScore += doorBonus;
+                        this.ui.showDriftMessage(`DOOR-TO-DOOR (${dist.toFixed(1)}m)!`, doorBonus, 'apex');
+                    }
+                }
+            } else {
+                badge.style.display = 'none';
+            }
+        }
     }
 
     onConeHit(cone) {

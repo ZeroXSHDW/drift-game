@@ -197,8 +197,8 @@ export class Game {
             lodDistances: qSettings.carDetail.lodDistances
         });
         
-        // GPU Instanced Smoke System (for high-quality tire smoke)
-        if (qSettings.particles.maxParticles >= 1500) {
+        // GPU Instanced Smoke System (for hardware-GPU high-quality tire smoke plumes)
+        if (!this.isSoftwareGL && qSettings.particles.maxParticles >= 1500) {
             this.gpuSmoke = new GPUSmokeSystem(this.scene, { 
                 maxParticles: Math.min(10000, qSettings.particles.maxParticles * 3)
             });
@@ -1775,76 +1775,12 @@ export class Game {
     }
 
     initDriftTrail() {
-        const trailGeo = new THREE.BufferGeometry();
-        const maxPoints = 400;
-        const positions = new Float32Array(maxPoints * 3);
-        const colors = new Float32Array(maxPoints * 3);
-        trailGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        trailGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-        const trailMat = new THREE.LineBasicMaterial({
-            vertexColors: true,
-            transparent: true,
-            opacity: 0.9,
-            blending: THREE.AdditiveBlending
-        });
-
-        this.driftTrail = new THREE.Line(trailGeo, trailMat);
-        this.driftTrail.frustumCulled = false;
-        this.scene.add(this.driftTrail);
-
-        this._trailPositions = positions;
-        this._trailColors = colors;
-        this._trailMaxPoints = maxPoints;
-        this._trailPointCount = 0;
-        this._trailLastPoint = null;
+        // Legacy 1px cyan wireframe line disabled in favor of authentic dual-shoulder TireMarksRenderer asphalt rubber skidmarks
+        this.driftTrail = null;
     }
 
-    updateDriftTrail(vehicle, delta) {
-        if (!this.driftTrail) return;
-        if (!vehicle || !vehicle.position) return;
-
-        const isDrifting = vehicle.isDrifting && vehicle.getSpeedKmh() > 30;
-        const pos = vehicle.position;
-
-        if (isDrifting) {
-            if (!this._trailLastPoint || pos.distanceTo(this._trailLastPoint) > 0.4) {
-                this._driftTrailPoints.push({ x: pos.x, y: pos.y + 0.15, z: pos.z });
-                this._trailLastPoint = pos.clone();
-            }
-        } else {
-            if (this._driftTrailPoints.length > 0) {
-                this._driftTrailPoints.shift();
-            }
-        }
-
-        const maxLen = 200;
-        while (this._driftTrailPoints.length > maxLen) {
-            this._driftTrailPoints.shift();
-        }
-
-        const count = this._driftTrailPoints.length;
-        this._trailPointCount = count;
-        if (count > 1) {
-            for (let i = 0; i < count; i++) {
-                const p = this._driftTrailPoints[i];
-                const i3 = i * 3;
-                this._trailPositions[i3] = p.x;
-                this._trailPositions[i3 + 1] = p.y;
-                this._trailPositions[i3 + 2] = p.z;
-
-                const t = i / (count - 1);
-                const intensity = isDrifting ? 1 : t * 0.3;
-                this._trailColors[i3] = 0 * intensity;
-                this._trailColors[i3 + 1] = 1 * intensity;
-                this._trailColors[i3 + 2] = 1 * intensity;
-            }
-            this.driftTrail.geometry.attributes.position.needsUpdate = true;
-            this.driftTrail.geometry.attributes.color.needsUpdate = true;
-            this.driftTrail.visible = true;
-        } else {
-            this.driftTrail.visible = false;
-        }
+    updateDriftTrail() {
+        // Handled by updateRubberMarks()
     }
 
     updateRubberMarks() {
@@ -1857,7 +1793,7 @@ export class Game {
         marks.forEach(mark => {
             this.tireMarksRenderer.addMark(
                 mark.x, mark.z, mark.angle || 0,
-                mark.intensity, mark.color, 0.16, mark.temp,
+                mark.intensity, mark.color, 0.18, mark.temp,
                 mark.prevX ?? null, mark.prevZ ?? null
             );
         });
