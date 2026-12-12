@@ -1,5 +1,6 @@
 // Advanced Telemetry System - MoTeC-style Data Analysis
 // Real-time logging, lap analysis, sector times, data export
+import * as THREE from 'three';
 
 export class AdvancedTelemetrySystem {
     constructor(options = {}) {
@@ -804,6 +805,3 @@ export class AdvancedTelemetrySystem {
         this.clear();
     }
 }
-
-// Need THREE for math utils
-import * as THREE from 'three';

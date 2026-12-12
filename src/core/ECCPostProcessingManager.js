@@ -31,16 +31,16 @@ export class ECCPostProcessingManager {
             chromaticAberration: { enabled: true, offset: 0.0012, radialOffset: 0.0005 },
             motionBlur: { enabled: false, intensity: 0.25, samples: 4, shutterAngle: 180.0 },
             colorGrade: { 
-                exposure: 1.04, contrast: 1.12, saturation: 1.16, warmth: 0.02,
+                exposure: 1.0, contrast: 1.06, saturation: 1.08, warmth: 0.015,
                 lift: new THREE.Vector3(0, 0, 0), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1),
-                filmCurve: 0.25, tint: 0, shadows: 0, highlights: 0,
-                vignetteAmount: 0.22, vignetteRadius: 1.05, vignetteFeather: 0.65
+                filmCurve: 0.0, tint: 0, shadows: 0, highlights: 0,
+                vignetteAmount: 0.18, vignetteRadius: 1.08, vignetteFeather: 0.65
             },
-            vignette: { enabled: false, intensity: 0.28, radius: 1.15, feather: 1.2, shape: 0.0, color: new THREE.Vector3(0, 0, 0) },
+            vignette: { enabled: false, intensity: 0.24, radius: 1.15, feather: 1.2, shape: 0.0, color: new THREE.Vector3(0, 0, 0) },
             filmGrain: { enabled: false, intensity: 0.018, size: 1.0, grainType: 0, temporalJitter: 0.5 },
             depthOfField: { enabled: false, focalDistance: 15, focalLength: 0.04, aperture: 0.015, bokehShape: 0.0, maxBlur: 0.02, nearBlurMax: 0.015, farBlurMax: 0.02 },
             ssao: { enabled: false, kernelSize: 8, kernelRadius: 8, radius: 8, bias: 0.025, samples: 16 },
-            bloom: { strength: 0.55, radius: 0.45, threshold: 0.72, mips: 3 },
+            bloom: { strength: 0.24, radius: 0.35, threshold: 0.90, mips: 3 },
             volumetricFog: { enabled: false, fogDensity: 0.03, fogHeight: 50.0, lightIntensity: 1.0, sunIntensity: 0.8, mieScattering: 0.005, rayleighScattering: 0.003, windStrength: 0.3 },
             lensFlare: { enabled: false, threshold: 0.92, ghostCount: 5, anamorphicRatio: 2.39, flareTint: new THREE.Vector3(1.0, 0.8, 0.5) },
             ssr: { enabled: false, thickness: 0.5, maxSteps: 24, fadeDistance: 50.0, fresnel: 0.025 },
@@ -93,7 +93,11 @@ export class ECCPostProcessingManager {
             magFilter: THREE.NearestFilter
         });
 
-        this.composer = new EffectComposer(this.renderer);
+        const hdrTarget = new THREE.WebGLRenderTarget(width, height, {
+            type: THREE.HalfFloatType,
+            format: THREE.RGBAFormat
+        });
+        this.composer = new EffectComposer(this.renderer, hdrTarget);
         // Full-resolution chain at 1x pixel ratio: the 9-pass chain is
         // fragment-bound, and 2x PR quadruples cost of every pass.
         this.composer.setPixelRatio(1);

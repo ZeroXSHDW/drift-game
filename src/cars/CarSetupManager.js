@@ -1,4 +1,6 @@
 // Car Setup Manager - Comprehensive vehicle tuning system
+import * as THREE from 'three';
+
 export class CarSetupManager {
     constructor() {
         this.setups = new Map();
@@ -284,25 +286,31 @@ export class CarSetupManager {
         const s = this.currentSetup;
 
         // Suspension
-        vehicle.suspension.frontSpringRate = s.frontSpringRate;
-        vehicle.suspension.rearSpringRate = s.rearSpringRate;
-        vehicle.suspension.frontDamperRate = s.frontDamperRate;
-        vehicle.suspension.rearDamperRate = s.rearDamperRate;
-        vehicle.suspension.frontDamperRateRebound = s.frontDamperRebound;
-        vehicle.suspension.rearDamperRateRebound = s.rearDamperRebound;
-        vehicle.suspension.frontARBRate = s.frontARBRate;
-        vehicle.suspension.rearARBRate = s.rearARBRate;
-        vehicle.suspension.rideHeight = [s.frontRideHeight, s.frontRideHeight, s.rearRideHeight, s.rearRideHeight];
-        vehicle.suspension.frontCamberGain = s.frontCamber / 90; // Convert degrees to rad/deg
-        vehicle.suspension.rearCamberGain = s.rearCamber / 90;
-        vehicle.suspension.casterAngle = s.casterAngle;
+        const susp = vehicle.suspension || vehicle.suspensionSystem;
+        if (susp) {
+            susp.frontSpringRate = s.frontSpringRate;
+            susp.rearSpringRate = s.rearSpringRate;
+            susp.frontDamperRate = s.frontDamperRate;
+            susp.rearDamperRate = s.rearDamperRate;
+            susp.frontDamperRateRebound = s.frontDamperRebound;
+            susp.rearDamperRateRebound = s.rearDamperRebound;
+            susp.frontARBRate = s.frontARBRate;
+            susp.rearARBRate = s.rearARBRate;
+            susp.rideHeight = [s.frontRideHeight, s.frontRideHeight, s.rearRideHeight, s.rearRideHeight];
+            susp.frontCamberGain = s.frontCamber / 90; // Convert degrees to rad/deg
+            susp.rearCamberGain = s.rearCamber / 90;
+            susp.casterAngle = s.casterAngle;
+        }
 
         // Differential
-        vehicle.differential.preload = s.diffPreload;
-        vehicle.differential.rampAngleAccel = s.diffRampAccel;
-        vehicle.differential.rampAngleDecel = s.diffRampDecel;
-        vehicle.differential.biasRatio = s.diffBiasRatio;
-        vehicle.differential.viscousCoeff = s.diffViscous;
+        const diff = vehicle.differential || vehicle.differentialSystem;
+        if (diff) {
+            diff.preload = s.diffPreload;
+            diff.rampAngleAccel = s.diffRampAccel;
+            diff.rampAngleDecel = s.diffRampDecel;
+            diff.biasRatio = s.diffBiasRatio;
+            diff.viscousCoeff = s.diffViscous;
+        }
 
         // Aero
         vehicle.aeroBalance = s.frontDownforce / (s.frontDownforce + s.rearDownforce);
@@ -401,6 +409,3 @@ export class CarSetupManager {
         return recommendations[trackType] || ['track'];
     }
 }
-
-// Need THREE for MathUtils
-import * as THREE from 'three';

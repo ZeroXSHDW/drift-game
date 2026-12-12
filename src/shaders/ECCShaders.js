@@ -126,8 +126,8 @@ export const ColorGradeShader = {
         lift: { value: new THREE.Vector3(0.0, 0.0, 0.0) },
         gamma: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
         gain: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
-        // Film curve
-        filmCurve: { value: 1.0 },
+        // Film curve (0.0 by default since OutputPass runs renderer ACESFilmicToneMapping)
+        filmCurve: { value: 0.0 },
         // Vignette
         vignetteAmount: { value: 0.0 },
         vignetteRadius: { value: 1.0 },
@@ -203,12 +203,11 @@ export const ColorGradeShader = {
             color *= gain;
 
             // Contrast around middle gray
-            color = mix(vec3(0.5), color, contrast);
+            color = max(vec3(0.0), mix(vec3(0.5), color, contrast));
 
-            // Saturation in HSL
-            vec3 hsl = rgbToHsl(color);
-            hsl.y *= saturation;
-            color = hslToRgb(hsl);
+            // Physically accurate linear luminance saturation (preserves true RGB hues & HDR > 1.0)
+            float satLuma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+            color = max(vec3(0.0), mix(vec3(satLuma), color, saturation));
 
             // Warmth / Tint
             color.r += warmth;

@@ -656,8 +656,9 @@ export class UIManager {
             menu.classList.add('hidden');
         }
         
-        if (this.game) {
-            this.game.showroomOrbitActive = false;
+        const coreGame = this.game?.game || this.game;
+        if (coreGame) {
+            coreGame.showroomOrbitActive = false;
         }
 
         // Restore in-game HUD visibility when showroom closes
@@ -674,11 +675,11 @@ export class UIManager {
         document.getElementById('game-container')?.focus();
         
         // Restore camera position
-        if (this.cameraSnapshot && this.game?.camera) {
-            this.game.camera.position.copy(this.cameraSnapshot.position);
-            this.game.camera.quaternion.copy(this.cameraSnapshot.quaternion);
-            this.game.camera.fov = this.cameraSnapshot.fov;
-            this.game.camera.updateProjectionMatrix();
+        if (this.cameraSnapshot && coreGame?.camera) {
+            coreGame.camera.position.copy(this.cameraSnapshot.position);
+            coreGame.camera.quaternion.copy(this.cameraSnapshot.quaternion);
+            coreGame.camera.fov = this.cameraSnapshot.fov;
+            coreGame.camera.updateProjectionMatrix();
         }
         
         // Remove preview canvas
@@ -692,13 +693,14 @@ export class UIManager {
         }
         this.menuVisible = true;
         
+        const coreGame = this.game?.game || this.game;
         // Save camera position before switching to 3D showroom turntable orbit
-        if (this.game?.camera) {
-            this.cameraSnapshot = this.game.camera.clone();
+        if (coreGame?.camera) {
+            this.cameraSnapshot = coreGame.camera.clone();
         }
-        if (this.game) {
-            this.game.showroomOrbitActive = true;
-            this.game._wasInShowroom = false;
+        if (coreGame) {
+            coreGame.showroomOrbitActive = true;
+            coreGame._wasInShowroom = false;
         }
 
         // Hide in-game HUD & tutorial hint pill so showroom framing is completely clean

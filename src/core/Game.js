@@ -1913,15 +1913,19 @@ export class Game {
         }
     }
 
-    addDriftPoints(angle, speed) {
-        const basePoints = Math.floor(angle * speed * 0.1);
-        this.driftScore += basePoints * this.comboMultiplier;
+    addDriftPoints(angle, speed, delta = 0.016) {
+        if (!Number.isFinite(angle) || !Number.isFinite(speed)) return;
+        const clampedAngle = Math.min(Math.max(angle, 0), 85);
+        const clampedSpeed = Math.min(Math.max(speed, 0), 260);
+        const dt = Math.min(Math.max(delta, 0.001), 0.1);
+        const basePoints = Math.max(1, Math.round(clampedAngle * clampedSpeed * 1.4 * dt));
+        this.driftScore += Math.round(basePoints * (this.comboMultiplier || 1));
         this.score = this.driftScore;
         this.lastDriftTime = Date.now();
 
         if (this.career) {
-            const expGain = Math.floor(basePoints / 10);
-            const moneyGain = Math.floor(basePoints / 20);
+            const expGain = Math.max(1, Math.floor(basePoints / 8));
+            const moneyGain = Math.max(1, Math.floor(basePoints / 14));
             this.career.addExperience(expGain);
             this.career.addMoney(moneyGain);
         }

@@ -422,10 +422,12 @@ export class CarWearSystem {
     applyToVehicle(vehicle) {
         const impact = this.getPerformanceImpact();
         
-        // Apply to vehicle specs
+        // Apply to vehicle without mutating baseline car specs cumulatively every frame
         if (vehicle.specs) {
-            vehicle.specs.power *= impact.power;
-            vehicle.specs.torque *= impact.torque;
+            if (vehicle._basePower === undefined) vehicle._basePower = vehicle.specs.power;
+            if (vehicle._baseTorque === undefined) vehicle._baseTorque = vehicle.specs.torque;
+            vehicle.maxPower = vehicle._basePower * impact.power;
+            vehicle.maxTorque = vehicle._baseTorque * impact.torque;
         }
         
         // Apply tire grip multipliers per wheel

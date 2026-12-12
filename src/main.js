@@ -1611,8 +1611,8 @@ class DriftGame {
             }
             if (driftAngle > 14) this._lastDriftSign = Math.sign(signed);
 
-            const points = Math.max(5, Math.floor(driftAngle * speed * 0.045 * this.game.comboMultiplier));
-            this.game.addDriftPoints(driftAngle, speed);
+            const points = Math.max(5, Math.floor(Math.min(driftAngle, 85) * Math.min(speed, 260) * 0.045 * this.game.comboMultiplier));
+            this.game.addDriftPoints(driftAngle, speed, delta);
             this.showDriftPointsPopup(points, driftAngle);
         } else {
             this._activeSlideDuration = 0;

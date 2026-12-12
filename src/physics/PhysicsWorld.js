@@ -606,7 +606,8 @@ export class AdvancedVehiclePhysics {
         };
     }
     
-    update(delta) {
+    update(rawDelta) {
+        const delta = Math.min(Math.max(rawDelta || 0.016, 0.0005), 0.05);
         // A single non-finite value (bad external state, degenerate frame)
         // used to poison the suspension integration permanently because the
         // force accumulator was never cleared. Recover instead of locking up.
@@ -1122,9 +1123,12 @@ export class AdvancedVehiclePhysics {
     }
     
     integrate(delta) {
-        // Linear acceleration
+        // Linear acceleration with realistic terminal speed ceiling (95 m/s = 342 km/h)
         const accel = this.forces.clone().divideScalar(this.mass);
         this.velocity.addScaledVector(accel, delta);
+        if (this.velocity.lengthSq() > 95 * 95) {
+            this.velocity.setLength(95);
+        }
         
         // Angular acceleration
         const angularAccel = this.torque / this.inertia;
@@ -1132,7 +1136,7 @@ export class AdvancedVehiclePhysics {
         
         // Chassis flex - torsional twist lags behind angular velocity
         const targetFlex = this.angularVelocity.y * 0.1;
-        this.flexAngle += (targetFlex - this.flexAngle) * delta * this.torsionalRigidity / 10000;
+        this.flexAngle += (targetFlex - this.flexAngle) * Math.min(1, delta * this.torsionalRigidity / 10000);
         // Flex must scale with delta like any angular rate. Treating it as a
         // fixed per-frame angle made it exceed the real yaw (0.46 rad vs
         // ~0.02 rad at 60 Hz) and sent the car into an uncontrollable spin.

@@ -1,5 +1,6 @@
 // Force Feedback System for Steering Wheel Support
 // Uses Gamepad API with Haptic Actuators (WebHID for advanced wheels)
+import * as THREE from 'three';
 
 export class ForceFeedbackSystem {
     constructor(options = {}) {
