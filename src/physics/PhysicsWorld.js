@@ -886,8 +886,11 @@ export class AdvancedVehiclePhysics {
                         : (this.drivetrain === 'awd' ? (1 - this.awdSplit) : 1.0);
                     const gearIdx = Math.max(0, Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1));
                     const gearMult = Math.min(9.5, this.gearRatios[gearIdx] * this.finalDrive * 0.58);
+                    const revLimiter = this.engineRPM > this.redline * 0.985
+                        ? Math.max(0.05, 1 - (this.engineRPM - this.redline * 0.985) / (this.redline * 0.025))
+                        : 1.0;
                     const dirSign = this.gear < 0 ? -1 : 1;
-                    longForce += dirSign * (totalTorque * gearMult / wheelRadius) * axleSplit * 0.5;
+                    longForce += dirSign * (totalTorque * revLimiter * gearMult / wheelRadius) * axleSplit * 0.5;
                 }
 
                 // Reverse / service braking
@@ -1195,25 +1198,22 @@ export class AdvancedVehiclePhysics {
     }
     
     updateDrivetrain(delta) {
-        // Wheel speeds
-        const flSpeed = this.wheels.fl.spin * 0.35;
-        const frSpeed = this.wheels.fr.spin * 0.35;
-        const rlSpeed = this.wheels.rl.spin * 0.35;
-        const rrSpeed = this.wheels.rr.spin * 0.35;
-        
-        const frontWheelSpeed = (flSpeed + frSpeed) / 2;
-        const rearWheelSpeed = (rlSpeed + rrSpeed) / 2;
-        
-        // Engine RPM from driven wheels
-        let drivenWheelSpeed;
-        if (this.drivetrain === 'fwd') drivenWheelSpeed = frontWheelSpeed;
-        else if (this.drivetrain === 'rwd') drivenWheelSpeed = rearWheelSpeed;
-        else drivenWheelSpeed = (frontWheelSpeed + rearWheelSpeed) / 2;
-        
+        // Wheel angular velocities (rad/s) for accurate engine RPM coupling
+        const frontWheelSpin = (this.wheels.fl.spin + this.wheels.fr.spin) * 0.5;
+        const rearWheelSpin = (this.wheels.rl.spin + this.wheels.rr.spin) * 0.5;
+
+        let drivenWheelSpin;
+        if (this.drivetrain === 'fwd') drivenWheelSpin = frontWheelSpin;
+        else if (this.drivetrain === 'rwd') drivenWheelSpin = rearWheelSpin;
+        else drivenWheelSpin = (frontWheelSpin + rearWheelSpin) * 0.5;
+
         if (this.gear !== 0 && !this.clutchSlipping) {
-            const gearRatio = this.gearRatios[Math.abs(this.gear) - 1] * this.finalDrive;
-            this.engineRPM = Math.abs(drivenWheelSpeed) * gearRatio * 60 / (2 * Math.PI);
-            this.engineRPM = THREE.MathUtils.clamp(this.engineRPM, this.idleRPM, this.redline);
+            const gearIdx = Math.max(0, Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1));
+            const gearRatio = this.gearRatios[gearIdx] * this.finalDrive;
+            const wheelCoupledRPM = Math.abs(drivenWheelSpin) * gearRatio * 60 / (2 * Math.PI);
+            // Smooth clutch slip blend off the line so launches & handbrake kicks stay responsive
+            const launchSlipRPM = this.idleRPM + this.throttle * (this.redline * 0.52 - this.idleRPM);
+            this.engineRPM = THREE.MathUtils.clamp(Math.max(wheelCoupledRPM, launchSlipRPM * (this.handbrake ? 0.35 : 1.0)), this.idleRPM, this.redline);
         } else {
             const targetRPM = this.idleRPM + this.throttle * (this.redline - this.idleRPM);
             this.engineRPM += (targetRPM - this.engineRPM) * delta * 8;

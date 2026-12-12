@@ -9,6 +9,18 @@ export class CareerMode {
         };
 
         this.data = this.load() || this.getDefaultData();
+        // Sanitize any corrupted or runaway legacy career numbers stored in localStorage
+        if (
+            !Number.isFinite(this.data.money) || this.data.money < 0 || this.data.money > 50000000 ||
+            !Number.isFinite(this.data.level) || this.data.level < 1 || this.data.level > 500 ||
+            !Number.isFinite(this.data.experience) || this.data.experience < 0 || this.data.experience > 500000000
+        ) {
+            const fresh = this.getDefaultData();
+            this.data.level = fresh.level;
+            this.data.experience = fresh.experience;
+            this.data.money = fresh.money;
+            this.save();
+        }
         
         // Championship definitions
         this.championships = this.getChampionshipDefinitions();

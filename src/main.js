@@ -1696,11 +1696,24 @@ class DriftGame {
                 this.replaySystem.saveToLocalStorage('last');
             }
 
-            // Spawn AI opponents (reduced count for performance, sharing materials)
+            // Clean up any previous AI opponent meshes before spawning new ones
+            if (this.ai?.meshes) {
+                this.ai.meshes.forEach(m => this.game.scene?.remove(m));
+            }
+            if (this.game.scene) {
+                const staleAi = [];
+                this.game.scene.traverse(obj => {
+                    if (obj.userData?.isAI) staleAi.push(obj);
+                });
+                staleAi.forEach(m => this.game.scene.remove(m));
+            }
+
+            // Only spawn AI opponents on track in competitive AI modes (keep Free Roam & Time Trial Start/Finish clear!)
+            const activeMode = this.gameModes?.getCurrentMode?.() || 'free_roam';
+            const shouldSpawnAI = activeMode === 'drift_battle' || activeMode === 'race' || activeMode === 'tandem';
             const car = this.cars.getCurrentCar();
-            if (car) {
+            if (car && shouldSpawnAI) {
                 this.ai = new AIManager(track, { opponentCount: 3 });
-                // Create AI opponent logic objects first
                 this.ai.spawnOpponents(car.specs);
                 const opponentMeshes = [];
                 const baseMesh = this.cars.carMeshes[this.cars.currentCarId];
@@ -1709,20 +1722,17 @@ class DriftGame {
                         const mesh = baseMesh.clone();
                         mesh.visible = true;
                         mesh.userData = mesh.userData || {};
-                        // Object3D.copy() JSON-serialises userData, so the cloned
-                        // group's wheel list becomes plain objects. Re-link the
-                        // real wheel Groups so the AI can spin them.
                         mesh.userData.wheels = ['wheel_0', 'wheel_1', 'wheel_2', 'wheel_3']
                             .map(name => mesh.getObjectByName(name))
                             .filter(Boolean);
                         mesh.userData.isAI = true;
-                        // Share materials (no clone) for performance - AI cars don't need
-                        // independent recoloring - this avoids expensive material.clone() ops
                         opponentMeshes.push(mesh);
                         this.game.scene.add(mesh);
                     }
                 }
                 this.ai.setMeshes(opponentMeshes);
+            } else {
+                this.ai = null;
             }
 
             // Initialize race position tracking

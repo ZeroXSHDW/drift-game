@@ -48,7 +48,7 @@ export class UIManager {
             }
             if (careerEl && this.game.career) {
                 const data = this.game.career.getData();
-                careerEl.textContent = `Lv.${data.level} · $${data.money}`;
+                careerEl.textContent = `Lv.${Math.floor(data.level || 1)} · $${Math.floor(data.money || 0).toLocaleString()}`;
             }
             const fpsEl = document.getElementById('fps-value');
             if (fpsEl && this.game.performance) {

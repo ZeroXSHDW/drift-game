@@ -276,16 +276,16 @@ export class CarManager {
         const halfW = dims.width * 0.5;
         const halfL = dims.length * 0.5;
 
-        // Primary glossy automotive clearcoat body shell
+        // Primary glossy automotive basecoat-clearcoat body shell (vivid true-to-life pigment + crisp sky reflection)
         const bodyGeo = this.createBodyGeometry(car.bodyType, car.id);
         const bodyMat = new THREE.MeshPhysicalMaterial({
             color: car.color,
-            metalness: Math.min(0.88, car.paint.metallic),
-            roughness: Math.max(0.10, car.paint.roughness * 0.85),
-            clearcoat: 1.0,
-            clearcoatRoughness: 0.06,
+            metalness: 0.34,
+            roughness: 0.22,
+            clearcoat: 0.88,
+            clearcoatRoughness: 0.08,
             envMap: this.envMap,
-            envMapIntensity: 1.55
+            envMapIntensity: 0.82
         });
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.castShadow = true;
@@ -863,9 +863,12 @@ export class CarManager {
     selectCar(carId) {
         if (!this.cars[carId]) return false;
 
-        if (this.currentCar && this.carMeshes[this.currentCarId]) {
-            this.scene.remove(this.carMeshes[this.currentCarId]);
-        }
+        Object.entries(this.carMeshes).forEach(([id, m]) => {
+            if (id !== carId && m) {
+                m.visible = false;
+                if (this.scene) this.scene.remove(m);
+            }
+        });
 
         if (this.currentCarId && this.carModelManager) {
             const prevModel = this.carModelManager.getCarModel(this.currentCarId);

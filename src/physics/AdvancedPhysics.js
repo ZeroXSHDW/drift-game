@@ -774,8 +774,8 @@ export class AeroModel {
         const dragCoeff = this.drsActive ? this.dragCoeff * (1 - this.drsDragReduction) : this.dragCoeff;
         const liftCoeff = this.drsActive ? this.liftCoeff * (1 - this.drsDownforceReduction) : this.liftCoeff;
         
-        // Downforce (negative lift)
-        let downforce = -(liftCoeff * this.area * vSq) / (2 * rho);
+        // Downforce (negative lift): F = 0.5 * rho * Cl * A * v^2
+        let downforce = -0.5 * rho * liftCoeff * this.area * vSq;
         
         // Ground effect
         if (this.groundEffectEnabled) {
@@ -787,8 +787,8 @@ export class AeroModel {
         
         this.downforce = downforce;
         
-        // Drag - avoid normalize on zero vector
-        const dragMagnitude = (dragCoeff * this.area * vSq) / (2 * rho);
+        // Drag: F_d = 0.5 * rho * Cd * A * v^2
+        const dragMagnitude = 0.5 * rho * dragCoeff * this.area * vSq;
         if (v > 0.001) {
             this.drag.copy(velocity).normalize().multiplyScalar(-dragMagnitude);
         } else {

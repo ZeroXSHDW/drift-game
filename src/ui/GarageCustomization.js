@@ -256,11 +256,11 @@ export class GarageCustomization {
         if (saved) {
             try {
                 this.customization = { ...this.customization, ...JSON.parse(saved) };
+                this.applyCustomization();
             } catch (e) {
                 console.warn('Failed to load customization:', e);
             }
         }
-        this.applyCustomization();
     }
     
     saveCustomization() {
@@ -320,7 +320,7 @@ export class GarageCustomization {
         const paint = this.customization.paint;
         
         car.traverse(child => {
-            if (child.isMesh && child.material && child.userData.paintable !== false) {
+            if (child.isMesh && child.material && child.name === 'body') {
                 // Create new material based on paint type
                 let material;
                 const baseColor = new THREE.Color(paint.primaryColor);
