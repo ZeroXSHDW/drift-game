@@ -298,427 +298,811 @@ export class TrackManager {
         }
     }
     
-    createTrackMesh(layout) {
-        const group = new THREE.Group();
-        
-        switch (layout) {
-            case 'harbor':
-                this.createHarborTrack(group);
-                break;
-            case 'mountain':
-                this.createMountainTrack(group);
-                break;
-            case 'industrial':
-                this.createIndustrialTrack(group);
-                break;
-            case 'airport':
-                this.createAirportTrack(group);
-                break;
-            case 'city':
-                this.createCityTrack(group);
-                break;
-            case 'figure8':
-                this.createFigure8Track(group);
-                break;
-            case 'desert':
-                this.createDesertTrack(group);
-                break;
-            case 'forest':
-                this.createForestTrack(group);
-                break;
-            case 'coastal':
-                this.createCoastalTrack(group);
-                break;
-            case 'nightclub':
-                this.createNightclubTrack(group);
-                break;
+    createAsphaltTexture(style = 'default') {
+        if (!this._asphaltTextures) this._asphaltTextures = {};
+        if (this._asphaltTextures[style]) return this._asphaltTextures[style];
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // Rich dark aggregate tarmac base
+        const baseHex = style === 'snow' ? '#2c3442' : (style === 'desert' ? '#2c2826' : '#1e222b');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Micro-aggregate grain + subtle rubbered-in racing groove down center
+        const grooveGrad = ctx.createLinearGradient(0, 0, 512, 0);
+        grooveGrad.addColorStop(0.0, 'rgba(255,255,255,0.03)');
+        grooveGrad.addColorStop(0.25, 'rgba(0,0,0,0.16)');
+        grooveGrad.addColorStop(0.5, 'rgba(0,0,0,0.24)');
+        grooveGrad.addColorStop(0.75, 'rgba(0,0,0,0.16)');
+        grooveGrad.addColorStop(1.0, 'rgba(255,255,255,0.03)');
+        ctx.fillStyle = grooveGrad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 5500; i++) {
+            const lum = 20 + ((Math.random() * 34) | 0);
+            ctx.fillStyle = `rgba(${lum + 10},${lum + 12},${lum + 16},0.42)`;
+            ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
         }
-        
-        return group;
+
+        // Crisp motorsport track edge lines
+        const edgeColor = style === 'nightclub' ? '#00f0ff' : '#e8eef7';
+        ctx.fillStyle = edgeColor;
+        ctx.fillRect(22, 0, 10, 512);
+        ctx.fillRect(480, 0, 10, 512);
+
+        // Center touge dashed line (amber/gold on mountain/touge/city, crisp white elsewhere)
+        ctx.fillStyle = (style === 'mountain' || style === 'city' || style === 'oldschool') ? '#f59e0b' : 'rgba(255,255,255,0.55)';
+        for (let y = 24; y < 512; y += 128) {
+            ctx.fillRect(252, y, 8, 68);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 8;
+        tex.needsUpdate = true;
+        this._asphaltTextures[style] = tex;
+        return tex;
     }
-    
-    createHarborTrack(group) {
-        // Main track surface
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x2a2a3e,
-            roughness: 0.85,
-            metalness: 0.1
+
+    buildRoadRibbon(group, rawPoints, options = {}) {
+        const roadWidth = options.width || 16;
+        const halfW = roadWidth * 0.5;
+        const segments = options.segments || 280;
+        const curbColor1 = options.curbColor1 !== undefined ? options.curbColor1 : 0xeef4ff;
+        const curbColor2 = options.curbColor2 !== undefined ? options.curbColor2 : 0xe11d48;
+        const style = options.style || 'default';
+
+        // Flatten spline onto y = 0 plane so physics & tires stay 100% flush with the road ribbon
+        const flatPts = rawPoints.map(p => new THREE.Vector3(p.x, 0, p.z));
+        // Deduplicate trailing closing point if identical to first point in closed CatmullRomCurve3
+        if (flatPts.length > 3 && flatPts[0].distanceTo(flatPts[flatPts.length - 1]) < 0.5) {
+            flatPts.pop();
+        }
+        const curve = new THREE.CatmullRomCurve3(flatPts, true, 'centripetal', 0.5);
+        const totalLength = curve.getLength();
+
+        const positions = new Float32Array((segments + 1) * 2 * 3);
+        const normals = new Float32Array((segments + 1) * 2 * 3);
+        const uvs = new Float32Array((segments + 1) * 2 * 2);
+        const indices = [];
+
+        const sampled = [];
+        let distAcc = 0;
+        let prevPt = curve.getPointAt(0);
+
+        for (let i = 0; i <= segments; i++) {
+            const u = (i % segments) / segments;
+            const pt = curve.getPointAt(u);
+            const tan = curve.getTangentAt(u).setY(0).normalize();
+            const right = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+
+            if (i > 0) distAcc += pt.distanceTo(prevPt);
+            prevPt = pt;
+
+            if (i < segments) {
+                sampled.push({ pt: pt.clone(), tan: tan.clone(), right: right.clone(), u });
+            }
+
+            const lx = pt.x - right.x * halfW;
+            const lz = pt.z - right.z * halfW;
+            const rx = pt.x + right.x * halfW;
+            const rz = pt.z + right.z * halfW;
+
+            const vBase = i * 2;
+            positions[vBase * 3] = lx;
+            positions[vBase * 3 + 1] = 0.035;
+            positions[vBase * 3 + 2] = lz;
+
+            positions[(vBase + 1) * 3] = rx;
+            positions[(vBase + 1) * 3 + 1] = 0.035;
+            positions[(vBase + 1) * 3 + 2] = rz;
+
+            normals[vBase * 3 + 1] = 1;
+            normals[(vBase + 1) * 3 + 1] = 1;
+
+            const vCoord = distAcc / 14.0;
+            uvs[vBase * 2] = 0;
+            uvs[vBase * 2 + 1] = vCoord;
+            uvs[(vBase + 1) * 2] = 1;
+            uvs[(vBase + 1) * 2 + 1] = vCoord;
+
+            if (i < segments) {
+                const a = vBase;
+                const b = vBase + 1;
+                const c = vBase + 2;
+                const d = vBase + 3;
+                indices.push(a, b, c, b, d, c);
+            }
+        }
+
+        const roadGeo = new THREE.BufferGeometry();
+        roadGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        roadGeo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        roadGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        roadGeo.setIndex(indices);
+
+        const roadMat = new THREE.MeshStandardMaterial({
+            map: this.createAsphaltTexture(style),
+            color: 0xffffff,
+            roughness: style === 'nightclub' || style === 'city' ? 0.52 : 0.78,
+            metalness: style === 'nightclub' || style === 'city' ? 0.22 : 0.08,
+            envMapIntensity: style === 'nightclub' || style === 'city' ? 1.15 : 0.65,
+            side: THREE.DoubleSide
         });
-        
-        // Create a loop track using splines
-        const points = [
-            new THREE.Vector3(0, 0, 60),
-            new THREE.Vector3(40, 0, 60),
-            new THREE.Vector3(60, 0, 30),
-            new THREE.Vector3(60, 0, -30),
-            new THREE.Vector3(40, 0, -60),
-            new THREE.Vector3(-40, 0, -60),
-            new THREE.Vector3(-60, 0, -30),
-            new THREE.Vector3(-60, 0, 30),
-            new THREE.Vector3(-40, 0, 60),
-            new THREE.Vector3(0, 0, 60)
-        ];
-        
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 200, 12, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
-        
-        // Add curbs
-        this.addCurbs(group, curve, 0xffffff, 0xcc0000);
-        
-        // Harbor details - containers, cranes, water
-        this.addHarborDetails(group);
-        
-        // Lighting
-        this.addTrackLighting(group, 'harbor');
+        const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+        roadMesh.receiveShadow = true;
+        roadMesh.name = 'asphalt_ribbon';
+        group.add(roadMesh);
+
+        // Alternating raised rumble curbs along both edges in 1 batched BufferGeometry
+        this.buildRumbleCurbs(group, sampled, halfW, curbColor1, curbColor2);
+
+        // Start/Finish Gantry Arch & Checkered Grid at u = 0
+        this.buildStartFinishGantry(group, sampled[0], roadWidth, style);
+
+        // Official Glowing Drift Clipping Zones at high-curvature corners
+        const clippingZones = this.buildClippingZones(group, sampled, halfW, style);
+
+        // Outer Armco steel guardrails along high-curvature bends
+        this.buildCornerGuardrails(group, sampled, halfW);
+
+        return { curve, sampled, halfW, totalLength, clippingZones };
     }
-    
-    createMountainTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x333344,
-            roughness: 0.9,
-            metalness: 0.05
-        });
-        
-        // Mountain road with elevation using generator (static API, closed touge loop)
-        const trackData = MountainTrackGenerator.generateTrack();
-        const posAttr = trackData.geometry.attributes.position;
-        const points = [];
-        for (let i = 0; i < posAttr.count; i++) {
-            points.push(new THREE.Vector3(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i)));
-        }
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 300, 8, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
 
-        // Add gradient and hairpin data to surface properties
-        this.addMountainGradientData(group, trackData);
+    buildRumbleCurbs(group, sampled, halfW, color1Hex, color2Hex) {
+        const curbW = 0.9;
+        const n = sampled.length;
+        const positions = [];
+        const colors = [];
+        const normals = [];
+        const c1 = new THREE.Color(color1Hex);
+        const c2 = new THREE.Color(color2Hex);
 
-        this.addCurbs(group, curve, 0xffffff, 0xffff00);
-        this.addMountainDetails(group);
-        this.addTrackLighting(group, 'mountain');
-    }
-    
-    addMountainGradientData(group, trackData) {
-        // Store gradient and hairpin point records for surface lookups
-        const points = trackData.points || [];
-        this.mountainGradientData = {
-            points: points.map(p => ({
-                x: p.x, y: p.y, z: p.z,
-                gradient: p.gradient,
-                isHairpin: p.isHairpin
-            }))
-        };
+        [-1, 1].forEach(side => {
+            for (let i = 0; i < n; i++) {
+                const curr = sampled[i];
+                const next = sampled[(i + 1) % n];
+                const col = (Math.floor(i / 2) % 2 === 0) ? c1 : c2;
 
-        // Wire into the surface manager so physics can query gradient/hairpin at any (x, z)
-        if (this.physics && this.physics.trackSurfaceManager &&
-            typeof this.physics.trackSurfaceManager.setGradientData === 'function') {
-            this.physics.trackSurfaceManager.setGradientData(this.currentTrackId, this.mountainGradientData);
-        }
+                const innerOff = halfW - 0.1;
+                const outerOff = halfW + curbW;
 
-        // Create hairpin markers on the track (visual indicators for tight hairpin corners)
-        points.forEach(p => {
-            if (p.isHairpin) {
-                const marker = new THREE.Mesh(
-                    new THREE.ConeGeometry(2, 5, 8),
-                    new THREE.MeshStandardMaterial({ color: 0xff0000 })
-                );
-                marker.position.set(p.x, p.y + 2.5, p.z);
-                group.add(marker);
+                const p0x = curr.pt.x + curr.right.x * side * innerOff;
+                const p0z = curr.pt.z + curr.right.z * side * innerOff;
+                const p1x = curr.pt.x + curr.right.x * side * outerOff;
+                const p1z = curr.pt.z + curr.right.z * side * outerOff;
+                const p2x = next.pt.x + next.right.x * side * outerOff;
+                const p2z = next.pt.z + next.right.z * side * outerOff;
+                const p3x = next.pt.x + next.right.x * side * innerOff;
+                const p3z = next.pt.z + next.right.z * side * innerOff;
+
+                const y = 0.052;
+                const tris = side > 0
+                    ? [[p0x, y, p0z], [p3x, y, p3z], [p1x, y, p1z], [p1x, y, p1z], [p3x, y, p3z], [p2x, y, p2z]]
+                    : [[p0x, y, p0z], [p1x, y, p1z], [p3x, y, p3z], [p1x, y, p1z], [p2x, y, p2z], [p3x, y, p3z]];
+
+                tris.forEach(v => {
+                    positions.push(v[0], v[1], v[2]);
+                    normals.push(0, 1, 0);
+                    colors.push(col.r, col.g, col.b);
+                });
             }
         });
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        group.add(mesh);
     }
-    
+
+    buildStartFinishGantry(group, startSample, roadWidth, style) {
+        if (!startSample) return;
+        const { pt, tan, right } = startSample;
+        const yaw = Math.atan2(tan.x, tan.z);
+
+        const gantry = new THREE.Group();
+        gantry.position.set(pt.x, 0, pt.z);
+        gantry.rotation.y = yaw;
+
+        // Painted checkered start/finish strip flush on asphalt
+        const checkCanvas = document.createElement('canvas');
+        checkCanvas.width = 256;
+        checkCanvas.height = 64;
+        const ctx = checkCanvas.getContext('2d');
+        for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < 16; c++) {
+                ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#111318';
+                ctx.fillRect(c * 16, r * 32, 16, 32);
+            }
+        }
+        const checkTex = new THREE.CanvasTexture(checkCanvas);
+        const startLine = new THREE.Mesh(
+            new THREE.PlaneGeometry(roadWidth - 0.6, 2.2),
+            new THREE.MeshBasicMaterial({ map: checkTex })
+        );
+        startLine.rotation.x = -Math.PI / 2;
+        startLine.position.y = 0.056;
+        gantry.add(startLine);
+
+        // Twin steel truss pillars + overhead banner beam
+        const trussMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.8, roughness: 0.3 });
+        const span = roadWidth + 3.2;
+        [-1, 1].forEach(side => {
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.65, 6.6, 0.65), trussMat);
+            pillar.position.set(side * (span * 0.5), 3.3, 0);
+            pillar.castShadow = true;
+            gantry.add(pillar);
+        });
+
+        const bannerCanvas = document.createElement('canvas');
+        bannerCanvas.width = 512;
+        bannerCanvas.height = 96;
+        const bctx = bannerCanvas.getContext('2d');
+        bctx.fillStyle = '#0b0f19';
+        bctx.fillRect(0, 0, 512, 96);
+        bctx.strokeStyle = style === 'nightclub' ? '#00f0ff' : '#ff5500';
+        bctx.lineWidth = 6;
+        bctx.strokeRect(3, 3, 506, 90);
+        bctx.fillStyle = '#ffffff';
+        bctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillText('APEX DRIFT // START', 256, 50);
+        const bannerTex = new THREE.CanvasTexture(bannerCanvas);
+
+        const beam = new THREE.Mesh(
+            new THREE.BoxGeometry(span + 0.8, 1.35, 0.8),
+            new THREE.MeshStandardMaterial({
+                map: bannerTex,
+                emissive: style === 'nightclub' ? 0x003344 : 0x220c00,
+                emissiveIntensity: 0.9,
+                roughness: 0.3
+            })
+        );
+        beam.position.set(0, 6.2, 0);
+        beam.castShadow = true;
+        gantry.add(beam);
+
+        // 5 glowing start-light pods on overhead gantry
+        const podMat = new THREE.MeshStandardMaterial({ color: 0x00ff88, emissive: 0x00ff66, emissiveIntensity: 2.5 });
+        for (let p = -2; p <= 2; p++) {
+            const pod = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), podMat);
+            pod.position.set(p * 0.9, 5.35, 0.42);
+            gantry.add(pod);
+        }
+
+        group.add(gantry);
+    }
+
+    buildClippingZones(group, sampled, halfW, style) {
+        const zones = [];
+        const n = sampled.length;
+        if (n < 20) return zones;
+
+        // Detect top apex corners by signed curvature between consecutive tangents
+        const step = Math.max(4, Math.floor(n / 40));
+        let lastPlacedIdx = -999;
+        const minGap = Math.floor(n / 7);
+
+        for (let i = minGap; i < n - Math.floor(minGap * 0.5); i += 2) {
+            if (i - lastPlacedIdx < minGap) continue;
+            const prev = sampled[(i - step + n) % n];
+            const curr = sampled[i];
+            const next = sampled[(i + step) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            if (Math.abs(crossY) > 0.26) {
+                lastPlacedIdx = i;
+                // Place clipping box along outside or inside apex
+                const side = crossY > 0 ? 1 : -1;
+                const zoneCenter = curr.pt.clone().addScaledVector(curr.right, side * (halfW - 2.1));
+                const yaw = Math.atan2(curr.tan.x, curr.tan.z);
+
+                const zoneMat = new THREE.MeshStandardMaterial({
+                    color: style === 'nightclub' ? 0x00f0ff : 0xff6b00,
+                    emissive: style === 'nightclub' ? 0x00d0ff : 0xff5500,
+                    emissiveIntensity: 1.5,
+                    transparent: true,
+                    opacity: 0.46,
+                    depthWrite: false
+                });
+                const pad = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 9.5), zoneMat);
+                pad.rotation.x = -Math.PI / 2;
+                pad.rotation.z = -yaw;
+                pad.position.set(zoneCenter.x, 0.06, zoneCenter.z);
+                group.add(pad);
+
+                // Glowing LED clipping pylon just outside the curb
+                const pylonPos = curr.pt.clone().addScaledVector(curr.right, side * (halfW + 1.25));
+                const pylon = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.11, 0.14, 1.65, 10),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x00f0ff,
+                        emissive: 0x00e5ff,
+                        emissiveIntensity: 2.4
+                    })
+                );
+                pylon.position.set(pylonPos.x, 0.82, pylonPos.z);
+                group.add(pylon);
+
+                zones.push({
+                    id: `clip_${zones.length}`,
+                    position: zoneCenter,
+                    radius: 5.8,
+                    padMesh: pad,
+                    pylonMesh: pylon,
+                    baseColor: style === 'nightclub' ? 0x00f0ff : 0xff6b00,
+                    cooldownUntil: 0
+                });
+            }
+        }
+        return zones;
+    }
+
+    buildCornerGuardrails(group, sampled, halfW) {
+        const n = sampled.length;
+        const railMat = new THREE.MeshStandardMaterial({ color: 0xb8c4d4, metalness: 0.82, roughness: 0.32 });
+        const chevronCanvas = document.createElement('canvas');
+        chevronCanvas.width = 128;
+        chevronCanvas.height = 64;
+        const ctx = chevronCanvas.getContext('2d');
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(0, 0, 128, 64);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.moveTo(28, 8); ctx.lineTo(64, 8); ctx.lineTo(92, 32); ctx.lineTo(64, 56); ctx.lineTo(28, 56); ctx.lineTo(56, 32);
+        ctx.closePath();
+        ctx.fill();
+        const chevronMat = new THREE.MeshStandardMaterial({
+            map: new THREE.CanvasTexture(chevronCanvas),
+            emissive: 0x332800,
+            emissiveIntensity: 0.6,
+            roughness: 0.4
+        });
+
+        const step = 6;
+        for (let i = 0; i < n; i += step) {
+            const prev = sampled[(i - step + n) % n];
+            const curr = sampled[i];
+            const next = sampled[(i + step) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            if (Math.abs(crossY) > 0.20) {
+                const outerSide = crossY > 0 ? -1 : 1;
+                const railPos = curr.pt.clone().addScaledVector(curr.right, outerSide * (halfW + 2.4));
+                const nextPos = next.pt.clone().addScaledVector(next.right, outerSide * (halfW + 2.4));
+                const segLen = railPos.distanceTo(nextPos);
+                const mid = railPos.clone().lerp(nextPos, 0.5);
+                const yaw = Math.atan2(nextPos.x - railPos.x, nextPos.z - railPos.z);
+
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.48, segLen + 0.2), railMat);
+                beam.position.set(mid.x, 0.62, mid.z);
+                beam.rotation.y = yaw;
+                beam.castShadow = true;
+                group.add(beam);
+
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.16), railMat);
+                post.position.set(railPos.x, 0.42, railPos.z);
+                group.add(post);
+
+                if (i % (step * 2) === 0) {
+                    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.75, 0.08), chevronMat);
+                    sign.position.set(railPos.x, 1.45, railPos.z);
+                    sign.lookAt(curr.pt.x, 1.2, curr.pt.z);
+                    group.add(sign);
+                }
+            }
+        }
+    }
+
+    isNearRoad(x, z, sampled, minDist) {
+        if (!sampled || sampled.length === 0) return false;
+        const minSq = minDist * minDist;
+        for (let i = 0; i < sampled.length; i += 3) {
+            const dx = x - sampled[i].pt.x;
+            const dz = z - sampled[i].pt.z;
+            if (dx * dx + dz * dz < minSq) return true;
+        }
+        return false;
+    }
+
+    alignTrackToRibbon(track, ribbon) {
+        if (!track || !ribbon || !ribbon.sampled || !ribbon.sampled.length) return;
+        track.curve = ribbon.curve;
+        track.sampledPoints = ribbon.sampled;
+        track.roadHalfWidth = ribbon.halfW;
+        track.clippingZones = ribbon.clippingZones || [];
+
+        // Align vehicle spawn & heading directly onto the Start/Finish straight!
+        const s0 = ribbon.sampled[0];
+        track.startPosition = new THREE.Vector3(s0.pt.x, 0.5, s0.pt.z);
+        track.startRotation = new THREE.Euler(0, Math.atan2(s0.tan.x, s0.tan.z), 0);
+
+        // Update AI racing line to follow the exact asphalt circuit!
+        track.racingLine = [];
+        const step = Math.max(1, Math.floor(ribbon.sampled.length / 36));
+        for (let i = 0; i < ribbon.sampled.length; i += step) {
+            const p = ribbon.sampled[i].pt;
+            track.racingLine.push(new THREE.Vector3(p.x, 0.5, p.z));
+        }
+
+        // Pull any out-of-bounds cones onto clean apex/outside positions along the real road
+        track.cones = [];
+        const coneStep = Math.max(4, Math.floor(ribbon.sampled.length / 24));
+        for (let i = coneStep; i < ribbon.sampled.length - 4; i += coneStep) {
+            const s = ribbon.sampled[i];
+            const side = (i / coneStep) % 2 === 0 ? 1 : -1;
+            const cPos = s.pt.clone().addScaledVector(s.right, side * (ribbon.halfW - 1.35));
+            cPos.y = 0;
+            track.cones.push({
+                position: cPos,
+                type: i % (coneStep * 2) === 0 ? 'apex' : 'standard',
+                points: i % (coneStep * 2) === 0 ? 200 : 100,
+                driftZone: true,
+                id: `${track.id}_cone_${i}`
+            });
+        }
+    }
+
+    createTrackMesh(layout, trackObj = null) {
+        const group = new THREE.Group();
+        let ribbon = null;
+
+        switch (layout) {
+            case 'harbor':
+                ribbon = this.createHarborTrack(group);
+                break;
+            case 'mountain':
+                ribbon = this.createMountainTrack(group);
+                break;
+            case 'industrial':
+                ribbon = this.createIndustrialTrack(group);
+                break;
+            case 'airport':
+                ribbon = this.createAirportTrack(group);
+                break;
+            case 'city':
+                ribbon = this.createCityTrack(group);
+                break;
+            case 'figure8':
+                ribbon = this.createFigure8Track(group);
+                break;
+            case 'desert':
+                ribbon = this.createDesertTrack(group);
+                break;
+            case 'forest':
+                ribbon = this.createForestTrack(group);
+                break;
+            case 'coastal':
+                ribbon = this.createCoastalTrack(group);
+                break;
+            case 'nightclub':
+                ribbon = this.createNightclubTrack(group);
+                break;
+            case 'snow':
+                ribbon = this.createSnowTrack(group);
+                break;
+            case 'canyon':
+                ribbon = this.createCanyonTrack(group);
+                break;
+            case 'oldschool':
+                ribbon = this.createOldSchoolTrack(group);
+                break;
+            default:
+                ribbon = this.createHarborTrack(group);
+                break;
+        }
+
+        if (trackObj && ribbon) {
+            this.alignTrackToRibbon(trackObj, ribbon);
+        }
+
+        return group;
+    }
+
+    createHarborTrack(group) {
+        const points = [
+            new THREE.Vector3(0, 0, -75),
+            new THREE.Vector3(58, 0, -75),
+            new THREE.Vector3(92, 0, -35),
+            new THREE.Vector3(82, 0, 28),
+            new THREE.Vector3(36, 0, 44),
+            new THREE.Vector3(18, 0, 12),
+            new THREE.Vector3(-22, 0, 18),
+            new THREE.Vector3(-48, 0, 66),
+            new THREE.Vector3(-92, 0, 46),
+            new THREE.Vector3(-88, 0, -28),
+            new THREE.Vector3(-54, 0, -75)
+        ];
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 17,
+            segments: 300,
+            curbColor1: 0xf8fafc,
+            curbColor2: 0xdc2626,
+            style: 'harbor'
+        });
+        this._activeRibbonSampled = ribbon.sampled;
+        this.addHarborDetails(group, ribbon.sampled);
+        return ribbon;
+    }
+
+    createMountainTrack(group) {
+        const points = [
+            new THREE.Vector3(-65, 0, -60),
+            new THREE.Vector3(10, 0, -78),
+            new THREE.Vector3(75, 0, -52),
+            new THREE.Vector3(88, 0, -5),
+            new THREE.Vector3(42, 0, 14),
+            new THREE.Vector3(76, 0, 56),
+            new THREE.Vector3(24, 0, 86),
+            new THREE.Vector3(-28, 0, 52),
+            new THREE.Vector3(-76, 0, 74),
+            new THREE.Vector3(-95, 0, 18),
+            new THREE.Vector3(-44, 0, -14)
+        ];
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 15,
+            segments: 320,
+            curbColor1: 0xfef08a,
+            curbColor2: 0x1e293b,
+            style: 'mountain'
+        });
+        this.addMountainDetails(group, ribbon.sampled);
+        return ribbon;
+    }
+
+    addMountainGradientData() {}
+
     createIndustrialTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x2a2a2a,
-            roughness: 0.8,
-            metalness: 0.15
-        });
-        
-        // Wide industrial layout
         const outerPoints = [
-            new THREE.Vector3(-80, 0, 80),
-            new THREE.Vector3(80, 0, 80),
-            new THREE.Vector3(80, 0, -80),
-            new THREE.Vector3(-80, 0, -80)
+            new THREE.Vector3(0, 0, -90),
+            new THREE.Vector3(85, 0, -85),
+            new THREE.Vector3(105, 0, -15),
+            new THREE.Vector3(75, 0, 75),
+            new THREE.Vector3(0, 0, 55),
+            new THREE.Vector3(-75, 0, 80),
+            new THREE.Vector3(-105, 0, 0),
+            new THREE.Vector3(-82, 0, -85)
         ];
-        
-        const outerCurve = new THREE.CatmullRomCurve3(outerPoints, true);
-        const outerGeo = new THREE.TubeGeometry(outerCurve, 100, 20, 8, true);
-        const outerTrack = new THREE.Mesh(outerGeo, trackMaterial);
-        outerTrack.receiveShadow = true;
-        outerTrack.position.y = 0.02;
-        group.add(outerTrack);
-        
-        // Inner loop
-        const innerPoints = [
-            new THREE.Vector3(-30, 0, 40),
-            new THREE.Vector3(30, 0, 40),
-            new THREE.Vector3(30, 0, -40),
-            new THREE.Vector3(-30, 0, -40)
-        ];
-        const innerCurve = new THREE.CatmullRomCurve3(innerPoints, true);
-        const innerGeo = new THREE.TubeGeometry(innerCurve, 100, 12, 8, true);
-        const innerTrack = new THREE.Mesh(innerGeo, trackMaterial);
-        innerTrack.receiveShadow = true;
-        innerTrack.position.y = 0.03;
-        group.add(innerTrack);
-        
-        this.addCurbs(group, outerCurve, 0xffff00, 0x000000);
-        this.addIndustrialDetails(group);
-        this.addTrackLighting(group, 'industrial');
-    }
-    
-    createAirportTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x3a3a4a,
-            roughness: 0.7,
-            metalness: 0.1
+        const ribbon = this.buildRoadRibbon(group, outerPoints, {
+            width: 19,
+            segments: 280,
+            curbColor1: 0xfacc15,
+            curbColor2: 0x18181b,
+            style: 'industrial'
         });
-        
-        // Runway
-        const runwayGeo = new THREE.BoxGeometry(60, 0.1, 400);
-        const runway = new THREE.Mesh(runwayGeo, trackMaterial);
-        runway.receiveShadow = true;
-        runway.position.y = 0.02;
-        group.add(runway);
-        
-        // Taxiways
-        const taxiGeo = new THREE.BoxGeometry(30, 0.1, 200);
-        const taxi1 = new THREE.Mesh(taxiGeo, trackMaterial);
-        taxi1.position.set(-60, 0.03, 0);
-        taxi1.receiveShadow = true;
-        group.add(taxi1);
-        
-        const taxi2 = new THREE.Mesh(taxiGeo, trackMaterial);
-        taxi2.position.set(60, 0.03, 0);
-        taxi2.receiveShadow = true;
-        group.add(taxi2);
-        
-        // Runway markings
+        this.addIndustrialDetails(group, ribbon.sampled);
+        return ribbon;
+    }
+
+    createAirportTrack(group) {
+        // Wide gymkhana oval + runway hairpins
+        const points = [
+            new THREE.Vector3(-42, 0, -110),
+            new THREE.Vector3(-42, 0, 110),
+            new THREE.Vector3(0, 0, 145),
+            new THREE.Vector3(42, 0, 110),
+            new THREE.Vector3(42, 0, -110),
+            new THREE.Vector3(0, 0, -145)
+        ];
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 22,
+            segments: 280,
+            curbColor1: 0xffffff,
+            curbColor2: 0x0284c7,
+            style: 'airport'
+        });
         this.addRunwayMarkings(group);
         this.addAirportDetails(group);
+        return ribbon;
     }
-    
+
     createCityTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x1a1a2e,
-            roughness: 0.75,
-            metalness: 0.1
-        });
-        
-        // City block layout
         const points = [
-            new THREE.Vector3(-60, 0, 60),
-            new THREE.Vector3(60, 0, 60),
-            new THREE.Vector3(60, 0, 20),
-            new THREE.Vector3(20, 0, 20),
-            new THREE.Vector3(20, 0, -20),
-            new THREE.Vector3(60, 0, -20),
-            new THREE.Vector3(60, 0, -60),
-            new THREE.Vector3(-60, 0, -60),
-            new THREE.Vector3(-60, 0, -20),
-            new THREE.Vector3(-20, 0, -20),
-            new THREE.Vector3(-20, 0, 20),
-            new THREE.Vector3(-60, 0, 20)
+            new THREE.Vector3(-75, 0, 75),
+            new THREE.Vector3(75, 0, 75),
+            new THREE.Vector3(75, 0, 22),
+            new THREE.Vector3(24, 0, 22),
+            new THREE.Vector3(24, 0, -22),
+            new THREE.Vector3(75, 0, -22),
+            new THREE.Vector3(75, 0, -75),
+            new THREE.Vector3(-75, 0, -75),
+            new THREE.Vector3(-75, 0, -22),
+            new THREE.Vector3(-24, 0, -22),
+            new THREE.Vector3(-24, 0, 22),
+            new THREE.Vector3(-75, 0, 22)
         ];
-        
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 200, 14, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
-        
-        this.addCurbs(group, curve, 0xffffff, 0xff0000);
-        this.addCityDetails(group);
-        this.addTrackLighting(group, 'city');
-    }
-    
-    createFigure8Track(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x2a2a3e,
-            roughness: 0.85,
-            metalness: 0.1
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 16,
+            segments: 320,
+            curbColor1: 0xf8fafc,
+            curbColor2: 0xef4444,
+            style: 'city'
         });
-        
-        // Perfect figure-8
+        this.addCityDetails(group, ribbon.sampled);
+        return ribbon;
+    }
+
+    createFigure8Track(group) {
         const points = [];
-        for (let i = 0; i <= 40; i++) {
-            const t = i / 40 * Math.PI * 4;
-            const x = 30 * Math.sin(t);
-            const z = 30 * Math.sin(t / 2);
+        for (let i = 0; i < 40; i++) {
+            const t = (i / 40) * Math.PI * 2;
+            const x = 68 * Math.sin(t);
+            const z = 44 * Math.sin(t * 2);
             points.push(new THREE.Vector3(x, 0, z));
         }
-        
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 200, 12, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
-        
-        this.addCurbs(group, curve, 0xffff00, 0x000000);
-        
-        // Center crossover marking
-        const crossGeo = new THREE.BoxGeometry(20, 0.05, 20);
-        const crossMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x444444 });
-        const cross = new THREE.Mesh(crossGeo, crossMat);
-        cross.position.y = 0.04;
-        cross.receiveShadow = true;
-        group.add(cross);
+        return this.buildRoadRibbon(group, points, {
+            width: 17,
+            segments: 300,
+            curbColor1: 0xfacc15,
+            curbColor2: 0x111827,
+            style: 'default'
+        });
     }
 
     createDesertTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x8b6b4a,
-            roughness: 0.9,
-            metalness: 0.05
-        });
-
-        // Desert canyon loop
         const points = [];
-        for (let i = 0; i <= 30; i++) {
-            const t = i / 30 * Math.PI * 2;
-            const radius = 50 + Math.sin(t * 2) * 20;
-            const x = Math.cos(t) * radius;
-            const z = Math.sin(t) * radius;
-            const y = Math.sin(t * 3) * 3;
-            points.push(new THREE.Vector3(x, y, z));
+        for (let i = 0; i < 30; i++) {
+            const t = (i / 30) * Math.PI * 2;
+            const radius = 72 + Math.sin(t * 3) * 24;
+            points.push(new THREE.Vector3(Math.cos(t) * radius, 0, Math.sin(t) * radius));
         }
-
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 250, 10, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
-
-        this.addCurbs(group, curve, 0xffaa44, 0x8b4513);
-        this.addDesertDetails(group);
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 17,
+            segments: 280,
+            curbColor1: 0xfdba74,
+            curbColor2: 0x7c2d12,
+            style: 'desert'
+        });
+        this.addDesertDetails(group, ribbon.sampled);
+        return ribbon;
     }
 
     createForestTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x2d3a2d,
-            roughness: 0.95,
-            metalness: 0.05
-        });
-
-        // Forest technical track
         const points = [];
-        for (let i = 0; i <= 40; i++) {
-            const t = i / 40 * Math.PI * 2;
-            const radius = 35 + Math.sin(t * 4) * 8;
-            const x = Math.cos(t) * radius;
-            const z = Math.sin(t) * radius;
-            const y = Math.cos(t * 5) * 4 + Math.sin(t * 2) * 3;
-            points.push(new THREE.Vector3(x, y, z));
+        for (let i = 0; i < 36; i++) {
+            const t = (i / 36) * Math.PI * 2;
+            const radius = 64 + Math.sin(t * 4) * 18;
+            points.push(new THREE.Vector3(Math.cos(t) * radius, 0, Math.sin(t) * radius));
         }
-
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 300, 8, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
-
-        this.addCurbs(group, curve, 0xaaaa44, 0x2d3a2d);
-        this.addForestDetails(group);
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 15,
+            segments: 300,
+            curbColor1: 0xd9f99d,
+            curbColor2: 0x14532d,
+            style: 'forest'
+        });
+        this.addForestDetails(group, ribbon.sampled);
+        return ribbon;
     }
 
     createCoastalTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x3a3a4a,
-            roughness: 0.8,
-            metalness: 0.1
-        });
-
-        // Coastal cliff road
         const points = [
-            new THREE.Vector3(-80, 0, 60),
-            new THREE.Vector3(80, 0, 60),
-            new THREE.Vector3(100, 0, 0),
-            new THREE.Vector3(80, 0, -60),
-            new THREE.Vector3(-80, 0, -60),
-            new THREE.Vector3(-100, 0, 0),
-            new THREE.Vector3(-80, 0, 60)
+            new THREE.Vector3(-82, 0, 64),
+            new THREE.Vector3(82, 0, 64),
+            new THREE.Vector3(112, 0, 0),
+            new THREE.Vector3(82, 0, -64),
+            new THREE.Vector3(0, 0, -42),
+            new THREE.Vector3(-82, 0, -64),
+            new THREE.Vector3(-112, 0, 0)
         ];
-
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 200, 10, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
-
-        this.addCurbs(group, curve, 0xffffff, 0x4a8cc4);
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 17,
+            segments: 280,
+            curbColor1: 0xffffff,
+            curbColor2: 0x0284c7,
+            style: 'coastal'
+        });
         this.addCoastalDetails(group);
+        return ribbon;
     }
 
     createNightclubTrack(group) {
-        const trackMaterial = new THREE.MeshStandardMaterial({
-            color: 0x1a1a2e,
-            roughness: 0.7,
-            metalness: 0.15
-        });
-
-        // Nightclub district - tight city blocks
         const points = [
-            new THREE.Vector3(-60, 0, 60),
-            new THREE.Vector3(60, 0, 60),
-            new THREE.Vector3(60, 0, 10),
-            new THREE.Vector3(30, 0, 10),
-            new THREE.Vector3(30, 0, -30),
-            new THREE.Vector3(60, 0, -30),
-            new THREE.Vector3(60, 0, -60),
-            new THREE.Vector3(-60, 0, -60),
-            new THREE.Vector3(-60, 0, -10),
-            new THREE.Vector3(-30, 0, -10),
-            new THREE.Vector3(-30, 0, 40),
-            new THREE.Vector3(-60, 0, 40)
+            new THREE.Vector3(-72, 0, 72),
+            new THREE.Vector3(72, 0, 72),
+            new THREE.Vector3(72, 0, 14),
+            new THREE.Vector3(32, 0, 14),
+            new THREE.Vector3(32, 0, -32),
+            new THREE.Vector3(72, 0, -32),
+            new THREE.Vector3(72, 0, -72),
+            new THREE.Vector3(-72, 0, -72),
+            new THREE.Vector3(-72, 0, -14),
+            new THREE.Vector3(-32, 0, -14),
+            new THREE.Vector3(-32, 0, 38),
+            new THREE.Vector3(-72, 0, 38)
         ];
-
-        const curve = new THREE.CatmullRomCurve3(points, true);
-        const trackGeo = new THREE.TubeGeometry(curve, 250, 12, 8, true);
-        const track = new THREE.Mesh(trackGeo, trackMaterial);
-        track.receiveShadow = true;
-        track.position.y = 0.02;
-        group.add(track);
-
-        this.addCurbs(group, curve, 0xff00ff, 0x00ffff);
-        this.addNightclubDetails(group);
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 16.5,
+            segments: 320,
+            curbColor1: 0xf43f5e,
+            curbColor2: 0x06b6d4,
+            style: 'nightclub'
+        });
+        this.addNightclubDetails(group, ribbon.sampled);
+        return ribbon;
     }
 
-    addDesertDetails(group) {
-        // Rock formations
-        for (let i = 0; i < 40; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const dist = 60 + Math.random() * 200;
-            const rockGeo = new THREE.ConeGeometry(4 + Math.random() * 6, 8 + Math.random() * 12, 6);
-            const rockMat = new THREE.MeshStandardMaterial({ color: 0x8b6b4a, roughness: 0.9 });
-            const rock = new THREE.Mesh(rockGeo, rockMat);
-            rock.position.set(Math.cos(angle) * dist, 4, Math.sin(angle) * dist);
-            rock.rotation.y = Math.random() * Math.PI;
-            rock.castShadow = true;
-            rock.receiveShadow = true;
-            group.add(rock);
+    createSnowTrack(group) {
+        const points = [];
+        for (let i = 0; i < 32; i++) {
+            const t = (i / 32) * Math.PI * 2;
+            const r = 74 + Math.sin(t * 3) * 20;
+            points.push(new THREE.Vector3(Math.cos(t) * r, 0, Math.sin(t) * r));
         }
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 17,
+            segments: 280,
+            curbColor1: 0xe0f2fe,
+            curbColor2: 0x0284c7,
+            style: 'snow'
+        });
+        this.addForestDetails(group, ribbon.sampled);
+        return ribbon;
+    }
 
-        // Cacti
-        for (let i = 0; i < 30; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const dist = 70 + Math.random() * 150;
-            const cactus = this.createCactus();
-            cactus.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
-            group.add(cactus);
+    createCanyonTrack(group) {
+        const points = [];
+        for (let i = 0; i < 32; i++) {
+            const t = (i / 32) * Math.PI * 2;
+            const r = 78 + Math.cos(t * 2) * 24 + Math.sin(t * 4) * 12;
+            points.push(new THREE.Vector3(Math.cos(t) * r, 0, Math.sin(t) * r));
+        }
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 17,
+            segments: 300,
+            curbColor1: 0xfb923c,
+            curbColor2: 0x7c2d12,
+            style: 'desert'
+        });
+        this.addDesertDetails(group, ribbon.sampled);
+        return ribbon;
+    }
+
+    createOldSchoolTrack(group) {
+        const points = [
+            new THREE.Vector3(-68, 0, -56),
+            new THREE.Vector3(0, 0, -76),
+            new THREE.Vector3(68, 0, -56),
+            new THREE.Vector3(52, 0, -8),
+            new THREE.Vector3(82, 0, 38),
+            new THREE.Vector3(28, 0, 76),
+            new THREE.Vector3(-24, 0, 42),
+            new THREE.Vector3(-76, 0, 68),
+            new THREE.Vector3(-88, 0, 10)
+        ];
+        const ribbon = this.buildRoadRibbon(group, points, {
+            width: 14.5,
+            segments: 320,
+            curbColor1: 0xfef08a,
+            curbColor2: 0xdc2626,
+            style: 'oldschool'
+        });
+        this.addMountainDetails(group, ribbon.sampled);
+        return ribbon;
+    }
+
+    addDesertDetails(group, sampled = null) {
+        for (let i = 0; i < 40; i++) {
+            const angle = (i / 40) * Math.PI * 2 + (i * 0.37);
+            const dist = 115 + (i % 5) * 28;
+            const x = Math.cos(angle) * dist;
+            const z = Math.sin(angle) * dist;
+            if (this.isNearRoad(x, z, sampled, 20)) continue;
+            const rockGeo = new THREE.ConeGeometry(5 + (i % 6), 10 + (i % 10), 6);
+            const rockMat = new THREE.MeshStandardMaterial({ color: 0x8b5a3c, roughness: 0.9 });
+            const rock = new THREE.Mesh(rockGeo, rockMat);
+            rock.position.set(x, 4, z);
+            rock.rotation.y = i;
+            rock.castShadow = true;
+            group.add(rock);
         }
     }
 
@@ -737,32 +1121,17 @@ export class TrackManager {
         return group;
     }
 
-    addForestDetails(group) {
-        // Pine trees
-        for (let i = 0; i < 150; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const dist = 40 + Math.random() * 180;
+    addForestDetails(group, sampled = null) {
+        for (let i = 0; i < 110; i++) {
+            const angle = (i / 110) * Math.PI * 2 + (i % 7) * 0.13;
+            const dist = (i % 3 === 0) ? (18 + (i % 18)) : (102 + (i % 65));
+            const x = Math.cos(angle) * dist;
+            const z = Math.sin(angle) * dist;
+            if (this.isNearRoad(x, z, sampled, 16)) continue;
             const tree = this.createPineTree();
-            tree.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+            tree.position.set(x, 0, z);
             group.add(tree);
         }
-
-        // Terrain
-        const terrainGeo = new THREE.PlaneGeometry(500, 500, 40, 40);
-        const positions = terrainGeo.attributes.position;
-        for (let i = 0; i < positions.count; i++) {
-            const x = positions.getX(i);
-            const z = positions.getY(i);
-            const y = Math.sin(x * 0.03) * Math.cos(z * 0.03) * 10 + Math.sin(x * 0.07) * 5;
-            positions.setZ(i, y);
-        }
-        terrainGeo.computeVertexNormals();
-        const terrainMat = new THREE.MeshStandardMaterial({ color: 0x2d4a2d, roughness: 0.9 });
-        const terrain = new THREE.Mesh(terrainGeo, terrainMat);
-        terrain.rotation.x = -Math.PI / 2;
-        terrain.position.y = -8;
-        terrain.receiveShadow = true;
-        group.add(terrain);
     }
 
     createPineTree() {
@@ -815,56 +1184,36 @@ export class TrackManager {
         }
     }
 
-    addNightclubDetails(group) {
-        // Neon buildings
-        for (let i = 0; i < 25; i++) {
-            const w = 12 + Math.random() * 18;
-            const h = 15 + Math.random() * 50;
-            const d = 12 + Math.random() * 18;
-            const bGeo = new THREE.BoxGeometry(w, h, d);
-            const hue = Math.random();
+    addNightclubDetails(group, sampled = null) {
+        for (let i = 0; i < 28; i++) {
+            const angle = (i / 28) * Math.PI * 2;
+            const dist = i % 4 === 0 ? 0 : (108 + (i % 4) * 24);
+            const x = dist === 0 ? 0 : Math.cos(angle) * dist;
+            const z = dist === 0 ? 0 : Math.sin(angle) * dist;
+            if (this.isNearRoad(x, z, sampled, 22)) continue;
+
+            const w = 14 + (i % 4) * 5;
+            const h = 20 + (i % 6) * 9;
+            const d = 14 + ((i + 2) % 4) * 5;
+            const hue = (i * 0.14) % 1.0;
             const bMat = new THREE.MeshStandardMaterial({
-                color: new THREE.Color().setHSL(hue, 0.8, 0.2),
-                roughness: 0.4,
-                metalness: 0.6,
-                emissive: new THREE.Color().setHSL(hue, 0.8, 0.1),
-                emissiveIntensity: 0.5
+                color: new THREE.Color().setHSL(hue, 0.55, 0.12),
+                roughness: 0.35,
+                metalness: 0.65
             });
-            const building = new THREE.Mesh(bGeo, bMat);
-            building.position.set(
-                (Math.random() - 0.5) * 220,
-                h / 2,
-                (Math.random() - 0.5) * 220
-            );
+            const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat);
+            building.position.set(x, h * 0.5, z);
             building.castShadow = true;
-            building.receiveShadow = true;
             group.add(building);
 
-            // Neon signs
-            const signGeo = new THREE.PlaneGeometry(w * 0.9, 3);
-            const signMat = new THREE.MeshBasicMaterial({
-                color: new THREE.Color().setHSL(hue, 1, 0.5),
+            const signMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color().setHSL(hue, 1, 0.55),
                 emissive: new THREE.Color().setHSL(hue, 1, 0.5),
-                emissiveIntensity: 2,
-                transparent: true,
-                opacity: 0.9
+                emissiveIntensity: 2.6
             });
-            const sign = new THREE.Mesh(signGeo, signMat);
-            sign.position.copy(building.position);
-            sign.position.y = h - 2;
-            sign.position.z += d / 2 + 0.1;
+            const sign = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, 2.4, d + 0.3), signMat);
+            sign.position.set(x, h - 3, z);
             group.add(sign);
-        }
-
-        // Street lights with neon
-        for (let i = 0; i < 30; i++) {
-            const light = this.createNeonStreetLight();
-            light.position.set(
-                (Math.random() - 0.5) * 200,
-                0,
-                (Math.random() - 0.5) * 200
-            );
-            group.add(light);
         }
     }
 
@@ -875,20 +1224,14 @@ export class TrackManager {
             new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.8 })
         );
         pole.position.y = 3.5;
-        pole.castShadow = true;
         group.add(pole);
 
         const tube = new THREE.Mesh(
-            new THREE.BoxGeometry(0.05, 0.05, 4),
-            new THREE.MeshBasicMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 2 })
+            new THREE.BoxGeometry(0.12, 0.12, 3.2),
+            new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 2.5 })
         );
         tube.position.y = 7;
         group.add(tube);
-
-        const pointLight = new THREE.PointLight(0x00ffff, 1, 25);
-        pointLight.position.y = 7;
-        group.add(pointLight);
-
         return group;
     }
 
@@ -918,46 +1261,51 @@ export class TrackManager {
         }
     }
     
-    addHarborDetails(group) {
-        // Water
-        const waterGeo = new THREE.PlaneGeometry(500, 500);
+    addHarborDetails(group, sampled = null) {
+        // Deep reflective harbor basin outside the dockyard pier
+        const waterGeo = new THREE.PlaneGeometry(900, 350);
         const waterMat = new THREE.MeshStandardMaterial({
-            color: 0x003366,
-            metalness: 0.9,
-            roughness: 0.1,
-            transparent: true,
-            opacity: 0.7
+            color: 0x07233b,
+            metalness: 0.92,
+            roughness: 0.14
         });
         const water = new THREE.Mesh(waterGeo, waterMat);
         water.rotation.x = -Math.PI / 2;
-        water.position.y = -0.5;
+        water.position.set(0, -0.01, -295);
         group.add(water);
-        
-        // Containers
-        for (let i = 0; i < 20; i++) {
-            const containerGeo = new THREE.BoxGeometry(2.4, 2.6, 6);
-            const containerMat = new THREE.MeshStandardMaterial({
-                color: new THREE.Color().setHSL(Math.random(), 0.5, 0.4),
-                roughness: 0.7
-            });
-            const container = new THREE.Mesh(containerGeo, containerMat);
-            container.position.set(
-                (Math.random() - 0.5) * 200 + 80,
-                1.3,
-                (Math.random() - 0.5) * 200 - 100
-            );
-            container.rotation.y = Math.random() * Math.PI / 4;
-            container.castShadow = true;
-            container.receiveShadow = true;
-            group.add(container);
-        }
-        
-        // Cranes
-        for (let i = 0; i < 3; i++) {
+
+        // Stacked shipping container yards placed cleanly outside the drift ribbon
+        const containerPalette = [0xc2410c, 0x0369a1, 0x15803d, 0xb91c1c, 0xd97706, 0x334155];
+        const stacks = [
+            [-128, -45, 0], [-128, -20, 0], [-128, 5, 0], [-128, 30, 0],
+            [126, -45, 0], [126, -15, 0], [126, 18, 0], [126, 48, 0],
+            [-35, -112, Math.PI / 2], [0, -112, Math.PI / 2], [35, -112, Math.PI / 2],
+            [0, 82, Math.PI / 2], [38, 88, Math.PI / 2], [-18, -25, 0.35]
+        ];
+        stacks.forEach(([sx, sz, rot], idx) => {
+            if (this.isNearRoad(sx, sz, sampled, 18)) return;
+            const levels = 1 + (idx % 3);
+            for (let lv = 0; lv < levels; lv++) {
+                const cMat = new THREE.MeshStandardMaterial({
+                    color: containerPalette[(idx + lv) % containerPalette.length],
+                    roughness: 0.62,
+                    metalness: 0.35
+                });
+                const box = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.7, 12.2), cMat);
+                box.position.set(sx, 1.35 + lv * 2.72, sz);
+                box.rotation.y = rot;
+                box.castShadow = true;
+                box.receiveShadow = true;
+                group.add(box);
+            }
+        });
+
+        // Iconic illuminated yellow port gantry cranes along the waterfront
+        [-80, 0, 80].forEach(cx => {
             const crane = this.createCrane();
-            crane.position.set(100, 0, -120 + i * 80);
+            crane.position.set(cx, 0, -124);
             group.add(crane);
-        }
+        });
     }
     
     createCrane() {
@@ -987,39 +1335,15 @@ export class TrackManager {
         return group;
     }
     
-    addMountainDetails(group) {
-        // Terrain
-        const terrainGeo = new THREE.PlaneGeometry(400, 400, 50, 50);
-        const positions = terrainGeo.attributes.position;
-        for (let i = 0; i < positions.count; i++) {
-            const x = positions.getX(i);
-            const z = positions.getY(i);
-            const y = Math.sin(x * 0.02) * Math.cos(z * 0.02) * 15 + Math.sin(x * 0.05) * 8;
-            positions.setZ(i, y);
-        }
-        terrainGeo.computeVertexNormals();
-        
-        const terrainMat = new THREE.MeshStandardMaterial({
-            color: 0x334433,
-            roughness: 0.9,
-            side: THREE.DoubleSide
-        });
-        const terrain = new THREE.Mesh(terrainGeo, terrainMat);
-        terrain.rotation.x = -Math.PI / 2;
-        terrain.position.y = -5;
-        terrain.receiveShadow = true;
-        group.add(terrain);
-        
-        // Trees
-        for (let i = 0; i < 100; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const dist = 50 + Math.random() * 150;
+    addMountainDetails(group, sampled = null) {
+        for (let i = 0; i < 95; i++) {
+            const angle = (i / 95) * Math.PI * 2 + (i % 5) * 0.2;
+            const dist = i % 4 === 0 ? (15 + (i % 16)) : (112 + (i % 60));
+            const x = Math.cos(angle) * dist;
+            const z = Math.sin(angle) * dist;
+            if (this.isNearRoad(x, z, sampled, 17)) continue;
             const tree = this.createTree();
-            tree.position.set(
-                Math.cos(angle) * dist,
-                0,
-                Math.sin(angle) * dist
-            );
+            tree.position.set(x, 0, z);
             group.add(tree);
         }
     }
@@ -1091,77 +1415,51 @@ export class TrackManager {
         }
     }
     
-    addCityDetails(group) {
-        // Buildings
-        for (let i = 0; i < 30; i++) {
-            const w = 15 + Math.random() * 20;
-            const h = 20 + Math.random() * 60;
-            const d = 15 + Math.random() * 20;
-            
-            const bGeo = new THREE.BoxGeometry(w, h, d);
-            const bMat = new THREE.MeshStandardMaterial({ 
-                color: new THREE.Color().setHSL(0.6, 0.1, 0.2 + Math.random() * 0.2),
-                roughness: 0.6,
-                metalness: 0.3
+    addCityDetails(group, sampled = null) {
+        for (let i = 0; i < 28; i++) {
+            const angle = (i / 28) * Math.PI * 2;
+            const dist = 115 + (i % 4) * 22;
+            const x = Math.cos(angle) * dist;
+            const z = Math.sin(angle) * dist;
+            if (this.isNearRoad(x, z, sampled, 22)) continue;
+
+            const w = 16 + (i % 4) * 5;
+            const h = 24 + (i % 6) * 10;
+            const d = 16 + ((i + 1) % 4) * 5;
+            const bMat = new THREE.MeshStandardMaterial({
+                color: new THREE.Color().setHSL(0.6, 0.16, 0.14 + (i % 3) * 0.04),
+                roughness: 0.5,
+                metalness: 0.4
             });
-            const building = new THREE.Mesh(bGeo, bMat);
-            building.position.set(
-                (Math.random() - 0.5) * 250,
-                h / 2,
-                (Math.random() - 0.5) * 250
-            );
+            const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat);
+            building.position.set(x, h * 0.5, z);
             building.castShadow = true;
-            building.receiveShadow = true;
             group.add(building);
-            
-            // Windows (emissive)
-            const winGeo = new THREE.PlaneGeometry(w * 0.8, h * 0.8);
-            const winMat = new THREE.MeshBasicMaterial({
-                color: 0xffffaa,
-                transparent: true,
-                opacity: 0.3,
-                side: THREE.DoubleSide
-            });
-            const windows = new THREE.Mesh(winGeo, winMat);
-            windows.position.copy(building.position);
-            windows.position.z += d / 2 + 0.1;
-            windows.rotation.y = Math.PI;
-            group.add(windows);
-        }
-        
-        // Street lights
-        for (let i = 0; i < 40; i++) {
-            const light = this.createStreetLight();
-            light.position.set(
-                (Math.random() - 0.5) * 200,
-                0,
-                (Math.random() - 0.5) * 200
+
+            const winBand = new THREE.Mesh(
+                new THREE.BoxGeometry(w + 0.25, 1.5, d + 0.25),
+                new THREE.MeshStandardMaterial({ color: 0xffe08a, emissive: 0xffb74d, emissiveIntensity: 1.5 })
             );
-            group.add(light);
+            winBand.position.set(x, h * 0.65, z);
+            group.add(winBand);
         }
     }
-    
+
     createStreetLight() {
         const group = new THREE.Group();
-        
-        const poleGeo = new THREE.CylinderGeometry(0.1, 0.15, 8, 6);
-        const poleMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.8 });
-        const pole = new THREE.Mesh(poleGeo, poleMat);
+        const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.1, 0.15, 8, 6),
+            new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.8 })
+        );
         pole.position.y = 4;
-        pole.castShadow = true;
         group.add(pole);
-        
-        const lightGeo = new THREE.SphereGeometry(0.3, 8, 8);
-        const lightMat = new THREE.MeshBasicMaterial({ color: 0xffee88 });
-        const light = new THREE.Mesh(lightGeo, lightMat);
-        light.position.y = 8;
-        group.add(light);
-        
-        // Point light
-        const pointLight = new THREE.PointLight(0xffee88, 1, 20);
-        pointLight.position.y = 8;
-        group.add(pointLight);
-        
+
+        const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 8, 8),
+            new THREE.MeshStandardMaterial({ color: 0xffee88, emissive: 0xffcc44, emissiveIntensity: 2.2 })
+        );
+        bulb.position.y = 8;
+        group.add(bulb);
         return group;
     }
     
@@ -1753,14 +2051,14 @@ export class TrackManager {
         
         // Create track mesh on-demand if it doesn't exist yet (lazy loading)
         if (!this.currentTrack.mesh) {
-            this.currentTrack.mesh = this.createTrackMesh(this.currentTrack.layout);
+            this.currentTrack.mesh = this.createTrackMesh(this.currentTrack.layout, this.currentTrack);
             this.currentTrack.mesh.visible = false;
         }
-        
+
         // Show new track
         this.currentTrack.mesh.visible = true;
         this.scene.add(this.currentTrack.mesh);
-        
+
         // Create cones
         this.createCones();
         
@@ -1778,9 +2076,9 @@ export class TrackManager {
     }
     
     createCones() {
-        const coneGeometry = new THREE.ConeGeometry(0.4, 0.8, 6);
-        coneGeometry.rotateX(Math.PI / 2);
-        coneGeometry.translate(0, 0.4, 0);
+        // Upright traffic cone with reflective white collar
+        const coneGeometry = new THREE.ConeGeometry(0.28, 0.76, 12);
+        coneGeometry.translate(0, 0.38, 0);
         
         const standardMat = new THREE.MeshStandardMaterial({ 
             color: 0xff6600, 
@@ -1807,6 +2105,7 @@ export class TrackManager {
             const mat = coneData.type === 'apex' ? apexMat : 
                        coneData.type === 'transition' ? transitionMat : standardMat;
             
+            coneData.position.y = 0;
             const mesh = new THREE.Mesh(coneGeometry, mat);
             mesh.position.copy(coneData.position);
             mesh.castShadow = true;
@@ -1970,15 +2269,44 @@ export class TrackManager {
         this.cones.forEach(cone => {
             if (cone.body && cone.body.dynamic && cone.mesh) {
                 cone.mesh.position.copy(cone.body.position);
-                // Add some rotation based on velocity
                 cone.mesh.rotation.x += cone.body.velocity.x * delta * 0.5;
                 cone.mesh.rotation.z += cone.body.velocity.z * delta * 0.5;
             }
         });
-        
+
+        // Check Drift Clipping Zones (awards bonus points + flashes pad green/gold!)
+        const zones = this.currentTrack?.clippingZones;
+        if (zones && vehicle && vehicle.position) {
+            const now = performance.now();
+            const driftDeg = Math.abs(vehicle.getDriftAngle ? vehicle.getDriftAngle() : 0);
+            const speedKmh = vehicle.getSpeedKmh ? vehicle.getSpeedKmh() : 0;
+            zones.forEach(zone => {
+                if (now < zone.cooldownUntil) return;
+                const dx = vehicle.position.x - zone.position.x;
+                const dz = vehicle.position.z - zone.position.z;
+                if (dx * dx + dz * dz < zone.radius * zone.radius && driftDeg > 13 && speedKmh > 24) {
+                    zone.cooldownUntil = now + 4500;
+                    const bonus = Math.round(250 + Math.min(350, driftDeg * 6));
+                    if (zone.padMesh?.material) {
+                        zone.padMesh.material.color.setHex(0x22c55e);
+                        zone.padMesh.material.emissive.setHex(0x4ade80);
+                        zone.padMesh.material.emissiveIntensity = 3.2;
+                        setTimeout(() => {
+                            if (zone.padMesh?.material) {
+                                zone.padMesh.material.color.setHex(zone.baseColor);
+                                zone.padMesh.material.emissive.setHex(zone.baseColor);
+                                zone.padMesh.material.emissiveIntensity = 1.5;
+                            }
+                        }, 1600);
+                    }
+                    window.driftGame?.onClippingZoneHit?.({ zone, bonus, driftAngle: driftDeg, speed: speedKmh });
+                }
+            });
+        }
+
         // Check collisions
         this.checkConeCollisions(vehicle);
-        
+
         // Check checkpoints
         this.checkCheckpoints(vehicle);
     }

@@ -24,6 +24,7 @@ const _scratchWheelVel = new THREE.Vector3();
 const _scratchCross = new THREE.Vector3();
 const _scratchLocalVel = new THREE.Vector3();
 const _scratchQuat = new THREE.Quaternion();
+const _scratchSteerQuat = new THREE.Quaternion();
 
 export class PhysicsWorld {
     constructor() {
@@ -150,58 +151,66 @@ export class PhysicsWorld {
 
     depositRubberMarks(delta) {
         const vehicle = this.vehicle;
-        if (!vehicle || !vehicle.isDrifting) return;
+        if (!vehicle || !vehicle.position || !vehicle.quaternion) return;
 
-        // Only deposit marks when actively drifting at speed
         const speed = vehicle.getSpeedKmh();
         const driftAngle = Math.abs(vehicle.getDriftAngle());
-        if (speed < 40 || driftAngle < 15) return;
+        const rearSpin = Math.max(
+            Math.abs(vehicle.wheels?.rl?.slipRatio || 0),
+            Math.abs(vehicle.wheels?.rr?.slipRatio || 0)
+        );
+        const shouldMark = (speed > 18 && (vehicle.isDrifting || driftAngle > 11 || vehicle.handbrake)) || (rearSpin > 0.42 && vehicle.throttle > 0.5);
 
-        // Deposit marks at rear wheels
-        const rearWheels = ['rl', 'rr'];
-        rearWheels.forEach(key => {
-            if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
-            
-            const wheelPos = vehicle.wheelPositions[key].clone()
-                .applyQuaternion(vehicle.quaternion)
-                .add(vehicle.position);
+        if (!this._prevWheelMark) {
+            this._prevWheelMark = { rl: null, rr: null };
+        }
 
-            // Randomize slightly for natural mark variation
-            const jitter = (Math.random() - 0.5) * 0.3;
-            const markX = wheelPos.x + jitter;
-            const markZ = wheelPos.z + jitter;
+        if (!shouldMark) {
+            this._prevWheelMark.rl = null;
+            this._prevWheelMark.rr = null;
+            return;
+        }
 
-            // Intensity based on drift angle and speed
-            const intensity = Math.min(1.0, (driftAngle / 60) * (speed / 100));
+        const rearOffsets = {
+            rl: new THREE.Vector3(-0.88, 0, -1.34),
+            rr: new THREE.Vector3(0.88, 0, -1.34)
+        };
+        const intensity = Math.min(1.0, Math.max(0.35, (driftAngle / 45) * 0.8 + rearSpin * 0.35));
 
-            // Heat-based color: hotter tires = darker, more vivid marks
-            const wheelTemp = vehicle.wheels[key]?.temperature || 80;
-            const heatFactor = Math.min(1.0, (wheelTemp - 80) / 200);
-            const markColor = 0x111111 + Math.floor(heatFactor * 0x555555);
-
-            // Vehicle yaw angle for mark orientation
-            const vehicleYaw = Math.atan2(vehicle.quaternion.x, vehicle.quaternion.w) * 2;
-            
-            // Get surface wear rate for mark persistence
-            const surfaceProps = this.getSurfaceProperties(markX, markZ);
-            const markLife = this.markLife * (1 / (surfaceProps.wearRate || 1.0));
-
-            this.rubberMarks.push({
-                x: markX,
-                z: markZ,
-                angle: vehicleYaw,
-                intensity: intensity,
-                color: markColor,
-                temp: wheelTemp,
-                time: Date.now(),
-                life: markLife
-            });
+        ['rl', 'rr'].forEach(key => {
+            const worldWheel = rearOffsets[key].clone().applyQuaternion(vehicle.quaternion).add(vehicle.position);
+            const prev = this._prevWheelMark[key];
+            if (prev) {
+                const segDist = Math.hypot(worldWheel.x - prev.x, worldWheel.z - prev.z);
+                if (segDist >= 0.22 && segDist <= 4.2) {
+                    const wheelTemp = vehicle.wheels?.[key]?.temperature || 90;
+                    this.rubberMarks.push({
+                        x: worldWheel.x,
+                        z: worldWheel.z,
+                        prevX: prev.x,
+                        prevZ: prev.z,
+                        angle: Math.atan2(worldWheel.x - prev.x, worldWheel.z - prev.z),
+                        intensity,
+                        color: 0x090a0d,
+                        temp: wheelTemp
+                    });
+                    this._prevWheelMark[key] = { x: worldWheel.x, z: worldWheel.z };
+                } else if (segDist > 4.2) {
+                    this._prevWheelMark[key] = { x: worldWheel.x, z: worldWheel.z };
+                }
+            } else {
+                this._prevWheelMark[key] = { x: worldWheel.x, z: worldWheel.z };
+            }
         });
 
-        // Cap marks count
         if (this.rubberMarks.length > this.maxRubberMarks) {
             this.rubberMarks.splice(0, this.rubberMarks.length - this.maxRubberMarks);
         }
+    }
+
+    drainRubberMarks() {
+        if (this.rubberMarks.length === 0) return [];
+        return this.rubberMarks.splice(0, this.rubberMarks.length);
     }
 
     getRubberMarks() {
@@ -341,12 +350,12 @@ export class AdvancedVehiclePhysics {
         this.forces = new THREE.Vector3();
         this.torque = 0;
         
-        // Wheel positions (FL, FR, RL, RR)
+        // Wheel positions (FL, FR, RL, RR) matched to realistic JDM coupe track/wheelbase
         this.wheelPositions = {
-            fl: new THREE.Vector3(-1.2, 0.35, 1.5),
-            fr: new THREE.Vector3(1.2, 0.35, 1.5),
-            rl: new THREE.Vector3(-1.2, 0.35, -1.5),
-            rr: new THREE.Vector3(1.2, 0.35, -1.5)
+            fl: new THREE.Vector3(-0.90, 0.35, 1.35),
+            fr: new THREE.Vector3(0.90, 0.35, 1.35),
+            rl: new THREE.Vector3(-0.90, 0.35, -1.35),
+            rr: new THREE.Vector3(0.90, 0.35, -1.35)
         };
         
         this.wheels = {
@@ -437,15 +446,15 @@ export class AdvancedVehiclePhysics {
         this.steerSpeed = 3;
         this.steeringRatio = specs.steeringRatio || 14; // degrees steering wheel per degree wheel
         
-        // Speed-sensitive steering
-        this.steerSpeedMin = 1.5; // at high speed
-        this.steerSpeedMax = 5.0; // at low speed
-        this.steerAngleMin = 0.25; // max angle at high speed (rad)
-        this.steerAngleMax = Math.PI / 3; // max angle at low speed (rad)
-        
-        // Steering assist (helps counter-steer during drift)
+        // Speed-sensitive Wisefab drift angle steering kit (up to 47° lock at drift speeds!)
+        this.steerSpeedMin = 6.0;
+        this.steerSpeedMax = 11.5;
+        this.steerAngleMin = 0.42; // ~24 deg at 200 km/h
+        this.steerAngleMax = 0.82; // ~47 deg full drift lock
+
+        // Steering assist (natural self-aligning caster + counter-steer assist during slides)
         this.counterSteerAssist = specs.counterSteerAssist !== false;
-        this.counterSteerStrength = specs.counterSteerStrength || 0.3;
+        this.counterSteerStrength = specs.counterSteerStrength || 0.52;
         
         // Drift state
         this.isDrifting = false;
@@ -580,13 +589,13 @@ export class AdvancedVehiclePhysics {
         this.absActive = false;
         
         // Drivetrain type
-        this.drivetrain = specs.drivetrain || 'rwd'; // rwd, fwd, awd
-        this.awdSplit = specs.awdSplit || 0.5; // Front/rear torque split for AWD
+        this.drivetrain = (specs.drivetrain || 'rwd').toLowerCase(); // rwd, fwd, awd
+        this.awdSplit = specs.awdSplit || 0.70; // Rear-biased AWD torque split for GT-R / R32 driftability!
 
-        // Traction control (helps RWD cars put power down without spinning)
-        this.tractionControlEnabled = this.drivetrain === 'rwd' || this.drivetrain === 'awd';
-        this.tractionControlSlipThreshold = 0.15; // slip ratio where TC kicks in
-        this.tractionControlReduction = 0.6; // throttle multiplier when TC active
+        // Traction control OFF by default in a drifting game so rear tires break loose on throttle!
+        this.tractionControlEnabled = specs.tractionControlEnabled === true;
+        this.tractionControlSlipThreshold = 0.35;
+        this.tractionControlReduction = 0.75;
 
         // Chassis reference for camera
         this.chassisBody = {
@@ -608,14 +617,15 @@ export class AdvancedVehiclePhysics {
         }
 
         this.processInput(delta);
+        // Update steering BEFORE calculateForces so front wheel slip angles use true full-lock steering!
+        this.updateWheels(delta);
         this.updateSuspension(delta);
-        
+
         // Update advanced physics models
         this.updateAdvancedPhysics(delta);
-        
+
         this.calculateForces(delta);
         this.integrate(delta);
-        this.updateWheels(delta);
         this.updateDrivetrain(delta);
         this.updateBrakes(delta);
     }
@@ -661,10 +671,9 @@ export class AdvancedVehiclePhysics {
         const brakeTorques = this.brakeSystem.update(delta, this.throttle, this.brake, wheelSpeeds, vehicleSpeed);
         this.brakeTorques = brakeTorques;
         
-        // Update Steering System
+        // Update Steering FFB torque without clobbering full-lock wheel steeringAngle
         const aligningTorque = (this.wheels.fl.aligningTorque || 0) + (this.wheels.fr.aligningTorque || 0);
-        const steeringResult = this.steeringSystem.update(delta, this.targetSteering / this.steeringRatio, vehicleSpeed, aligningTorque);
-        this.steeringAngle = steeringResult.flAngle; // Use inner wheel angle
+        const steeringResult = this.steeringSystem.update(delta, this.steeringAngle, vehicleSpeed, aligningTorque);
         this.ffbTorque = steeringResult.ffbTorque;
     }
     
@@ -687,11 +696,17 @@ export class AdvancedVehiclePhysics {
         
         this.targetSteering = input.getSteerAxis() * this.maxSteerAngle;
         
-        // Boost/turbo
-        if (input.isPressed('boost') && this.hasTurbo) {
-            this.wastegateDuty = Math.min(this.wastegateDuty + delta * 0.5, 1);
+        // Boost/turbo (works on all cars as nitro/overboost kick when Shift is held!)
+        if (input.isPressed('boost')) {
+            this.wastegateDuty = Math.min(this.wastegateDuty + delta * 2.2, 1);
+            if (!this.hasTurbo) {
+                this.boostPressure = THREE.MathUtils.lerp(this.boostPressure, 0.75, Math.min(1, delta * 5));
+            }
         } else {
-            this.wastegateDuty = Math.max(this.wastegateDuty - delta * 0.3, 0);
+            this.wastegateDuty = Math.max(this.wastegateDuty - delta * 1.6, 0);
+            if (!this.hasTurbo) {
+                this.boostPressure = THREE.MathUtils.lerp(this.boostPressure, 0, Math.min(1, delta * 4));
+            }
         }
     }
     
@@ -796,116 +811,118 @@ export class AdvancedVehiclePhysics {
             const surfaceProps = this.world.getSurfaceProperties(wheelPos.x, wheelPos.z);
             
             if (wheel.contact) {
-                // Wheel velocity in world space
-                _scratchCross.copy(this.wheelPositions[key]).applyQuaternion(this.quaternion);
-                _scratchWheelVel.copy(this.velocity).add(_scratchCross.crossVectors(this.angularVelocity, _scratchCross));
-                
-                // Local wheel velocity
-                _scratchQuat.copy(this.quaternion).invert();
-                const localVel = _scratchLocalVel.copy(_scratchWheelVel).applyQuaternion(_scratchQuat);
-                
-                // Steering angle
+                // Wheel velocity in world space: v_wheel = v_cm + omega x r_world
+                const rWorld = _scratchCross.copy(this.wheelPositions[key]).applyQuaternion(this.quaternion);
+                _scratchWheelVel.crossVectors(this.angularVelocity, rWorld).add(this.velocity);
+
+                // Steer angle (+steerAngle = steer RIGHT => -Y rotation in right-handed +Z-forward space)
                 const steerAngle = isFront ? this.steeringAngle : 0;
-                
-                // Slip calculations
-                const slipAngle = Math.atan2(-localVel.x, Math.abs(localVel.z) + 0.1) - steerAngle;
-                const slipRatio = localVel.z !== 0 ? (wheel.spin * 0.35 - localVel.z) / Math.abs(localVel.z) : 0;
-                
+                _scratchSteerQuat.setFromAxisAngle(up, -steerAngle);
+                _scratchQuat.copy(this.quaternion).multiply(_scratchSteerQuat);
+
+                const wheelForward = _scratchForward.set(0, 0, 1).applyQuaternion(_scratchQuat);
+                const wheelRight = _scratchRight.set(-1, 0, 0).applyQuaternion(_scratchQuat);
+
+                // Wheel velocity components in the steered wheel's own frame
+                const vForward = _scratchWheelVel.dot(wheelForward);
+                const vRight = _scratchWheelVel.dot(wheelRight);
+
+                // Slip angle (>0 when sliding RIGHT, <0 when sliding LEFT) & longitudinal slip ratio
+                const lowSpeedFade = THREE.MathUtils.clamp(Math.hypot(vForward, vRight) / 2.2, 0, 1);
+                const slipAngle = Math.atan2(vRight, Math.abs(vForward) + 0.65) * lowSpeedFade;
+                const denom = Math.max(Math.abs(vForward), 1.5);
+                const slipRatio = THREE.MathUtils.clamp((wheel.spin * 0.35 - vForward) / denom, -2.5, 2.5);
+
                 wheel.slipAngle = slipAngle;
                 wheel.slipRatio = slipRatio;
-                
-                // Get load from suspension with weight transfer
+
+                // Corner normal load with weight transfer
                 let normalLoad = this.cornerLoads[i];
-                
-                // Apply weight transfer
-                if (isFront) {
-                    normalLoad -= frontLongTransfer / 2;
-                } else {
-                    normalLoad += rearLongTransfer / 2;
-                }
-                
-                if (isLeft) {
-                    normalLoad += latTransfer / 2;
-                } else {
-                    normalLoad -= latTransfer / 2;
-                }
-                
-                // Ensure minimum load
-                normalLoad = Math.max(normalLoad, 100);
+                if (isFront) normalLoad -= frontLongTransfer / 2;
+                else normalLoad += rearLongTransfer / 2;
+                if (isLeft) normalLoad += latTransfer / 2;
+                else normalLoad -= latTransfer / 2;
+                normalLoad = Math.max(normalLoad, 250);
                 wheel.load = normalLoad;
-                
-                // Get tire compound properties
+
+                // Compound & surface grip
                 const compound = this.tireCompoundManager ? this.tireCompoundManager.getCompound(this.currentTireCompound) : null;
                 const surfaceGrip = surfaceProps.grip;
                 const isWet = this.world?.weather?.getWetness?.() > 0.3 || surfaceProps.grip < 0.7;
                 const compoundGrip = compound ? this.tireCompoundManager.calculateEffectiveGrip(
                     this.currentTireCompound, wheel.temperature, wheel.wear, surfaceGrip, isWet
                 ) : surfaceGrip;
-                
-                // Track evolution grip multiplier (rubber buildup on racing line)
+
                 let trackEvoGrip = 1.0;
                 if (this.trackEvolution) {
                     trackEvoGrip = this.trackEvolution.getGripMultiplier(wheelPos);
                 }
-                
-                // Tire pressure effect on grip
+
                 const pressure = isFront ? this.frontTirePressure : this.rearTirePressure;
-                const pressureEffect = 1 + (pressure - 2.2) * 0.1; // Optimal at 2.2 bar
-                
-                // Calculate tire forces using Pacejka model
+                const pressureEffect = 1 + (pressure - 2.2) * 0.08;
+
+                // Front tires get crisp drift-spec bite; rear tires break loose predictably under power/e-brake
+                const axleBalance = isFront ? 1.14 : 0.94;
+
                 const tireForces = tireModel.calculateForces(
                     slipRatio,
                     slipAngle,
                     wheel.camber,
-                    normalLoad * compoundGrip * pressureEffect * trackEvoGrip,
-                    Math.abs(localVel.z),
-                    !isFront && this.drivetrain !== 'fwd', // Driven wheels
+                    normalLoad * compoundGrip * pressureEffect * trackEvoGrip * axleBalance,
+                    Math.abs(vForward),
+                    !isFront && this.drivetrain !== 'fwd',
                     delta
                 );
-                
-                // Apply forces in world space
-                _scratchQuat.copy(this.quaternion).setFromAxisAngle(up, steerAngle);
-                const wheelForward = _scratchForward.set(0, 0, 1).applyQuaternion(_scratchQuat);
-                const wheelRight = _scratchRight.set(1, 0, 0).applyQuaternion(_scratchQuat);
-                
-                // Longitudinal force (drive/brake)
-                let longForce = tireForces.Fx;
-                
-                // Apply engine driving force to driven wheels
+
+                // Longitudinal drive force (scaled cleanly with gear torque multiplication)
+                let longForce = tireForces.Fx * 0.35;
                 const wheelRadius = 0.35;
                 const isRearDriven = !isFront && this.drivetrain !== 'fwd';
                 const isFrontDriven = isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd');
-                if (isRearDriven || isFrontDriven) {
+                if ((isRearDriven || isFrontDriven) && this.gear !== 0) {
                     const axleSplit = isRearDriven
                         ? (this.drivetrain === 'awd' ? this.awdSplit : 1.0)
                         : (this.drivetrain === 'awd' ? (1 - this.awdSplit) : 1.0);
-                    longForce += (totalTorque / wheelRadius) * axleSplit * 0.5;
+                    const gearIdx = Math.max(0, Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1));
+                    const gearMult = Math.min(9.5, this.gearRatios[gearIdx] * this.finalDrive * 0.58);
+                    const dirSign = this.gear < 0 ? -1 : 1;
+                    longForce += dirSign * (totalTorque * gearMult / wheelRadius) * axleSplit * 0.5;
                 }
-                
-                // Add brake force from advanced brake system
-                if (this.brakeTorques && this.brakeTorques[i] > 0) {
-                    const brakeForce = this.brakeTorques[i] / wheelRadius;
-                    longForce -= brakeForce;
+
+                // Reverse / service braking
+                if (this.brake > 0) {
+                    if (vForward > 0.6) {
+                        const brakeForce = (this.brakeTorques && this.brakeTorques[i] > 0)
+                            ? Math.min(7500, this.brakeTorques[i] / wheelRadius)
+                            : this.brake * 4200;
+                        longForce -= brakeForce;
+                    } else if (this.throttle <= 0.05 && (isRearDriven || isFrontDriven)) {
+                        // Smooth reverse drive when holding S / Down at rest
+                        longForce -= this.brake * 3200;
+                    }
                 }
-                
-                // Handbrake on rear - stronger effect for drift initiation
-                // Speed-aware: handbrake force reduces at higher speeds
+
+                // Power-over lateral grip softening on rear driven tires (throttle steers the drift angle!)
+                if (!isFront && this.throttle > 0.35) {
+                    const powerSlideFactor = THREE.MathUtils.clamp(1.0 - (this.throttle - 0.35) * 0.42 - this.boostPressure * 0.14, 0.56, 1.0);
+                    tireForces.Fy *= powerSlideFactor;
+                }
+
+                // Hydraulic Drift Handbrake (Space): locks rear tires & breaks rear lateral grip cleanly!
                 if (this.handbrake && !isFront) {
-                    const speedKmh = this.velocity.length() * 3.6;
-                    const handbrakeForce = 15000 * Math.max(0, 1 - speedKmh / 100);
-                    longForce -= handbrakeForce * delta;
-                    // Reduce lateral grip on rear when handbrake active
-                    tireForces.Fy *= 0.3;
+                    if (Math.abs(vForward) > 0.4) {
+                        longForce -= Math.sign(vForward) * 3800;
+                    }
+                    tireForces.Fy *= 0.24;
                 }
-                
-                // Apply forces
+
+                // World force vector from wheel
                 const forceVec = wheelForward.clone().multiplyScalar(longForce)
-                    .add(wheelRight.clone().multiplyScalar(tireForces.Fy));
+                    .addScaledVector(wheelRight, tireForces.Fy);
                 this.forces.add(forceVec);
-                
-                // Torque from forces
-                const leverArm = this.wheelPositions[key].clone().applyQuaternion(this.quaternion);
-                this.torque += leverArm.x * forceVec.z - leverArm.z * forceVec.x;
+
+                // EXACT 3D right-handed vertical torque: (r x F)_y = r_z * F_x - r_x * F_z
+                this.torque += rWorld.z * forceVec.x - rWorld.x * forceVec.z;
                 
                 // Aligning torque (steering feedback)
                 wheel.aligningTorque = tireForces.Mz;
@@ -957,17 +974,16 @@ export class AdvancedVehiclePhysics {
                 // to create slip ratio and generate drive force via the tire model.
                 // This closes the drivetrain loop: engine torque → wheel spin → slip ratio → longitudinal force.
                 let targetSpin;
-                const isDriven = !isFront && this.drivetrain !== 'fwd' || isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd');
-                if (isDriven && this.throttle > 0) {
-                    // Target spin = road speed + extra from engine torque / wheel radius
-                    // The factor 60/(2π) converts RPM-derived torque to angular velocity,
-                    // scaled by throttle and a physics factor to produce realistic slip.
-                    const torqueFactor = Math.min(1, this.throttle * 2);
-                    targetSpin = localVel.z / 0.35 + (totalTorque / Math.max(wheel.load, 100)) * 0.5 * torqueFactor;
+                const isDriven = (!isFront && this.drivetrain !== 'fwd') || (isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd'));
+                if (this.handbrake && !isFront) {
+                    targetSpin = 0;
+                } else if (isDriven && this.throttle > 0) {
+                    const torqueFactor = Math.min(1.4, this.throttle * 1.8);
+                    targetSpin = vForward / 0.35 + (totalTorque / Math.max(wheel.load, 250)) * 8.5 * torqueFactor;
                 } else {
-                    targetSpin = localVel.z / 0.35;
+                    targetSpin = vForward / 0.35;
                 }
-                wheel.spin += (targetSpin - wheel.spin) * delta * 30;
+                wheel.spin += (targetSpin - wheel.spin) * Math.min(1, delta * 24);
                 wheel.rotation += wheel.spin * delta;
                 
                 // Track slip for drift detection
@@ -986,30 +1002,30 @@ export class AdvancedVehiclePhysics {
         // Differential torque distribution
         this.applyDifferential();
         
-        // Brake force on all wheels when braking hard
-        if (this.brake > 0 && this.throttle <= 0) {
-            const brakeForce = this.brake * 12000;
-            this.forces.addScaledVector(forward, -brakeForce * Math.sign(this.velocity.dot(forward)));
+        // Handbrake flick yaw initiation boost when steering into a corner (tapers smoothly past ~35 deg)
+        if (this.handbrake && speedKmh > 12 && Math.abs(this.targetSteering) > 0.05) {
+            const angleTaper = Math.max(0, 1 - Math.abs(this.driftAngle) / 0.82);
+            // Steering RIGHT (+targetSteering) kicks nose RIGHT (-Y torque)
+            this.torque -= Math.sign(this.targetSteering) * Math.min(3200, speedKmh * 48) * angleTaper;
         }
-        
-        // Drift detection - more responsive
-        // Drift angle = rear slip angle - front slip angle (yaw rate difference)
-        this.driftAngle = this.rearSlipAngle - this.frontSlipAngle;
-        
-        // Also consider angular velocity for drift detection
-        const yawRate = this.angularVelocity.y;
-        
-        // Drift conditions:
-        // 1. Significant slip angle difference (rear sliding more than front)
-        // 2. Sufficient speed
-        // 3. Yaw rate in same direction as drift
-        const slipDiff = Math.abs(this.rearSlipAngle) - Math.abs(this.frontSlipAngle);
-        const yawAgreement = Math.sign(this.driftAngle) === Math.sign(yawRate) || yawRate === 0;
-        
-        this.isDrifting = slipDiff > 0.1 && speedKmh > 25 && yawAgreement;
-        
-        // Drift intensity for scoring
-        this.driftIntensity = THREE.MathUtils.clamp(Math.abs(this.driftAngle) * (speedKmh / 100), 0, 10);
+
+        // True chassis body slip angle (angle between car heading and velocity vector)
+        // Signed so >0 = tail swung LEFT / nose pointed RIGHT; <0 = tail swung RIGHT / nose pointed LEFT
+        _scratchQuat.copy(this.quaternion).invert();
+        const chassisLocalVel = _scratchLocalVel.copy(this.velocity).applyQuaternion(_scratchQuat);
+        const horizSpeed = Math.hypot(chassisLocalVel.x, chassisLocalVel.z);
+        if (horizSpeed > 1.8 && chassisLocalVel.z > -1.0) {
+            // In car frame, -X is right, +X is left. If tail swings left (sliding +X while nose points right),
+            // vRight_chassis = -chassisLocalVel.x < 0 => nose is pointed RIGHT of travel!
+            const rawBeta = Math.atan2(chassisLocalVel.x, Math.max(0.5, chassisLocalVel.z));
+            this.driftAngle = THREE.MathUtils.lerp(this.driftAngle, rawBeta, Math.min(1, delta * 18));
+        } else {
+            this.driftAngle = THREE.MathUtils.lerp(this.driftAngle, 0, Math.min(1, delta * 10));
+        }
+
+        const absBetaDeg = THREE.MathUtils.radToDeg(Math.abs(this.driftAngle));
+        this.isDrifting = absBetaDeg > 11 && speedKmh > 18;
+        this.driftIntensity = THREE.MathUtils.clamp((absBetaDeg / 35) * (speedKmh / 75), 0, 10);
     }
     
     applyDifferential() {
@@ -1122,8 +1138,15 @@ export class AdvancedVehiclePhysics {
         // ~0.02 rad at 60 Hz) and sent the car into an uncontrollable spin.
         const flexEffectiveYaw = (this.angularVelocity.y - this.flexAngle * this.chassisFlex) * delta;
         
-        // Angular damping (aero + tire resistance) - frame-rate independent
-        this.angularVelocity.y *= Math.pow(0.985, delta);
+        // Frame-rate independent aerodynamic & tire scrub yaw damping (prevents uncontrollable ice-top spinout!)
+        const yawDampRate = this.handbrake ? 1.45 : 2.65;
+        this.angularVelocity.y *= Math.exp(-yawDampRate * delta);
+        this.angularVelocity.y = THREE.MathUtils.clamp(this.angularVelocity.y, -3.6, 3.6);
+
+        // Low-speed rolling stop damping so car settles cleanly when pedals are released
+        if (this.throttle < 0.02 && this.velocity.lengthSq() < 1.5) {
+            this.velocity.multiplyScalar(Math.exp(-3.0 * delta));
+        }
         
         // Update position
         this.position.addScaledVector(this.velocity, delta);
@@ -1144,31 +1167,26 @@ export class AdvancedVehiclePhysics {
     }
     
     updateWheels(delta) {
-        // Speed-sensitive steering with counter-steer assist
-        const speed = this.velocity.length();
-        const speedKmh = speed * 3.6;
-        
-        // Counter-steer assist: when drifting, help the player counter-steer
+        // Natural self-aligning caster + drift counter-steer assist:
+        // When chassis slip angle > 0 (car sliding left while nose points right),
+        // front wheels naturally self-align left (-steer) to catch & hold the drift angle!
         let targetSteering = this.targetSteering;
-        if (this.counterSteerAssist && this.isDrifting && Math.abs(this.driftAngle) > 0.2) {
-            // Add counter-steer assistance proportional to drift angle
-            const counterSteer = -Math.sign(this.driftAngle) * Math.min(Math.abs(this.driftAngle) * this.counterSteerStrength, this.maxSteerAngle * 0.5);
-            targetSteering += counterSteer;
+        if (this.counterSteerAssist && Math.abs(this.driftAngle) > 0.08 && this.velocity.lengthSq() > 9) {
+            const selfAlign = -this.driftAngle * this.counterSteerStrength;
+            targetSteering = THREE.MathUtils.clamp(targetSteering + selfAlign, -this.maxSteerAngle, this.maxSteerAngle);
         }
-        
-        // Smooth steering with speed-sensitive rate
-        this.steeringAngle += (targetSteering - this.steeringAngle) * delta * this.steerSpeed;
-        
-        // Clamp to max steer angle
+
+        const step = Math.min(1, delta * this.steerSpeed);
+        this.steeringAngle += (targetSteering - this.steeringAngle) * step;
         this.steeringAngle = THREE.MathUtils.clamp(this.steeringAngle, -this.maxSteerAngle, this.maxSteerAngle);
-        
+
         this.wheels.fl.steering = this.steeringAngle;
         this.wheels.fr.steering = this.steeringAngle;
-        
-        // Apply handbrake drag to rear wheels
+
         if (this.handbrake) {
-            this.wheels.rl.spin *= this.handbrakeDrag;
-            this.wheels.rr.spin *= this.handbrakeDrag;
+            const hbDecay = Math.exp(-14 * delta);
+            this.wheels.rl.spin *= hbDecay;
+            this.wheels.rr.spin *= hbDecay;
         }
     }
     

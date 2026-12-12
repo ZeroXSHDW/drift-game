@@ -7,9 +7,11 @@ export class EnvironmentMap {
         this.scene = scene;
         this.renderer = renderer;
         this.options = {
-            size: options.size || 1024,
+            size: Math.min(256, options.resolution || options.size || 256),
             ...options
         };
+        this._lastBakedTod = null;
+        this._bakeCount = 0;
 
         this.renderTarget = null;
         this.cubeCamera = null;
@@ -35,11 +37,10 @@ export class EnvironmentMap {
 
         // Sky gradient sphere
         const skyGeo = new THREE.SphereGeometry(500, 64, 64);
-        skyGeo.scale(-1, 1, 1);
         this.skyMat = new THREE.ShaderMaterial({
             uniforms: {
-                topColor: { value: new THREE.Color(0x446688) },
-                bottomColor: { value: new THREE.Color(0x0a0a0f) },
+                topColor: { value: new THREE.Color(0x2563eb) },
+                bottomColor: { value: new THREE.Color(0x9ec5e8) },
                 sunIntensity: { value: 1.0 },
                 starIntensity: { value: 0.0 },
                 time: { value: 0.0 }
@@ -104,7 +105,7 @@ export class EnvironmentMap {
         // Clouds
         for (let i = 0; i < 40; i++) {
             const cloudGeo = new THREE.BoxGeometry(50 + Math.random() * 80, 12 + Math.random() * 30, 50 + Math.random() * 80);
-            const cloudMat = new THREE.MeshBasicMaterial({ color: 0x444455, transparent: true, opacity: 0.25 });
+            const cloudMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.26 });
             const cloud = new THREE.Mesh(cloudGeo, cloudMat);
             cloud.position.set(
                 (Math.random() - 0.5) * 1000,
@@ -120,7 +121,6 @@ export class EnvironmentMap {
         this.envMap = this.renderTarget.texture;
         this.envMap.colorSpace = THREE.SRGBColorSpace;
         this.scene.environment = this.envMap;
-        this.scene.background = this.envMap;
     }
 
     async loadHDRI(url = 'assets/hdri/royopark_field_2k.hdr') {
@@ -160,42 +160,47 @@ export class EnvironmentMap {
     }
 
     update(time = 0, weatherTimeOfDay = 'day') {
+        // Only re-bake the 6-face cubemap on initial load or when time-of-day actually changes!
+        // Baking 6 faces + mipmaps every frame previously burned >90% of frame time on software/integrated GPUs.
         if (this.cubeCamera && this.renderer) {
-            this.cubeCamera.position.set(0, 5, 0);
-            this.cubeCamera.update(this.renderer, this.envScene);
+            const todChanged = this._lastBakedTod !== weatherTimeOfDay;
+            if (!todChanged && this._bakeCount >= 2) {
+                return;
+            }
+            this._lastBakedTod = weatherTimeOfDay;
+            this._bakeCount++;
 
-            // Update sky uniforms based on time of day
             if (this.skyMat) {
                 let topColor, bottomColor, sunIntensity, starIntensity;
                 switch (weatherTimeOfDay) {
                     case 'day':
-                        topColor = new THREE.Color(0x446688);
-                        bottomColor = new THREE.Color(0x1a2a4a);
+                        topColor = new THREE.Color(0x2563eb);
+                        bottomColor = new THREE.Color(0x9ec5e8);
                         sunIntensity = 1.0;
                         starIntensity = 0.0;
                         break;
                     case 'sunset':
-                        topColor = new THREE.Color(0xff6644);
-                        bottomColor = new THREE.Color(0x2a1a1a);
-                        sunIntensity = 0.4;
-                        starIntensity = 0.2;
+                        topColor = new THREE.Color(0x312e81);
+                        bottomColor = new THREE.Color(0xf97316);
+                        sunIntensity = 0.75;
+                        starIntensity = 0.12;
                         break;
                     case 'night':
-                        topColor = new THREE.Color(0x05050a);
-                        bottomColor = new THREE.Color(0x010103);
-                        sunIntensity = 0.02;
+                        topColor = new THREE.Color(0x050914);
+                        bottomColor = new THREE.Color(0x13203b);
+                        sunIntensity = 0.03;
                         starIntensity = 1.0;
                         break;
                     case 'dawn':
                     default:
-                        topColor = new THREE.Color(0xffaa66);
-                        bottomColor = new THREE.Color(0x1a2a4a);
-                        sunIntensity = 0.3;
-                        starIntensity = 0.4;
+                        topColor = new THREE.Color(0x3b4d7a);
+                        bottomColor = new THREE.Color(0xf6ad7b);
+                        sunIntensity = 0.55;
+                        starIntensity = 0.22;
                         break;
                 }
-                this.skyMat.uniforms['topColor'].value.lerp(topColor, 0.05);
-                this.skyMat.uniforms['bottomColor'].value.lerp(bottomColor, 0.05);
+                this.skyMat.uniforms['topColor'].value.copy(topColor);
+                this.skyMat.uniforms['bottomColor'].value.copy(bottomColor);
                 this.skyMat.uniforms['sunIntensity'].value = sunIntensity;
                 this.skyMat.uniforms['starIntensity'].value = starIntensity;
                 this.skyMat.uniforms['time'].value = time;
@@ -204,6 +209,9 @@ export class EnvironmentMap {
             if (this.sunMesh) {
                 this.sunMesh.position.set(100, 200, 50);
             }
+
+            this.cubeCamera.position.set(0, 5, 0);
+            this.cubeCamera.update(this.renderer, this.envScene);
         }
     }
 

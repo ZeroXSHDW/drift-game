@@ -114,7 +114,7 @@ export const ColorGradeShader = {
     uniforms: {
         tDiffuse: { value: null },
         tLut: { value: null },
-        lutIntensity: { value: 1.0 },
+        lutIntensity: { value: 0.0 },
         exposure: { value: 1.0 },
         contrast: { value: 1.1 },
         saturation: { value: 1.15 },
@@ -250,10 +250,8 @@ export const ColorGradeShader = {
                 color = mix(color, lutColor, lutIntensity);
             }
 
-            // Final gamma
-            color = pow(color, vec3(1.0 / 2.2));
-
-            gl_FragColor = vec4(color, texel.a);
+            // OutputPass applies renderer tone mapping & linear->sRGB encoding downstream
+            gl_FragColor = vec4(max(color, vec3(0.0)), texel.a);
         }
     `
 };
@@ -376,23 +374,9 @@ export const FilmGrainShader = {
         uniform float temporalJitter;
         varying vec2 vUv;
 
-        // High-quality hash function
-        uint hash(uint x) {
-            x ^= x >> 16;
-            x *= 0x7feb352d;
-            x ^= x >> 15;
-            x *= 0x846ca68b;
-            x ^= x >> 16;
-            return x;
-        }
-
-        uint hash2(uvec2 v) {
-            return hash(v.x ^ (v.y * 0x9e3779b9));
-        }
-
+        // WebGL1/GLSL-100 compatible high-frequency hash
         float rand(vec2 co) {
-            uvec2 cell = uvec2(floor(co));
-            return float(hash2(cell)) / 4294967295.0;
+            return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453123);
         }
 
         // Blue noise inspired grain

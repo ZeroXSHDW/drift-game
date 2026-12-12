@@ -88,32 +88,31 @@ export class TireMarksRenderer {
         this.clock = new THREE.Clock();
     }
 
-    addMark(x, z, angle, intensity = 1.0, color = 0x111111, width = 0.3, temp = 80) {
-        // Calculate perpendicular offset for tire width
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        const offsetX = -sin * width;
-        const offsetZ = cos * width;
+    addMark(x, z, angle, intensity = 1.0, color = 0x090a0d, width = 0.16, temp = 90, prevX = null, prevZ = null) {
+        const dx = prevX !== null ? (x - prevX) : Math.sin(angle) * 0.45;
+        const dz = prevZ !== null ? (z - prevZ) : Math.cos(angle) * 0.45;
+        const segLen = Math.hypot(dx, dz);
+        if (segLen < 0.04 || segLen > 4.5) return;
 
-        // Heat-based intensity (hotter = darker, more visible)
-        const heatFactor = Math.min(1.0, Math.max(0, (temp - 80) / 120));
-        const baseIntensity = 0.3 + intensity * 0.7;
-        const finalIntensity = baseIntensity * (0.7 + heatFactor * 0.3);
+        // Perpendicular half-width vector across the tire contact patch
+        const nx = (-dz / segLen) * width;
+        const nz = (dx / segLen) * width;
 
-        // Color variation based on heat (darker when hotter)
-        const heatDarken = 1.0 - heatFactor * 0.3;
-        const r = (((color >> 16) & 0xFF) / 255) * heatDarken;
-        const g = (((color >> 8) & 0xFF) / 255) * heatDarken;
-        const b = ((color & 0xFF) / 255) * heatDarken;
+        const sx = prevX !== null ? prevX : (x - dx);
+        const sz = prevZ !== null ? prevZ : (z - dz);
 
         const currentTime = this.clock.getElapsedTime();
+        const alphaStrength = THREE.MathUtils.clamp(0.42 + intensity * 0.52, 0.25, 0.92);
 
         const mark = {
-            x, z,
-            angle,
-            offsetX, offsetZ,
-            intensity: finalIntensity,
-            r, g, b,
+            x0: sx + nx, z0: sz + nz,
+            x1: sx - nx, z1: sz - nz,
+            x2: x - nx,  z2: z - nz,
+            x3: x + nx,  z3: z + nz,
+            r: 0.04,
+            g: 0.04,
+            b: 0.05,
+            alpha: alphaStrength,
             time: currentTime,
             life: this.markLength
         };
@@ -121,7 +120,6 @@ export class TireMarksRenderer {
         this.marks.push(mark);
         this.dirty = true;
 
-        // Limit marks
         if (this.marks.length > this.maxMarks) {
             this.marks.shift();
         }
@@ -163,52 +161,28 @@ export class TireMarksRenderer {
 
         let idx = 0;
 
+        const markY = 0.048; // Sits cleanly above y=0.035 asphalt road ribbon without z-fighting
         for (const mark of this.marks) {
-            // Four corners of the tire mark quad
-            // Vertex 0: left start
-            this.positions[idx * 3] = mark.x + mark.offsetX;
-            this.positions[idx * 3 + 1] = 0.02;
-            this.positions[idx * 3 + 2] = mark.z + mark.offsetZ;
-            this.colors[idx * 3] = mark.r;
-            this.colors[idx * 3 + 1] = mark.g;
-            this.colors[idx * 3 + 2] = mark.b;
-            this.birthTimes[idx] = mark.time;
-            idx++;
-
-            // Vertex 1: right start
-            this.positions[idx * 3] = mark.x - mark.offsetX;
-            this.positions[idx * 3 + 1] = 0.02;
-            this.positions[idx * 3 + 2] = mark.z - mark.offsetZ;
-            this.colors[idx * 3] = mark.r;
-            this.colors[idx * 3 + 1] = mark.g;
-            this.colors[idx * 3 + 2] = mark.b;
-            this.birthTimes[idx] = mark.time;
-            idx++;
-
-            // Vertex 2: left end (extend slightly along angle)
-            const extend = 0.5;
-            this.positions[idx * 3] = mark.x + mark.offsetX + Math.cos(mark.angle) * extend;
-            this.positions[idx * 3 + 1] = 0.02;
-            this.positions[idx * 3 + 2] = mark.z + mark.offsetZ + Math.sin(mark.angle) * extend;
-            this.colors[idx * 3] = mark.r;
-            this.colors[idx * 3 + 1] = mark.g;
-            this.colors[idx * 3 + 2] = mark.b;
-            this.birthTimes[idx] = mark.time;
-            idx++;
-
-            // Vertex 3: right end
-            this.positions[idx * 3] = mark.x - mark.offsetX + Math.cos(mark.angle) * extend;
-            this.positions[idx * 3 + 1] = 0.02;
-            this.positions[idx * 3 + 2] = mark.z - mark.offsetZ + Math.sin(mark.angle) * extend;
-            this.colors[idx * 3] = mark.r;
-            this.colors[idx * 3 + 1] = mark.g;
-            this.colors[idx * 3 + 2] = mark.b;
-            this.birthTimes[idx] = mark.time;
-            idx++;
+            const corners = [
+                [mark.x0, mark.z0],
+                [mark.x1, mark.z1],
+                [mark.x2, mark.z2],
+                [mark.x3, mark.z3]
+            ];
+            for (let c = 0; c < 4; c++) {
+                this.positions[idx * 3] = corners[c][0];
+                this.positions[idx * 3 + 1] = markY;
+                this.positions[idx * 3 + 2] = corners[c][1];
+                this.colors[idx * 3] = mark.r;
+                this.colors[idx * 3 + 1] = mark.g;
+                this.colors[idx * 3 + 2] = mark.b;
+                this.birthTimes[idx] = mark.time;
+                idx++;
+            }
         }
 
-        // Update geometry attributes
-        this.geometry.setDrawRange(0, count * 4);
+        // Indexed geometry has 6 indices per quad (2 triangles)
+        this.geometry.setDrawRange(0, count * 6);
         this.geometry.attributes.position.needsUpdate = true;
         this.geometry.attributes.color.needsUpdate = true;
         this.geometry.attributes.aBirth.needsUpdate = true;

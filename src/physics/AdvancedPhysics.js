@@ -169,42 +169,34 @@ export class PacejkaTireModel {
         
         let Fx = Dx * Math.sin(Cx * ark) + Svx;
         
-        // Limit at high slip
-        if (kappa > 0.5) Fx *= Math.max(0, 1 - (kappa - 0.5) * 2);
-        
+        // Maintain 68% forward drive bite at high wheelspin so drift cars power smoothly around long sweepers
+        if (Math.abs(kappa) > 0.45) {
+            Fx *= Math.max(0.68, 1 - (Math.abs(kappa) - 0.45) * 0.45);
+        }
+
         return Fx;
     }
-    
+
     calculateLateral(alpha, gamma, Fz, dfz) {
         const c = this.coeff;
         const mod = this.compoundModifiers[this.compound];
-        
-        // Shape factor
-        const Cy = c.pCy1;
-        
-        // Peak factor with camber
-        const Dy = (c.pDy1 + c.pDy2 * dfz) * Fz * mod.grip * (1 + c.pKy4 * gamma + c.pKy5 * gamma * gamma);
-        
-        // Curvature factor with camber
-        const Ky = c.pKy1 + c.pKy2 * dfz + c.pKy3 * gamma;
+
+        // Shape factor (1.32 gives progressive, predictable drift breakaway)
+        const Cy = 1.32;
+
+        // Peak lateral grip force in Newtons
+        const Dy = Math.max(100, (c.pDy1 + 0.18 + c.pDy2 * dfz * 0.5) * Fz * mod.grip);
+
+        // Cornering stiffness scaled properly by normal load Fz (fixes missing * Fz bug!)
+        const Ky = Fz * Math.max(6.0, Math.abs(c.pKy1) * 0.55);
         const By = Ky / (Cy * Dy + 1e-6);
-        
-        // Offsets
-        const Shy = c.pHy1 + c.pHy2 * dfz + c.pKy6 * gamma + c.pKy7 * gamma * gamma;
-        const Svy = Fz * (c.pVy1 + c.pVy2 * dfz);
-        const alphay = alpha + Shy;
-        
-        // Ex factor
-        const Ey = c.pEy1 + c.pEy2 * dfz;
-        
-        // Magic formula
-        const ark = By * alphay;
-        let Fy = Dy * Math.sin(Cy * Math.atan(ark - Ey * (ark - Math.atan(ark)))) + Svy;
-        
-        // Camber thrust
-        const camberThrust = Fz * 0.1 * Math.sin(gamma * 3);
-        
-        return Fy + camberThrust;
+
+        const Ey = 0.25;
+        const ark = By * alpha;
+        // Negative sign: positive lateral slip velocity (+vRight) produces opposing (-wheelRight) restoring force
+        const Fy = -Dy * Math.sin(Cy * Math.atan(ark - Ey * (ark - Math.atan(ark))));
+
+        return Fy;
     }
     
     calculateAligningMoment(alpha, gamma, Fz, dfz) {

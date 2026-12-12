@@ -53,14 +53,15 @@ export class EnhancedWeatherSystem {
         
         // Day/night cycle
         this.dayNightCycle = {
-            day: { skyColor: 0x446688, fogColor: 0x446688, sunColor: 0xffeecc, sunIntensity: 2.5, ambientIntensity: 0.6 },
-            dawn: { skyColor: 0xffaa66, fogColor: 0xffaa66, sunColor: 0xffaa66, sunIntensity: 1.8, ambientIntensity: 0.4 },
-            sunset: { skyColor: 0xff6644, fogColor: 0xff6644, sunColor: 0xff6644, sunIntensity: 1.5, ambientIntensity: 0.3 },
-            night: { skyColor: 0x0a0a1a, fogColor: 0x0a0a1a, sunColor: 0x444466, sunIntensity: 0.3, ambientIntensity: 0.15 }
+            day:    { skyColor: 0x2b6cb0, horizonColor: 0x9ec5e8, fogColor: 0x5c7fa3, sunColor: 0xfff3dd, sunIntensity: 2.6, ambientIntensity: 0.68 },
+            dawn:   { skyColor: 0x3b4d7a, horizonColor: 0xf6ad7b, fogColor: 0x8b7385, sunColor: 0xffb37a, sunIntensity: 1.9, ambientIntensity: 0.48 },
+            sunset: { skyColor: 0x28234a, horizonColor: 0xf97316, fogColor: 0x6b3f52, sunColor: 0xff7b47, sunIntensity: 1.7, ambientIntensity: 0.42 },
+            night:  { skyColor: 0x050914, horizonColor: 0x13203b, fogColor: 0x0b1326, sunColor: 0x475569, sunIntensity: 0.35, ambientIntensity: 0.28 }
         };
-        
-        this.timeCycle = 0;
-        this.cycleSpeed = 0.0005;
+
+        const todMap = { dawn: 0.25, day: 0.5, sunset: 0.75, night: 0.98 };
+        this.timeCycle = todMap[this.options.timeOfDay] ?? 0.5;
+        this.cycleSpeed = 0; // Keep selected track/user time-of-day stable unless cycling
         
         // Weather state
         this.weatherState = 'clear'; // clear, cloudy, rain, storm
@@ -75,6 +76,7 @@ export class EnhancedWeatherSystem {
         this._initSpray();
         this._initWetReflection();
         this._initSky();
+        this.updateLighting();
     }
     
     _initRain() {
@@ -200,15 +202,14 @@ export class EnhancedWeatherSystem {
     }
     
     _initSky() {
-        // Sky sphere with procedural clouds
-        const skyGeo = new THREE.SphereGeometry(5000, 64, 32);
-        skyGeo.scale(-1, 1, 1); // Invert for inside view
-        
+        // Sky sphere inside camera.far (4000m) with warm horizon & soft clouds
+        const skyGeo = new THREE.SphereGeometry(2400, 48, 24);
+
         const skyMat = new THREE.ShaderMaterial({
             uniforms: {
-                topColor: { value: new THREE.Color(0x0077ff) },
-                bottomColor: { value: new THREE.Color(0xffffff) },
-                sunPosition: { value: new THREE.Vector3(0, 1, 0) },
+                topColor: { value: new THREE.Color(0x1e4e8c) },
+                bottomColor: { value: new THREE.Color(0xa8cde8) },
+                sunPosition: { value: new THREE.Vector3(0.45, 0.55, 0.35).normalize() },
                 time: { value: 0 },
                 rainIntensity: { value: 0 }
             },
@@ -216,9 +217,9 @@ export class EnhancedWeatherSystem {
                 varying vec3 vWorldPosition;
                 varying vec2 vUv;
                 void main() {
-                    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-                    vWorldPosition = worldPosition.xyz;
+                    vWorldPosition = position.xyz;
                     vUv = uv;
+                    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
                     gl_Position = projectionMatrix * viewMatrix * worldPosition;
                 }
             `,
@@ -232,16 +233,27 @@ export class EnhancedWeatherSystem {
                 varying vec3 vWorldPosition;
                 varying vec2 vUv;
                 
+                float hash21(vec2 p) {
+                    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+                }
+
                 float noise(vec2 p) {
-                    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+                    vec2 i = floor(p);
+                    vec2 f = fract(p);
+                    vec2 u = f * f * (3.0 - 2.0 * f);
+                    return mix(
+                        mix(hash21(i + vec2(0.0, 0.0)), hash21(i + vec2(1.0, 0.0)), u.x),
+                        mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+                        u.y
+                    );
                 }
                 
                 float fbm(vec2 p) {
                     float value = 0.0;
                     float amplitude = 0.5;
-                    for (int i = 0; i < 5; i++) {
+                    for (int i = 0; i < 4; i++) {
                         value += amplitude * noise(p);
-                        p *= 2.0;
+                        p = p * 2.03 + vec2(1.7, 9.2);
                         amplitude *= 0.5;
                     }
                     return value;
@@ -251,29 +263,36 @@ export class EnhancedWeatherSystem {
                     vec3 ray = normalize(vWorldPosition);
                     float sunDot = max(dot(ray, normalize(sunPosition)), 0.0);
                     
-                    // Cloud noise
-                    float clouds = fbm(vUv * 10.0 + time * 0.01) * (1.0 - rainIntensity);
-                    clouds = smoothstep(0.4, 0.7, clouds);
+                    // Seam-free planar dome projection for silky volumetric cumulus clouds
+                    vec2 skyUv = ray.xz / (max(ray.y, 0.05) + 0.38);
+                    float clouds = fbm(skyUv * 1.45 + vec2(time * 0.015, time * 0.008));
+                    clouds = smoothstep(0.46, 0.78, clouds);
                     
-                    // Sky gradient
-                    vec3 skyColor = mix(bottomColor, topColor, max(ray.y, 0.0));
-                    
-                    // Sun glow
-                    float sunGlow = pow(sunDot, 100.0) * (1.0 - rainIntensity * 0.8);
-                    skyColor += vec3(1.0, 0.8, 0.5) * sunGlow * 2.0;
-                    
-                    // Clouds
-                    skyColor = mix(skyColor, vec3(0.7, 0.7, 0.75), clouds * (1.0 - rainIntensity));
-                    skyColor = mix(skyColor, vec3(0.3, 0.3, 0.4), clouds * rainIntensity);
-                    
-                    // Horizon fade
-                    float horizon = smoothstep(-0.1, 0.1, ray.y);
-                    skyColor = mix(skyColor, bottomColor, horizon);
-                    
+                    // Sky zenith-to-horizon gradient (bottomColor at horizon y=0, topColor at zenith y=1)
+                    float h = clamp(ray.y, 0.0, 1.0);
+                    vec3 skyColor = mix(bottomColor, topColor, pow(h, 0.55));
+
+                    // Warm sun disc & atmospheric mie halo
+                    float sunHalo = pow(sunDot, 12.0) * 0.35 * (1.0 - rainIntensity * 0.8);
+                    float sunDisc = pow(sunDot, 220.0) * 1.8 * (1.0 - rainIntensity * 0.85);
+                    skyColor += vec3(1.0, 0.82, 0.55) * (sunHalo + sunDisc);
+
+                    // Soft high-altitude clouds above horizon
+                    float cloudMask = smoothstep(0.04, 0.32, ray.y);
+                    skyColor = mix(skyColor, vec3(0.92, 0.94, 0.98), clouds * 0.28 * cloudMask * (1.0 - rainIntensity));
+                    skyColor = mix(skyColor, vec3(0.25, 0.28, 0.35), clouds * 0.55 * cloudMask * rainIntensity);
+
+                    // Below-horizon ground skirt
+                    if (ray.y < 0.0) {
+                        skyColor = mix(bottomColor, vec3(0.06, 0.08, 0.12), clamp(-ray.y * 4.0, 0.0, 1.0));
+                    }
+
                     gl_FragColor = vec4(skyColor, 1.0);
                 }
             `,
-            side: THREE.BackSide
+            side: THREE.BackSide,
+            depthWrite: false,
+            fog: false
         });
         
         this.skySphere = new THREE.Mesh(skyGeo, skyMat);
@@ -313,7 +332,7 @@ export class EnhancedWeatherSystem {
         this._updateWetReflection();
         
         // Update sky
-        this._updateSky();
+        this._updateSky(camera);
     }
     
     _updateWeatherTransition(delta) {
@@ -606,11 +625,24 @@ export class EnhancedWeatherSystem {
         }
     }
     
-    _updateSky() {
+    _updateSky(camera = null) {
         if (this.skySphere && this.skySphere.material.uniforms) {
+            if (camera?.position) {
+                this.skySphere.position.copy(camera.position);
+            }
             this.skySphere.material.uniforms.time.value = this.clock?.getElapsedTime?.() || performance.now() * 0.001;
             this.skySphere.material.uniforms.rainIntensity.value = this.options.rainIntensity;
-            this.skySphere.material.uniforms.sunPosition.value.copy(this.sunLight?.position || new THREE.Vector3(0, 1, 0)).normalize();
+            if (this.sunLight?.position) {
+                const sunDir = this.skySphere.material.uniforms.sunPosition.value.copy(this.sunLight.position);
+                if (this.sunLight.target?.position) {
+                    sunDir.sub(this.sunLight.target.position);
+                }
+                if (sunDir.lengthSq() > 0.001) {
+                    sunDir.normalize();
+                } else {
+                    sunDir.set(0.45, 0.55, 0.35).normalize();
+                }
+            }
         }
     }
     
@@ -650,24 +682,23 @@ export class EnhancedWeatherSystem {
         const finalFogColor = this.lerpColor(fogColor, 0x1a1a2e, rainFactor * 0.6);
         const finalSunIntensity = sunIntensity * (1 - rainFactor * 0.7);
         
-        this.scene.background.setHex(finalSkyColor);
-        this.scene.fog.color.setHex(finalFogColor);
+        if (this.scene.background && typeof this.scene.background.setHex === 'function') {
+            this.scene.background.setHex(finalSkyColor);
+        }
+        if (this.scene.fog && this.scene.fog.color && typeof this.scene.fog.color.setHex === 'function') {
+            this.scene.fog.color.setHex(finalFogColor);
+        }
         
-        if (this.sunLight) {
+        if (this.sunLight && this.sunLight.color && typeof this.sunLight.color.setHex === 'function') {
             this.sunLight.color.setHex(sunColor);
             this.sunLight.intensity = finalSunIntensity;
-            
-            // Elliptical arc with seasonal tilt
-            const tYear = this.timeCycle * 4; // full year cycle mapped to day/night phases
-            const seasonalTilt = Math.sin(tYear * 0.5) * 0.3; // slow tilt oscillation
-            const ellipseX = 200 * (0.7 + 0.3 * Math.sin(tYear * 0.2)); // slowly varying X axis
-            const ellipseY = 100 + 50 * Math.sin(tYear * 0.5); // slowly varying Y axis
-            const angle = tYear - Math.PI / 2;
-            this.sunLight.position.set(
-                Math.cos(angle) * ellipseX,
-                Math.sin(angle) * ellipseY * (0.5 + seasonalTilt) + 100,
-                Math.sin(angle) * ellipseX * 0.3
-            );
+            // Note: sunLight.position is dynamically locked to player vehicle in Game.updateCarLights()
+        }
+
+        if (this.skySphere && this.skySphere.material?.uniforms) {
+            const horiz = this.lerpColor(from.horizonColor || fogColor, to.horizonColor || fogColor, lerp);
+            this.skySphere.material.uniforms.topColor.value.setHex(finalSkyColor);
+            this.skySphere.material.uniforms.bottomColor.value.setHex(horiz);
         }
         
         if (this.ambientLight) {
@@ -678,10 +709,13 @@ export class EnhancedWeatherSystem {
     }
     
     getTimeOfDay() {
+        if (this.cycleSpeed === 0 && this.options.timeOfDay) {
+            return this.options.timeOfDay;
+        }
         const t = this.timeCycle;
-        if (t < 0.25) return 'day';
-        if (t < 0.5) return 'dawn';
-        if (t < 0.75) return 'sunset';
+        if (t >= 0.125 && t < 0.375) return 'dawn';
+        if (t >= 0.375 && t < 0.625) return 'day';
+        if (t >= 0.625 && t < 0.875) return 'sunset';
         return 'night';
     }
     
@@ -693,10 +727,12 @@ export class EnhancedWeatherSystem {
     
     setSunLight(light) {
         this.sunLight = light;
+        this.updateLighting();
     }
     
     setAmbientLight(light) {
         this.ambientLight = light;
+        this.updateLighting();
     }
     
     setClock(clock) {
@@ -745,6 +781,13 @@ export class EnhancedWeatherSystem {
     }
     
     // Trigger weather change
+    setTimeOfDay(tod) {
+        this.options.timeOfDay = tod;
+        const todMap = { dawn: 0.25, day: 0.5, sunset: 0.75, night: 0.98 };
+        this.timeCycle = todMap[tod] ?? 0.5;
+        this.updateLighting();
+    }
+
     setWeather(weather) {
         this.targetWeather = weather;
         this.weatherTransition = 1.0;

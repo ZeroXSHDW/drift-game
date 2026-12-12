@@ -803,37 +803,50 @@ export class AudioEngine {
     }
     
     update(delta) {
-        if (!this.enabled || !this.audioContext || !this.vehicle) return;
-        
+        if (!this.enabled || !this.audioContext || !this.engineAudio || !this.vehicle) return;
+
         if (this.audioContext.state === 'suspended') {
-            this.audioContext.resume();
+            // Wait for user gesture listener rather than spamming resume() 60x/sec
+            if (!this._gestureHooked && typeof window !== 'undefined') {
+                this._gestureHooked = true;
+                const unlock = () => {
+                    if (this.audioContext && this.audioContext.state === 'suspended') {
+                        this.audioContext.resume().catch(() => {});
+                    }
+                };
+                window.addEventListener('keydown', unlock, { once: true });
+                window.addEventListener('pointerdown', unlock, { once: true });
+            }
+            return;
         }
-        
+
         const vehicle = this.vehicle;
-        const rpm = vehicle.engine?.rpm || 800;
-        const load = vehicle.controls?.throttle || 0;
-        const gear = vehicle.transmission?.gear || 1;
+        const rpm = vehicle.getRPM?.() || vehicle.engineRPM || vehicle.engine?.rpm || 800;
+        const load = vehicle.throttle ?? vehicle.controls?.throttle ?? 0;
+        const gear = Math.max(1, Math.abs(vehicle.getGear?.() ?? vehicle.gear ?? vehicle.transmission?.gear ?? 1));
         const speed = vehicle.getSpeedKmh?.() || 0;
-        const turboPsi = vehicle.turbo?.boostPsi || 0;
-        
+        const turboPsi = (vehicle.boostPressure !== undefined ? vehicle.boostPressure * 14.5 : (vehicle.turbo?.boostPsi || 0));
+
         // Update engine audio
         this.engineAudio.setRpm(rpm);
         this.engineAudio.setLoad(load);
         this.engineAudio.setGear(gear);
         this.engineAudio.setTurboPsi(turboPsi);
-        
+
         // Wind noise
-        const speedRatio = Math.min(1, speed / 300);
-        this.windGain.gain.setTargetAtTime(
-            0.05 * speedRatio * speedRatio,
-            this.audioContext.currentTime,
-            0.2
-        );
-        this.windSource.playbackRate.setTargetAtTime(
-            0.5 + speedRatio,
-            this.audioContext.currentTime,
-            0.2
-        );
+        if (this.windGain && this.windSource) {
+            const speedRatio = Math.min(1, speed / 300);
+            this.windGain.gain.setTargetAtTime(
+                0.05 * speedRatio * speedRatio,
+                this.audioContext.currentTime,
+                0.2
+            );
+            this.windSource.playbackRate.setTargetAtTime(
+                0.5 + speedRatio,
+                this.audioContext.currentTime,
+                0.2
+            );
+        }
         
         // Tire squeal when sliding
         const maxSlip = Math.max(

@@ -70,9 +70,14 @@ export class TrackEvolution {
         this.rubberTexture.magFilter = THREE.LinearFilter;
         this.rubberTexture.needsUpdate = true;
         
-        // Grip multiplier texture (R = grip multiplier)
+        // Grip multiplier texture (R = grip multiplier, initialized to 1.0 base grip!)
+        const gripArr = new Float32Array(size * size * 4);
+        for (let i = 0; i < gripArr.length; i += 4) {
+            gripArr[i] = 1.0;
+            gripArr[i + 3] = 1.0;
+        }
         this.gripTexture = new THREE.DataTexture(
-            new Float32Array(size * size * 4),
+            gripArr,
             size, size,
             THREE.RGBAFormat,
             THREE.FloatType
@@ -252,10 +257,12 @@ export class TrackEvolution {
     
     // Get grip multiplier at world position
     getGripMultiplier(worldPos) {
+        if (!worldPos || !this.gripTexture?.image?.data) return 1.0;
         const uv = this.worldToTrackUV(worldPos);
         const texel = this.uvToTexel(uv);
         const idx = (texel.y * this.gridResolution + texel.x) * 4;
-        return this.gripTexture.image.data[idx];
+        const val = this.gripTexture.image.data[idx];
+        return (Number.isFinite(val) && val > 0.2) ? val : 1.0;
     }
     
     // Get rubber amount at world position
@@ -316,18 +323,27 @@ export class TrackEvolution {
     }
     
     _degradeRubber(delta) {
+        this._degradeAccum = (this._degradeAccum || 0) + delta;
+        if (this._degradeAccum < 2.0) return;
+        const dt = this._degradeAccum;
+        this._degradeAccum = 0;
+
         const data = this.rubberTexture.image.data;
         const gripData = this.gripTexture.image.data;
-        
+        let changed = false;
+
         for (let i = 0; i < data.length; i += 4) {
             if (data[i] > 0) {
-                data[i] = Math.max(0, data[i] - this.rubberDegradationRate * delta * 60);
+                data[i] = Math.max(0, data[i] - this.rubberDegradationRate * dt * 60);
                 gripData[i] = this.baseGrip + (data[i] / this.maxRubber) * this.maxGripBonus;
+                changed = true;
             }
         }
-        
-        this.rubberTexture.needsUpdate = true;
-        this.gripTexture.needsUpdate = true;
+
+        if (changed) {
+            this.rubberTexture.needsUpdate = true;
+            this.gripTexture.needsUpdate = true;
+        }
     }
     
     _updateMarbles(delta) {

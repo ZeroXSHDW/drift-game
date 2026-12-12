@@ -26,26 +26,35 @@ export class ECCPostProcessingManager {
         this.renderer = renderer;
         this.scene = scene;
         this.camera = camera;
-        this.options = {
-            enabled: options.enabled !== false,
-            chromaticAberration: { enabled: true, offset: 0.002, radialOffset: 0.0008 },
-            motionBlur: { enabled: true, intensity: 0.4, samples: 4, shutterAngle: 180.0 },
+        const DEFAULT_OPTIONS = {
+            enabled: options ? options.enabled !== false : true,
+            chromaticAberration: { enabled: true, offset: 0.0012, radialOffset: 0.0005 },
+            motionBlur: { enabled: false, intensity: 0.25, samples: 4, shutterAngle: 180.0 },
             colorGrade: { 
-                exposure: 1.1, contrast: 1.15, saturation: 1.15, warmth: 0.03,
+                exposure: 1.04, contrast: 1.12, saturation: 1.16, warmth: 0.02,
                 lift: new THREE.Vector3(0, 0, 0), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1),
-                filmCurve: 0.3, tint: 0, shadows: 0, highlights: 0,
-                vignetteAmount: 0, vignetteRadius: 1.0, vignetteFeather: 0.5
+                filmCurve: 0.25, tint: 0, shadows: 0, highlights: 0,
+                vignetteAmount: 0.22, vignetteRadius: 1.05, vignetteFeather: 0.65
             },
-            vignette: { enabled: true, intensity: 0.4, radius: 1.1, feather: 1.2, shape: 0.0, color: new THREE.Vector3(0, 0, 0) },
-            filmGrain: { enabled: false, intensity: 0.025, size: 1.0, grainType: 1, temporalJitter: 0.5 },
+            vignette: { enabled: false, intensity: 0.28, radius: 1.15, feather: 1.2, shape: 0.0, color: new THREE.Vector3(0, 0, 0) },
+            filmGrain: { enabled: false, intensity: 0.018, size: 1.0, grainType: 0, temporalJitter: 0.5 },
             depthOfField: { enabled: false, focalDistance: 15, focalLength: 0.04, aperture: 0.015, bokehShape: 0.0, maxBlur: 0.02, nearBlurMax: 0.015, farBlurMax: 0.02 },
             ssao: { enabled: false, kernelSize: 8, kernelRadius: 8, radius: 8, bias: 0.025, samples: 16 },
-            bloom: { strength: 1.3, radius: 0.6, threshold: 0.05, mips: 3 },
-            volumetricFog: { enabled: true, fogDensity: 0.1, fogHeight: 50.0, lightIntensity: 1.5, sunIntensity: 1.0, mieScattering: 0.005, rayleighScattering: 0.003 },
-            lensFlare: { enabled: true, threshold: 0.9, ghostCount: 8, anamorphicRatio: 2.39, flareTint: new THREE.Vector3(1.0, 0.8, 0.5) },
-            ssr: { enabled: false, thickness: 0.5, maxSteps: 32, fadeDistance: 50.0, fresnel: 0.025 },
-            ...options
+            bloom: { strength: 0.55, radius: 0.45, threshold: 0.72, mips: 3 },
+            volumetricFog: { enabled: false, fogDensity: 0.03, fogHeight: 50.0, lightIntensity: 1.0, sunIntensity: 0.8, mieScattering: 0.005, rayleighScattering: 0.003, windStrength: 0.3 },
+            lensFlare: { enabled: false, threshold: 0.92, ghostCount: 5, anamorphicRatio: 2.39, flareTint: new THREE.Vector3(1.0, 0.8, 0.5) },
+            ssr: { enabled: false, thickness: 0.5, maxSteps: 24, fadeDistance: 50.0, fresnel: 0.025 },
         };
+
+        this.options = { ...DEFAULT_OPTIONS };
+        // Merge nested option groups so partial overrides (e.g. a colorGrade
+        // with only exposure) do not wipe sibling defaults.
+        for (const key of Object.keys(DEFAULT_OPTIONS)) {
+            const override = (options && options[key]) || null;
+            if (override && typeof override === 'object') {
+                this.options[key] = { ...DEFAULT_OPTIONS[key], ...override };
+            }
+        }
 
         this.composer = null;
         this.passes = {};
@@ -144,25 +153,27 @@ export class ECCPostProcessingManager {
         this.customPasses.colorGrade.uniforms['vignetteFeather'].value = this.options.colorGrade.vignetteFeather;
         this.composer.addPass(this.customPasses.colorGrade);
 
-        // 6. Volumetric fog - atmospheric scattering and light rays
-        this.customPasses.volumetricFog = new ShaderPass(VolumetricFogShader);
-        this.customPasses.volumetricFog.uniforms['tDepth'].value = this.depthTexture;
-        this.customPasses.volumetricFog.uniforms['fogColor'].value = new THREE.Color(0x446688);
-        this.customPasses.volumetricFog.uniforms['fogDensity'].value = this.options.volumetricFog.fogDensity;
-        this.customPasses.volumetricFog.uniforms['fogHeight'].value = this.options.volumetricFog.fogHeight;
-        this.customPasses.volumetricFog.uniforms['lightPosition'].value = new THREE.Vector3(100, 200, 100);
-        this.customPasses.volumetricFog.uniforms['lightIntensity'].value = this.options.volumetricFog.lightIntensity;
-        this.customPasses.volumetricFog.uniforms['lightColor'].value = new THREE.Color(0xffeecc);
-        this.customPasses.volumetricFog.uniforms['timeOfDay'].value = 0.5;
-        this.customPasses.volumetricFog.uniforms['windDirection'].value = new THREE.Vector2(0.5, 0.0);
-        this.customPasses.volumetricFog.uniforms['windStrength'].value = this.options.volumetricFog.windStrength;
-        this.customPasses.volumetricFog.uniforms['cameraNear'].value = this.camera.near;
-        this.customPasses.volumetricFog.uniforms['cameraFar'].value = this.camera.far;
-        this.customPasses.volumetricFog.uniforms['sunDirection'].value = new THREE.Vector3(0.5, 0.7, 0.3).normalize();
-        this.customPasses.volumetricFog.uniforms['sunIntensity'].value = this.options.volumetricFog.sunIntensity;
-        this.customPasses.volumetricFog.uniforms['mieScattering'].value = this.options.volumetricFog.mieScattering;
-        this.customPasses.volumetricFog.uniforms['rayleighScattering'].value = this.options.volumetricFog.rayleighScattering;
-        this.composer.addPass(this.customPasses.volumetricFog);
+        // 6. Volumetric fog - atmospheric scattering and light rays (only when enabled)
+        if (this.options.volumetricFog.enabled) {
+            this.customPasses.volumetricFog = new ShaderPass(VolumetricFogShader);
+            this.customPasses.volumetricFog.uniforms['tDepth'].value = this.depthTexture;
+            this.customPasses.volumetricFog.uniforms['fogColor'].value = new THREE.Color(0x446688);
+            this.customPasses.volumetricFog.uniforms['fogDensity'].value = this.options.volumetricFog.fogDensity;
+            this.customPasses.volumetricFog.uniforms['fogHeight'].value = this.options.volumetricFog.fogHeight;
+            this.customPasses.volumetricFog.uniforms['lightPosition'].value = new THREE.Vector3(100, 200, 100);
+            this.customPasses.volumetricFog.uniforms['lightIntensity'].value = this.options.volumetricFog.lightIntensity;
+            this.customPasses.volumetricFog.uniforms['lightColor'].value = new THREE.Color(0xffeecc);
+            this.customPasses.volumetricFog.uniforms['timeOfDay'].value = 0.5;
+            this.customPasses.volumetricFog.uniforms['windDirection'].value = new THREE.Vector2(0.5, 0.0);
+            this.customPasses.volumetricFog.uniforms['windStrength'].value = this.options.volumetricFog.windStrength;
+            this.customPasses.volumetricFog.uniforms['cameraNear'].value = this.camera.near;
+            this.customPasses.volumetricFog.uniforms['cameraFar'].value = this.camera.far;
+            this.customPasses.volumetricFog.uniforms['sunDirection'].value = new THREE.Vector3(0.5, 0.7, 0.3).normalize();
+            this.customPasses.volumetricFog.uniforms['sunIntensity'].value = this.options.volumetricFog.sunIntensity;
+            this.customPasses.volumetricFog.uniforms['mieScattering'].value = this.options.volumetricFog.mieScattering;
+            this.customPasses.volumetricFog.uniforms['rayleighScattering'].value = this.options.volumetricFog.rayleighScattering;
+            this.composer.addPass(this.customPasses.volumetricFog);
+        }
 
         // 7. Lens flares - anamorphic lens flares for bright lights
         if (this.options.lensFlare.enabled) {

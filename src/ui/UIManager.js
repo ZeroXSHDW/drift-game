@@ -25,8 +25,11 @@ export class UIManager {
         this.setupMenuNavigation();
         this.loadSettings();
 
-        // Drift scoring panel (DOM-based, unique #drift-score-panel ids)
+        // Drift scoring state (integrated cleanly into top-center #hud-drift-master)
         this.driftScoreUI = new DriftScoreUI(this.game);
+        if (this.driftScoreUI.root) {
+            this.driftScoreUI.root.style.display = 'none';
+        }
 
         this.startIndicatorUpdates();
     }
@@ -75,6 +78,7 @@ export class UIManager {
     }
 
     updateTelemetryHUD(vehicle) {
+        if (!vehicle) return;
         // Tire temperatures
         const temps = vehicle.getTireTemperatures?.() || { fl: 80, fr: 80, rl: 80, rr: 80 };
         const wears = vehicle.getWheelData ? vehicle.getWheelData() : { fl: 0, fr: 0, rl: 0, rr: 0 };
@@ -123,59 +127,113 @@ export class UIManager {
                 driftMeter.dataset.zone = 'ok';
             }
         }
+
+        // Update drift zone bar in HUD middle
+        this.updateDriftZoneBar(vehicle);
+    }
+
+    updateDriftZoneBar(vehicle) {
+        if (!vehicle) return;
+
+        const signedAngle = vehicle.getDriftAngle();
+        const driftAngle = Math.abs(signedAngle);
+        const speed = vehicle.getSpeedKmh();
+        const isDrifting = driftAngle > 11 && speed > 18;
+
+        // Bidirectional slip meter (-60° .. 0° .. +60°)
+        const barLeft = document.getElementById('drift-angle-bar-left');
+        const barRight = document.getElementById('drift-angle-bar-right');
+        const normPct = Math.min(driftAngle / 58, 1) * 100;
+        if (barLeft && barRight) {
+            if (signedAngle > 0.5) {
+                barLeft.style.width = normPct.toFixed(1) + '%';
+                barRight.style.width = '0%';
+            } else if (signedAngle < -0.5) {
+                barRight.style.width = normPct.toFixed(1) + '%';
+                barLeft.style.width = '0%';
+            } else {
+                barLeft.style.width = '0%';
+                barRight.style.width = '0%';
+            }
+        }
+
+        // Grade badge & live drift run points
+        const gradeBadge = document.getElementById('drift-grade-badge');
+        if (gradeBadge) {
+            if (isDrifting) {
+                const grade = driftAngle > 46 ? 'SSS' : driftAngle > 36 ? 'S' : driftAngle > 26 ? 'A' : driftAngle > 18 ? 'B' : 'C';
+                gradeBadge.textContent = `${grade} DRIFT`;
+                gradeBadge.classList.add('drifting');
+            } else {
+                gradeBadge.textContent = 'READY';
+                gradeBadge.classList.remove('drifting');
+            }
+        }
+
+        // Sync run & best run scores from DriftScoreUI
+        if (this.driftScoreUI) {
+            const runEl = document.getElementById('drift-run-score');
+            const bestEl = document.getElementById('drift-best-run');
+            if (runEl) runEl.textContent = Math.floor(this.driftScoreUI.runScore || 0).toLocaleString();
+            if (bestEl) bestEl.textContent = Math.floor(this.driftScoreUI.bestRun || 0).toLocaleString();
+        }
+
+        // Combo decay bar
+        const decayFill = document.getElementById('combo-decay-fill');
+        if (decayFill && this.game) {
+            const timerPct = Math.max(0, Math.min(1, (this.game.driftComboTimer || 0) / 2.2)) * 100;
+            decayFill.style.width = timerPct.toFixed(1) + '%';
+        }
+
+        // SVG Radial Tachometer + Shift LEDs + Pedal Bars + E-Brake Indicator
+        const rpm = vehicle.getRPM ? vehicle.getRPM() : 800;
+        const redline = vehicle.redline || 7200;
+        const rpmRatio = Math.max(0, Math.min(1, rpm / redline));
+
+        const tachoArc = document.getElementById('tacho-arc-fill');
+        if (tachoArc) {
+            const arcLen = (rpmRatio * 335.1).toFixed(1);
+            tachoArc.setAttribute('stroke-dasharray', `${arcLen} 502.65`);
+        }
+
+        for (let i = 1; i <= 5; i++) {
+            const led = document.getElementById(`sled-${i}`);
+            if (!led) continue;
+            led.className = 's-led';
+            const thresh = 0.50 + i * 0.09;
+            if (rpmRatio >= thresh) {
+                led.classList.add(i <= 2 ? 'on-green' : i <= 4 ? 'on-amber' : 'on-red');
+            }
+        }
+
+        const thrFill = document.getElementById('pedal-thr-fill');
+        const brkFill = document.getElementById('pedal-brk-fill');
+        const hbkFill = document.getElementById('pedal-hbk-fill');
+        if (thrFill) thrFill.style.height = Math.round((vehicle.throttle || 0) * 100) + '%';
+        if (brkFill) brkFill.style.height = Math.round((vehicle.brake || 0) * 100) + '%';
+        if (hbkFill) hbkFill.style.height = (vehicle.handbrake ? 100 : 0) + '%';
+
+        const hbFlash = document.getElementById('handbrake-flash');
+        if (hbFlash) hbFlash.style.display = vehicle.handbrake ? 'block' : 'none';
+
+        const boostEl = document.getElementById('boost-value');
+        if (boostEl) {
+            const psi = Math.max(0, Math.round((vehicle.boostPressure || 0) * 14.5));
+            boostEl.textContent = String(psi);
+        }
+
+        // Legacy hooks
+        const fill = document.getElementById('drift-zone-fill');
+        if (fill) fill.style.width = Math.min(driftAngle / 60, 1) * 100 + '%';
+        const statusEl = document.getElementById('drift-zone-status');
+        if (statusEl) {
+            statusEl.textContent = isDrifting ? 'DRIFT RUN' : 'CURRENT DRIFT';
+            statusEl.style.color = isDrifting ? 'var(--accent-orange)' : '';
+        }
     }
 
     ensureTelemetryElements() {
-        let container = document.getElementById('telemetry-hud');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'telemetry-hud';
-            document.body.appendChild(container);
-            container.innerHTML = `
-                <div class="tele-container">
-                    <div class="tele-wheel">
-                        <div class="tele-label">FL TIRE</div>
-                        <div class="tele-value" id="tire-fl-temp">80°C</div>
-                        <div class="tele-value-small" id="brake-fl-temp">B: 20°C</div>
-                    </div>
-                    <div class="tele-wheel">
-                        <div class="tele-label">FR TIRE</div>
-                        <div class="tele-value" id="tire-fr-temp">80°C</div>
-                        <div class="tele-value-small" id="brake-fr-temp">B: 20°C</div>
-                    </div>
-                    <div class="tele-wheel">
-                        <div class="tele-label">RL TIRE</div>
-                        <div class="tele-value" id="tire-rl-temp">80°C</div>
-                        <div class="tele-value-small" id="brake-rl-temp">B: 20°C</div>
-                    </div>
-                    <div class="tele-wheel">
-                        <div class="tele-label">RR TIRE</div>
-                        <div class="tele-value" id="tire-rr-temp">80°C</div>
-                        <div class="tele-value-small" id="brake-rr-temp">B: 20°C</div>
-                    </div>
-                </div>
-                <div class="hud-footer">
-                    <div>
-                        <div class="tele-label">DRIFT GRADE</div>
-                        <div class="tele-value drift-grade" id="drift-grade">--</div>
-                    </div>
-                    <div>
-                        <div class="tele-label">SHIFT LIGHTS</div>
-                        <div id="shift-lights" class="shift-lights-container">
-                            <div class="shift-light" id="shift-light-1"></div>
-                            <div class="shift-light" id="shift-light-2"></div>
-                            <div class="shift-light" id="shift-light-3"></div>
-                            <div class="shift-light" id="shift-light-4"></div>
-                            <div class="shift-light" id="shift-light-5"></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="angle-meter-container">
-                    <div class="tele-label">DRIFT ANGLE</div>
-                    <div id="drift-angle-meter" class="drift-angle-meter"></div>
-                </div>
-            `;
-        }
+        // Integrated directly into index.html Motorsport HUD — never inject overlapping floating #telemetry-hud
     }
 
     // Helper for tire temperature CSS class toggling based on temperature
@@ -197,7 +255,7 @@ export class UIManager {
             el.classList.add('tire-overheat');
         }
         
-        el.textContent = Math.round(temp) + '°C';
+        el.textContent = Math.round(temp) + '°';
     }
 
     // Helper for brake temperature CSS class toggling based on temperature
@@ -219,7 +277,7 @@ export class UIManager {
             el.classList.add('brake-overheat');
         }
         
-        el.textContent = Math.round(temp) + '°C';
+        el.textContent = Math.round(temp) + '°';
     }
 
     calculateDriftGrade(angle, speed) {
@@ -320,56 +378,94 @@ export class UIManager {
     }
     
     renderStartScreen() {
-        // Show car grid inside the welcome menu
+        const currentCarId = this.game.cars.getCurrentCarId();
+        const currentTrackId = this.game.tracks.getCurrentTrackId();
+        const activeCar = this.game.cars.getCar(currentCarId);
+        const activeTrack = this.game.tracks.tracks[currentTrackId];
+
+        // Update active header label & center showroom spec card
+        const topComboLabel = document.getElementById('active-car-track-label');
+        if (topComboLabel && activeCar && activeTrack) {
+            topComboLabel.textContent = `${activeCar.name} · ${activeTrack.name}`;
+        }
+        const summaryEl = document.getElementById('active-showroom-summary');
+        if (summaryEl && activeCar && activeTrack) {
+            summaryEl.textContent = `${activeCar.name} (${Math.round(activeCar.specs.power * 1.34)} HP ${activeCar.drivetrain}) @ ${activeTrack.name}`;
+        }
+        const specCard = document.getElementById('showroom-spec-card');
+        if (specCard && activeCar) {
+            const hp = Math.round(activeCar.specs.power * 1.341);
+            specCard.innerHTML = `
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div style="font-weight:800;font-size:1.08rem;color:#fff;">${activeCar.name}</div>
+                        <div style="font-size:0.76rem;color:#94a3b8;">${activeCar.description}</div>
+                    </div>
+                    <span class="spec-tag ${activeCar.drivetrain.toLowerCase()}" style="font-size:0.76rem;padding:4px 10px;">${activeCar.drivetrain}</span>
+                </div>
+                <div class="spec-bars-grid">
+                    <div class="spec-bar-item"><span>POWER</span><strong>${hp} HP</strong></div>
+                    <div class="spec-bar-item"><span>TORQUE</span><strong>${activeCar.specs.torque} Nm</strong></div>
+                    <div class="spec-bar-item"><span>WEIGHT</span><strong>${activeCar.specs.mass} kg</strong></div>
+                    <div class="spec-bar-item"><span>REDLINE</span><strong>${activeCar.specs.redline} RPM</strong></div>
+                </div>
+            `;
+        }
+
+        // Populate 17 Cars Drawer
         const carContainer = document.getElementById('menu-car-selector');
         if (carContainer) {
             carContainer.innerHTML = '';
-
             this.carIds.forEach(id => {
                 const car = this.game.cars.getCar(id);
-                const active = id === this.game.cars.getCurrentCarId();
+                const active = id === currentCarId;
+                const hp = Math.round(car.specs.power * 1.341);
                 const card = document.createElement('div');
                 card.className = 'car-card' + (active ? ' active' : '');
                 card.innerHTML = `
                     <div class="car-card-thumb">${this.generateCarThumbnail(car)}</div>
-                    <span class="car-card-name">${car.name}</span>
-                    <span class="car-card-meta"><span class="category-label">${car.category}</span>·<span class="drivetrain-label">${car.drivetrain}</span></span>
+                    <div class="card-info">
+                        <span class="car-card-name">${car.name}</span>
+                        <span class="car-card-meta">${car.category}</span>
+                        <div class="spec-pills">
+                            <span class="spec-tag ${car.drivetrain.toLowerCase()}">${car.drivetrain}</span>
+                            <span class="spec-tag">${hp} HP</span>
+                            <span class="spec-tag">${car.specs.mass} kg</span>
+                        </div>
+                    </div>
                 `;
                 card.addEventListener('click', () => {
                     this.game.changeCar(id);
-                    this.renderPreviewCar();
-                    // Update hint with new car info
-                    const hint = document.getElementById('menu-car-hint');
-                    if (hint) {
-                        const car = this.game.cars.getCar(id);
-                        hint.textContent = car ? `${car.name} · ${car.specs.power} kW / ${car.specs.torque} Nm` : '';
-                    }
+                    this.renderStartScreen();
                 });
                 carContainer.appendChild(card);
             });
 
             const hint = document.getElementById('menu-car-hint');
-            if (hint) {
-                const car = this.game.cars.getCar(this.game.cars.getCurrentCarId());
-                hint.textContent = car ? `${car.name} · ${car.specs.power} kW / ${car.specs.torque} Nm` : '';
+            if (hint && activeCar) {
+                hint.textContent = `${activeCar.name} · ${Math.round(activeCar.specs.power * 1.341)} HP / ${activeCar.specs.torque} Nm`;
             }
         }
 
-        // Show track grid inside the welcome menu
+        // Populate 13 Tracks Drawer
         const trackContainer = document.getElementById('menu-track-selector');
         if (trackContainer) {
             trackContainer.innerHTML = '';
-
             this.trackIds.forEach(id => {
                 const track = this.game.tracks.tracks[id];
-                const active = id === this.game.tracks.getCurrentTrackId();
+                const active = id === currentTrackId;
                 const card = document.createElement('div');
                 card.className = 'track-card' + (active ? ' active' : '');
                 card.innerHTML = `
                     <div class="track-card-thumb">${this.generateTrackThumbnail(track)}</div>
-                    <span class="track-card-name">${track.name}</span>
-                    <span class="track-card-desc">${track.description}</span>
-                    <span class="track-card-diff ${track.difficulty}">${track.difficulty}</span>
+                    <div class="card-info">
+                        <span class="track-card-name">${track.name}</span>
+                        <span class="track-card-desc">${track.description}</span>
+                        <div class="spec-pills">
+                            <span class="spec-tag">${track.difficulty}</span>
+                            <span class="spec-tag">${track.timeOfDay.toUpperCase()}</span>
+                        </div>
+                    </div>
                 `;
                 card.addEventListener('click', () => {
                     this.game.changeTrack(id);
@@ -379,165 +475,27 @@ export class UIManager {
             });
 
             const hint = document.getElementById('menu-track-hint');
-            if (hint) {
-                const track = this.game.tracks.tracks[this.game.tracks.getCurrentTrackId()];
-                hint.textContent = track ? `${track.layout} · ${track.timeOfDay}` : '';
+            if (hint && activeTrack) {
+                hint.textContent = `${activeTrack.name} · ${activeTrack.timeOfDay.toUpperCase()}`;
             }
         }
     }
-    
-    // --- 3D Preview Canvas Management ---
+
+    // Live 3D Showroom Orbit uses the main WebGL scene directly (zero extra WebGL context or disposed car meshes!)
     createPreviewCanvas() {
-        if (this.previewCanvas) return;
-        
-        this.previewCanvas = document.createElement('canvas');
-        this.previewCanvas.id = 'car-preview-canvas';
-        this.previewCanvas.width = 800;
-        this.previewCanvas.height = 600;
-        this.previewCanvas.style.cssText = `
-            position: absolute;
-            width: 400px;
-            height: 300px;
-            border-radius: 12px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-            pointer-events: none;
-            z-index: 1500;
-        `;
-        
-        // Append to body so it renders behind menu (z-index 2000) but is visible
-        document.body.appendChild(this.previewCanvas);
-        
-        // Create Three.js renderer for preview
-        this.previewRenderer = new THREE.WebGLRenderer({ 
-            canvas: this.previewCanvas,
-            antialias: true,
-            alpha: true 
-        });
-        this.previewRenderer.setSize(400, 300);
-        this.previewRenderer.setPixelRatio(window.devicePixelRatio);
-        this.previewRenderer.shadowMap.enabled = true;
-        this.previewRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        
-        // Create preview scene
-        this.previewScene = new THREE.Scene();
-        this.previewScene.background = new THREE.Color(0x0a0a0f);
-        this.previewScene.fog = new THREE.FogExp2(0x0a0a0f, 0.002);
-        
-        // Create preview camera
-        this.previewCamera = new THREE.PerspectiveCamera(
-            65,
-            400 / 300,
-            0.1,
-            1000
-        );
-        
-        // Add lights
-        const ambientLight = new THREE.AmbientLight(0x444466, 0.6);
-        this.previewScene.add(ambientLight);
-        
-        const directionalLight = new THREE.DirectionalLight(0xffeecc, 2);
-        directionalLight.position.set(50, 100, 50);
-        directionalLight.castShadow = true;
-        directionalLight.shadow.camera.near = 0.1;
-        directionalLight.shadow.camera.far = 200;
-        directionalLight.shadow.camera.left = -50;
-        directionalLight.shadow.camera.right = 50;
-        directionalLight.shadow.camera.top = 50;
-        directionalLight.shadow.camera.bottom = -50;
-        this.previewScene.add(directionalLight);
-        
-        // Add ground plane
-        const groundGeometry = new THREE.PlaneGeometry(100, 100);
-        const groundMaterial = new THREE.MeshStandardMaterial({ 
-            color: 0x1a1a2e,
-            roughness: 0.8,
-            metalness: 0.2 
-        });
-        const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-        ground.rotation.x = -Math.PI / 2;
-        ground.position.y = -2;
-        ground.receiveShadow = true;
-        this.previewScene.add(ground);
-        
-        // Start render loop
-        this.animatePreview();
+        if (this.game?.game) {
+            this.game.game.showroomOrbitActive = true;
+        }
     }
-    
+
     destroyPreviewCanvas() {
-        // Cancel any pending animation frame
-        if (this.previewAnimationFrame !== null) {
-            cancelAnimationFrame(this.previewAnimationFrame);
-            this.previewAnimationFrame = null;
-        }
-        if (this.previewCanvas) {
-            this.previewCanvas.remove();
-            this.previewCanvas = null;
-        }
-        if (this.previewRenderer) {
-            this.previewRenderer.dispose();
-            this.previewRenderer = null;
-        }
-        if (this.previewScene) {
-            // Clean up meshes
-            while (this.previewScene.children.length > 0) {
-                const child = this.previewScene.children[0];
-                if (child.geometry) child.geometry.dispose();
-                if (child.material) {
-                    if (Array.isArray(child.material)) {
-                        child.material.forEach(mat => mat.dispose());
-                    } else {
-                        child.material.dispose();
-                    }
-                }
-                this.previewScene.remove(child);
-            }
-            this.previewScene = null;
-        }
-        if (this.previewCamera) {
-            this.previewCamera = null;
+        if (this.game?.game) {
+            this.game.game.showroomOrbitActive = false;
         }
     }
-    
+
     renderPreviewCar() {
-        if (!this.previewScene || !this.previewCamera) return;
-        
-        // Clear previous car
-        const carMeshes = this.previewScene.children.filter(child => 
-            child.userData.isPreviewCar
-        );
-        carMeshes.forEach(mesh => {
-            if (mesh.geometry) mesh.geometry.dispose();
-            if (mesh.material) {
-                if (Array.isArray(mesh.material)) {
-                    mesh.material.forEach(mat => mat.dispose());
-                } else {
-                    mesh.material.dispose();
-                }
-            }
-            this.previewScene.remove(mesh);
-        });
-        
-        // Get current car
-        const currentCarId = this.game.cars.getCurrentCarId();
-        const carMesh = this.game.cars.getCarMesh();
-        
-        if (!carMesh) return;
-        
-        // Clone the car mesh for preview
-        const previewCar = carMesh.clone(true);
-        previewCar.userData.isPreviewCar = true;
-        
-        // Position and scale for preview
-        previewCar.position.set(0, 0, 0);
-        previewCar.scale.set(0.8, 0.8, 0.8);
-        previewCar.castShadow = true;
-        previewCar.receiveShadow = true;
-        
-        // Add to preview scene
-        this.previewScene.add(previewCar);
-        
-        // Position camera to frame the car
-        this.positionCameraForCar(previewCar);
+        this.renderStartScreen();
     }
     
     positionCameraForCar(carMesh) {
@@ -698,17 +656,25 @@ export class UIManager {
             menu.classList.add('hidden');
         }
         
-        // Restore telemetry HUD visibility when menu is closed
-        const hud = document.getElementById('telemetry-hud');
+        if (this.game) {
+            this.game.showroomOrbitActive = false;
+        }
+
+        // Restore in-game HUD visibility when showroom closes
+        const hud = document.getElementById('hud');
         if (hud) {
-            hud.style.display = '';
+            hud.style.opacity = '1';
+        }
+        const telemHud = document.getElementById('telemetry-hud');
+        if (telemHud) {
+            telemHud.style.display = '';
         }
         
         this.menuVisible = false;
         document.getElementById('game-container')?.focus();
         
         // Restore camera position
-        if (this.cameraSnapshot && this.game.camera) {
+        if (this.cameraSnapshot && this.game?.camera) {
             this.game.camera.position.copy(this.cameraSnapshot.position);
             this.game.camera.quaternion.copy(this.cameraSnapshot.quaternion);
             this.game.camera.fov = this.cameraSnapshot.fov;
@@ -726,15 +692,27 @@ export class UIManager {
         }
         this.menuVisible = true;
         
-        // Hide telemetry HUD so it doesn't overlap the menu
-        const hud = document.getElementById('telemetry-hud');
-        if (hud) {
-            hud.style.display = 'none';
-        }
-        
-        // Save camera position before showing menu
-        if (this.game.camera) {
+        // Save camera position before switching to 3D showroom turntable orbit
+        if (this.game?.camera) {
             this.cameraSnapshot = this.game.camera.clone();
+        }
+        if (this.game) {
+            this.game.showroomOrbitActive = true;
+            this.game._wasInShowroom = false;
+        }
+
+        // Hide in-game HUD & tutorial hint pill so showroom framing is completely clean
+        const hud = document.getElementById('hud');
+        if (hud) {
+            hud.style.opacity = '0';
+        }
+        const hint = document.getElementById('hint-panel');
+        if (hint) {
+            hint.style.display = 'none';
+        }
+        const telemHud = document.getElementById('telemetry-hud');
+        if (telemHud) {
+            telemHud.style.display = 'none';
         }
         
         // Render start screen first (sets up UI elements before preview canvas overlay)
@@ -1802,7 +1780,7 @@ export class UIManager {
         }
     }
 
-    // Mini-map
+    // Bottom-Left Live Vector Circuit Minimap (never overlaps bottom-right SVG Tachometer!)
     ensureMiniMap() {
         let minimap = document.getElementById('minimap');
         if (!minimap) {
@@ -1810,90 +1788,125 @@ export class UIManager {
             minimap.id = 'minimap';
             minimap.style.cssText = `
                 position: fixed;
-                bottom: 20px;
-                right: 20px;
-                width: 180px;
-                height: 180px;
-                background: rgba(10,10,15,0.85);
-                border: 2px solid rgba(255,107,53,0.4);
-                border-radius: 50%;
+                bottom: 16px;
+                left: 16px;
+                width: 176px;
+                height: 176px;
+                background: rgba(9, 13, 22, 0.80);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 14px;
                 pointer-events: none;
                 z-index: 100;
                 overflow: hidden;
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
             `;
             document.body.appendChild(minimap);
 
             const canvas = document.createElement('canvas');
-            canvas.width = 180;
-            canvas.height = 180;
-            canvas.style.width = '180px';
-            canvas.style.height = '180px';
+            canvas.width = 176;
+            canvas.height = 176;
+            canvas.style.width = '176px';
+            canvas.style.height = '176px';
             minimap.appendChild(canvas);
             this.minimapCanvas = canvas;
             this.minimapCtx = canvas.getContext('2d');
-
-            // Player dot
-            const playerDot = document.createElement('div');
-            playerDot.style.cssText = `
-                position: absolute;
-                top: 50%; left: 50%;
-                width: 6px; height: 6px;
-                background: #00ccff;
-                border-radius: 50%;
-                transform: translate(-50%, -50%);
-                pointer-events: none;
-                z-index: 101;
-                box-shadow: 0 0 8px #00ccff;
-            `;
-            minimap.appendChild(playerDot);
-            this.minimapPlayerDot = playerDot;
         }
     }
 
     updateMiniMap(vehicle, track) {
         if (!this.minimapCtx) this.ensureMiniMap();
-        if (!vehicle || !track) return;
-        if (!vehicle.position) return;
+        if (!vehicle || !track || !vehicle.position) return;
 
         const ctx = this.minimapCtx;
-        const cx = 90, cy = 90;
-        const scale = 0.04; // world units to pixels
+        const W = 176, H = 176;
+        ctx.clearRect(0, 0, W, H);
 
-        ctx.clearRect(0, 0, 180, 180);
+        const sampled = track.sampledPoints;
+        if (sampled && sampled.length > 4) {
+            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+            for (let i = 0; i < sampled.length; i += 2) {
+                const p = sampled[i].pt;
+                if (p.x < minX) minX = p.x;
+                if (p.x > maxX) maxX = p.x;
+                if (p.z < minZ) minZ = p.z;
+                if (p.z > maxZ) maxZ = p.z;
+            }
+            const span = Math.max(maxX - minX, maxZ - minZ, 40);
+            const scale = (W - 32) / span;
+            const midX = (minX + maxX) * 0.5;
+            const midZ = (minZ + maxZ) * 0.5;
+            const toMap = (wx, wz) => [
+                W * 0.5 - (wx - midX) * scale,
+                H * 0.5 - (wz - midZ) * scale
+            ];
 
-        // Draw track bounds (approximate from cones)
-        ctx.strokeStyle = 'rgba(255,255,255,0.15)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 60, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Draw cones from track
-        if (track.cones) {
-            ctx.fillStyle = 'rgba(255,107,53,0.4)';
-            track.cones.forEach(cone => {
-                const dx = (cone.position.x - vehicle.position.x) * scale;
-                const dy = (cone.position.z - vehicle.position.z) * scale;
-                ctx.beginPath();
-                ctx.arc(cx + dx, cy + dy, 2, 0, Math.PI * 2);
-                ctx.fill();
+            // Outer road border
+            ctx.beginPath();
+            sampled.forEach((s, idx) => {
+                const [mx, my] = toMap(s.pt.x, s.pt.z);
+                if (idx === 0) ctx.moveTo(mx, my);
+                else ctx.lineTo(mx, my);
             });
-        }
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+            ctx.lineWidth = 8;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
 
-        // Draw player position indicator (centered, rotated)
-        ctx.save();
-        ctx.translate(cx, cy);
-        const yaw = vehicle.euler ? vehicle.euler.y : 0;
-        ctx.rotate(yaw);
-        ctx.fillStyle = '#00ccff';
-        ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.lineTo(4, 6);
-        ctx.lineTo(0, 2);
-        ctx.lineTo(-4, 6);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+            // Inner asphalt core
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.95)';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // Clipping zones
+            if (track.clippingZones) {
+                ctx.fillStyle = '#ff6b1a';
+                track.clippingZones.forEach(z => {
+                    const [zx, zy] = toMap(z.position.x, z.position.z);
+                    ctx.beginPath();
+                    ctx.arc(zx, zy, 3.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            // Start/Finish tick
+            const [sx, sy] = toMap(sampled[0].pt.x, sampled[0].pt.z);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(sx - 3, sy - 3, 6, 6);
+
+            // AI opponent dots
+            const aiList = this.game?.ai?.opponents || [];
+            ctx.fillStyle = '#fbbf24';
+            aiList.forEach(opp => {
+                if (opp.position) {
+                    const [ax, ay] = toMap(opp.position.x, opp.position.z);
+                    ctx.beginPath();
+                    ctx.arc(ax, ay, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+
+            // Player directional chevron
+            const [px, py] = toMap(vehicle.position.x, vehicle.position.z);
+            const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(vehicle.quaternion);
+            const headingAngle = Math.atan2(-fwd.x, -fwd.z);
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(headingAngle);
+            ctx.fillStyle = '#00e5ff';
+            ctx.shadowColor = '#00e5ff';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.moveTo(0, -7);
+            ctx.lineTo(5, 6);
+            ctx.lineTo(0, 3);
+            ctx.lineTo(-5, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
     }
     
     showPauseMenu() {

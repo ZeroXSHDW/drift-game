@@ -124,11 +124,11 @@ export class Game {
         // Trackside environment (trees, grandstands, fences, banners)
         this.trackside = new TracksideEnvironment(this.scene);
 
-        // Puddle system (wet track during rain)
-        this.puddles = new PuddleSystem(this.scene, this.weather);
-
         // Cloud system (animated skybox clouds)
         this.clouds = new CloudSystem(this.scene);
+
+// Puddle system (wet track during rain) - weather created below
+        this.puddles = new PuddleSystem(this.scene);
         this.physics = new PhysicsWorld();
         await this.physics.init();
 
@@ -212,11 +212,12 @@ export class Game {
         this.trackEvolution = new TrackEvolution(this.scene, this.ground, {
             trackWidth: 40,
             trackLength: 2000,
-            gridResolution: 512,
-            maxMarbles: 3000,
+            gridResolution: 128,
+            maxMarbles: 400,
             rubberDepositionRate: 0.002,
             rubberDegradationRate: 0.00002,
-            maxGripBonus: 0.25
+            maxGripBonus: 0.18,
+            useCompute: false
         });
         
         // Connect track evolution to physics
@@ -315,17 +316,16 @@ export class Game {
         // Telemetry
         this.telemetry = new TelemetrySystem({ maxFrames: 7200 });
         
-        // Advanced Telemetry HUD
+        // Advanced Telemetry HUD (hidden by default; toggle with F2 or HUD Telemetry button)
         this.advancedTelemetry = new AdvancedTelemetryHUD(this.renderer, {
             enabled: true,
-            visible: true,
+            visible: false,
             bufferSize: 600,
-            layout: 'full',
-            activeCharts: ['speed', 'rpm', 'throttle', 'brake', 'slipAngle', 'driftScore', 'tireTemp', 'gForce', 'aero', 'engineTorque', 'diffLock', 'boost']
+            layout: 'compact',
+            activeCharts: ['speed', 'rpm', 'throttle', 'brake', 'slipAngle', 'driftScore', 'tireTemp', 'gForce', 'boost']
         });
 
-        // Start render loop
-        this.animate();
+        // Render loop is now driven by main.js gameLoop() - single render loop
     }
 
     createRenderer() {
@@ -336,19 +336,33 @@ export class Game {
         
         this.renderer = new THREE.WebGLRenderer({
             antialias: true,
-            alpha: true,
+            alpha: false,
             powerPreference: 'high-performance',
             precision: 'highp'
         });
+        // Detect CPU software rasterizer (SwiftShader in headless CI) so software GL runs at 30-60 FPS,
+        // while real hardware GPUs get full 2048x2048 PCFSoftShadowMap + ECC bloom/color-grade pipeline!
+        let isSoftwareGL = false;
+        try {
+            const gl = this.renderer.getContext();
+            const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+            const rendererName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+            isSoftwareGL = /SwiftShader|llvmpipe|Software/i.test(rendererName);
+        } catch {}
+        this.isSoftwareGL = isSoftwareGL;
+
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.setPixelRatio(qSettings.pixelRatio);
-        this.renderer.shadowMap.enabled = true;
+        this.renderer.setPixelRatio(isSoftwareGL ? 1 : Math.min(qSettings.pixelRatio || 1.5, 2));
+        this.renderer.shadowMap.enabled = !isSoftwareGL;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        this.renderer.shadowMap.autoUpdate = false;
-        this.renderer.shadowMap.needsUpdate = true;
+        this.renderer.shadowMap.autoUpdate = !isSoftwareGL;
+        this.renderer.shadowMap.needsUpdate = !isSoftwareGL;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.5;
+        this.renderer.toneMappingExposure = 1.12;
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        if (isSoftwareGL) {
+            this.eccEnabled = false;
+        }
         // autoReset=true (default) makes each EffectComposer pass reset renderer.info,
         // so post-frame reads only show the final fullscreen pass. Disable it and call
         // renderer.info.reset() manually at frame start in gameLoop() so stats accumulate
@@ -366,8 +380,8 @@ export class Game {
 
     createScene() {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x0a0a0f);
-        this.scene.fog = new THREE.FogExp2(0x0a0a0f, 0.0018);
+        this.scene.background = new THREE.Color(0x284b73);
+        this.scene.fog = new THREE.FogExp2(0x3a5575, 0.00085);
     }
 
     createCamera() {
@@ -384,113 +398,99 @@ export class Game {
         const qSettings = this.qualityManager?.getCurrentSettings() || { 
             shadowMapSize: { sun: 2048, track: 512 } 
         };
-        const sunShadowSize = qSettings.shadowMapSize.sun;
-        const trackShadowSize = qSettings.shadowMapSize.track;
+        const sunShadowSize = Math.min(qSettings.shadowMapSize.sun || 2048, 2048);
         
-        // Ambient light - soft base
-        this.ambientLight = new THREE.AmbientLight(0x444466, 0.45);
+        // Ambient light - rich cool shadow fill
+        this.ambientLight = new THREE.AmbientLight(0x556688, 0.55);
         this.scene.add(this.ambientLight);
 
-        // Sun / directional light - strong, high quality shadows
-        this.sunLight = new THREE.DirectionalLight(0xffeecc, 3.5);
-        this.sunLight.position.set(100, 250, 60);
+        // Sun / directional key light - dynamic tight shadow frustum tracks the player car
+        this.sunLightOffset = new THREE.Vector3(75, 130, 55);
+        this.sunLight = new THREE.DirectionalLight(0xfff0dd, 2.6);
+        this.sunLight.position.copy(this.sunLightOffset);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.width = sunShadowSize;
         this.sunLight.shadow.mapSize.height = sunShadowSize;
-        this.sunLight.shadow.camera.near = 0.5;
-        this.sunLight.shadow.camera.far = 2000;
-        this.sunLight.shadow.camera.left = -400;
-        this.sunLight.shadow.camera.right = 400;
-        this.sunLight.shadow.camera.top = 400;
-        this.sunLight.shadow.camera.bottom = -400;
-        this.sunLight.shadow.bias = -0.0005;
-        this.sunLight.shadow.normalBias = 0.02;
-        this.sunLight.shadow.autoUpdate = false;
+        this.sunLight.shadow.camera.near = 10;
+        this.sunLight.shadow.camera.far = 360;
+        this.sunLight.shadow.camera.left = -65;
+        this.sunLight.shadow.camera.right = 65;
+        this.sunLight.shadow.camera.top = 65;
+        this.sunLight.shadow.camera.bottom = -65;
+        this.sunLight.shadow.bias = -0.0004;
+        this.sunLight.shadow.normalBias = 0.025;
+        this.sunLight.shadow.autoUpdate = true;
         this.scene.add(this.sunLight);
+        this.scene.add(this.sunLight.target);
 
-        // Sun visual (glowing orb)
-        const sunGeo = new THREE.SphereGeometry(12, 48, 48);
-        const sunMat = new THREE.MeshBasicMaterial({ color: 0xffeecc });
+        // Sun visual (glowing golden-hour orb)
+        const sunGeo = new THREE.SphereGeometry(16, 32, 32);
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xffeedd });
         this.sunMesh = new THREE.Mesh(sunGeo, sunMat);
-        this.sunMesh.position.copy(this.sunLight.position);
+        this.sunMesh.position.set(300, 420, 220);
         this.scene.add(this.sunMesh);
 
-        // Fill lights for softer shadows
-        const fill1 = new THREE.DirectionalLight(0x4466ff, 0.3);
-        fill1.position.set(-120, 100, -120);
+        // Rim / counter-fill directional lights (no shadow samplers to stay well below 16 WebGL sampler cap)
+        const fill1 = new THREE.DirectionalLight(0x6699ff, 0.45);
+        fill1.position.set(-120, 90, -110);
         this.scene.add(fill1);
 
-        const fill2 = new THREE.DirectionalLight(0xff4444, 0.2);
-        fill2.position.set(120, 100, 120);
+        const fill2 = new THREE.DirectionalLight(0xff8855, 0.25);
+        fill2.position.set(110, 55, -130);
         this.scene.add(fill2);
 
-        // Hemisphere light for environment bounce
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444466, 0.7);
-        this.scene.add(hemiLight);
+        // Hemisphere sky/asphalt bounce
+        this.hemiLight = new THREE.HemisphereLight(0x99bbff, 0x222533, 0.85);
+        this.scene.add(this.hemiLight);
 
-        // Practical area lights for atmosphere
-        const areaLight = new THREE.RectAreaLight(0xffffff, 10, 100, 60);
-        areaLight.position.set(0, 50, -70);
-        areaLight.lookAt(0, 0, 0);
-        this.scene.add(areaLight);
+        // Car headlight projection SpotLight (single efficient forward beam for night/dusk tracks)
+        this.carBeamLight = new THREE.SpotLight(0xeef6ff, 0, 75, Math.PI / 4.2, 0.55, 1.2);
+        this.carBeamLight.castShadow = false;
+        this.scene.add(this.carBeamLight);
+        this.scene.add(this.carBeamLight.target);
 
-        // Car headlights (project forward from car)
         this.headlights = [];
-        const headlightGeo = new THREE.SphereGeometry(0.3, 16, 16);
-        const headlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-        for (let i = 0; i < 2; i++) {
-            const hl = new THREE.Mesh(headlightGeo, headlightMat);
-            hl.position.set(i === 0 ? -0.8 : 0.8, 0.5, 2.2);
-            hl.visible = false;
-            this.headlights.push(hl);
-        }
-
-        // Car taillights (red, at rear)
         this.taillights = [];
-        const taillightGeo = new THREE.SphereGeometry(0.25, 16, 16);
-        const taillightMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
-        for (let i = 0; i < 2; i++) {
-            const tl = new THREE.Mesh(taillightGeo, taillightMat);
-            tl.position.set(i === 0 ? -0.8 : 0.8, 0.5, -2.2);
-            tl.visible = false;
-            this.taillights.push(tl);
-        }
 
-        // Track floodlights (night racing) - quality adjusted count
+        // Stadium / Touge floodlight towers (4 key non-shadow SpotLights + emissive bloom heads)
         this.trackLights = [];
         const lightPositions = [
-            [-100, 30, -100], [100, 30, -100], [-100, 30, 100], [100, 30, 100],
-            [-150, 30, 0], [150, 30, 0], [0, 30, -150], [0, 30, 150],
-            [-200, 30, -50], [200, 30, -50], [-200, 30, 50], [200, 30, 50]
+            [-75, 28, -75], [75, 28, -75], [-75, 28, 75], [75, 28, 75]
         ];
-        
-        // Reduce track lights on lower quality
-        const maxTrackLights = trackShadowSize >= 512 ? 12 : (trackShadowSize >= 256 ? 8 : 4);
-        const usedPositions = lightPositions.slice(0, maxTrackLights);
-        
-        usedPositions.forEach((pos, i) => {
-            const light = new THREE.SpotLight(0xffffff, 2.5, 250, Math.PI / 6, 0.5, 1);
-            light.position.set(pos[0], pos[1], pos[2]);
-            light.lookAt(0, 0, 0);
-            light.castShadow = true;
-            light.shadow.mapSize.width = trackShadowSize;
-            light.shadow.mapSize.height = trackShadowSize;
-            this.scene.add(light);
 
-            const fixtureGeo = new THREE.CylinderGeometry(0.6, 0.4, 1.2, 8);
-            const fixtureMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
-            const fixture = new THREE.Mesh(fixtureGeo, fixtureMat);
+        lightPositions.forEach((pos) => {
+            const light = new THREE.SpotLight(0xfff4e0, 1.2, 220, Math.PI / 3.5, 0.65, 1.0);
+            light.position.set(pos[0], pos[1], pos[2]);
+            light.target.position.set(pos[0] * 0.45, 0, pos[2] * 0.45);
+            light.castShadow = false;
+            this.scene.add(light);
+            this.scene.add(light.target);
+
+            const towerGroup = new THREE.Group();
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2f3a, metalness: 0.7, roughness: 0.4 });
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, pos[1], 10), poleMat);
+            pole.position.set(pos[0], pos[1] * 0.5, pos[2]);
+            pole.castShadow = true;
+            towerGroup.add(pole);
+
+            const headMat = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                emissive: 0xffeed0,
+                emissiveIntensity: 2.2,
+                roughness: 0.2
+            });
+            const fixture = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 0.7), headMat);
             fixture.position.set(pos[0], pos[1], pos[2]);
-            fixture.lookAt(0, 0, 0);
-            this.scene.add(fixture);
+            fixture.lookAt(pos[0] * 0.45, 0, pos[2] * 0.45);
+            towerGroup.add(fixture);
+            this.scene.add(towerGroup);
 
             this.trackLights.push({ light, fixture });
         });
     }
 
     createSkybox() {
-        const skyGeo = new THREE.SphereGeometry(1500, 128, 128);
-        skyGeo.scale(-1, 1, 1);
+        const skyGeo = new THREE.SphereGeometry(1500, 64, 32);
 
         const skyVert = `
             varying vec3 vWorldPosition;
@@ -537,298 +537,135 @@ export class Game {
 
         const skyMat = new THREE.ShaderMaterial({
             uniforms: {
-                topColor: { value: new THREE.Color(0x446688) },
-                bottomColor: { value: new THREE.Color(0x0a0a0f) },
-                offset: { value: 0.1 },
-                sunIntensity: { value: 1.0 },
+                topColor: { value: new THREE.Color(0x1b4b8a) },
+                bottomColor: { value: new THREE.Color(0x9ec5e8) },
+                offset: { value: 0.12 },
+                sunIntensity: { value: 0.85 },
                 starIntensity: { value: 0.0 },
                 time: { value: 0.0 }
             },
             vertexShader: skyVert,
             fragmentShader: skyFrag,
             side: THREE.BackSide,
-            depthWrite: false
+            depthWrite: false,
+            fog: false
         });
 
         this.skySphere = new THREE.Mesh(skyGeo, skyMat);
+        // EnhancedWeatherSystem manages the active 2400m dynamic cloud/sun sky dome
+        this.skySphere.visible = false;
         this.scene.add(this.skySphere);
     }
 
     createGround() {
-        const qSettings = this.qualityManager?.getCurrentSettings() || { groundSegments: 128 };
-        const segments = qSettings.groundSegments;
-        
-        // Main track surface with detailed geometry
-        const groundGeo = new THREE.PlaneGeometry(6000, 6000, segments, segments);
+        // Procedural micro-textured ground surface (paddock concrete / dark tarmac apron)
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#14171f';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 6500; i++) {
+            const v = 22 + ((Math.random() * 18) | 0);
+            ctx.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
+            ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+        }
+        const groundTex = new THREE.CanvasTexture(canvas);
+        groundTex.wrapS = THREE.RepeatWrapping;
+        groundTex.wrapT = THREE.RepeatWrapping;
+        groundTex.repeat.set(220, 220);
+        groundTex.anisotropy = 8;
+
+        const groundGeo = new THREE.PlaneGeometry(4000, 4000, 32, 32);
         const groundMat = new THREE.MeshStandardMaterial({
-            color: 0x1a1a25,
-            roughness: 0.88,
-            metalness: 0.12,
-            envMapIntensity: 1.0
+            map: groundTex,
+            color: 0xffffff,
+            roughness: 0.9,
+            metalness: 0.08,
+            envMapIntensity: 0.55
         });
         const ground = new THREE.Mesh(groundGeo, groundMat);
         ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.02;
         ground.receiveShadow = true;
         ground.name = 'ground';
+        this.ground = ground;
         this.scene.add(ground);
-
-        // Track inner surface (asphalt)
-        const trackGeo = new THREE.CircleGeometry(500, Math.max(64, segments / 2));
-        trackGeo.rotateX(-Math.PI / 2);
-        const trackMat = new THREE.MeshStandardMaterial({
-            color: 0x2a2a35,
-            roughness: 0.82,
-            metalness: 0.15,
-            envMapIntensity: 1.0
-        });
-        const track = new THREE.Mesh(trackGeo, trackMat);
-        track.position.y = 0.04;
-        track.name = 'track-surface';
-        this.scene.add(track);
-
-        // Track outer markings
-        const markGeo = new THREE.RingGeometry(480, 495, Math.max(64, segments / 2));
-        markGeo.rotateX(-Math.PI / 2);
-        const markMat = new THREE.MeshBasicMaterial({
-            color: 0x3a3a4a,
-            transparent: true,
-            opacity: 0.7
-        });
-        const trackMark = new THREE.Mesh(markGeo, markMat);
-        trackMark.position.y = 0.06;
-        trackMark.name = 'track-marks';
-        this.scene.add(trackMark);
-
-        // Kerbs / curbing (red and white)
-        const kerbGeo = new THREE.RingGeometry(495, 510, Math.max(128, segments));
-        kerbGeo.rotateX(-Math.PI / 2);
-        const kerbMat = new THREE.MeshStandardMaterial({
-            color: 0xff0000,
-            roughness: 0.6,
-            metalness: 0.1
-        });
-        const kerb = new THREE.Mesh(kerbGeo, kerbMat);
-        kerb.position.y = 0.03;
-        kerb.name = 'kerb';
-        this.scene.add(kerb);
-
-        // Inner kerb (white)
-        const innerKerbGeo = new THREE.RingGeometry(470, 485, Math.max(64, segments / 2));
-        innerKerbGeo.rotateX(-Math.PI / 2);
-        const innerKerbMat = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            roughness: 0.7,
-            metalness: 0.05
-        });
-        const innerKerb = new THREE.Mesh(innerKerbGeo, innerKerbMat);
-        innerKerb.position.y = 0.05;
-        innerKerb.name = 'inner-kerb';
-        this.scene.add(innerKerb);
-
-        const gridHelper = new THREE.GridHelper(6000, 600, 0x333355, 0x1a1a2e);
-        gridHelper.position.y = 0.02;
-        this.scene.add(gridHelper);
-        
-        // Create procedural car for visual representation
-        this.createProceduralCar();
     }
 
     createProceduralCar() {
-        // Create a simple car mesh with wheels for tire deformation visualization
-        const carGroup = new THREE.Group();
-        carGroup.name = 'procedural-car';
-        
-        // Car body (simple box for now)
-        const bodyGeo = new THREE.BoxGeometry(2.8, 0.6, 4.5);
-        const bodyMat = new THREE.MeshPhysicalMaterial({
-            color: 0xff3366,
-            metalness: 0.85,
-            roughness: 0.18,
-            clearcoat: 1.0,
-            clearcoatRoughness: 0.16
-        });
-        const body = new THREE.Mesh(bodyGeo, bodyMat);
-        body.position.y = 0.8;
-        body.castShadow = true;
-        carGroup.add(body);
-        
-        // Cockpit
-        const cockpitGeo = new THREE.BoxGeometry(1.4, 0.4, 1.8);
-        const cockpitMat = new THREE.MeshStandardMaterial({
-            color: 0x111111,
-            metalness: 0.2,
-            roughness: 0.4
-        });
-        const cockpit = new THREE.Mesh(cockpitGeo, cockpitMat);
-        cockpit.position.set(0, 1.2, -0.3);
-        cockpit.castShadow = true;
-        carGroup.add(cockpit);
-        
-        // Wheels - 4 wheel groups
-        const wheelPositions = [
-            { pos: new THREE.Vector3(-1.42, 0.35, 2.05), name: 'fl' },  // Front Left
-            { pos: new THREE.Vector3(1.42, 0.35, 2.05), name: 'fr' },   // Front Right
-            { pos: new THREE.Vector3(-1.42, 0.35, -2.05), name: 'rl' }, // Rear Left
-            { pos: new THREE.Vector3(1.42, 0.35, -2.05), name: 'rr' }  // Rear Right
-        ];
-        
-        const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.22, 32);
-        wheelGeo.rotateZ(Math.PI / 2);
-        const tireMat = new THREE.MeshStandardMaterial({
-            color: 0x080808,
-            roughness: 0.98,
-            metalness: 0.02
-        });
-        const rimMat = new THREE.MeshStandardMaterial({
-            color: 0x333333,
-            metalness: 0.95,
-            roughness: 0.12
-        });
-        
-        this.carWheelMeshes = {};
-        
-        wheelPositions.forEach(({ pos, name }) => {
-            const wheelGroup = new THREE.Group();
-            wheelGroup.name = `wheel_${name}`;
-            
-            // Tire
-            const tire = new THREE.Mesh(wheelGeo, tireMat);
-            tire.castShadow = true;
-            tire.receiveShadow = true;
-            wheelGroup.add(tire);
-            
-            // Rim
-            const rimGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.24, 32);
-            rimGeo.rotateZ(Math.PI / 2);
-            const rim = new THREE.Mesh(rimGeo, rimMat);
-            rim.castShadow = true;
-            wheelGroup.add(rim);
-            
-            wheelGroup.position.copy(pos);
-            carGroup.add(wheelGroup);
-            
-            this.carWheelMeshes[name] = wheelGroup;
-        });
-        
-        // Position car at start
-        carGroup.position.set(0, 0, 0);
-        this.scene.add(carGroup);
-        
-        this.proceduralCar = carGroup;
-        
-        // Initialize tire deformation manager with procedural car wheels
-        this.tireDeformationManager = new TireDeformationManager(
-            null, // vehicle reference set later
-            carGroup,
-            {
-                wheelRadius: 0.35,
-                wheelWidth: 0.22,
-                frontPressure: 2.2,
-                rearPressure: 2.2
-            }
-        );
-        
-        // Override the wheel meshes in the manager to use our procedural wheels
-        this.tireDeformationManager.wheelMeshes = {
-            fl: this.carWheelMeshes.fl,
-            fr: this.carWheelMeshes.fr,
-            rl: this.carWheelMeshes.rl,
-            rr: this.carWheelMeshes.rr
-        };
-        
-        // Recreate visualizers with correct meshes
-        this.tireDeformationManager.visualizers = {};
-        Object.keys(this.tireDeformationManager.wheelMeshes).forEach(key => {
-            const mesh = this.tireDeformationManager.wheelMeshes[key];
-            if (mesh) {
-                // Find the tire mesh inside the wheel group
-                mesh.traverse(child => {
-                    if (child.isMesh && child.geometry && child.geometry.type === 'CylinderGeometry') {
-                        this.tireDeformationManager.visualizers[key] = new TireDeformationVisualizer(child, {
-                            wheelRadius: 0.35,
-                            wheelWidth: 0.22
-                        });
-                    }
-                });
-            }
-        });
+        // Legacy placeholder disabled: CarManager renders the active sculpted 3D drift car
     }
 
     createTrackEnvironment() {
-        // Track barriers / tire walls around perimeter
+        // Outer arena perimeter wall + emissive safety chevrons (zero expensive PointLights)
         const barrierGroup = new THREE.Group();
-        const barrierGeo = new THREE.BoxGeometry(2.5, 1.2, 5);
+        const barrierGeo = new THREE.BoxGeometry(3.0, 1.1, 14);
         const barrierMat = new THREE.MeshStandardMaterial({
-            color: 0x2a2a2a,
-            roughness: 0.85,
-            metalness: 0.2
+            color: 0x222631,
+            roughness: 0.82,
+            metalness: 0.25
         });
+        const beaconMatOrange = new THREE.MeshStandardMaterial({
+            color: 0xff6b2b,
+            emissive: 0xff5500,
+            emissiveIntensity: 1.6,
+            roughness: 0.3
+        });
+        const beaconMatWhite = new THREE.MeshStandardMaterial({
+            color: 0xeef4ff,
+            emissive: 0x88bbff,
+            emissiveIntensity: 0.9,
+            roughness: 0.3
+        });
+        const stripGeo = new THREE.BoxGeometry(0.35, 0.22, 12.5);
 
-        const barrierCount = 96;
-        const trackRadius = 680;
+        const barrierCount = 64;
+        const trackRadius = 340;
         for (let i = 0; i < barrierCount; i++) {
             const angle = (i / barrierCount) * Math.PI * 2;
             const x = Math.cos(angle) * trackRadius;
             const z = Math.sin(angle) * trackRadius;
 
             const barrier = new THREE.Mesh(barrierGeo, barrierMat);
-            barrier.position.set(x, 0.6, z);
-            barrier.rotation.y = angle;
-            barrier.castShadow = true;
+            barrier.position.set(x, 0.55, z);
+            barrier.rotation.y = -angle;
             barrier.receiveShadow = true;
+
+            const strip = new THREE.Mesh(stripGeo, i % 2 === 0 ? beaconMatOrange : beaconMatWhite);
+            strip.position.set(-1.38, 0.3, 0);
+            barrier.add(strip);
             barrierGroup.add(barrier);
-
-            // Tire stack on top
-            const tireGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.5, 24);
-            const tireMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 });
-            const tire = new THREE.Mesh(tireGeo, tireMat);
-            tire.position.set(0, 0.85, 0);
-            tire.castShadow = true;
-            barrier.add(tire);
-
-            // Barrier light on top (for night)
-            const barrierLight = new THREE.PointLight(0xffffff, 0.5, 15);
-            barrierLight.position.set(0, 1.5, 0);
-            barrier.add(barrierLight);
         }
-        this.trackBarriers = barrierGroup;
-        this.scene.add(barrierGroup);
 
-        // Environment props (cones, light poles, signs)
-        const propsGroup = new THREE.Group();
-
-        for (let i = 0; i < 80; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const radius = 500 + Math.random() * 200;
-            const x = Math.cos(angle) * radius;
-            const z = Math.sin(angle) * radius;
-
-            if (Math.random() > 0.5) {
-                // Traffic cone
-                const coneGeo = new THREE.ConeGeometry(0.5, 1.2, 12);
-                coneGeo.translate(0, 0.6, 0);
-                const coneMat = new THREE.MeshStandardMaterial({ color: 0xff6600 });
-                const cone = new THREE.Mesh(coneGeo, coneMat);
-                cone.position.set(x, 0.6, z);
-                cone.castShadow = true;
-                propsGroup.add(cone);
-            } else {
-                // Light pole
-                const poleGeo = new THREE.CylinderGeometry(0.2, 0.2, 10, 12);
-                const poleMat = new THREE.MeshStandardMaterial({ color: 0x555555 });
-                const pole = new THREE.Mesh(poleGeo, poleMat);
-                pole.position.set(x, 5, z);
-                pole.castShadow = true;
-                propsGroup.add(pole);
-
-                // Pole light
-                const poleLight = new THREE.PointLight(0xffeecc, 0.3, 20);
-                poleLight.position.set(x, 10, z);
-                propsGroup.add(poleLight);
+        // Distant city/mountain horizon silhouette ring for depth & skyline parallax
+        const skylineGroup = new THREE.Group();
+        const skylineMat = new THREE.MeshStandardMaterial({
+            color: 0x0d121c,
+            roughness: 0.95,
+            metalness: 0.1
+        });
+        const winMat = new THREE.MeshBasicMaterial({ color: 0xffb35c, transparent: true, opacity: 0.35 });
+        for (let i = 0; i < 48; i++) {
+            const angle = (i / 48) * Math.PI * 2;
+            const dist = 480 + (i % 5) * 38;
+            const h = 22 + ((i * 19) % 58);
+            const w = 24 + ((i * 11) % 26);
+            const bld = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), skylineMat);
+            bld.position.set(Math.cos(angle) * dist, h * 0.5 - 1, Math.sin(angle) * dist);
+            bld.rotation.y = -angle;
+            if (i % 3 === 0) {
+                const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 1.2, w + 0.3), winMat);
+                band.position.y = h * 0.32;
+                bld.add(band);
             }
+            skylineGroup.add(bld);
         }
-        this.environmentProps = propsGroup;
-        this.scene.add(propsGroup);
+
+        this.trackBarriers = barrierGroup;
+        this.environmentProps = skylineGroup;
+        this.scene.add(barrierGroup);
+        this.scene.add(skylineGroup);
     }
 
     onQualityChange(preset, settings, oldPreset) {
@@ -842,21 +679,19 @@ export class Game {
         }
         
         // Update post-processing settings
-        if (this.eccPostProcessing && settings.postProcessing.eccEnabled) {
+        if (this.eccPostProcessing && settings.postProcessing.eccEnabled && typeof this.eccPostProcessing.updateSettings === 'function') {
             this.eccPostProcessing.updateSettings(settings.postProcessing);
         }
-        if (this.postProcessing) {
-            this.postProcessing.updateSettings({
-                bloomStrength: settings.postProcessing.bloom.strength,
-                bloomRadius: settings.postProcessing.bloom.radius,
-                bloomThreshold: settings.postProcessing.bloom.threshold
-            });
+        if (this.postProcessing && typeof this.postProcessing.setBloom === 'function') {
+            this.postProcessing.setBloom(settings.postProcessing.bloom.strength, settings.postProcessing.bloom.radius, settings.postProcessing.bloom.threshold);
         }
         
         // Update particle system max particles
-        if (this.particles) {
+        if (this.particles && typeof this.particles.setMaxParticles === 'function') {
             this.particles.setMaxParticles(settings.particles.maxParticles);
-            this.particles.lodDistances = settings.carDetail.lodDistances;
+            if (settings.carDetail && settings.carDetail.lodDistances) {
+                this.particles.lodDistances = settings.carDetail.lodDistances;
+            }
         }
         
         // Update physics sub-steps
@@ -865,8 +700,10 @@ export class Game {
         }
         
         // Update environment map resolution
-        if (this.environment) {
+        if (this.environment && typeof this.environment.setResolution === 'function') {
             this.environment.setResolution(settings.reflections.envMapResolution);
+        }
+        if (this.environment && typeof this.environment.setUpdateRate === 'function') {
             this.environment.setUpdateRate(settings.reflections.updateRate);
         }
         
@@ -928,15 +765,19 @@ export class Game {
         // Update sun shadow
         this.sunLight.shadow.mapSize.width = shadowMapSize.sun;
         this.sunLight.shadow.mapSize.height = shadowMapSize.sun;
-        this.sunLight.shadow.map.dispose();
-        this.sunLight.shadow.map = null; // Will be recreated on next render
+        if (this.sunLight.shadow.map) {
+            this.sunLight.shadow.map.dispose();
+            this.sunLight.shadow.map = null; // Will be recreated on next render
+        }
         
         // Update track light shadows
         this.trackLights.forEach(({ light }) => {
             light.shadow.mapSize.width = shadowMapSize.track;
             light.shadow.mapSize.height = shadowMapSize.track;
-            light.shadow.map.dispose();
-            light.shadow.map = null;
+            if (light.shadow.map) {
+                light.shadow.map.dispose();
+                light.shadow.map = null;
+            }
         });
     }
 
@@ -1005,64 +846,47 @@ export class Game {
     }
 
     updateCarLights(vehicle) {
-        if (!vehicle || !this.headlights || !this.taillights) return;
-        
-        const chassis = vehicle.chassisBody;
-        if (!chassis) return;
-        
-        const quat = new THREE.Quaternion().copy(chassis.quaternion);
-        const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
+        if (!vehicle) return;
+        const pos = vehicle.position;
+        const quat = vehicle.quaternion;
+        if (!pos || !quat) return;
 
-        const timeOfDay = this.weather.getTimeOfDay();
-        const isNight = timeOfDay === 'night' || timeOfDay === 'sunset';
+        // Keep sun shadow frustum centered on the player vehicle for crisp under-car & wheel shadows
+        if (this.sunLight && this.sunLightOffset) {
+            const snapX = Math.round(pos.x);
+            const snapZ = Math.round(pos.z);
+            this.sunLight.target.position.set(snapX, 0, snapZ);
+            this.sunLight.position.set(
+                snapX + this.sunLightOffset.x,
+                this.sunLightOffset.y,
+                snapZ + this.sunLightOffset.z
+            );
+            this.sunLight.target.updateMatrixWorld();
+        }
 
-        // Headlights
-        const headlightsOn = isNight || vehicle.throttle > 0.3;
-        this.headlights.forEach((hl, i) => {
-            hl.visible = headlightsOn;
-            if (headlightsOn) {
-                const hlPos = new THREE.Vector3(i === 0 ? -0.8 : 0.8, 0.5, 2.2);
-                hlPos.applyQuaternion(quat);
-                hl.position.copy(chassis.position).add(hlPos);
-                const dir = forward.clone().multiplyScalar(-1);
-                hl.lookAt(chassis.position.clone().add(dir.multiplyScalar(20)));
-            }
-        });
+        const timeOfDay = this.weather ? this.weather.getTimeOfDay() : 'day';
+        const isDark = timeOfDay === 'night' || timeOfDay === 'sunset' || timeOfDay === 'dawn';
 
-        // Taillights (brake lights when braking)
-        const braking = vehicle.brake > 0.2;
-        this.taillights.forEach((tl, i) => {
-            tl.visible = true;
-            tl.material.opacity = braking ? 1.0 : 0.4;
-            tl.material.color.setHex(braking ? 0xff3333 : 0x440000);
-            if (braking) {
-                tl.material.emissive.setHex(0xff0000);
-                tl.material.emissiveIntensity = 2.0;
-            } else {
-                tl.material.emissive.setHex(0x220000);
-                tl.material.emissiveIntensity = 0.5;
-            }
-
-            const tlPos = new THREE.Vector3(i === 0 ? -0.8 : 0.8, 0.5, -2.2);
-            tlPos.applyQuaternion(quat);
-            tl.position.copy(chassis.position).add(tlPos);
-        });
+        if (this.carBeamLight) {
+            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
+            this.carBeamLight.intensity = isDark ? 4.5 : 0.0;
+            this.carBeamLight.position.copy(pos).addScaledVector(forward, 2.2).setY(pos.y + 0.55);
+            this.carBeamLight.target.position.copy(pos).addScaledVector(forward, 28).setY(0.1);
+            this.carBeamLight.target.updateMatrixWorld();
+        }
     }
 
-    animate() {
+    /**
+     * Update all world/environment systems (weather, lights, effects, etc.)
+     * Called once per frame from the main game loop in main.js
+     * This replaces the old animate() loop - now called from main.js single game loop
+     */
+    updateWorld(delta) {
         if (!this.running) return;
-
-        requestAnimationFrame(() => this.animate());
-
-        const delta = Math.min(this.clock.getDelta(), 1 / 30);
 
         // Update quality manager for auto-scaling
         if (this.qualityManager) {
             this.qualityManager.update(delta);
-        }
-
-        if (this.sessionActive) {
-            this.update(delta);
         }
 
         // Always update weather (day/night cycle, rain, puddles, spray, aquaplaning)
@@ -1118,11 +942,7 @@ export class Game {
             this.puddles.update(delta);
         }
         
-        // Update track evolution (rubber buildup, marbles, groove)
-        if (this.trackEvolution) {
-            const vehicle = this.physics.getVehicle();
-            this.trackEvolution.update(delta, vehicle ? [vehicle] : []);
-        }
+        // Track evolution is updated in main.js with opponent vehicles
         
         // Update tire deformation visualizer
         if (this.tireDeformationManager) {
@@ -1135,7 +955,8 @@ export class Game {
             // Update tire deformation visualizer camera/light/time
             if (this.tireDeformationManager) {
                 this.tireDeformationManager.setCamera(this.camera);
-                this.tireDeformationManager.setLightDirection(this.sunLight.direction);
+                const lightDir = (this.sunLight && this.sunLight.direction) || new THREE.Vector3(0, 0, -1);
+                this.tireDeformationManager.setLightDirection(lightDir);
                 this.tireDeformationManager.setTime(this.clock.getElapsedTime());
             }
         }
@@ -1169,86 +990,83 @@ export class Game {
         if (this.cameraTransition) {
             this.updateCameraTransition(delta);
         }
-
-        this.render();
     }
 
     update(delta) {
-        this.physics.update(delta);
-
         const vehicle = this.physics.getVehicle();
         if (!vehicle || !vehicle.position || !vehicle.velocity) return;
-        
+
+        const rearWheels = ['rl', 'rr'];
+
         // Update drift analytics
-            this.updateDriftAnalytics(vehicle, delta);
+        this.updateDriftAnalytics(vehicle, delta);
 
-            // Audio - Granular engine synthesis
-            this.audio.setVehicle(this.physics.getVehicle());
-            this.audio.update(delta);
-            
-            // Advanced Telemetry HUD
-            if (this.advancedTelemetry) {
-                this.advancedTelemetry.update(vehicle, delta);
-                this.advancedTelemetry.recordFrameTime(delta * 1000);
-            }
+        // Audio - Granular engine synthesis
+        this.audio.setVehicle(vehicle);
+        this.audio.update(delta);
 
-            // Particles - tire smoke when drifting (enhanced contact patch method)
-            if (vehicle.isDrifting && vehicle.getSpeedKmh() > 30) {
-                const rearWheels = ['rl', 'rr'];
-                rearWheels.forEach(key => {
-                    const wheel = vehicle.wheels[key];
-                    if (wheel && wheel.contact) {
-                        if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
-                        
-                        const wheelPos = vehicle.wheelPositions[key].clone()
-                            .applyQuaternion(vehicle.quaternion)
-                            .add(vehicle.position);
-                        
-                        const wheelVel = vehicle.velocity.clone().add(
-                            new THREE.Vector3().crossVectors(
-                                vehicle.angularVelocity,
-                                vehicle.wheelPositions[key].clone().applyQuaternion(vehicle.quaternion)
-                            )
+        // Advanced Telemetry HUD (only when visible)
+        if (this.advancedTelemetry && this.advancedTelemetry.options?.visible) {
+            this.advancedTelemetry.update(vehicle, delta);
+            this.advancedTelemetry.recordFrameTime(delta * 1000);
+        }
+
+        // Particles - billowing tire smoke when drifting or lighting up rear tires
+        const speedKmhNow = vehicle.getSpeedKmh();
+        const driftDeg = Math.abs(vehicle.getDriftAngle());
+        const rearSpinSlip = Math.max(
+            Math.abs(vehicle.wheels?.rl?.slipRatio || 0),
+            Math.abs(vehicle.wheels?.rr?.slipRatio || 0)
+        );
+        if ((vehicle.isDrifting && speedKmhNow > 18) || (driftDeg > 10 && speedKmhNow > 22) || (rearSpinSlip > 0.35 && vehicle.throttle > 0.45)) {
+            rearWheels.forEach(key => {
+                const wheel = vehicle.wheels[key];
+                if (wheel && wheel.contact) {
+                    if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+
+                    const wheelPos = vehicle.wheelPositions[key].clone()
+                        .applyQuaternion(vehicle.quaternion)
+                        .add(vehicle.position);
+                    wheelPos.y = Math.max(0.08, wheelPos.y - 0.22);
+
+                    const wheelVel = vehicle.velocity.clone().add(
+                        new THREE.Vector3().crossVectors(
+                            vehicle.angularVelocity,
+                            vehicle.wheelPositions[key].clone().applyQuaternion(vehicle.quaternion)
+                        )
+                    );
+
+                    const intensity = Math.min(2.5, Math.max(Math.abs(wheel.slipAngle) * 1.8, Math.abs(wheel.slipRatio) * 1.3, driftDeg / 28));
+                    const temps = vehicle.getTireTemperatures?.() || { rl: 90, rr: 90 };
+                    const tireTemp = key === 'rl' ? temps.rl : temps.rr;
+
+                    const compoundData = this.physics.getTireCompoundData?.();
+                    const compoundId = compoundData ? compoundData.id : 'medium';
+
+                    if (this.gpuSmoke) {
+                        this.gpuSmoke.spawnContactPatchSmoke(
+                            wheelPos,
+                            wheelVel,
+                            wheel.slipAngle,
+                            wheel.slipRatio,
+                            intensity,
+                            tireTemp,
+                            compoundId
                         );
-                        
-                        const localVel = wheelVel.clone().applyQuaternion(vehicle.quaternion.clone().invert());
-                        
-                        const intensity = Math.max(Math.abs(wheel.slipAngle), Math.abs(wheel.slipRatio)) * 1.5;
-                        const temps = vehicle.getTireTemperatures?.() || { rl: 80, rr: 80 };
-                        const tireTemp = key === 'rl' ? temps.rl : temps.rr;
-                        
-                        const compoundData = this.physics.getTireCompoundData?.();
-                        const compoundId = compoundData ? compoundData.id : 'medium';
-                        
-                        // Use GPU instanced smoke system for high quality, fallback to CPU particles
-                        if (this.gpuSmoke) {
-                            this.gpuSmoke.spawnContactPatchSmoke(
-                                wheelPos,
-                                wheelVel,
-                                wheel.slipAngle,
-                                wheel.slipRatio,
-                                intensity,
-                                tireTemp,
-                                compoundId
-                            );
-                        } else {
-                            // Use enhanced contact patch tire smoke
-                            this.particles.spawnTireSmokeContactPatch(
-                                wheelPos,
-                                wheelVel,
-                                wheel.slipAngle,
-                                wheel.slipRatio,
-                                intensity,
-                                tireTemp,
-                                compoundId
-                            );
-                        }
-                        
-                        // Heat haze from tires
-                        this.particles.spawnHeatHaze(wheelPos, tireTemp);
                     }
-                });
-            }
+                    // Also layer soft volumetric CPU smoke puffs right at the rear contact patch
+                    this.particles.spawnTireSmokeContactPatch(
+                        wheelPos,
+                        wheelVel,
+                        wheel.slipAngle,
+                        wheel.slipRatio,
+                        intensity,
+                        tireTemp,
+                        compoundId
+                    );
+                }
+            });
+        }
             
             // Donut/burnout detection - spinning rear wheels while stationary or low speed
         let avgRearSpin = 0;
@@ -1313,9 +1131,6 @@ export class Game {
             if (vehicle.getSpeedKmh() > 120) {
                 this.particles.spawnSpeedLines(vehicle.position, vehicle.velocity, vehicle.getSpeedKmh());
             }
-
-            // Update camera
-            this.updateCamera(delta);
 
             // Update drift trail visual
             this.updateDriftTrail(vehicle, delta);
@@ -1399,8 +1214,8 @@ export class Game {
             }
         });
 
-        // Barrier/wall collisions
-        const trackRadius = 680;
+        // Barrier/wall collisions matched to 340m arena wall
+        const trackRadius = 336;
         const distFromCenter = Math.sqrt(pos.x * pos.x + pos.z * pos.z);
         if (distFromCenter > trackRadius - 10 && speed > 15) {
             const impactNormal = new THREE.Vector3(pos.x, 0, pos.z).normalize();
@@ -1414,80 +1229,119 @@ export class Game {
 
     updateCamera(delta) {
         const vehicle = this.physics.getVehicle();
-        if (!vehicle) return;
+        if (!vehicle || !vehicle.position || !vehicle.quaternion) return;
 
-        const chassis = vehicle.chassisBody;
-        if (!chassis) return;
-        
-        const pos = new THREE.Vector3().copy(chassis.position);
-        const quat = new THREE.Quaternion().copy(chassis.quaternion);
+        // Showroom orbit camera when Garage / Menu overlay is open
+        if (this.showroomOrbitActive) {
+            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(vehicle.quaternion).normalize();
+            const baseYaw = Math.atan2(forward.x, forward.z);
+            if (!this._wasInShowroom) {
+                this._showroomAngle = baseYaw + 0.68; // Start at dramatic 3/4 front-quarter angle
+                this._wasInShowroom = true;
+            } else {
+                this._showroomAngle += delta * 0.34;
+            }
+            const radius = 7.0;
+            const targetPos = new THREE.Vector3(
+                vehicle.position.x + Math.sin(this._showroomAngle) * radius,
+                vehicle.position.y + 2.0,
+                vehicle.position.z + Math.cos(this._showroomAngle) * radius
+            );
+            this.camera.position.lerp(targetPos, Math.min(1, delta * 9));
+            this.camera.lookAt(vehicle.position.x, vehicle.position.y + 0.42, vehicle.position.z);
+            this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 48, Math.min(1, delta * 7));
+            this.camera.updateProjectionMatrix();
+            return;
+        }
+        this._wasInShowroom = false;
 
-        const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
-        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(quat);
-        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(quat);
+        const pos = vehicle.position;
+        const quat = vehicle.quaternion;
 
-        // Drift counter-steer: camera leans into the drift for better visual feedback
-        const driftAngle = vehicle.driftAngle || 0;
-        const driftLean = Math.abs(driftAngle) > 0.15 ? Math.sign(driftAngle) * Math.min(Math.abs(driftAngle) * 1.5, 1.0) : 0;
+        const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat).normalize();
+        const up = new THREE.Vector3(0, 1, 0);
+        const right = new THREE.Vector3().crossVectors(up, forward).normalize();
 
-        let targetPos, targetLook;
+        const speedKmh = vehicle.getSpeedKmh();
+        const velLen = vehicle.velocity ? vehicle.velocity.length() : 0;
 
-        // Camera mode presets
+        // Velocity-aligned travel direction so during a 45° slide the chase cam swings around
+        // to show the side profile, counter-steered front wheels, and rear tire smoke plumes
+        const travelDir = forward.clone();
+        if (velLen > 2.5) {
+            const velHoriz = new THREE.Vector3(vehicle.velocity.x, 0, vehicle.velocity.z);
+            if (velHoriz.lengthSq() > 0.5) {
+                velHoriz.normalize();
+                // Blend 68% toward velocity vector when moving forward/drifting
+                if (velHoriz.dot(forward) > -0.35) {
+                    travelDir.lerp(velHoriz, Math.min(0.72, (velLen - 2.5) * 0.08)).normalize();
+                }
+            }
+        }
+
+        if (!this._smoothCamDir) this._smoothCamDir = forward.clone();
+        const dirStiffness = 1 - Math.exp(-delta * 6.5);
+        this._smoothCamDir.lerp(travelDir, dirStiffness).normalize();
+
         const cameraPresets = {
-            0: { name: 'Chase', offset: new THREE.Vector3(0, 4, -10), lookAhead: 18, driftOffset: 6, height: 4 },
-            1: { name: 'Hood', offset: new THREE.Vector3(0, 1.2, 1.5), lookAhead: 30, driftOffset: 0, height: 1.2 },
-            2: { name: 'Cockpit', offset: new THREE.Vector3(0.5, 1.5, 0.8), lookAhead: 30, driftOffset: 0, height: 1.5 },
-            3: { name: 'Top-Down', offset: new THREE.Vector3(0, 55, 0), lookAhead: 0, driftOffset: 0, height: 55 },
-            4: { name: 'Cinematic Low', offset: new THREE.Vector3(0, 0.8, -6), lookAhead: 20, driftOffset: 4, height: 0.8 },
-            5: { name: 'Cinematic Wide', offset: new THREE.Vector3(0, 6, -18), lookAhead: 35, driftOffset: 8, height: 6 },
-            6: { name: 'Bumper', offset: new THREE.Vector3(0, 0.6, -2.5), lookAhead: 25, driftOffset: 2, height: 0.6 },
-            7: { name: 'Helicopter', offset: new THREE.Vector3(0, 30, -20), lookAhead: 40, driftOffset: 5, height: 30 }
+            0: { name: 'Drift Chase', dist: 7.4, height: 2.55, lookAhead: 5.5, lookHeight: 0.75, baseFov: 62 },
+            1: { name: 'Action Low', dist: 5.6, height: 1.55, lookAhead: 7.0, lookHeight: 0.6, baseFov: 68 },
+            2: { name: 'Wide Chase', dist: 10.5, height: 3.8, lookAhead: 7.5, lookHeight: 0.85, baseFov: 60 },
+            3: { name: 'Hood Cam', localOffset: new THREE.Vector3(0, 1.12, 0.45), lookAhead: 24, lookHeight: 0.7, baseFov: 70 },
+            4: { name: 'Bumper Cam', localOffset: new THREE.Vector3(0, 0.58, 2.35), lookAhead: 28, lookHeight: 0.5, baseFov: 74 },
+            5: { name: 'Top-Down Touge', dist: 14, height: 36, lookAhead: 4.0, lookHeight: 0.0, baseFov: 52 }
         };
 
-        const preset = cameraPresets[this.cameraMode] || cameraPresets[0];
+        const modeIdx = this.cameraMode % Object.keys(cameraPresets).length;
+        const preset = cameraPresets[modeIdx] || cameraPresets[0];
 
-        // Calculate base camera position
-        let camOffset = pos.clone()
-            .add(forward.multiplyScalar(preset.offset.z))
-            .add(up.multiplyScalar(preset.offset.y))
-            .add(right.multiplyScalar(preset.offset.x));
+        let targetPos;
+        let targetLook;
 
-        // Drift camera behavior - lean into drift for immersion
-        if (Math.abs(driftLean) > 0.05 && preset.driftOffset > 0) {
-            const driftIntensity = Math.min(Math.abs(driftLean), 1.0);
-            // Move camera to outside of drift
-            camOffset.addScaledVector(right, -driftLean * preset.driftOffset * driftIntensity);
-            // Look into the drift
-            targetLook = pos.clone()
-                .add(forward.multiplyScalar(preset.lookAhead))
-                .addScaledVector(right, driftLean * preset.driftOffset * 1.2 * driftIntensity)
-                .add(up.multiplyScalar(preset.height * 0.3));
+        if (preset.localOffset) {
+            const worldOffset = preset.localOffset.clone().applyQuaternion(quat);
+            targetPos = pos.clone().add(worldOffset);
+            targetLook = pos.clone().addScaledVector(forward, preset.lookAhead).addScaledVector(up, preset.lookHeight);
+            this.camera.position.copy(targetPos);
         } else {
+            // Dynamic distance stretch under boost/throttle
+            const speedStretch = Math.min(1.4, (speedKmh / 140) * 1.1);
+            targetPos = pos.clone()
+                .addScaledVector(this._smoothCamDir, -(preset.dist + speedStretch))
+                .addScaledVector(up, preset.height);
+
+            // Subtle lateral framing into the drift apex
+            const driftRad = THREE.MathUtils.degToRad(vehicle.getDriftAngle());
+            const driftSwing = THREE.MathUtils.clamp(driftRad, -0.85, 0.85);
             targetLook = pos.clone()
-                .add(forward.multiplyScalar(preset.lookAhead))
-                .add(up.multiplyScalar(preset.height * 0.3));
+                .addScaledVector(this._smoothCamDir, preset.lookAhead)
+                .addScaledVector(right, driftSwing * 1.1)
+                .addScaledVector(up, preset.lookHeight);
+
+            if (!this._camInitialized) {
+                this.camera.position.copy(targetPos);
+                this._camInitialized = true;
+            } else {
+                const posLerp = 1 - Math.exp(-delta * 11.0);
+                this.camera.position.lerp(targetPos, posLerp);
+            }
         }
-        targetPos = camOffset;
 
-        // Adaptive lerp factor - faster when drifting for responsiveness
-        const speed = vehicle.getSpeedKmh();
-        const baseLerp = 0.06 + Math.abs(vehicle.driftAngle) * 0.03;
-        const speedLerp = Math.min(speed / 500, 0.15);
-        const lerpFactor = Math.min(baseLerp + speedLerp, 0.3);
-
-        // Smooth position interpolation
-        this.camera.position.lerp(targetPos, lerpFactor);
         this.camera.lookAt(targetLook);
 
-        // Camera shake based on drift intensity, speed, and surface
+        // Subtle high-frequency road/drift vibration without disorienting random teleports
         this.updateCameraShake(delta, vehicle);
 
-        // FOV shift based on speed (sense of speed)
-        const targetFov = this.calculateTargetFOV(vehicle, preset);
-        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, delta * 3);
+        // Speed + drift FOV kick
+        const driftAbsDeg = Math.abs(vehicle.getDriftAngle());
+        const targetFov = THREE.MathUtils.clamp(
+            preset.baseFov + Math.min(14, speedKmh * 0.085) + (driftAbsDeg > 12 ? Math.min(5, (driftAbsDeg - 12) * 0.12) : 0),
+            48,
+            88
+        );
+        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, 1 - Math.exp(-delta * 5));
         this.camera.updateProjectionMatrix();
 
-        // Update camera effects
         this.updateCameraEffects(delta, vehicle);
     }
 
@@ -1748,18 +1602,15 @@ export class Game {
     }
 
     render() {
-        if (this.eccEnabled && this.eccPostProcessing) {
-            // ECC pipeline handles SSR internally if enabled
-            this.eccPostProcessing.render(this.clock.getDelta());
+        if (this.isSoftwareGL) {
+            this.renderer.render(this.scene, this.camera);
+            return;
+        }
+        const dt = 1 / 60;
+        if (this.eccEnabled !== false && this.eccPostProcessing) {
+            this.eccPostProcessing.render(dt);
         } else if (this.postProcessing) {
-            // Render SSR if enabled
-            if (this.ssr && this.weather.isWet()) {
-                // Render G-Buffer for SSR
-                this._renderGBuffer();
-                // Run SSR
-                this._renderSSR();
-            }
-            this.postProcessing.render(this.clock.getDelta());
+            this.postProcessing.render(dt);
         } else {
             this.renderer.render(this.scene, this.camera);
         }
@@ -1997,19 +1848,20 @@ export class Game {
     }
 
     updateRubberMarks() {
-        if (!this.tireMarksRenderer) return;
+        if (!this.tireMarksRenderer || !this.physics) return;
 
-        const marks = this.physics.getRubberMarks();
-        
+        const marks = this.physics.drainRubberMarks
+            ? this.physics.drainRubberMarks()
+            : this.physics.getRubberMarks();
+
         marks.forEach(mark => {
-            // Calculate angle from mark data or use vehicle drift angle
-            const angle = mark.angle || 0;
             this.tireMarksRenderer.addMark(
-                mark.x, mark.z, angle,
-                mark.intensity, mark.color, 0.3, mark.temp
+                mark.x, mark.z, mark.angle || 0,
+                mark.intensity, mark.color, 0.16, mark.temp,
+                mark.prevX ?? null, mark.prevZ ?? null
             );
         });
-        
+
         this.tireMarksRenderer.update();
     }
 

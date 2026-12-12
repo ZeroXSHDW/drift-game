@@ -131,10 +131,10 @@ class DriftGame {
             this.physics = this.game.physics;
             this.scene = this.game.scene;
             this.driftGame = this;
-            this.updateLoading(30, 'Loading cars...');
+            this.updateLoading(25, 'Loading cars...');
 
             await this.cars.init(this.game.scene, this.game.physics, { useGLTF: false });
-            this.updateLoading(50, 'Loading tracks...');
+            this.updateLoading(45, 'Loading tracks...');
 
             await this.tracks.init(this.game.scene, this.game.physics);
 
@@ -148,12 +148,12 @@ class DriftGame {
                 console.log(`URL car parameter: ${urlCarParam}`);
                 this.cars.selectCar(urlCarParam);
             }
-            this.updateLoading(70, 'Initializing weather & audio...');
+            this.updateLoading(65, 'Initializing physics & weather...');
 
             coreOk = true;
         } catch (e) {
             console.error('Core init failed:', e);
-            this.updateLoading(70, 'Core init failed, running in menu-only mode.');
+            this.updateLoading(65, 'Core init failed, running in menu-only mode.');
         }
 
         // Initialize optional subsystems defensively so one failure never blocks
@@ -252,91 +252,15 @@ class DriftGame {
             });
             await this.forceFeedback.init(this.game.physics.vehicle, this.game.physics);
 
-            // Initialize heavy optional systems via dynamic import() so each
-            // ships as its own lazy chunk instead of bloating the main bundle
-            // (defensive: one failure won't block startup)
-            try {
-                const { AdvancedTelemetrySystem } = await import('./telemetry/AdvancedTelemetrySystem.js');
-                this.advancedTelemetry = new AdvancedTelemetrySystem({
-                    sampleRate: 60,
-                    maxSamples: 36000,
-                    autoStart: true
-                });
-                this.advancedTelemetry.init(this.game.physics.vehicle, this.game.physics, this.tracks);
-            } catch (e) {
-                console.warn('AdvancedTelemetrySystem failed to init:', e);
-                this.advancedTelemetry = null;
-            }
-
-            try {
-                const { DynamicTrackEvolution } = await import('./tracks/DynamicTrackEvolution.js');
-                this.DynamicTrackEvolution = DynamicTrackEvolution;
-                this.trackEvolution = new DynamicTrackEvolution({
-                    enabled: true,
-                    gridResolution: 5.0,
-                    rubberDepositionRate: 0.001,
-                    rubberMaxBuildup: 0.4,
-                    marbleFormationRate: 0.0005,
-                    visualUpdateRate: 1.0
-                });
-                this.trackEvolution.init(this.tracks, this.game.physics, this.game.scene);
-            } catch (e) {
-                console.warn('DynamicTrackEvolution failed to init:', e);
-                this.trackEvolution = null;
-            }
-
-            try {
-                const { LiveryEditor } = await import('./ui/LiveryEditor.js');
-                this.liveryEditor = new LiveryEditor(this.cars, this.game.scene, {
-                    canvasSize: 2048,
-                    maxLayers: 50,
-                    maxDecals: 100
-                });
-                this.liveryEditor.init(this.cars.getCurrentCar().id);
-            } catch (e) {
-                console.warn('LiveryEditor failed to init:', e);
-                this.liveryEditor = null;
-            }
-
-            try {
-                const { EnhancedAIManager } = await import('./ai/EnhancedAIManager.js');
-                this.enhancedAI = new EnhancedAIManager(this.tracks.getCurrentTrack(), {
-                    opponentCount: 8,
-                    difficulty: 'adaptive'
-                });
-                this.enhancedAI.spawnOpponents(this.cars.getCurrentCar().specs, 'race');
-            } catch (e) {
-                console.warn('EnhancedAIManager failed to init:', e);
-                this.enhancedAI = null;
-            }
-
-            try {
-                const { TrackEditor } = await import('./tracks/TrackEditor.js');
-                this.trackEditor = new TrackEditor(this.game.scene, {
-                    gridSize: 1000,
-                    gridDivisions: 100,
-                    snapToGrid: true
-                });
-            } catch (e) {
-                console.warn('TrackEditor failed to init:', e);
-                this.trackEditor = null;
-            }
-
-            try {
-                const { VRSystem } = await import('./core/VRSystem.js');
-                this.vrSystem = new VRSystem(this.game, {
-                    enabled: true,
-                    autoEnter: false,
-                    framebufferScale: 1.0,
-                    foveation: 0.5,
-                    snapTurnEnabled: true,
-                    snapTurnAngle: 45
-                });
-                await this.vrSystem.init();
-            } catch (e) {
-                console.warn('VRSystem failed to init:', e);
-                this.vrSystem = null;
-            }
+            // Heavy optional editors & debuggers (LiveryEditor, TrackEditor, VRSystem, EnhancedAI,
+            // DynamicTrackEvolution) are lazy-loaded on demand via their keyboard/menu toggles
+            // rather than allocating 2048x2048 canvases and extra AI meshes on cold startup!
+            this.advancedTelemetry = null;
+            this.trackEvolution = null;
+            this.liveryEditor = null;
+            this.enhancedAI = null;
+            this.trackEditor = null;
+            this.vrSystem = null;
             } catch (e) {
                 console.error('Optional subsystems init failed:', e);
                 // Continue with core functionality even if optional systems fail
@@ -351,22 +275,80 @@ class DriftGame {
         this.setupEventListeners();
 
         // Game loop will be started by startGame() when user clicks "Start Race"
-        // The startGame() method (lines 1531+) handles this defensively
+        // The startGame() method (lines 1554+) handles this defensively
 
-        // Auto-start game with default car/track after loading screen hides
+        // Auto-start game with default car/track after a brief delay
+        // This gives the browser time to render the initial scene
         // Game will auto-load and auto-play even if no car/track is selected
-        // Delay must be AFTER loading screen hide (500ms) to ensure proper initialization
         setTimeout(() => {
+            // First, ensure the menu is hidden
+            this.ui.hideMenu();
+            // Then hide the loading screen
+            this.hideLoadingScreen();
+            // Start the game if not already running
             if (!this.game.running) {
                 this.startGame();
             }
-        }, 550);
+        }, 300);
     }
     updateLoading(percent, text) {
         const progress = document.getElementById('loading-progress');
         const loadingText = document.getElementById('loading-text');
         if (progress) progress.style.width = percent + '%';
         if (loadingText) loadingText.textContent = text;
+        
+        // Rotate loading tips
+        if (!this._loadingTips) {
+            this._loadingTips = [
+                'Tip: Use handbrake (Space) to initiate drifts, then counter-steer to hold the angle',
+                'Tip: Shift (Boost) gives you extra power for high-speed entries',
+                'Tip: Adjust tire pressure in the Setup panel (Ctrl+S) for different tracks',
+                'Tip: Brake balance (Ctrl+S) affects stability under braking',
+                'Tip: Camera modes (C) - Chase, Hood, Cockpit, Top-Down, Cinematic',
+                'Tip: Reset to track (R) if you get stuck or spin out',
+                'Tip: Tire temperature affects grip - keep them in the optimal range (80-110°C)',
+                'Tip: Brake temperature affects stopping power - avoid overheating',
+                'Tip: Track surface evolves - rubber builds up on the racing line',
+                'Tip: Weather affects grip - wet conditions reduce traction significantly',
+                'Tip: Use the mini-map (bottom right) to anticipate corners',
+                'Tip: Shift lights indicate optimal gear change points',
+                'Tip: Differential settings (Ctrl+S) affect power delivery in corners',
+                'Tip: Aerodynamics (Ctrl+S) affect high-speed stability',
+                'Tip: Press M for game modes: Free Roam, Time Trial, Drift Battle, Gymkhana'
+            ];
+            this._tipIndex = 0;
+            this._tipInterval = null;
+        }
+        
+        const tipEl = document.getElementById('loading-tip');
+        if (tipEl && this._loadingTips) {
+            tipEl.textContent = this._loadingTips[this._tipIndex];
+            tipEl.classList.add('visible');
+            
+            // Rotate tip every 3 seconds
+            if (this._tipInterval) clearInterval(this._tipInterval);
+            this._tipInterval = setInterval(() => {
+                this._tipIndex = (this._tipIndex + 1) % this._loadingTips.length;
+                if (tipEl) {
+                    tipEl.classList.remove('visible');
+                    setTimeout(() => {
+                        tipEl.textContent = this._loadingTips[this._tipIndex];
+                        tipEl.classList.add('visible');
+                    }, 300);
+                }
+            }, 3000);
+        }
+        
+    }
+
+    hideLoadingScreen() {
+        const loading = document.getElementById('loading-screen');
+        if (loading) loading.classList.add('hidden');
+        // Clear loading tip interval
+        if (this._tipInterval) {
+            clearInterval(this._tipInterval);
+            this._tipInterval = null;
+        }
     }
 
     setupEventListeners() {
@@ -374,10 +356,43 @@ class DriftGame {
         const btnCars = document.getElementById('btn-cars');
         const btnTracks = document.getElementById('btn-tracks');
         const btnSettings = document.getElementById('btn-settings');
-        if (btnStart) btnStart.addEventListener('click', () => this.startGame());
+        if (btnStart) btnStart.addEventListener('click', () => {
+            if (this.game.running) {
+                this.ui.hideMenu();
+                this.game.sessionActive = true;
+                this.isPaused = false;
+            } else {
+                this.startGame();
+            }
+        });
         if (btnCars) btnCars.addEventListener('click', () => this.ui.showCarSelection());
         if (btnTracks) btnTracks.addEventListener('click', () => this.ui.showTrackSelection());
         if (btnSettings) btnSettings.addEventListener('click', () => this.ui.showSettings());
+
+        // Top-Left Motorsport Quick Toolbar Buttons
+        document.getElementById('btn-open-garage')?.addEventListener('click', () => this.toggleShowroom());
+        document.getElementById('btn-cycle-mode')?.addEventListener('click', () => this.showModeMenu());
+        document.getElementById('btn-open-setup')?.addEventListener('click', () => this.toggleSetupPanel());
+        document.getElementById('btn-cycle-weather')?.addEventListener('click', () => this.cycleAtmospherePreset());
+        document.getElementById('btn-cycle-cam')?.addEventListener('click', () => {
+            this.game.nextCameraMode();
+            const camNames = ['Drift Chase', 'Action Low', 'Wide Chase', 'Hood Cam', 'Bumper Cam', 'Top-Down Touge'];
+            this.ui.showDriftMessage(`CAMERA: ${camNames[this.game.cameraMode % camNames.length]}`, 0, 'info');
+        });
+        document.getElementById('btn-toggle-telem')?.addEventListener('click', () => {
+            this.game.advancedTelemetry?.toggle();
+        });
+        document.getElementById('btn-toggle-help')?.addEventListener('click', () => {
+            document.getElementById('controls-drawer')?.classList.toggle('collapsed');
+        });
+        document.getElementById('btn-close-help')?.addEventListener('click', () => {
+            document.getElementById('controls-drawer')?.classList.add('collapsed');
+        });
+
+        // Auto-collapse controls cheat-sheet after 14s so the left viewport stays ultra-clean
+        setTimeout(() => {
+            document.getElementById('controls-drawer')?.classList.add('collapsed');
+        }, 14000);
 
         window.addEventListener('keydown', (e) => this.handleUnifiedKeyDown(e));
         window.addEventListener('keyup', (e) => this.input.onKeyUp(e));
@@ -393,16 +408,58 @@ class DriftGame {
         });
     }
 
+    toggleShowroom() {
+        if (this.ui.menuVisible) {
+            this.ui.hideMenu();
+            if (!this.countdownActive) this.game.sessionActive = true;
+        } else {
+            this.hidePauseMenu();
+            this.ui.showMenu();
+        }
+    }
+
+    cycleAtmospherePreset(forcedIndex = null) {
+        const presets = [
+            { label: 'Dry Day', tod: 'day', rain: 0 },
+            { label: 'Sunset', tod: 'sunset', rain: 0 },
+            { label: 'Night', tod: 'night', rain: 0.1 },
+            { label: 'Wet Rain', tod: 'night', rain: 0.75 }
+        ];
+        this._atmoIdx = forcedIndex !== null ? forcedIndex : (((this._atmoIdx || 0) + 1) % presets.length);
+        const p = presets[this._atmoIdx];
+        if (this.game.weather) {
+            this.game.weather.setTimeOfDay?.(p.tod);
+            this.game.weather.setRain?.(p.rain);
+        }
+        const wBadge = document.getElementById('weather-value');
+        if (wBadge) wBadge.textContent = p.label;
+        this.ui.showDriftMessage(`SKY: ${p.label.toUpperCase()}`, 0, 'info');
+    }
+
     handleUnifiedKeyDown(e) {
         // Handle game-specific keys first (before routing to InputManager)
         
         // Weather control keys 1-4 (skipped while photo mode is active,
         // since photo filters 1-6 use the same number keys)
         if (!this.game.photo.isActive() && this.game.weather) {
-            if (e.key === '1') { e.preventDefault(); this.game.weather.setRain(0); }
-            if (e.key === '2') { e.preventDefault(); this.game.weather.setRain(0.3); }
-            if (e.key === '3') { e.preventDefault(); this.game.weather.setRain(0.7); }
-            if (e.key === '4') { e.preventDefault(); this.game.weather.setRain(1.0); }
+            if (e.key === '1') { e.preventDefault(); this.cycleAtmospherePreset(0); }
+            if (e.key === '2') { e.preventDefault(); this.cycleAtmospherePreset(1); }
+            if (e.key === '3') { e.preventDefault(); this.cycleAtmospherePreset(2); }
+            if (e.key === '4') { e.preventDefault(); this.cycleAtmospherePreset(3); }
+        }
+
+        // Toggle Advanced Telemetry Graphs with F2
+        if (e.key === 'F2') {
+            e.preventDefault();
+            this.game.advancedTelemetry?.toggle();
+            return;
+        }
+
+        // Toggle Controls Guide with H
+        if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            document.getElementById('controls-drawer')?.classList.toggle('collapsed');
+            return;
         }
 
         // Setup panel - S key (when not in session or with modifier)
@@ -441,9 +498,9 @@ class DriftGame {
             }
         }
 
-        // Game Mode Selection - M key for menu (when not in session)
+        // Game Mode Selection - M key works anytime
         if ((e.key === 'm' || e.key === 'M') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            if (!this.game.sessionActive && this.gameModes) {
+            if (this.gameModes) {
                 e.preventDefault();
                 this.showModeMenu();
             }
@@ -464,9 +521,15 @@ class DriftGame {
             this.game.photo.toggle();
         }
 
-        // Ghost racing (no modifier: Ctrl+G is the garage)
+        // Showroom Garage (G key opens live 3D car & track selector; Shift+G toggles ghost)
         if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            this.toggleGhost();
+            e.preventDefault();
+            if (e.shiftKey) {
+                this.toggleGhost();
+            } else {
+                this.toggleShowroom();
+            }
+            return;
         }
 
         // Screenshot in photo mode
@@ -532,9 +595,14 @@ class DriftGame {
             this.toggleTrackEvolutionDebug();
         }
 
-        // Escape key - pause menu (not routed to InputManager to avoid conflict with menu toggle)
+        // Escape key - close showroom if open, dismiss countdown, or toggle pause menu
         if (e.key === 'Escape') {
             e.preventDefault();
+            if (this.ui.menuVisible) {
+                this.ui.hideMenu();
+                this.game.sessionActive = true;
+                return;
+            }
             if (this.countdownActive) {
                 this.countdownActive = false;
                 const panel = document.getElementById('countdown-panel');
@@ -980,8 +1048,9 @@ class DriftGame {
     setupLoopSelfTest() {
         const g = this;
         const st = { frames: 0, t0: performance.now(), fps: 0, lastDraws: -1, lastTris: -1, lastTex: -1, lastGeom: -1, lastGap: -1, lastCost: -1, gapMax: 0 };
+        const showDebugBanner = new URLSearchParams(window.location.search).get('debug') === '1';
         let el = document.getElementById('dg-selftest');
-        if (!el) {
+        if (!el && showDebugBanner) {
             el = document.createElement('div');
             el.id = 'dg-selftest';
             el.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:99998;background:rgba(0,0,0,0.75);color:#0f0;font:11px/1.4 monospace;padding:4px 8px;border-radius:4px;pointer-events:none;max-width:60%;white-space:pre;overflow:hidden;';
@@ -1021,8 +1090,12 @@ class DriftGame {
                     st.phaseN = 0;
                 }
                 const summary = `FPS ${st.fps} | loop ${loopCalls} | run ${gRunning} | smk ${gSmoke ? 'ok' : 'MISSING'} | d/f ${st.lastDraws} | t/f ${st.lastTris} | tex ${st.lastTex} | geom ${st.lastGeom} | err ${errs.length} | gap ${st.lastGap != null ? Math.round(st.lastGap) + 'ms' : '?'} | cost ${cost != null ? cost.toFixed(1) + 'ms' : '?'}${phaseStr}`;
-                document.title = `[${summary}] Drift Game`;
-                el.textContent = summary + (errs.length ? ` :: ${errs.slice(-2).join(' | ').slice(0, 300)}` : '');
+                if (showDebugBanner) {
+                    document.title = `[${summary}] Drift Game`;
+                    if (el) el.textContent = summary + (errs.length ? ` :: ${errs.slice(-2).join(' | ').slice(0, 300)}` : '');
+                }
+                const fpsBadge = document.getElementById('fps-value');
+                if (fpsBadge && st.fps > 0) fpsBadge.textContent = String(st.fps);
                 st.gapMax = 0;
             }
             requestAnimationFrame(tick);
@@ -1047,16 +1120,28 @@ class DriftGame {
         // below (countdown + main).
         if (this.game.renderer) this.game.renderer.info.reset();
 
-        // Update countdown
+        // Update countdown (keep car mesh, chase camera, and minimap live from Frame 1!)
         if (this.countdownActive) {
-            this.updateCountdown(delta);
-            this.game.render();
-            this.captureRenderStats();
-            // Telemetry HUD only during actual gameplay
-            if (this.game.physics?.getVehicle()) {
-                this.ui.updateTelemetryHUD();
+            try {
+                this.updateCountdown(delta);
+                const vCount = this.game.physics?.getVehicle();
+                if (vCount && vCount.position && vCount.quaternion) {
+                    this.cars.updateCarMeshTransform(vCount.position, vCount.quaternion);
+                }
+                this.game.updateCamera(delta);
+                this.game.updateWorld(delta);
+                this.game.render();
+                this.captureRenderStats();
+                if (vCount) {
+                    this.ui.updateTelemetryHUD(vCount);
+                    this.ui.updateMiniMap(vCount, this.tracks.getCurrentTrack());
+                }
+                this.updateDamageHUD();
+            } catch (e) {
+                const errs = window.__dgErrs || (window.__dgErrs = []);
+                errs.push(String((e && e.message) || e) + ' @ ' + ((e && e.stack) ? String(e.stack).split('\n')[1] : '<no stack>'));
+                if (errs.length > 10) errs.splice(0, errs.length - 10);
             }
-            this.updateDamageHUD();
             requestAnimationFrame(() => this.gameLoop());
             return;
         }
@@ -1146,6 +1231,10 @@ class DriftGame {
                 mark('hints');
             }
 
+            // Update world systems (weather, lights, effects, etc.) - single loop now
+            this.game.updateWorld(delta);
+            mark('world');
+
             this.game.render();
             mark('render');
 
@@ -1154,7 +1243,7 @@ class DriftGame {
 
             // Update telemetry HUD and mini-map (only during actual gameplay with vehicle)
             if (this.game.physics?.getVehicle()) {
-                this.ui.updateTelemetryHUD();
+                this.ui.updateTelemetryHUD(this.game.physics.getVehicle());
                 mark('hud');
             }
             const track = this.tracks.getCurrentTrack();
@@ -1275,7 +1364,7 @@ class DriftGame {
                     positionPanel.style.display = 'block';
                     const playerEntry = this.racePositions[0];
                     if (playerEntry) {
-                        positionValue.textContent = `${playerEntry.position}${this.ordinal(playerEntry.position)}`;
+                        positionValue.textContent = this.ordinal(playerEntry.position);
                     }
                 }
             }
@@ -1416,7 +1505,7 @@ class DriftGame {
         if (els.rpm) els.rpm.innerHTML = (rpm / 1000).toFixed(1) + '<span class="hud-unit">k</span>';
         if (els.gear) els.gear.textContent = gear === 0 ? 'N' : gear === -1 ? 'R' : gear;
         if (els.drift) els.drift.textContent = Math.round(driftAngle) + '°';
-        if (els.score) els.score.textContent = this.game.score;
+        if (els.score) els.score.textContent = Math.floor(this.game.score || 0).toLocaleString();
 
         // Lap counter
         if (els.lap) {
@@ -1505,41 +1594,56 @@ class DriftGame {
         const driftAngle = Math.abs(vehicle.getDriftAngle());
         const speed = vehicle.getSpeedKmh();
 
-        if (driftAngle > 15 && speed > 30) {
-            this.driftComboTimer = 2.0;
-            const points = Math.floor(driftAngle * speed * 0.05 * this.game.comboMultiplier);
+        if (driftAngle > 12 && speed > 20) {
+            this.driftComboTimer = 2.2;
+            this._activeSlideDuration = (this._activeSlideDuration || 0) + delta;
+            // Smooth combo multiplier ramp while holding sustained drifts & transitions
+            if (this._activeSlideDuration > 0.6) {
+                this.game.comboMultiplier = Math.min(10, (this.game.comboMultiplier || 1) + delta * 0.35);
+            }
+            // Detect quick drift transition (Manji / S-bend snap from +angle to -angle!)
+            const signed = vehicle.getDriftAngle();
+            if (this._lastDriftSign && Math.sign(signed) !== 0 && Math.sign(signed) !== this._lastDriftSign && driftAngle > 15) {
+                this.game.comboMultiplier = Math.min(10, (this.game.comboMultiplier || 1) + 0.5);
+                const transBonus = Math.round(200 * this.game.comboMultiplier);
+                this.game.score += transBonus;
+                this.ui.showDriftMessage('TRANSITION! MANJI', transBonus, 'transition');
+            }
+            if (driftAngle > 14) this._lastDriftSign = Math.sign(signed);
+
+            const points = Math.max(5, Math.floor(driftAngle * speed * 0.045 * this.game.comboMultiplier));
             this.game.addDriftPoints(driftAngle, speed);
-            this.showDriftPointsPopup(points);
+            this.showDriftPointsPopup(points, driftAngle);
         } else {
-            this.driftComboTimer -= delta;
+            this._activeSlideDuration = 0;
+            this.driftComboTimer = Math.max(0, (this.driftComboTimer || 0) - delta);
             if (this.driftComboTimer <= 0) {
                 this.game.comboMultiplier = 1;
-                this.driftComboTimer = 0;
+                this._lastDriftSign = 0;
             }
         }
     }
 
-    showDriftPointsPopup(points) {
-        // Throttle popup frequency to avoid visual spam
+    showDriftPointsPopup(points, driftAngle = 20) {
         if (!this._driftPopupTimer) this._driftPopupTimer = 0;
         this._driftPopupTimer += 1;
-        if (this._driftPopupTimer % 8 !== 0) return; // Show every ~8 frames at 60fps
+        if (this._driftPopupTimer % 8 !== 0) return;
 
         const popup = document.getElementById('drift-score-popup');
         const combo = this.game.comboMultiplier || 1;
+        const callout = driftAngle > 45 ? 'EXTREME ANGLE' : driftAngle > 32 ? 'DEEP DRIFT' : 'DRIFTING';
         if (popup) {
-            popup.textContent = `+${points}  x${combo.toFixed(1)} COMBO`;
+            popup.textContent = `${callout} +${points} · x${combo.toFixed(1)}`;
             popup.style.display = 'block';
             popup.style.opacity = '1';
             popup.style.transform = 'translateX(-50%) translateY(0) scale(1)';
-            
-            // Fade out after short delay
+
             clearTimeout(this._driftPopupTimeout);
             this._driftPopupTimeout = setTimeout(() => {
                 popup.style.opacity = '0';
-                popup.style.transform = 'translateX(-50%) translateY(-30px) scale(0.8)';
-                setTimeout(() => { popup.style.display = 'none'; }, 300);
-            }, 400);
+                popup.style.transform = 'translateX(-50%) translateY(-18px) scale(0.9)';
+                setTimeout(() => { popup.style.display = 'none'; }, 240);
+            }, 420);
         }
     }
 
@@ -1551,14 +1655,8 @@ class DriftGame {
                 return;
             }
 
-            // Ensure game loop is running (defensive in case core init failed)
-            if (!this.game.running) {
-                this.game.start();
-                this.lastTime = performance.now();
-                this.gameLoop();
-            }
-
             this.ui.hideMenu();
+            this.hideLoadingScreen();
             this.game.startSession();
             this.game.maxLaps = this.raceLaps;
             this.raceLapsCompleted = 0;
@@ -1567,14 +1665,29 @@ class DriftGame {
             const track = this.tracks.getCurrentTrack();
             if (track && this.game.physics.vehicle) {
                 const vehicle = this.game.physics.vehicle;
-                // Guard: only reset vehicle if position/quaternion exist (not on auto-start before physics init)
-                // This allows auto-start to succeed even if physics vehicle isn't fully ready
                 if (vehicle.position && vehicle.quaternion) {
                     vehicle.position.copy(track.startPosition);
                     vehicle.quaternion.setFromEuler(track.startRotation);
                     vehicle.velocity.set(0, 0, 0);
                     vehicle.angularVelocity.set(0, 0, 0);
+                    this.cars.updateCarMeshTransform(vehicle.position, vehicle.quaternion);
+                    this.game._camInitialized = false;
+                    this.game.updateCamera(0.016);
                 }
+            }
+
+            // Update active car/track pill on HUD
+            const activeCar = this.cars.getCurrentCar();
+            const topLbl = document.getElementById('active-car-track-label');
+            if (topLbl && activeCar && track) {
+                topLbl.textContent = `${activeCar.name} · ${track.name}`;
+            }
+
+            // Ensure game loop is running AFTER car & camera are positioned on the Start/Finish straight
+            if (!this.game.running) {
+                this.game.start();
+                this.lastTime = performance.now();
+                this.gameLoop();
             }
 
             // Start replay recording
@@ -1628,10 +1741,11 @@ class DriftGame {
                 });
             }
 
-            // Start countdown before race begins
+            // Start wall-clock countdown (1.2s real time so even low-FPS software GL finishes promptly!)
             this.countdownActive = true;
             this.countdownValue = 3;
             this.countdownTime = 0;
+            this._countdownWallStart = performance.now();
             this.showCountdown();
 
             // Show tutorial hints on first race
@@ -1672,16 +1786,21 @@ class DriftGame {
             el.id = 'hint-panel';
             el.style.cssText = `
                 position: fixed;
-                top: 120px;
+                bottom: 24px;
                 left: 50%;
                 transform: translateX(-50%);
-                background: rgba(0,0,0,0.7);
-                color: #fff;
-                padding: 12px 24px;
-                border-radius: 8px;
-                border: 1px solid rgba(255,107,53,0.4);
-                font-family: 'Segoe UI', sans-serif;
-                font-size: 1rem;
+                background: rgba(9, 13, 22, 0.82);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                color: #f8fafc;
+                padding: 9px 20px;
+                border-radius: 999px;
+                border: 1px solid rgba(255, 90, 31, 0.42);
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+                font-size: 0.85rem;
+                font-weight: 600;
+                letter-spacing: 0.03em;
                 z-index: 2200;
                 pointer-events: none;
                 display: none;
@@ -1736,10 +1855,10 @@ class DriftGame {
 
     updateCountdown(delta) {
         if (!this.countdownActive) return;
-        this.countdownTime += delta;
-        if (this.countdownTime >= 1.0) {
-            this.countdownTime = 0;
-            this.countdownValue--;
+        const elapsedSec = (performance.now() - (this._countdownWallStart || performance.now())) / 1000;
+        const remaining = 3 - Math.floor(elapsedSec / 0.38);
+        if (remaining !== this.countdownValue) {
+            this.countdownValue = remaining;
             if (this.countdownValue >= 0) {
                 this.showCountdown();
             } else {
@@ -1989,11 +2108,32 @@ class DriftGame {
                 this.game.audio.setCarSoundProfile(car.engineSound);
             }
         }
+
+        // Position new vehicle cleanly on the current track's Start/Finish gantry
+        this.resetCarToTrack();
+        const activeCar = this.cars.getCurrentCar();
+        const activeTrack = this.tracks.getCurrentTrack();
+        if (activeCar && this.game.physics?.vehicle) {
+            this.cars.updateCarMeshTransform(this.game.physics.vehicle.position, this.game.physics.vehicle.quaternion);
+        }
+        const lbl = document.getElementById('active-car-track-label');
+        if (lbl && activeCar && activeTrack) lbl.textContent = `${activeCar.name} · ${activeTrack.name}`;
     }
 
     changeTrack(trackId) {
         this.tracks.selectTrack(trackId);
-        this.resetCar();
+        this.tracks.reset();
+        this.resetCarToTrack();
+        if (this.game.tireMarksRenderer) {
+            this.game.tireMarksRenderer.clear();
+        }
+        const activeCar = this.cars.getCurrentCar();
+        const activeTrack = this.tracks.getCurrentTrack();
+        if (this.game.physics?.vehicle) {
+            this.cars.updateCarMeshTransform(this.game.physics.vehicle.position, this.game.physics.vehicle.quaternion);
+        }
+        const lbl = document.getElementById('active-car-track-label');
+        if (lbl && activeCar && activeTrack) lbl.textContent = `${activeCar.name} · ${activeTrack.name}`;
         
         // Reinitialize track surface manager for new track
         const track = this.tracks.getCurrentTrack();
@@ -2021,6 +2161,17 @@ class DriftGame {
         if (this.liveryEditor) {
             this.liveryEditor.init(this.cars.getCurrentCar().id);
         }
+    }
+
+    onClippingZoneHit({ bonus, driftAngle }) {
+        this.game.comboMultiplier = Math.min((this.game.comboMultiplier || 1) + 0.35, 10);
+        this.driftComboTimer = 2.4;
+        const awarded = Math.round(bonus * this.game.comboMultiplier);
+        this.game.score = (this.game.score || 0) + awarded;
+        this.game.conesHit = (this.game.conesHit || 0) + 1;
+        const coneEl = document.getElementById('cone-count');
+        if (coneEl) coneEl.textContent = String(this.game.conesHit);
+        this.ui.showDriftMessage(`CLIPPING ZONE (${Math.round(driftAngle)}°)!`, awarded, 'apex');
     }
 
     onConeHit(cone) {

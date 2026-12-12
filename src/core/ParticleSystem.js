@@ -1,71 +1,144 @@
 // Particle System - Tire smoke, dust, sparks, debris
 import * as THREE from 'three';
 
-// Compound-specific smoke colors (matching TireCompounds.js)
+// Compound-specific smoke colors — realistic thick white/silver tire smoke with subtle tint accents
 const COMPOUND_SMOKE_COLORS = {
-    soft:     { r: 1.0, g: 0.2, b: 0.4,   name: 'Soft'     }, // Pink/red smoke
-    medium:   { r: 1.0, g: 0.8, b: 0.0,   name: 'Medium'   }, // Yellow/gold smoke
-    hard:     { r: 0.5, g: 0.5, b: 0.55,  name: 'Hard'     }, // Gray smoke
-    wet:      { r: 0.0, g: 0.5, b: 1.0,   name: 'Wet'      }, // Blue smoke (water spray)
-    drift:    { r: 1.0, g: 0.4, b: 0.1,   name: 'Drift'    }, // Orange smoke
-    semiSlick:{ r: 0.8, g: 0.2, b: 0.8,   name: 'Semi-Slick' }, // Purple smoke
-    default:  { r: 0.5, g: 0.5, b: 0.55,  name: 'Default'  }  // Gray
+    soft:     { r: 0.94, g: 0.91, b: 0.93, name: 'Soft' },
+    medium:   { r: 0.92, g: 0.94, b: 0.97, name: 'Medium' },
+    sport:    { r: 0.93, g: 0.95, b: 0.98, name: 'Sport' },
+    hard:     { r: 0.85, g: 0.87, b: 0.90, name: 'Hard' },
+    wet:      { r: 0.78, g: 0.88, b: 0.98, name: 'Wet' },
+    rain:     { r: 0.78, g: 0.88, b: 0.98, name: 'Rain' },
+    drift:    { r: 0.96, g: 0.96, b: 0.99, name: 'Drift' },
+    semiSlick:{ r: 0.90, g: 0.92, b: 0.95, name: 'Semi-Slick' },
+    default:  { r: 0.91, g: 0.93, b: 0.96, name: 'Default' }
 };
+
+function createSoftPuffTexture() {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+
+    // Layered off-center radial puffs for organic billowing cloud silhouette
+    const blobs = [
+        [64, 64, 58, 0.52],
+        [52, 58, 42, 0.32],
+        [76, 60, 40, 0.30],
+        [62, 74, 44, 0.28],
+        [66, 50, 38, 0.25]
+    ];
+    blobs.forEach(([cx, cy, r, alpha]) => {
+        const g = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
+        g.addColorStop(0.0, `rgba(255,255,255,${alpha})`);
+        g.addColorStop(0.45, `rgba(245,248,255,${alpha * 0.58})`);
+        g.addColorStop(1.0, 'rgba(240,245,255,0.0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+}
 
 export class ParticleSystem {
     constructor(scene, options = {}) {
         this.scene = scene;
         this.particles = [];
-        this.maxParticles = options.maxParticles || 500;
+        this.maxParticles = options.maxParticles || 1500;
         this.geometry = new THREE.BufferGeometry();
         this.positions = new Float32Array(this.maxParticles * 3);
         this.sizes = new Float32Array(this.maxParticles);
+        this.baseSizes = new Float32Array(this.maxParticles);
+        this.alphas = new Float32Array(this.maxParticles);
         this.colors = new Float32Array(this.maxParticles * 3);
         this.lifeTimes = new Float32Array(this.maxParticles);
         this.maxLifes = new Float32Array(this.maxParticles);
         this.velocities = new Float32Array(this.maxParticles * 3);
         this.count = 0;
 
-        this.material = new THREE.PointsMaterial({
-            size: 0.5,
-            sizeAttenuation: true,
+        const puffTex = createSoftPuffTexture();
+        this.material = new THREE.ShaderMaterial({
+            uniforms: {
+                uMap: { value: puffTex },
+                uHasMap: { value: puffTex ? 1.0 : 0.0 },
+                uPixelRatio: { value: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1 }
+            },
+            vertexShader: `
+                attribute float size;
+                attribute float alpha;
+                attribute vec3 color;
+                varying vec3 vColor;
+                varying float vAlpha;
+                uniform float uPixelRatio;
+                void main() {
+                    vColor = color;
+                    vAlpha = alpha;
+                    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                    gl_PointSize = clamp(size * uPixelRatio * (340.0 / max(1.0, -mvPosition.z)), 2.0, 260.0);
+                    gl_Position = projectionMatrix * mvPosition;
+                }
+            `,
+            fragmentShader: `
+                uniform sampler2D uMap;
+                uniform float uHasMap;
+                varying vec3 vColor;
+                varying float vAlpha;
+                void main() {
+                    vec4 tex = uHasMap > 0.5 ? texture2D(uMap, gl_PointCoord) : vec4(1.0);
+                    float dist = length(gl_PointCoord - vec2(0.5));
+                    float radial = uHasMap > 0.5 ? tex.a : smoothstep(0.5, 0.1, dist);
+                    float outAlpha = radial * vAlpha;
+                    if (outAlpha < 0.01) discard;
+                    gl_FragColor = vec4(vColor, outAlpha);
+                }
+            `,
             transparent: true,
-            blending: THREE.AdditiveBlending,
             depthWrite: false,
-            vertexColors: true
+            blending: THREE.NormalBlending
         });
 
         this.mesh = new THREE.Points(this.geometry, this.material);
         this.mesh.frustumCulled = false;
+        this.mesh.renderOrder = 4;
         this.scene.add(this.mesh);
 
         this.geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
         this.geometry.setAttribute('size', new THREE.BufferAttribute(this.sizes, 1));
+        this.geometry.setAttribute('alpha', new THREE.BufferAttribute(this.alphas, 1));
         this.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
-        
+        this.geometry.setDrawRange(0, 0);
+
         // LOD settings
         this.camera = options.camera || null;
-        this.lodDistances = options.lodDistances || [20, 50, 100];
-        this.lodMultipliers = [1.0, 0.5, 0.25, 0.1];
+        this.lodDistances = options.lodDistances || [30, 70, 140];
+        this.lodMultipliers = [1.0, 0.7, 0.4, 0.2];
     }
 
     setMaxParticles(maxParticles) {
-        if (maxParticles === this.maxParticles) return;
-        
+        if (!maxParticles || maxParticles === this.maxParticles) return;
+
         this.maxParticles = maxParticles;
-        
-        // Reallocate buffers
         this.positions = new Float32Array(this.maxParticles * 3);
         this.sizes = new Float32Array(this.maxParticles);
+        this.baseSizes = new Float32Array(this.maxParticles);
+        this.alphas = new Float32Array(this.maxParticles);
         this.colors = new Float32Array(this.maxParticles * 3);
         this.lifeTimes = new Float32Array(this.maxParticles);
         this.maxLifes = new Float32Array(this.maxParticles);
         this.velocities = new Float32Array(this.maxParticles * 3);
         this.count = 0;
-        
+
         this.geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
         this.geometry.setAttribute('size', new THREE.BufferAttribute(this.sizes, 1));
+        this.geometry.setAttribute('alpha', new THREE.BufferAttribute(this.alphas, 1));
         this.geometry.setAttribute('color', new THREE.BufferAttribute(this.colors, 3));
+        this.geometry.setDrawRange(0, 0);
     }
 
     setCamera(camera) {
@@ -84,7 +157,7 @@ export class ParticleSystem {
         return this.lodMultipliers[this.lodMultipliers.length - 1];
     }
 
-    spawn(position, velocity, color, size, life) {
+    spawn(position, velocity, color, size, life, alpha = 0.55) {
         if (this.count >= this.maxParticles) return;
 
         const idx = this.count;
@@ -95,13 +168,15 @@ export class ParticleSystem {
         this.positions[i3 + 2] = position.z;
 
         this.sizes[idx] = size;
+        this.baseSizes[idx] = size;
+        this.alphas[idx] = alpha;
 
         this.colors[i3] = color.r;
         this.colors[i3 + 1] = color.g;
         this.colors[i3 + 2] = color.b;
 
         this.lifeTimes[idx] = life;
-        this.maxLifes[idx] = life;
+        this.maxLifes[idx] = Math.max(0.05, life);
 
         this.velocities[i3] = velocity.x;
         this.velocities[i3 + 1] = velocity.y;
@@ -110,58 +185,47 @@ export class ParticleSystem {
         this.count++;
     }
 
-    spawnTireSmoke(position, velocity, intensity = 1, tireTemp = 80, compound = 'default') {
+    spawnTireSmokeContactPatch(position, wheelVel, slipAngle = 0, slipRatio = 0, intensity = 1, tireTemp = 90, compound = 'default') {
+        // Billowing rear contact-patch drift smoke trailing naturally behind the sliding tire
+        const dampedVel = wheelVel
+            ? new THREE.Vector3(wheelVel.x * 0.22, 0.55 + Math.min(1.6, intensity * 0.45), wheelVel.z * 0.22)
+            : new THREE.Vector3(0, 0.8, 0);
+        this.spawnTireSmoke(position, dampedVel, Math.min(2.2, Math.max(0.5, intensity)), tireTemp, compound);
+    }
+
+    spawnDonutSmoke(position, throttle = 1, compound = 'default') {
+        const ringVel = new THREE.Vector3((Math.random() - 0.5) * 2.5, 0.9 + throttle * 0.8, (Math.random() - 0.5) * 2.5);
+        this.spawnTireSmoke(position, ringVel, 1.4 * throttle, 105, compound);
+    }
+
+    spawnTireSmoke(position, velocity, intensity = 1, tireTemp = 85, compound = 'default') {
         const lodMult = this.getLODMultiplier(position);
-        const count = Math.floor((3 + intensity * 5) * lodMult);
-        if (count <= 0) return;
-        
-        // Get compound-specific base color
+        const count = Math.min(6, Math.max(1, Math.floor((2 + intensity * 2.2) * lodMult)));
         const compoundColor = COMPOUND_SMOKE_COLORS[compound] || COMPOUND_SMOKE_COLORS.default;
-        
-        // Hotter tires = darker, thicker smoke
-        const tempFactor = Math.min(1.0, Math.max(0, (tireTemp - 70) / 60));
-        const tempDarken = 1.0 - tempFactor * 0.3;
-        
-        // Blend compound color with temperature darkening
-        const smokeR = compoundColor.r * tempDarken;
-        const smokeG = compoundColor.g * tempDarken;
-        const smokeB = compoundColor.b * tempDarken;
-        
-        const baseColor = new THREE.Color(smokeR, smokeG, smokeB);
-        
+        const baseColor = new THREE.Color(compoundColor.r, compoundColor.g, compoundColor.b);
+
         for (let i = 0; i < count; i++) {
-            // Add slight color variation per particle
-            const variation = 0.9 + Math.random() * 0.2;
+            const shade = 0.88 + Math.random() * 0.14;
             const color = new THREE.Color(
-                Math.min(1, baseColor.r * variation),
-                Math.min(1, baseColor.g * variation),
-                Math.min(1, baseColor.b * variation)
+                Math.min(1, baseColor.r * shade),
+                Math.min(1, baseColor.g * shade),
+                Math.min(1, baseColor.b * shade)
             );
-            
-            // More realistic tire smoke: spawn behind and to the side of tire
             const spawnOffset = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.3,  // lateral spread
-                Math.random() * 0.3,           // height variation
-                (Math.random() - 0.5) * 0.2    // longitudinal spread
+                (Math.random() - 0.5) * 0.36,
+                0.05 + Math.random() * 0.18,
+                (Math.random() - 0.5) * 0.36
             );
-            
-            // Smoke velocity: initially follows tire, then rises and disperses
             const smokeVel = velocity.clone().add(new THREE.Vector3(
-                (Math.random() - 0.5) * 1.5 * intensity,  // lateral dispersion
-                Math.random() * 3.0 * intensity + 1.0,    // upward rise
-                (Math.random() - 0.5) * 1.5 * intensity   // longitudinal
+                (Math.random() - 0.5) * 1.4,
+                0.45 + Math.random() * 1.1,
+                (Math.random() - 0.5) * 1.4
             ));
-            
-            // Size based on intensity and temperature
-            const baseSize = 0.4 + intensity * 0.6 + tempFactor * 0.4;
-            
-            this.spawn(
-                position.clone().add(spawnOffset),
-                smokeVel,
-                color,
-                baseSize + Math.random() * 0.4,
-                0.8 + Math.random() * 1.5 * (1 + intensity * 0.5)
-            );
+            const baseSize = 0.85 + Math.min(1.4, intensity * 0.55) + Math.random() * 0.45;
+            const life = 1.0 + Math.random() * 0.95;
+            const alpha = Math.min(0.62, 0.26 + intensity * 0.16);
+
+            this.spawn(position.clone().add(spawnOffset), smokeVel, color, baseSize, life, alpha);
         }
     }
 
@@ -329,7 +393,6 @@ export class ParticleSystem {
             this.lifeTimes[i] -= delta;
 
             if (this.lifeTimes[i] <= 0) {
-                // Move dead particle to end
                 const lastIdx = this.count - 1;
                 if (i !== lastIdx) {
                     const l3 = lastIdx * 3;
@@ -337,6 +400,8 @@ export class ParticleSystem {
                     this.positions[i3 + 1] = this.positions[l3 + 1];
                     this.positions[i3 + 2] = this.positions[l3 + 2];
                     this.sizes[i] = this.sizes[lastIdx];
+                    this.baseSizes[i] = this.baseSizes[lastIdx];
+                    this.alphas[i] = this.alphas[lastIdx];
                     this.colors[i3] = this.colors[l3];
                     this.colors[i3 + 1] = this.colors[l3 + 1];
                     this.colors[i3 + 2] = this.colors[l3 + 2];
@@ -351,23 +416,30 @@ export class ParticleSystem {
                 continue;
             }
 
-            // Update position
-            const lifeRatio = this.lifeTimes[i] / this.maxLifes[i];
+            // Air drag slows horizontal drift while warm tire smoke expands & billows upward
+            const lifeRatio = Math.max(0, this.lifeTimes[i] / this.maxLifes[i]);
+            const ageRatio = 1.0 - lifeRatio;
+            const drag = Math.exp(-delta * 1.85);
+            this.velocities[i3] *= drag;
+            this.velocities[i3 + 1] = this.velocities[i3 + 1] * Math.exp(-delta * 0.9) + 0.35 * delta;
+            this.velocities[i3 + 2] *= drag;
+
             this.positions[i3] += this.velocities[i3] * delta;
-            this.positions[i3 + 1] += this.velocities[i3 + 1] * delta - 9.81 * 0.3 * delta;
+            this.positions[i3 + 1] = Math.max(0.12, this.positions[i3 + 1] + this.velocities[i3 + 1] * delta);
             this.positions[i3 + 2] += this.velocities[i3 + 2] * delta;
 
-            // Update size - grow then fade
-            this.sizes[i] = 0.3 + (1 - lifeRatio) * 0.8;
-
-            // Fade color alpha handled by material opacity or size
+            // Expand cloud plume smoothly from 1x to 3.4x and fade out gracefully
+            const base = this.baseSizes[i] || 1.0;
+            this.sizes[i] = base * (1.0 + ageRatio * 2.4);
+            const fadeIn = Math.min(1.0, ageRatio * 7.0);
+            this.alphas[i] = 0.48 * fadeIn * Math.pow(lifeRatio, 1.35);
 
             activeCount++;
         }
 
-        // Update geometry
         this.geometry.attributes.position.needsUpdate = true;
         this.geometry.attributes.size.needsUpdate = true;
+        this.geometry.attributes.alpha.needsUpdate = true;
         this.geometry.attributes.color.needsUpdate = true;
 
         this.geometry.setDrawRange(0, this.count);

@@ -121,14 +121,60 @@ export class TireCompoundManager {
                 coolingRate: 1.1,
                 cost: 900,
                 unlockLevel: 8
+            },
+            sport: {
+                id: 'sport',
+                name: 'sport',
+                color: 0xff5500,
+                description: 'High-performance street & drift compound',
+                gripMultiplier: 1.1,
+                peakGripSlipAngle: 0.25,
+                peakGripSlipRatio: 0.14,
+                wearRate: 1.2,
+                warmupRate: 1.4,
+                optimalTempMin: 75,
+                optimalTempMax: 115,
+                overheatTemp: 135,
+                gripFalloffOverheat: 0.72,
+                heatCapacity: 0.95,
+                coolingRate: 1.0,
+                cost: 650,
+                unlockLevel: 1
+            },
+            rain: {
+                id: 'rain',
+                name: 'rain',
+                color: 0x0088ff,
+                description: 'All-weather rain compound',
+                gripMultiplier: 0.88,
+                peakGripSlipAngle: 0.20,
+                peakGripSlipRatio: 0.15,
+                wearRate: 0.8,
+                warmupRate: 0.8,
+                optimalTempMin: 45,
+                optimalTempMax: 90,
+                overheatTemp: 110,
+                gripFalloffOverheat: 0.55,
+                heatCapacity: 1.1,
+                coolingRate: 1.3,
+                cost: 600,
+                unlockLevel: 1,
+                isWet: true
             }
         };
 
-        this.currentCompound = 'medium';
-        this.compoundData = this.compounds[this.currentCompound];
+        Object.values(this.compounds).forEach(c => {
+            c.grip = c.gripMultiplier;
+            c.wear = 0;
+        });
+
+        this.currentCompoundId = 'medium';
+        this.compoundData = this.compounds[this.currentCompoundId];
+        this.currentCompound = this.compoundData;
     }
 
     getCompound(id) {
+        if (id && typeof id === 'object' && id.id) return id;
         return this.compounds[id] || this.compounds.medium;
     }
 
@@ -136,13 +182,33 @@ export class TireCompoundManager {
         return this.compoundData;
     }
 
+    getCompoundData() {
+        return {
+            ...this.compoundData,
+            grip: this.compoundData.gripMultiplier,
+            wear: this.compoundData.wear || 0
+        };
+    }
+
     setCompound(id) {
         if (this.compounds[id]) {
-            this.currentCompound = id;
+            this.currentCompoundId = id;
             this.compoundData = this.compounds[id];
+            this.currentCompound = this.compoundData;
             return true;
         }
         return false;
+    }
+
+    switchCompound(id) {
+        return this.setCompound(id);
+    }
+
+    updateWear(dtMs = 16) {
+        if (this.compoundData) {
+            this.compoundData.wear = Math.min(1, (this.compoundData.wear || 0) + (dtMs * 0.00005 * (this.compoundData.wearRate || 1)));
+        }
+        return this.compoundData?.wear || 0;
     }
 
     getAllCompounds() {
@@ -245,8 +311,32 @@ export class TireCompoundManager {
 
 // Tire Pressure Model
 export class TirePressureModel {
-    constructor() {
+    constructor(basePressure = 32) {
         this.ambientPressure = 1.01325; // bar
+        this.basePressure = basePressure;
+        this.temperature = 20;
+        this.wear = 0;
+    }
+
+    calculatePressure(temperature = this.temperature) {
+        const base = this.basePressure || 32;
+        const tempFactor = (temperature + 273.15) / 293.15;
+        const wearPenalty = (this.wear / 100) * 0.55;
+        return Math.max(0.5, base * tempFactor * (1 - wearPenalty));
+    }
+
+    updateTemperature(temperature) {
+        this.temperature = temperature;
+        return this.temperature;
+    }
+
+    updateWear(wearPercent) {
+        this.wear = Math.max(0, Math.min(100, wearPercent));
+        return this.wear;
+    }
+
+    getPressure() {
+        return this.calculatePressure(this.temperature);
     }
 
     // Calculate effective pressure at temperature

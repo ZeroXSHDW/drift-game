@@ -119,23 +119,26 @@ export class AdvancedTelemetryHUD {
     _createUI() {
         // Main container
         this.container = document.createElement('div');
-        this.container.id = 'telemetry-hud';
+        this.container.id = 'advanced-telemetry-panel';
         this.container.style.cssText = `
             position: fixed;
-            top: 10px;
-            right: 10px;
-            width: 400px;
-            max-height: 90vh;
-            background: rgba(0, 0, 0, 0.85);
-            border: 1px solid #00ffff;
-            border-radius: 4px;
-            font-family: 'Consolas', 'Monaco', monospace;
+            top: 68px;
+            right: 16px;
+            width: 380px;
+            max-height: calc(100vh - 96px);
+            background: rgba(10, 14, 22, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', 'Consolas', 'Monaco', monospace;
             font-size: 11px;
-            color: #00ffff;
-            z-index: 10000;
+            color: #9beeff;
+            z-index: 950;
             overflow: auto;
             pointer-events: auto;
             user-select: none;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+            display: ${this.visible ? 'block' : 'none'};
         `;
         
         // Header
@@ -272,10 +275,8 @@ export class AdvancedTelemetryHUD {
     }
     
     _attachEventListeners() {
-        this.container.querySelector('#telemetry-toggle').addEventListener('click', (e) => {
-            this.visible = !this.visible;
-            this.content.style.display = this.visible ? 'grid' : 'none';
-            e.target.textContent = this.visible ? 'HIDE' : 'SHOW';
+        this.container.querySelector('#telemetry-toggle').addEventListener('click', () => {
+            this.toggle();
         });
         
         this.container.querySelector('#telemetry-layout').addEventListener('click', () => {
@@ -298,6 +299,15 @@ export class AdvancedTelemetryHUD {
         });
     }
     
+    toggle(forceState) {
+        this.visible = typeof forceState === 'boolean' ? forceState : !this.visible;
+        if (this.options) this.options.visible = this.visible;
+        if (this.container) {
+            this.container.style.display = this.visible ? 'block' : 'none';
+        }
+        return this.visible;
+    }
+
     _applyLayout() {
         // Reconfigure based on layout
         switch (this.layout) {

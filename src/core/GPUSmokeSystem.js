@@ -6,13 +6,11 @@ const INSTANCE_VERTEX_SHADER = `
     attribute vec3 instanceVelocity;
     attribute vec4 instanceColor; // rgb + alpha
     attribute float instanceSize;
-    // Note: THREE.js InstancedMesh auto-adds instanceRotation - DO NOT declare below
-    // attribute float instanceRotation;
+    attribute float instanceRotation;
     attribute float instanceLife;
     attribute float instanceMaxLife;
     attribute float instanceTempFactor;
     attribute float instanceTurbulence;
-    attribute float instanceActive;
     
     uniform float time;
     uniform float deltaTime;
@@ -91,7 +89,7 @@ const INSTANCE_VERTEX_SHADER = `
     }
     
     void main() {
-        if (instanceActive == 0.0) {
+        if (instanceLife <= 0.0 || instanceLife >= instanceMaxLife) {
             gl_Position = vec4(0.0, 0.0, -1000.0, 1.0);
             return;
         }
@@ -259,7 +257,6 @@ export class GPUSmokeSystem {
         quadGeo.setAttribute('instanceRotation', new THREE.InstancedBufferAttribute(instanceRotations, 1));
         quadGeo.setAttribute('instanceLife', new THREE.InstancedBufferAttribute(instanceLives, 1));
         quadGeo.setAttribute('instanceMaxLife', new THREE.InstancedBufferAttribute(instanceMaxLives, 1));
-        quadGeo.setAttribute('instanceActive', new THREE.InstancedBufferAttribute(instanceActive, 1, true));
         quadGeo.setAttribute('instanceTurbulence', new THREE.InstancedBufferAttribute(instanceTurbulence, 1));
         quadGeo.setAttribute('instanceTempFactor', new THREE.InstancedBufferAttribute(instanceTempFactor, 1));
         
@@ -567,7 +564,6 @@ export class GPUSmokeSystem {
         this.mesh.geometry.attributes.instanceColor.needsUpdate = true;
         this.mesh.geometry.attributes.instanceSize.needsUpdate = true;
         this.mesh.geometry.attributes.instanceLife.needsUpdate = true;
-        this.mesh.geometry.attributes.instanceActive.needsUpdate = true;
         this.mesh.geometry.attributes.instanceTurbulence.needsUpdate = true;
         this.mesh.geometry.attributes.instanceTempFactor.needsUpdate = true;
         

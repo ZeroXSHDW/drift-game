@@ -18,12 +18,7 @@ export default defineConfig({
                 pure_funcs: ['console.log', 'console.debug', 'console.info', 'console.warn'],
                 passes: 2
             },
-            mangle: {
-                properties: {
-                    regex: /^_/,
-                    reserved: ['src', 'target', 'world', 'scene', 'camera', 'renderer', 'car', 'vehicle', 'physics', 'tire', 'engine', 'wheel', 'suspension']
-                }
-            },
+            mangle: true,
             format: {
                 comments: false
             }
