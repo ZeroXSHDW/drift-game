@@ -923,8 +923,8 @@ export class AdvancedVehiclePhysics {
             this.forces.add(this.aeroDrag);
         }
 
-        // Rolling resistance
-        const rollingResistance = this.mass * 9.81 * 0.015;
+        // Rolling resistance - reduced from 0.015 to 0.008 for drift cars (lower resistance for sustained slides)
+        const rollingResistance = this.mass * 9.81 * 0.008;
         this.forces.addScaledVector(
             forward,
             -rollingResistance * Math.sign(this.velocity.dot(forward))
@@ -1074,7 +1074,8 @@ export class AdvancedVehiclePhysics {
                 );
 
                 // Longitudinal drive force (scaled cleanly with gear torque multiplication)
-                let longForce = tireForces.Fx * 0.35;
+                // Increased from 0.35 to 0.85 for proper acceleration - the tire model already handles slip
+                let longForce = tireForces.Fx * 0.85;
                 const wheelRadius = 0.35;
                 const isRearDriven = !isFront && this.drivetrain !== 'fwd';
                 const isFrontDriven =
@@ -1091,25 +1092,28 @@ export class AdvancedVehiclePhysics {
                         0,
                         Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1)
                     );
+                    // Increased gear multiplication: removed 0.58 scaling, raised cap from 9.5 to 14
+                    // This allows proper torque multiplication through the gearbox
                     const gearMult = Math.min(
-                        9.5,
-                        this.gearRatios[gearIdx] * this.finalDrive * 0.58
+                        14.0,
+                        this.gearRatios[gearIdx] * this.finalDrive
                     );
                     const revLimiter =
                         this.engineRPM > this.redline * 0.985
                             ? Math.max(
-                                  0.05,
+                                  0.15,
                                   1 -
                                       (this.engineRPM - this.redline * 0.985) /
                                           (this.redline * 0.025)
                               )
                             : 1.0;
                     const dirSign = this.gear < 0 ? -1 : 1;
+                    // Increased from 0.5 to 0.85 for stronger drive force application
                     longForce +=
                         dirSign *
                         ((totalTorque * revLimiter * gearMult) / wheelRadius) *
                         axleSplit *
-                        0.5;
+                        0.85;
                 }
 
                 // Reverse / service braking
@@ -1220,10 +1224,10 @@ export class AdvancedVehiclePhysics {
                 if (this.handbrake && !isFront) {
                     targetSpin = 0;
                 } else if (isDriven && this.throttle > 0) {
-                    const torqueFactor = Math.min(1.4, this.throttle * 1.8);
+                    const torqueFactor = Math.min(1.8, this.throttle * 2.2); // Increased from 1.4/1.8 to 1.8/2.2
                     targetSpin =
                         vForward / 0.35 +
-                        (totalTorque / Math.max(wheel.load, 250)) * 8.5 * torqueFactor;
+                        (totalTorque / Math.max(wheel.load, 250)) * 10.5 * torqueFactor; // Increased from 8.5 to 10.5
                 } else {
                     targetSpin = vForward / 0.35;
                 }
@@ -1302,8 +1306,9 @@ export class AdvancedVehiclePhysics {
         const forward = _scratchForward.set(0, 0, 1).applyQuaternion(this.quaternion);
         const up = _scratchUp;
 
-        // Drag force
-        const dragForce = 0.5 * 1.225 * this.dragCoefficient * this.frontalArea * speed * speed;
+        // Drag force - reduced drag coefficient multiplier for more playable drift experience
+        // Using 0.7x the calculated drag to prevent excessive top-speed limitation
+        const dragForce = 0.5 * 1.225 * this.dragCoefficient * this.frontalArea * speed * speed * 0.7;
         this.forces.addScaledVector(forward, -dragForce * Math.sign(this.velocity.dot(forward)));
 
         // Downforce (speed squared dependent)
@@ -1356,10 +1361,11 @@ export class AdvancedVehiclePhysics {
         const torquePeakNorm = this.maxTorqueRPM / this.redline;
         const powerPeakNorm = this.maxPowerRPM / this.redline;
 
-        // Torque curve (parabolic around peak torque RPM)
-        const torqueCurve = 1 - Math.pow(normalizedRPM - torquePeakNorm, 2) * 1.8;
+        // Torque curve (parabolic around peak torque RPM) - slightly flatter curve for broader powerband
+        const torqueCurve = 1 - Math.pow(normalizedRPM - torquePeakNorm, 2) * 1.5;
 
-        let torque = this.maxTorque * Math.max(0.25, torqueCurve);
+        // Increased minimum torque from 0.25 to 0.35 for better low-end response
+        let torque = this.maxTorque * Math.max(0.35, torqueCurve);
 
         // Power limit
         const power = (torque * rpm) / 9549; // kW
@@ -1398,13 +1404,15 @@ export class AdvancedVehiclePhysics {
             (this.angularVelocity.y - this.flexAngle * this.chassisFlex) * delta;
 
         // Frame-rate independent aerodynamic & tire scrub yaw damping (prevents uncontrollable ice-top spinout!)
-        const yawDampRate = this.handbrake ? 1.45 : 2.65;
+        // Reduced from 2.65 to 1.8 for more controllable drift transitions
+        const yawDampRate = this.handbrake ? 1.0 : 1.8;
         this.angularVelocity.y *= Math.exp(-yawDampRate * delta);
-        this.angularVelocity.y = THREE.MathUtils.clamp(this.angularVelocity.y, -3.6, 3.6);
+        this.angularVelocity.y = THREE.MathUtils.clamp(this.angularVelocity.y, -4.0, 4.0);
 
         // Low-speed rolling stop damping so car settles cleanly when pedals are released
-        if (this.throttle < 0.02 && this.velocity.lengthSq() < 1.5) {
-            this.velocity.multiplyScalar(Math.exp(-3.0 * delta));
+        // Reduced from 3.0 to 1.5 and increased speed threshold from 1.5 to 2.5
+        if (this.throttle < 0.02 && this.velocity.lengthSq() < 2.5) {
+            this.velocity.multiplyScalar(Math.exp(-1.5 * delta));
         }
 
         // Update position

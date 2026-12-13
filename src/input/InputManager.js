@@ -13,12 +13,13 @@ export class InputManager {
         this.steerAccel = 6; // steer ramp-up speed per second
         this.steerDecay = 4; // steer ramp-down speed per second
         // Analog keyboard throttle/brake - ramps up/down instead of snapping to 0/1
+        // Increased acceleration for snappier throttle response, kept decay moderate for control
         this.throttleInput = 0; // current smoothed throttle (0 to 1)
         this.throttleTarget = 0; // target throttle from key state
         this.brakeInput = 0; // current smoothed brake (0 to 1)
         this.brakeTarget = 0; // target brake from key state
-        this.pedalAccel = 8; // pedal ramp-up speed per second
-        this.pedalDecay = 6; // pedal ramp-down speed per second
+        this.pedalAccel = 14; // pedal ramp-up speed per second (was 8)
+        this.pedalDecay = 8; // pedal ramp-down speed per second (was 6)
         this.gamepadIndex = null;
         this.gamepad = null;
 

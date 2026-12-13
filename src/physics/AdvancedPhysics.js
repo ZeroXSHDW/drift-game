@@ -185,9 +185,10 @@ export class PacejkaTireModel {
 
         let Fx = Dx * Math.sin(Cx * ark) + Svx;
 
-        // Maintain 68% forward drive bite at high wheelspin so drift cars power smoothly around long sweepers
+        // Maintain 85% forward drive bite at high wheelspin so drift cars power smoothly around long sweepers
+        // Increased from 68% to 85% for better acceleration during drift
         if (Math.abs(kappa) > 0.45) {
-            Fx *= Math.max(0.68, 1 - (Math.abs(kappa) - 0.45) * 0.45);
+            Fx *= Math.max(0.85, 1 - (Math.abs(kappa) - 0.45) * 0.35);
         }
 
         return Fx;
@@ -241,19 +242,20 @@ export class PacejkaTireModel {
             return { Fx: Fx0, Fy: Fy0 };
         }
 
-        // MF 6.1 combined slip reduction factors
-        // Use direct slip-based reduction for proper friction ellipse/power-over
-        // This avoids issues with force normalization
-        const Gx = Math.max(0.15, 1 - Math.abs(alpha) * 0.9); // Lateral slip reduces longitudinal
-        const Gy = Math.max(0.15, 1 - Math.abs(kappa) * 0.8); // Longitudinal slip reduces lateral (power-over)
+        // MF 6.1 combined slip reduction factors - TUNED FOR DRIFTING
+        // Gx: Lateral slip reduces longitudinal - reduced from 0.9 to 0.6 for better power-over
+        // Gy: Longitudinal slip reduces lateral - reduced from 0.8 to 0.55 for sustained drift angle
+        // Minimum raised from 0.15 to 0.35 for both to maintain drive/lateral force during extreme slides
+        const Gx = Math.max(0.35, 1 - Math.abs(alpha) * 0.6);
+        const Gy = Math.max(0.35, 1 - Math.abs(kappa) * 0.55);
 
         // MF 6.1 combined slip: pure forces reduced by Gx, Gy directly
         const Fx_combined = Fx0 * Gx;
         const Fy_combined = Fy0 * Gy;
 
-        // Elliptical friction circle normalization
+        // Elliptical friction circle normalization - increased max force from 1.2 to 1.4 for more grip headroom
         const frictionLimit = Math.sqrt(Fx_combined * Fx_combined + Fy_combined * Fy_combined);
-        const maxForce = Fz * 1.2; // Theoretical max
+        const maxForce = Fz * 1.4;
 
         if (frictionLimit > maxForce) {
             const scale = maxForce / frictionLimit;
