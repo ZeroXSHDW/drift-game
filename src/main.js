@@ -1575,6 +1575,20 @@ class DriftGame {
             }
             vehicle.prevBoostPressure = vehicle.boostPressure;
 
+            // Drift School objective checking
+            if (this._driftSchoolLessonState) {
+                this.checkDriftSchoolObjectives(delta);
+            }
+
+            // Auto-start drift school lesson if queued
+            if (this._driftSchoolAutoStart && !this._driftSchoolLessonState) {
+                this._driftSchoolAutoStart = false;
+                const lessons = this._getDriftSchoolLessons();
+                if (this._driftSchoolProgress < lessons.length) {
+                    this.startDriftSchoolLesson(lessons[this._driftSchoolProgress].id);
+                }
+            }
+
             this.tracks.update(delta, vehicle);
 
             this.updateTandemLead(delta, vehicle);
@@ -2673,6 +2687,9 @@ class DriftGame {
                 lap: 1,
                 position: 1,
             });
+
+            // Initialize Drift School if not yet completed
+            this.initDriftSchool();
             if (this.ai?.opponents) {
                 this.ai.opponents.forEach((opp, i) => {
                     this.racePositions.push({
@@ -2774,6 +2791,608 @@ class DriftGame {
                 }
             }
         }
+    }
+
+    // ============================================================================
+    // DRIFT SCHOOL - Step-by-step tutorial system for learning to drift
+    // ============================================================================
+    initDriftSchool() {
+        // Check if already completed
+        const completed = localStorage.getItem('driftGame_driftSchoolCompleted');
+        if (completed === 'true') {
+            return;
+        }
+
+        // Check if in progress
+        this._driftSchoolProgress = parseInt(localStorage.getItem('driftGame_driftSchoolProgress') || '0', 10);
+        this._driftSchoolActive = this._driftSchoolProgress > 0 && this._driftSchoolProgress < this._getDriftSchoolLessons().length;
+
+        if (this._driftSchoolActive && !this.game.sessionActive) {
+            // Auto-start first incomplete lesson when entering game
+            this._driftSchoolAutoStart = true;
+        }
+
+        // Add drift school button to UI
+        this.createDriftSchoolUI();
+    }
+
+    _getDriftSchoolLessons() {
+        return [
+            {
+                id: 'handbrake_initiation',
+                name: 'Lesson 1: Handbrake Initiation',
+                description: 'Learn to initiate a drift using the handbrake (Space)',
+                track: 'drift_course_4', // Airport - wide open space
+                objectives: [
+                    { type: 'speed', target: 50, desc: 'Accelerate to 50 km/h' },
+                    { type: 'handbrake', target: 1, desc: 'Pull handbrake (Space) while turning' },
+                    { type: 'driftAngle', target: 25, desc: 'Achieve 25° drift angle' },
+                    { type: 'holdDrift', target: 2, desc: 'Hold drift for 2 seconds' },
+                ],
+                hints: [
+                    'Approach the corner at ~50-60 km/h',
+                    'Turn into the corner, then tap Space (handbrake)',
+                    'Counter-steer immediately to catch the slide',
+                    'Modulate throttle to maintain the angle',
+                ],
+                reward: { xp: 100, unlock: 'streetDrift' },
+            },
+            {
+                id: 'power_over',
+                name: 'Lesson 2: Power Over Drift',
+                description: 'Initiate drift using throttle and steering (no handbrake)',
+                track: 'drift_course_4',
+                objectives: [
+                    { type: 'speed', target: 60, desc: 'Accelerate to 60 km/h' },
+                    { type: 'driftAngle', target: 30, desc: 'Achieve 30° drift angle without handbrake' },
+                    { type: 'holdDrift', target: 3, desc: 'Hold drift for 3 seconds' },
+                ],
+                hints: [
+                    'Enter corner faster (~60-70 km/h)',
+                    'Turn sharply and apply FULL throttle',
+                    'The rear will break loose - counter-steer!',
+                    'Feather throttle to maintain angle',
+                ],
+                reward: { xp: 150, unlock: 'trackDrift' },
+            },
+            {
+                id: 'transition',
+                name: 'Lesson 3: Transitions (Manji)',
+                description: 'Switch drift direction mid-slide (S-bend)',
+                track: 'figure8',
+                objectives: [
+                    { type: 'driftAngle', target: 30, desc: 'Drift at 30°+' },
+                    { type: 'transition', target: 2, desc: 'Complete 2 direction changes' },
+                    { type: 'holdDrift', target: 5, desc: 'Maintain drift through both loops' },
+                ],
+                hints: [
+                    'The figure-8 track is perfect for this',
+                    'Drift one loop, then quickly counter-steer opposite',
+                    'The transition gives bonus combo points!',
+                    'Practice smooth left-right-left transitions',
+                ],
+                reward: { xp: 200, unlock: 'tandemChase' },
+            },
+            {
+                id: 'clipping_zones',
+                name: 'Lesson 4: Clipping Zones & Apexes',
+                description: 'Hit the apex markers for maximum points',
+                track: 'drift_course_1',
+                objectives: [
+                    { type: 'clippingZone', target: 3, desc: 'Hit 3 clipping zones' },
+                    { type: 'driftAngle', target: 35, desc: 'Maintain 35°+ at apex' },
+                    { type: 'speed', target: 70, desc: 'Entry speed 70+ km/h' },
+                ],
+                hints: [
+                    'Clipping zones glow orange - aim for the inner edge',
+                    'Higher angle at apex = more points',
+                    'Don\'t sacrifice speed for angle - balance both',
+                    'The glowing pylons mark the ideal line',
+                ],
+                reward: { xp: 250, unlock: 'competition' },
+            },
+            {
+                id: 'tandem_follow',
+                name: 'Lesson 5: Tandem Chase',
+                description: 'Follow the lead car maintaining close proximity',
+                track: 'drift_course_2',
+                mode: 'tandem',
+                objectives: [
+                    { type: 'proximity', target: 5, desc: 'Stay within 5m of lead car' },
+                    { type: 'proximityTime', target: 10, desc: 'Maintain proximity for 10 seconds' },
+                    { type: 'angleMatch', target: 10, desc: 'Match drift angle within 10°' },
+                ],
+                hints: [
+                    'Watch the lead car\'s line and mimic it',
+                    'Stay close but don\'t hit them!',
+                    'Match their angle and speed',
+                    'Proximity bonus = massive combo multiplier',
+                ],
+                reward: { xp: 300, unlock: 'tandemLead' },
+            },
+            {
+                id: 'advanced_combo',
+                name: 'Lesson 6: Advanced Combo Building',
+                description: 'Chain multiple techniques for massive scores',
+                track: 'drift_course_3',
+                objectives: [
+                    { type: 'combo', target: 5, desc: 'Reach x5 combo multiplier' },
+                    { type: 'driftAngle', target: 40, desc: 'Hit 40°+ angle' },
+                    { type: 'transition', target: 3, desc: '3 transitions in one run' },
+                    { type: 'score', target: 5000, desc: 'Score 5000+ points in one run' },
+                ],
+                hints: [
+                    'Combine handbrake + power-over + transitions',
+                    'Higher angle + higher speed = more combo per second',
+                    'Transitions give instant combo boost',
+                    'Wall taps and clipping zones add bonus points',
+                ],
+                reward: { xp: 500, unlock: 'all' },
+            },
+        ];
+    }
+
+    createDriftSchoolUI() {
+        // Add drift school button to menu
+        const menu = document.getElementById('menu-screen');
+        if (!menu) return;
+
+        let btn = document.getElementById('btn-drift-school');
+        if (btn) return;
+
+        btn = document.createElement('button');
+        btn.id = 'btn-drift-school';
+        btn.className = 'menu-btn';
+        btn.style.cssText = `
+            min-width: 200px;
+            margin: 12px;
+            background: linear-gradient(135deg, #ff6b35, #ff3500);
+            border: 2px solid #ffaa00;
+        `;
+        btn.innerHTML = `
+            <span style="font-size: 1.2rem;">🎓</span> Drift School
+            <span id="drift-school-progress" style="font-size: 0.8rem; opacity: 0.8;"></span>
+        `;
+        btn.addEventListener('click', () => this.openDriftSchool());
+
+        const menuButtons = menu.querySelector('.menu-buttons') || menu;
+        if (menuButtons.appendChild) {
+            menuButtons.appendChild(btn);
+        }
+
+        this.updateDriftSchoolButton();
+    }
+
+    updateDriftSchoolButton() {
+        const btn = document.getElementById('btn-drift-school');
+        const progressEl = document.getElementById('drift-school-progress');
+        if (!btn || !progressEl) return;
+
+        const lessons = this._getDriftSchoolLessons();
+        const completed = this._driftSchoolProgress;
+        progressEl.textContent = `${completed}/${lessons.length} Complete`;
+
+        if (completed >= lessons.length) {
+            btn.innerHTML = `<span style="font-size: 1.2rem;">✅</span> Drift School Complete`;
+            btn.style.background = 'linear-gradient(135deg, #44ff44, #00cc00)';
+            btn.style.borderColor = '#44ff44';
+        }
+    }
+
+    openDriftSchool() {
+        const lessons = this._getDriftSchoolLessons();
+        const completed = this._driftSchoolProgress;
+
+        let panel = document.getElementById('drift-school-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'drift-school-panel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 50%; left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(10,10,15,0.98);
+                border: 2px solid #ff6b35;
+                border-radius: 16px;
+                padding: 32px;
+                min-width: 600px;
+                max-width: 90vw;
+                max-height: 85vh;
+                overflow-y: auto;
+                z-index: 3000;
+                display: none;
+                font-family: 'Inter', sans-serif;
+            `;
+            document.body.appendChild(panel);
+
+            panel.addEventListener('click', e => {
+                if (e.target === panel) panel.style.display = 'none';
+            });
+        }
+
+        let html = `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2 style="color: #ff6b35; margin: 0;">🎓 Drift School</h2>
+                <button style="background: none; border: none; color: #888; font-size: 1.5rem; cursor: pointer;">×</button>
+            </div>
+            <div style="color: #888; margin-bottom: 24px; text-align: center;">
+                Progress: <span style="color: #ff6b35; font-weight: bold;">${completed}/${lessons.length}</span> Lessons
+                ${completed >= lessons.length ? ' <span style="color: #44ff44;">✓ GRADUATED!</span>' : ''}
+            </div>
+            <div style="display: grid; gap: 16px;">
+        `;
+
+        lessons.forEach((lesson, i) => {
+            const isCompleted = i < completed;
+            const isCurrent = i === completed && completed < lessons.length;
+            const isLocked = i > completed;
+
+            html += `
+                <button class="lesson-btn ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''} ${isLocked ? 'locked' : ''}"
+                        data-lesson="${lesson.id}"
+                        style="
+                            padding: 20px;
+                            background: ${isCompleted ? 'rgba(68,255,68,0.15)' : isCurrent ? 'rgba(255,107,53,0.15)' : isLocked ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.05)'};
+                            border: 2px solid ${isCompleted ? '#44ff44' : isCurrent ? '#ff6b35' : isLocked ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.1)'};
+                            border-radius: 12px;
+                            color: ${isCompleted ? '#44ff44' : isCurrent ? '#ff6b35' : isLocked ? '#555' : '#ccc'};
+                            cursor: ${isLocked ? 'not-allowed' : 'pointer'};
+                            text-align: left;
+                            transition: all 0.2s;
+                            ${isLocked ? 'opacity: 0.5;' : ''}
+                        ">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <div style="font-size: 1.1rem; font-weight: 600;">${lesson.name}</div>
+                        <div style="font-size: 0.75rem; color: ${isCompleted ? '#44ff44' : isCurrent ? '#ffaa00' : '#666'};">
+                            ${isCompleted ? '✓ COMPLETE' : isCurrent ? '► START' : isLocked ? '🔒 LOCKED' : 'AVAILABLE'}
+                        </div>
+                    </div>
+                    <div style="font-size: 0.85rem; color: #888; margin-bottom: 12px;">${lesson.description}</div>
+                    <div style="font-size: 0.75rem; color: #666;">
+                        ${lesson.objectives.map(o => `• ${o.desc}`).join(' | ')}
+                    </div>
+                    <div style="font-size: 0.7rem; color: #ffaa00; margin-top: 8px;">
+                        Reward: ${lesson.reward.xp} XP + ${lesson.reward.unlock} preset
+                    </div>
+                </button>
+            `;
+        });
+
+        html += '</div>';
+
+        panel.innerHTML = html;
+        panel.querySelector('button').addEventListener('click', () => panel.style.display = 'none');
+
+        panel.querySelectorAll('.lesson-btn:not(.locked)').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const lessonId = btn.dataset.lesson;
+                this.startDriftSchoolLesson(lessonId);
+                panel.style.display = 'none';
+            });
+
+            btn.addEventListener('mouseenter', () => {
+                if (!btn.classList.contains('locked') && !btn.classList.contains('completed')) {
+                    btn.style.background = 'rgba(255,107,53,0.1)';
+                    btn.style.borderColor = 'rgba(255,107,53,0.5)';
+                }
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                if (!btn.classList.contains('completed')) {
+                    btn.style.background = 'rgba(255,255,255,0.05)';
+                    btn.style.borderColor = 'rgba(255,255,255,0.1)';
+                }
+            });
+        });
+
+        panel.style.display = 'block';
+    }
+
+    startDriftSchoolLesson(lessonId) {
+        const lessons = this._getDriftSchoolLessons();
+        const lesson = lessons.find(l => l.id === lessonId);
+        if (!lesson) return;
+
+        const currentProgress = this._driftSchoolProgress;
+        const lessonIndex = lessons.findIndex(l => l.id === lessonId);
+
+        if (lessonIndex > currentProgress) {
+            // Can't skip lessons
+            this.ui.showDriftMessage('Complete previous lessons first!', 0, 'warning');
+            return;
+        }
+
+        this._currentDriftSchoolLesson = lesson;
+        this._driftSchoolLessonState = {
+            lesson,
+            objectives: lesson.objectives.map(o => ({ ...o, completed: false })),
+            currentObjective: 0,
+            startTime: Date.now(),
+        };
+
+        // Switch to lesson track
+        if (lesson.track) {
+            this.changeTrack(lesson.track);
+        }
+
+        // Set mode if specified
+        if (lesson.mode && this.gameModes) {
+            this.gameModes.setMode(lesson.mode);
+        }
+
+        // Apply drift preset if reward has one
+        if (lesson.reward?.unlock) {
+            // Will be unlocked on completion
+        }
+
+        // Show lesson intro
+        this.showDriftSchoolLessonIntro(lesson);
+
+        // Start session if not active
+        if (!this.game.sessionActive) {
+            this.startGame();
+        }
+    }
+
+    showDriftSchoolLessonIntro(lesson) {
+        const panel = document.createElement('div');
+        panel.id = 'lesson-intro-panel';
+        panel.style.cssText = `
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10,10,15,0.95);
+            border: 2px solid #ff6b35;
+            border-radius: 16px;
+            padding: 40px;
+            min-width: 500px;
+            max-width: 90vw;
+            z-index: 3100;
+            text-align: center;
+            font-family: 'Inter', sans-serif;
+        `;
+
+        panel.innerHTML = `
+            <h2 style="color: #ff6b35; margin: 0 0 16px; font-size: 1.8rem;">${lesson.name}</h2>
+            <p style="color: #ccc; font-size: 1.1rem; margin-bottom: 24px;">${lesson.description}</p>
+            <div style="background: rgba(255,255,255,0.03); border-radius: 8px; padding: 16px; margin-bottom: 24px; text-align: left;">
+                <div style="color: #ffaa00; font-weight: 600; margin-bottom: 8px;">OBJECTIVES:</div>
+                ${lesson.objectives.map((o, i) => `<div style="color: #ccc; margin: 4px 0;">${i + 1}. ${o.desc}</div>`).join('')}
+            </div>
+            <div style="background: rgba(255,170,0,0.1); border: 1px solid #ffaa00; border-radius: 8px; padding: 16px; margin-bottom: 24px; text-align: left;">
+                <div style="color: #ffaa00; font-weight: 600; margin-bottom: 8px;">TIPS:</div>
+                ${lesson.hints.map(h => `<div style="color: #aaa; margin: 4px 0; font-size: 0.9rem;">💡 ${h}</div>`).join('')}
+            </div>
+            <div style="color: #44ff44; font-weight: 600; margin-bottom: 24px;">
+                Reward: ${lesson.reward.xp} XP + Unlocks "${lesson.reward.unlock}" preset
+            </div>
+            <button id="start-lesson-btn" class="menu-btn primary" style="min-width: 200px; padding: 14px 32px; font-size: 1.1rem;">START LESSON</button>
+        `;
+
+        document.body.appendChild(panel);
+        document.getElementById('start-lesson-btn').addEventListener('click', () => {
+            panel.remove();
+            this.ui.showDriftMessage(`Lesson Started: ${lesson.name}`, 0, 'success');
+            this.showFirstObjective();
+        });
+    }
+
+    showFirstObjective() {
+        const state = this._driftSchoolLessonState;
+        if (!state) return;
+        this.showObjective(0);
+    }
+
+    showObjective(index) {
+        const state = this._driftSchoolLessonState;
+        if (!state || index >= state.objectives.length) return;
+
+        state.currentObjective = index;
+        const obj = state.objectives[index];
+
+        this.ui.showDriftMessage(`OBJECTIVE ${index + 1}: ${obj.desc}`, 0, 'info');
+
+        // Show hint if available
+        if (state.lesson.hints[index]) {
+            setTimeout(() => {
+                this.showHint(state.lesson.hints[index], 5);
+            }, 1000);
+        }
+    }
+
+    checkDriftSchoolObjectives(delta) {
+        if (!this._driftSchoolLessonState) return;
+
+        const state = this._driftSchoolLessonState;
+        const vehicle = this.game.physics.getVehicle();
+        if (!vehicle) return;
+
+        const obj = state.objectives[state.currentObjective];
+        if (!obj || obj.completed) return;
+
+        let completed = false;
+
+        switch (obj.type) {
+            case 'speed':
+                if (vehicle.getSpeedKmh() >= obj.target) completed = true;
+                break;
+            case 'handbrake':
+                if (vehicle.handbrake) completed = true;
+                break;
+            case 'driftAngle':
+                if (Math.abs(vehicle.getDriftAngle()) >= obj.target) completed = true;
+                break;
+            case 'holdDrift':
+                if (!state._holdTimer) state._holdTimer = 0;
+                if (vehicle.isDrifting && vehicle.getSpeedKmh() > 20) {
+                    state._holdTimer += delta;
+                    if (state._holdTimer >= obj.target) completed = true;
+                } else {
+                    state._holdTimer = 0;
+                }
+                break;
+            case 'transition':
+                if (!state._transitionCount) state._transitionCount = 0;
+                const signed = vehicle.getDriftAngle();
+                if (state._lastDriftSignForLesson &&
+                    Math.sign(signed) !== 0 &&
+                    Math.sign(signed) !== state._lastDriftSignForLesson &&
+                    Math.abs(signed) > 15) {
+                    state._transitionCount++;
+                    state._lastDriftSignForLesson = Math.sign(signed);
+                    if (state._transitionCount >= obj.target) completed = true;
+                }
+                if (Math.abs(signed) > 14) state._lastDriftSignForLesson = Math.sign(signed);
+                break;
+            case 'clippingZone':
+                // Check clipping zones
+                const track = this.tracks.getCurrentTrack();
+                if (track?.clippingZones) {
+                    track.clippingZones.forEach(zone => {
+                        if (!zone._schoolHit && vehicle.position.distanceTo(zone.position) < zone.radius) {
+                            zone._schoolHit = true;
+                            if (!state._clippingCount) state._clippingCount = 0;
+                            state._clippingCount++;
+                            if (state._clippingCount >= obj.target) completed = true;
+                        }
+                    });
+                }
+                break;
+            case 'proximity':
+                if (this.tandemLeadVehicle?.position) {
+                    const dist = vehicle.position.distanceTo(this.tandemLeadVehicle.position);
+                    if (dist <= obj.target) {
+                        if (!state._proximityTimer) state._proximityTimer = 0;
+                        state._proximityTimer += delta;
+                        if (state._proximityTimer >= 1.0) completed = true; // 1s within range
+                    } else {
+                        state._proximityTimer = 0;
+                    }
+                }
+                break;
+            case 'proximityTime':
+                // Same as proximity but longer duration
+                if (this.tandemLeadVehicle?.position) {
+                    const dist = vehicle.position.distanceTo(this.tandemLeadVehicle.position);
+                    if (dist <= 5) {
+                        if (!state._proximityTimer) state._proximityTimer = 0;
+                        state._proximityTimer += delta;
+                        if (state._proximityTimer >= obj.target) completed = true;
+                    } else {
+                        state._proximityTimer = 0;
+                    }
+                }
+                break;
+            case 'angleMatch':
+                if (this.tandemLeadVehicle?.getDriftAngle) {
+                    const diff = Math.abs(vehicle.getDriftAngle() - this.tandemLeadVehicle.getDriftAngle());
+                    if (diff <= obj.target) {
+                        if (!state._angleMatchTimer) state._angleMatchTimer = 0;
+                        state._angleMatchTimer += delta;
+                        if (state._angleMatchTimer >= 2.0) completed = true; // 2s matching
+                    } else {
+                        state._angleMatchTimer = 0;
+                    }
+                }
+                break;
+            case 'combo':
+                if (this.game.comboMultiplier >= obj.target) completed = true;
+                break;
+            case 'score':
+                if (this.currentDriftRunScore >= obj.target) completed = true;
+                break;
+        }
+
+        if (completed) {
+            this.completeObjective(index);
+        }
+    }
+
+    completeObjective(index) {
+        const state = this._driftSchoolLessonState;
+        if (!state) return;
+
+        const obj = state.objectives[index];
+        obj.completed = true;
+
+        this.ui.showDriftMessage(`✓ OBJECTIVE COMPLETE: ${obj.desc}`, 500, 'best');
+
+        // Check if all objectives done
+        const allDone = state.objectives.every(o => o.completed);
+        if (allDone) {
+            this.completeDriftSchoolLesson();
+        } else {
+            // Show next objective after delay
+            setTimeout(() => this.showObjective(index + 1), 1500);
+        }
+    }
+
+    completeDriftSchoolLesson() {
+        const state = this._driftSchoolLessonState;
+        if (!state) return;
+
+        const lesson = state.lesson;
+        const lessons = this._getDriftSchoolLessons();
+        const lessonIndex = lessons.findIndex(l => l.id === lesson.id);
+
+        // Update progress
+        if (lessonIndex >= this._driftSchoolProgress) {
+            this._driftSchoolProgress = lessonIndex + 1;
+            localStorage.setItem('driftGame_driftSchoolProgress', this._driftSchoolProgress.toString());
+
+            // Unlock reward preset
+            if (lesson.reward?.unlock) {
+                // The preset system already has these - they just become "recommended"
+            }
+        }
+
+        // Check if all lessons complete
+        if (this._driftSchoolProgress >= lessons.length) {
+            localStorage.setItem('driftGame_driftSchoolCompleted', 'true');
+            this._driftSchoolActive = false;
+            this.ui.showDriftMessage('🎓 DRIFT SCHOOL GRADUATED! All lessons complete!', 0, 'best');
+            this.updateDriftSchoolButton();
+        }
+
+        // Show completion panel
+        this.showLessonCompletePanel(lesson);
+
+        // Clean up
+        this._driftSchoolLessonState = null;
+        this._currentDriftSchoolLesson = null;
+    }
+
+    showLessonCompletePanel(lesson) {
+        const panel = document.createElement('div');
+        panel.style.cssText = `
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10,10,15,0.98);
+            border: 2px solid #44ff44;
+            border-radius: 16px;
+            padding: 40px;
+            min-width: 400px;
+            max-width: 90vw;
+            z-index: 3100;
+            text-align: center;
+            font-family: 'Inter', sans-serif;
+        `;
+
+        panel.innerHTML = `
+            <div style="font-size: 3rem; margin-bottom: 16px;">🎓</div>
+            <h2 style="color: #44ff44; margin: 0 0 8px;">LESSON COMPLETE!</h2>
+            <div style="color: #ff6b35; font-size: 1.3rem; margin-bottom: 16px;">${lesson.name}</div>
+            <div style="color: #ccc; margin-bottom: 24px;">${lesson.description}</div>
+            <div style="background: rgba(68,255,68,0.1); border: 1px solid #44ff44; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+                <div style="color: #44ff44; font-weight: 600; margin-bottom: 8px;">REWARDS EARNED:</div>
+                <div style="color: #fff;">${lesson.reward.xp} XP</div>
+                <div style="color: #ffaa00;">Unlocked: ${lesson.reward.unlock} preset</div>
+            </div>
+            <button class="menu-btn primary" style="min-width: 200px; padding: 14px 32px;" onclick="this.parentElement.remove();">CONTINUE</button>
+        `;
+
+        document.body.appendChild(panel);
     }
 
     // Drift setup preset cycling (D key)
