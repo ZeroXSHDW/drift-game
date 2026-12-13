@@ -1533,6 +1533,26 @@ class DriftGame {
 
             this.cars.updateCarMeshTransform(vehicle.position, vehicle.quaternion);
 
+            // Clutch kick feedback (visual + audio + haptic)
+            if (vehicle._clutchKickTriggered && !this._clutchKickFeedbackDone) {
+                this._clutchKickFeedbackDone = true;
+                this.triggerClutchKickFeedback(vehicle);
+            } else if (!vehicle._clutchKickTriggered) {
+                this._clutchKickFeedbackDone = false;
+            }
+
+            // Exhaust pop on lift-off at high RPM (anti-lag / backfire)
+            if (vehicle.throttle <= 0.05 && vehicle.engineRPM > 4500 && vehicle.prevThrottle > 0.5) {
+                this.triggerExhaustPop(vehicle);
+            }
+            vehicle.prevThrottle = vehicle.throttle;
+
+            // Turbo flutter when lifting off with boost
+            if (vehicle.throttle <= 0.1 && vehicle.boostPressure > 0.3 && vehicle.prevBoostPressure <= vehicle.boostPressure) {
+                this.triggerTurboFlutter(vehicle);
+            }
+            vehicle.prevBoostPressure = vehicle.boostPressure;
+
             this.tracks.update(delta, vehicle);
 
             this.updateTandemLead(delta, vehicle);
@@ -1758,7 +1778,28 @@ class DriftGame {
         }
         if (els.drift) {
             els.drift.textContent = Math.round(driftAngle) + '°';
+
+            // Color-coded drift angle zones
+            // Green: Optimal drift zone (25-50°)
+            // Yellow: Building angle (15-25°) or excessive (50-65°)
+            // Red: Too shallow (<15°) or overdriven (>65°)
+            if (driftAngle >= 25 && driftAngle <= 50) {
+                els.drift.style.color = '#44ff44'; // Optimal - green
+                els.drift.style.textShadow = '0 0 10px #44ff44';
+            } else if ((driftAngle >= 15 && driftAngle < 25) || (driftAngle > 50 && driftAngle <= 65)) {
+                els.drift.style.color = '#ffaa00'; // Caution - yellow
+                els.drift.style.textShadow = '0 0 10px #ffaa00';
+            } else if (driftAngle > 65) {
+                els.drift.style.color = '#ff4400'; // Overdriven - red
+                els.drift.style.textShadow = '0 0 10px #ff4400';
+            } else {
+                els.drift.style.color = '#888888'; // Not drifting - gray
+                els.drift.style.textShadow = 'none';
+            }
         }
+
+        // Update drift zone bar (visual indicator of optimal drift range)
+        this.updateDriftZoneBar(driftAngle, speed);
         if (els.score) {
             els.score.textContent = Math.floor(this.game.score || 0).toLocaleString();
         }
@@ -1930,6 +1971,170 @@ class DriftGame {
                 this._lastDriftSign = 0;
             }
         }
+    }
+
+    // Drift zone bar - visual indicator of optimal drift angle range (25-50°)
+    updateDriftZoneBar(driftAngle, speed) {
+        const inDrift = driftAngle > 12 && speed > 25;
+        let dz = this._driftZoneEls;
+        if (!dz) {
+            dz = this._driftZoneEls = {
+                bar: document.getElementById('drift-zone-bar'),
+                fill: document.getElementById('drift-zone-fill'),
+                marker: document.getElementById('drift-zone-marker'),
+                label: document.getElementById('drift-zone-label'),
+            };
+        }
+        if (dz.bar) {
+            dz.bar.style.display = inDrift ? 'block' : 'none';
+        }
+        if (inDrift && dz.fill && dz.marker) {
+            const zoneStart = 25;
+            const zoneEnd = 50;
+            const zoneOptimalStart = 32;
+            const zoneOptimalEnd = 42;
+
+            // Fill shows current angle position in range
+            const fillPct = Math.min(100, (driftAngle / zoneEnd) * 100);
+            dz.fill.style.width = fillPct + '%';
+
+            // Color coding
+            if (driftAngle >= zoneOptimalStart && driftAngle <= zoneOptimalEnd) {
+                dz.fill.style.background = 'linear-gradient(90deg, #44ff44, #88ff88)';
+                dz.fill.style.boxShadow = '0 0 8px #44ff44';
+            } else if (driftAngle >= zoneStart && driftAngle <= zoneEnd) {
+                dz.fill.style.background = 'linear-gradient(90deg, #ffaa00, #ffcc44)';
+                dz.fill.style.boxShadow = '0 0 8px #ffaa00';
+            } else if (driftAngle > zoneEnd) {
+                dz.fill.style.background = 'linear-gradient(90deg, #ff4400, #ff6644)';
+                dz.fill.style.boxShadow = '0 0 8px #ff4400';
+            } else {
+                dz.fill.style.background = 'linear-gradient(90deg, #666, #888)';
+                dz.fill.style.boxShadow = 'none';
+            }
+
+            // Optimal zone marker
+            const markerStartPct = (zoneOptimalStart / zoneEnd) * 100;
+            const markerEndPct = (zoneOptimalEnd / zoneEnd) * 100;
+            dz.marker.style.left = markerStartPct + '%';
+            dz.marker.style.width = (markerEndPct - markerStartPct) + '%';
+            dz.marker.style.background = 'rgba(68, 255, 68, 0.5)';
+            dz.marker.style.border = '1px solid #44ff44';
+
+            // Label
+            if (dz.label) {
+                if (driftAngle >= zoneOptimalStart && driftAngle <= zoneOptimalEnd) {
+                    dz.label.textContent = '✓ OPTIMAL ZONE';
+                    dz.label.style.color = '#44ff44';
+                } else if (driftAngle >= zoneStart && driftAngle <= zoneEnd) {
+                    dz.label.textContent = 'DRIFT ZONE';
+                    dz.label.style.color = '#ffaa00';
+                } else if (driftAngle > zoneEnd) {
+                    dz.label.textContent = 'OVERDRIVEN!';
+                    dz.label.style.color = '#ff4400';
+                } else {
+                    dz.label.textContent = 'BUILD ANGLE';
+                    dz.label.style.color = '#888';
+                }
+            }
+        }
+    }
+
+    // Clutch kick feedback: visual flash, audio cue, haptic pulse
+    triggerClutchKickFeedback(vehicle) {
+        // Visual: Screen flash + RPM flare indicator
+        this.ui.showDriftMessage('CLUTCH KICK!', 0, 'transition');
+
+        // Haptic: Strong pulse through force feedback
+        if (this.forceFeedback) {
+            this.forceFeedback.triggerEvent('clutchKick', {
+                strength: 1.0,
+                duration: 0.15,
+            });
+        }
+
+        // Audio: Handled by AudioEngine via RPM flare
+        // The engine RPM flare in updateDrivetrain creates the sound naturally
+    }
+
+    // Exhaust pop / backfire on lift-off
+    triggerExhaustPop(vehicle) {
+        if (!this.game.particles) {
+            return;
+        }
+
+        // Position at exhaust (rear center, slightly down)
+        const exhaustPos = vehicle.position.clone();
+        const back = new THREE.Vector3(0, 0, -1).applyQuaternion(vehicle.quaternion);
+        const up = new THREE.Vector3(0, 1, 0);
+        exhaustPos.addScaledVector(back, 1.4);
+        exhaustPos.addScaledVector(up, 0.3);
+
+        // Velocity opposite to car direction
+        const exhaustVel = vehicle.velocity.clone().negate().multiplyScalar(0.1);
+
+        this.game.particles.spawnExhaustPop(exhaustPos, exhaustVel, 1.0);
+
+        // Audio: Handled by AudioEngine - will play backfire sample
+        if (this.game.audio && this.game.audio.triggerBackfire) {
+            this.game.audio.triggerBackfire();
+        }
+
+        // Haptic: Sharp pulse
+        if (this.forceFeedback) {
+            this.forceFeedback.triggerEvent('backfire', {
+                strength: 0.6,
+                duration: 0.08,
+            });
+        }
+
+        // Visual: Brief screen flash for dramatic effect
+        this.flashScreen('#ff8800', 0.05);
+    }
+
+    // Turbo flutter (compressor surge) on lift-off with boost
+    triggerTurboFlutter(vehicle) {
+        if (!this.game.particles || !vehicle.hasTurbo) {
+            return;
+        }
+
+        const turboPos = vehicle.position.clone();
+        const back = new THREE.Vector3(0, 0, -1).applyQuaternion(vehicle.quaternion);
+        const up = new THREE.Vector3(0, 1, 0);
+        turboPos.addScaledVector(back, 1.2);
+        turboPos.addScaledVector(up, 0.5);
+
+        const turboVel = vehicle.velocity.clone().negate().multiplyScalar(0.05);
+
+        this.game.particles.spawnTurboFlutter(turboPos, turboVel, vehicle.boostPressure);
+
+        // Audio: Flutter whistle
+        if (this.game.audio && this.game.audio.triggerTurboFlutter) {
+            this.game.audio.triggerTurboFlutter();
+        }
+    }
+
+    // Brief screen flash for dramatic moments
+    flashScreen(color, duration) {
+        let flash = document.getElementById('screen-flash');
+        if (!flash) {
+            flash = document.createElement('div');
+            flash.id = 'screen-flash';
+            flash.style.cssText = `
+                position: fixed;
+                top: 0; left: 0; width: 100%; height: 100%;
+                pointer-events: none;
+                z-index: 9999;
+                opacity: 0;
+                transition: opacity 0.03s ease-out;
+            `;
+            document.body.appendChild(flash);
+        }
+        flash.style.background = color;
+        flash.style.opacity = '1';
+        setTimeout(() => {
+            flash.style.opacity = '0';
+        }, duration * 1000);
     }
 
     showDriftPointsPopup(points, driftAngle = 20) {
@@ -2593,15 +2798,81 @@ class DriftGame {
         const maxGear = vehicle.gearRatios.length;
         const nextGear = THREE.MathUtils.clamp((vehicle.gear || 1) + dir, 1, maxGear);
         if (nextGear !== vehicle.gear) {
+            const prevGear = vehicle.gear;
             vehicle.gear = nextGear;
             vehicle.manualShiftHoldTimer = 4.5;
+
+            // Rev-match on downshift
             if (dir < 0) {
                 vehicle.engineRPM = Math.min(
                     vehicle.redline * 0.92,
                     (vehicle.engineRPM || 3000) * 1.32
                 );
             }
+
+            // Enhanced shift feedback
+            this.triggerShiftFeedback(vehicle, prevGear, nextGear, dir);
+
             this.ui.showDriftMessage(`GEAR ${nextGear} (MANUAL)`, 0, 'info');
+        }
+    }
+
+    // Gear shift feedback: visual, audio, haptic
+    triggerShiftFeedback(vehicle, prevGear, nextGear, dir) {
+        const isDownshift = dir < 0;
+
+        // Visual: Shift light flash + gear indicator pulse
+        this.flashShiftLights(isDownshift);
+
+        // Haptic: Sharp pulse through force feedback
+        if (this.forceFeedback) {
+            this.forceFeedback.triggerEvent('gearShift', {
+                strength: isDownshift ? 0.8 : 0.6,
+                duration: 0.08,
+                direction: isDownshift ? 'down' : 'up',
+            });
+        }
+
+        // Audio: Transmission clunk + rev-match blip
+        if (this.game.audio) {
+            if (this.game.audio.triggerShiftClunk) {
+                this.game.audio.triggerShiftClunk(isDownshift);
+            }
+            if (isDownshift && this.game.audio.triggerRevMatchBlip) {
+                this.game.audio.triggerRevMatchBlip();
+            }
+        }
+
+        // Brief RPM drop simulation for realism
+        if (!isDownshift) {
+            vehicle.engineRPM *= 0.85; // Momentary RPM drop on upshift
+        }
+    }
+
+    // Shift light flash effect
+    flashShiftLights(isDownshift) {
+        const shiftLight = document.getElementById('shift-light-indicator');
+        if (shiftLight) {
+            shiftLight.style.background = isDownshift ? '#ff4400' : '#44ff44';
+            shiftLight.style.boxShadow = `0 0 20px ${isDownshift ? '#ff4400' : '#44ff44'}`;
+            shiftLight.style.opacity = '1';
+            setTimeout(() => {
+                shiftLight.style.opacity = '0.3';
+                shiftLight.style.boxShadow = 'none';
+            }, 120);
+        }
+
+        // Also flash the gear indicator
+        const gearEl = document.getElementById('gear-value');
+        if (gearEl) {
+            gearEl.style.transform = 'scale(1.3)';
+            gearEl.style.color = isDownshift ? '#ff4400' : '#44ff44';
+            gearEl.style.textShadow = `0 0 15px ${isDownshift ? '#ff4400' : '#44ff44'}`;
+            setTimeout(() => {
+                gearEl.style.transform = 'scale(1)';
+                gearEl.style.color = '';
+                gearEl.style.textShadow = 'none';
+            }, 150);
         }
     }
 

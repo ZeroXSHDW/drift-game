@@ -832,6 +832,9 @@ export class AdvancedVehiclePhysics {
         ) {
             this._kickTimer = this._kickWindowDuration;
             this._kickCooldown = this._kickCooldownDuration;
+            this._clutchKickTriggered = true; // Flag for feedback systems
+        } else {
+            this._clutchKickTriggered = false;
         }
         this._prevThrottle = this.throttle;
 

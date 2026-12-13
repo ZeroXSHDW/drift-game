@@ -235,34 +235,65 @@ export class ParticleSystem {
 
     spawnTireSmoke(position, velocity, intensity = 1, tireTemp = 85, compound = 'default') {
         const lodMult = this.getLODMultiplier(position);
-        const count = Math.min(6, Math.max(1, Math.floor((2 + intensity * 2.2) * lodMult)));
+
+        // Temperature-based density: hotter tires = more smoke
+        // Optimal drift temp ~90-110°C produces max smoke
+        const tempFactor = THREE.MathUtils.clamp(
+            1 - Math.abs(tireTemp - 100) / 60,
+            0.3,
+            1.0
+        );
+
+        // Intensity modified by temperature
+        const effectiveIntensity = intensity * tempFactor;
+
+        // Particle count scales with intensity and quality setting
+        const baseCount = 2 + effectiveIntensity * 3.5;
+        const count = Math.min(12, Math.max(2, Math.floor(baseCount * lodMult)));
+
         const compoundColor = COMPOUND_SMOKE_COLORS[compound] || COMPOUND_SMOKE_COLORS.default;
         const baseColor = new THREE.Color(compoundColor.r, compoundColor.g, compoundColor.b);
 
+        // Velocity direction for streaking
+        const velDir = velocity.clone().normalize();
+        const speed = velocity.length();
+
         for (let i = 0; i < count; i++) {
-            const shade = 0.88 + Math.random() * 0.14;
+            const shade = 0.85 + Math.random() * 0.18;
             const color = new THREE.Color(
                 Math.min(1, baseColor.r * shade),
                 Math.min(1, baseColor.g * shade),
                 Math.min(1, baseColor.b * shade)
             );
+
+            // Spawn in contact patch area with slight spread
             const spawnOffset = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.36,
-                0.05 + Math.random() * 0.18,
-                (Math.random() - 0.5) * 0.36
+                (Math.random() - 0.5) * 0.4,
+                0.03 + Math.random() * 0.15,
+                (Math.random() - 0.5) * 0.4
             );
+
+            // Velocity-aligned streaking: smoke follows wheel velocity
+            const streakStrength = THREE.MathUtils.clamp(speed / 30, 0, 1);
             const smokeVel = velocity
                 .clone()
+                .multiplyScalar(0.15 + streakStrength * 0.25) // Carry with wheel
                 .add(
                     new THREE.Vector3(
-                        (Math.random() - 0.5) * 1.4,
-                        0.45 + Math.random() * 1.1,
-                        (Math.random() - 0.5) * 1.4
+                        (Math.random() - 0.5) * (0.8 + streakStrength * 0.8),
+                        0.3 + Math.random() * (0.8 + effectiveIntensity * 0.4),
+                        (Math.random() - 0.5) * (0.8 + streakStrength * 0.8)
                     )
                 );
-            const baseSize = 0.45 + Math.min(0.75, intensity * 0.3) + Math.random() * 0.28;
-            const life = 0.75 + Math.random() * 0.65;
-            const alpha = Math.min(0.38, 0.16 + intensity * 0.1);
+
+            // Size grows with intensity and temperature
+            const baseSize = 0.5 + Math.min(1.0, effectiveIntensity * 0.4) + Math.random() * 0.35;
+
+            // Hotter/longer life for dramatic billowing
+            const life = 0.9 + Math.random() * (0.8 + effectiveIntensity * 0.5);
+
+            // Alpha based on intensity - more opaque for thick smoke
+            const alpha = Math.min(0.5, 0.18 + effectiveIntensity * 0.14);
 
             this.spawn(position.clone().add(spawnOffset), smokeVel, color, baseSize, life, alpha);
         }
@@ -405,29 +436,124 @@ export class ParticleSystem {
         }
     }
 
-    // Exhaust particles
-    spawnExhaust(position, velocity, throttle) {
+    // Exhaust particles - continuous
+    spawnExhaust(position, velocity, throttle, rpm, hasTurbo) {
         const lodMult = this.getLODMultiplier(position);
-        const count = Math.floor((1 + throttle * 3) * lodMult);
+        const count = Math.floor((1 + throttle * 4) * lodMult);
+        if (count <= 0) {
+            return;
+        }
+
+        // Exhaust pulse frequency based on RPM
+        const pulseFreq = rpm / 60; // pulses per second per cylinder
+        const pulsePhase = Math.random() * Math.PI * 2;
+
+        for (let i = 0; i < count; i++) {
+            // Exhaust gas velocity (high speed backward)
+            const exhaustVel = velocity
+                .clone()
+                .multiplyScalar(0.1)
+                .add(
+                    new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.4,
+                        Math.random() * 0.8 + 0.3,
+                        (Math.random() - 0.5) * 0.4
+                    )
+                )
+                .addScaledVector(velocity.clone().normalize().negate(), 2.5 + throttle * 4);
+
+            // Color varies with throttle - richer = darker
+            const richness = THREE.MathUtils.clamp(throttle * 1.2, 0, 1);
+            const color = new THREE.Color(
+                0.1 + richness * 0.15,
+                0.08 + richness * 0.1,
+                0.05
+            );
+
+            this.spawn(
+                position.clone(),
+                exhaustVel,
+                color,
+                0.15 + throttle * 0.25,
+                0.2 + Math.random() * 0.3
+            );
+        }
+    }
+
+    // Exhaust pop / backfire on lift-off (anti-lag)
+    spawnExhaustPop(position, velocity, intensity = 1) {
+        const lodMult = this.getLODMultiplier(position);
+        const count = Math.floor(6 * intensity * lodMult);
         if (count <= 0) {
             return;
         }
 
         for (let i = 0; i < count; i++) {
+            // Explosive flame velocity
+            const popVel = velocity
+                .clone()
+                .multiplyScalar(0.05)
+                .add(
+                    new THREE.Vector3(
+                        (Math.random() - 0.5) * 2.5,
+                        Math.random() * 1.5 + 0.5,
+                        (Math.random() - 0.5) * 2.5
+                    )
+                )
+                .addScaledVector(velocity.clone().normalize().negate(), 4 + intensity * 3);
+
+            // Flame colors: blue core -> orange -> yellow
+            const rand = Math.random();
+            let color;
+            if (rand < 0.3) {
+                color = new THREE.Color(0.2, 0.4, 1.0); // Blue core
+            } else if (rand < 0.7) {
+                color = new THREE.Color(1.0, 0.5, 0.1); // Orange
+            } else {
+                color = new THREE.Color(1.0, 0.9, 0.3); // Yellow tip
+            }
+
             this.spawn(
                 position.clone(),
-                velocity
-                    .clone()
-                    .add(
-                        new THREE.Vector3(
-                            (Math.random() - 0.5) * 0.3,
-                            Math.random() * 0.5,
-                            (Math.random() - 0.5) * 0.3
-                        )
-                    ),
-                new THREE.Color(0.2, 0.15, 0.1), // Dark exhaust
-                0.2 + throttle * 0.3,
-                0.3 + Math.random() * 0.5
+                popVel,
+                color,
+                0.3 + intensity * 0.5,
+                0.15 + Math.random() * 0.2,
+                0.9 // Bright!
+            );
+        }
+    }
+
+    // Turbo flutter visualization
+    spawnTurboFlutter(position, velocity, boostPressure) {
+        const lodMult = this.getLODMultiplier(position);
+        if (boostPressure < 0.3) {
+            return;
+        }
+        const count = Math.floor(2 * boostPressure * lodMult);
+        if (count <= 0) {
+            return;
+        }
+
+        for (let i = 0; i < count; i++) {
+            const flutterVel = velocity
+                .clone()
+                .multiplyScalar(0.1)
+                .add(
+                    new THREE.Vector3(
+                        (Math.random() - 0.5) * 1.2,
+                        Math.random() * 0.8 + 0.2,
+                        (Math.random() - 0.5) * 1.2
+                    )
+                );
+
+            const color = new THREE.Color(0.6, 0.8, 1.0); // Cool blue-white
+            this.spawn(
+                position.clone(),
+                flutterVel,
+                color,
+                0.2 + boostPressure * 0.2,
+                0.1 + Math.random() * 0.15
             );
         }
     }

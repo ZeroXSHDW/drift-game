@@ -1322,6 +1322,9 @@ export class Game {
             );
         }
 
+        // Rubber buildup on racing line - visual darkening over laps
+        this.updateRacingLineRubberBuildup(vehicle, delta);
+
         // Update drift trail visual
         this.updateDriftTrail(vehicle, delta);
 
@@ -1628,6 +1631,50 @@ export class Game {
                 lookHeight: 0.0,
                 baseFov: 52,
             },
+            6: {
+                name: 'Drift Angle Lock',
+                dist: 8.0,
+                height: 2.2,
+                lookAhead: 0,
+                lookHeight: 0.5,
+                baseFov: 65,
+                lockToDriftVector: true,
+            },
+            7: {
+                name: 'Tandem Chase',
+                dist: 12.0,
+                height: 3.5,
+                lookAhead: 8.0,
+                lookHeight: 1.0,
+                baseFov: 58,
+                tandemOffset: 3.0,
+            },
+            8: {
+                name: 'Cockpit Dashboard',
+                localOffset: new THREE.Vector3(0, 1.15, 0.35),
+                lookAhead: 30,
+                lookHeight: 0.6,
+                baseFov: 75,
+                showSteeringWheel: true,
+                showDials: true,
+            },
+            9: {
+                name: 'Helicopter / Broadcast',
+                dist: 25,
+                height: 20,
+                lookAhead: 15,
+                lookHeight: 0,
+                baseFov: 45,
+                autoTrackLead: true,
+            },
+            10: {
+                name: 'Tire Cam',
+                localOffset: new THREE.Vector3(1.2, 0.4, -1.5),
+                lookAhead: 0,
+                lookHeight: -0.2,
+                baseFov: 85,
+                fixedToChassis: true,
+            },
         };
 
         const modeIdx = this.cameraMode % Object.keys(cameraPresets).length;
@@ -1636,7 +1683,94 @@ export class Game {
         let targetPos;
         let targetLook;
 
-        if (preset.localOffset) {
+        // Special handling for new drift-focused camera modes
+        // vehicle is already declared at line 1512
+        const driftAngleRad = vehicle ? vehicle.driftAngle : 0;
+        const driftAngleDeg = THREE.MathUtils.radToDeg(Math.abs(driftAngleRad));
+        const isDrifting = vehicle && vehicle.isDrifting;
+
+        // Drift Angle Lock (mode 6): Camera locks to drift angle vector, shows side profile
+        if (preset.lockToDriftVector && vehicle && isDrifting && driftAngleDeg > 8) {
+            const driftDir = new THREE.Vector3()
+                .setFromEuler(new THREE.Euler(0, vehicle.euler.y + driftAngleRad, 0))
+                .normalize();
+            const right = new THREE.Vector3().crossVectors(up, driftDir).normalize();
+
+            targetPos = pos
+                .clone()
+                .addScaledVector(driftDir, -preset.dist)
+                .addScaledVector(up, preset.height)
+                .addScaledVector(right, 1.5); // Offset to see side
+
+            targetLook = pos
+                .clone()
+                .addScaledVector(driftDir, 10)
+                .addScaledVector(up, preset.lookHeight);
+
+            if (!this._camInitialized) {
+                this.camera.position.copy(targetPos);
+                this._camInitialized = true;
+            } else {
+                const posLerp = 1 - Math.exp(-delta * 8.0);
+                this.camera.position.lerp(targetPos, posLerp);
+            }
+        }
+        // Tandem Chase (mode 7): Offset to see both cars in tandem
+        else if (preset.tandemOffset && this.driftGame?.tandemLeadVehicle) {
+            const leadPos = this.driftGame.tandemLeadVehicle.position;
+            const midPoint = new THREE.Vector3().addVectors(pos, leadPos).multiplyScalar(0.5);
+            const toLead = leadPos.clone().sub(pos).normalize();
+
+            targetPos = midPoint
+                .clone()
+                .addScaledVector(this._smoothCamDir, -(preset.dist + preset.tandemOffset))
+                .addScaledVector(up, preset.height);
+
+            targetLook = midPoint
+                .clone()
+                .addScaledVector(this._smoothCamDir, preset.lookAhead)
+                .addScaledVector(up, preset.lookHeight);
+
+            if (!this._camInitialized) {
+                this.camera.position.copy(targetPos);
+                this._camInitialized = true;
+            } else {
+                const posLerp = 1 - Math.exp(-delta * 6.0);
+                this.camera.position.lerp(targetPos, posLerp);
+            }
+        }
+        // Helicopter/Broadcast (mode 9): Auto-tracks lead car in multi-car scenarios
+        else if (preset.autoTrackLead && this.driftGame?.ai?.opponents?.length > 0) {
+            let targetVehicle = vehicle;
+            // Find the car ahead on track
+            if (this.driftGame.ai.opponents.length > 0) {
+                const opponent = this.driftGame.ai.opponents[0];
+                if (opponent.position && opponent.position.distanceTo(pos) < 50) {
+                    targetVehicle = opponent;
+                }
+            }
+
+            const targetPosVec = targetVehicle.position || pos;
+            targetPos = targetPosVec
+                .clone()
+                .addScaledVector(this._smoothCamDir, -preset.dist)
+                .addScaledVector(up, preset.height);
+
+            targetLook = targetPosVec
+                .clone()
+                .addScaledVector(this._smoothCamDir, preset.lookAhead)
+                .addScaledVector(up, preset.lookHeight);
+
+            if (!this._camInitialized) {
+                this.camera.position.copy(targetPos);
+                this._camInitialized = true;
+            } else {
+                const posLerp = 1 - Math.exp(-delta * 4.0); // Smooth helicopter movement
+                this.camera.position.lerp(targetPos, posLerp);
+            }
+        }
+        // Standard cameras (including Tire Cam with localOffset)
+        else if (preset.localOffset) {
             const worldOffset = preset.localOffset.clone().applyQuaternion(quat);
             targetPos = pos.clone().add(worldOffset);
             targetLook = pos
@@ -2218,6 +2352,109 @@ export class Game {
         });
 
         this.tireMarksRenderer.update();
+    }
+
+    // Racing line rubber buildup - visual darkening of track surface over laps
+    updateRacingLineRubberBuildup(vehicle, delta) {
+        if (!this.trackRubberTexture) {
+            // Create a render target for rubber buildup
+            this.initRacingLineRubber();
+            return;
+        }
+
+        const track = this.physics.trackSurfaceManager;
+        if (!track || !track.racingLinePoints || track.racingLinePoints.length < 2) {
+            return;
+        }
+
+        const speedKmh = vehicle.getSpeedKmh();
+        const driftAngle = Math.abs(vehicle.getDriftAngle());
+        const rearSpin = Math.max(
+            Math.abs(vehicle.wheels?.rl?.slipRatio || 0),
+            Math.abs(vehicle.wheels?.rr?.slipRatio || 0)
+        );
+
+        // Only deposit rubber when drifting or spinning rear tires at speed
+        const isDepositing = (speedKmh > 25 && (driftAngle > 12 || rearSpin > 0.3));
+        if (!isDepositing) {
+            return;
+        }
+
+        // Deposit rubber along racing line near vehicle
+        const pos = vehicle.position;
+        const linePoints = track.racingLinePoints;
+
+        // Find nearest point on racing line
+        let nearestDist = Infinity;
+        let nearestIdx = 0;
+        for (let i = 0; i < linePoints.length; i++) {
+            const dist = pos.distanceTo(linePoints[i]);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearestIdx = i;
+            }
+        }
+
+        // Only deposit if close to racing line
+        if (nearestDist > 8) {
+            return;
+        }
+
+        // Intensity based on drift angle and wheel spin
+        const depositIntensity = Math.min(1.0,
+            (driftAngle / 45) * 0.6 +
+            (rearSpin / 1.0) * 0.4
+        );
+
+        // Accumulate rubber on racing line texture
+        this.accumulateRacingLineRubber(nearestIdx, depositIntensity * delta);
+    }
+
+    initRacingLineRubber() {
+        // Create a data texture for rubber buildup along racing line
+        // This will be sampled in the track shader to darken the surface
+        this.trackRubberTexture = {
+            width: 512, // Resolution along track
+            data: new Float32Array(512), // 0-1 rubber amount
+            maxRubber: 1.0,
+            decayRate: 0.0001, // Slow fade over time
+        };
+    }
+
+    accumulateRacingLineRubber(lineIndex, amount) {
+        if (!this.trackRubberTexture) {
+            return;
+        }
+
+        const data = this.trackRubberTexture.data;
+        const width = this.trackRubberTexture.width;
+
+        // Spread deposit over several texture pixels
+        const spread = 3;
+        for (let i = -spread; i <= spread; i++) {
+            const idx = (lineIndex + i + width) % width;
+            const falloff = 1 - Math.abs(i) / (spread + 1);
+            data[idx] = Math.min(this.trackRubberTexture.maxRubber, data[idx] + amount * falloff);
+        }
+    }
+
+    // Call this in render loop to apply rubber texture to track material
+    applyRacingLineRubberToTrack() {
+        if (!this.trackRubberTexture || !this.trackMesh) {
+            return;
+        }
+
+        // Update track material uniform with rubber texture
+        // This would require the track material to sample the rubber texture
+        // For now, we'll use a simpler approach: darken vertex colors on racing line
+
+        const track = this.physics.trackSurfaceManager;
+        if (!track || !track.racingLineMesh) {
+            return;
+        }
+
+        // Simple approach: modify track mesh vertex colors near racing line
+        // This is a placeholder - full implementation would use a shader
     }
 
     start() {
