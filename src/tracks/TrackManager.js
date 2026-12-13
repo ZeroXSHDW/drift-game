@@ -884,10 +884,15 @@ export class TrackManager {
                     group.add(board);
                 }
 
+                // Determine min drift angle based on corner sharpness
+                const cornerAngle = Math.abs(crossY);
+                const minAngle = THREE.MathUtils.lerp(25, 45, THREE.MathUtils.clamp((cornerAngle - 0.26) / 0.4, 0, 1));
+
                 zones.push({
                     id: `clip_${zones.length}`,
                     position: zoneCenter,
                     radius: 5.8,
+                    minAngle: minAngle,
                     padMesh: pad,
                     pylonMesh: pylon,
                     baseColor: style === 'nightclub' ? 0x00f0ff : 0xff6b00,
@@ -3012,6 +3017,22 @@ export class TrackManager {
         this.cones.forEach(cone => {
             this.respawnCone(cone);
         });
+
+        // Reset clipping zones for new lap/race
+        if (this.currentTrack?.clippingZones) {
+            this.currentTrack.clippingZones.forEach(zone => {
+                zone.hit = false;
+                zone.cooldownUntil = 0;
+                if (zone.padMesh) {
+                    zone.padMesh.material.opacity = 0.46;
+                    zone.padMesh.material.emissiveIntensity = 1.5;
+                }
+                if (zone.pylonMesh) {
+                    zone.pylonMesh.material.emissiveIntensity = 2.4;
+                }
+            });
+        }
+
         this.currentCheckpoint = 0;
         this.lapStartTime = Date.now();
     }

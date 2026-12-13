@@ -373,9 +373,33 @@ export class AIOpponent {
             this.throttle *= 0.9;
         }
 
-        // Drift initiation for RWD cars in corners
-        if (this.shouldInitiateDrift(curvature, speed)) {
+        // Drift initiation for RWD cars in corners - enhanced for drift battles
+        const wantsToDrift = this.shouldInitiateDrift(curvature, speed);
+
+        // Check if we're in a drift battle mode and should drift more aggressively
+        const inDriftBattle = this.battleMode === true;
+        const driftAggression = inDriftBattle ? this.aggression * 1.5 : this.aggression;
+
+        if (wantsToDrift) {
             this.handbrake = true;
+
+            // AI drift control - counter-steer to maintain angle
+            if (this.isDrifting && Math.abs(cross) > 0.2) {
+                // Counter-steer to hold the drift
+                const counterSteer = -cross * 1.2 * driftAggression;
+                this.targetSteering = THREE.MathUtils.clamp(this.steering + counterSteer, -1, 1);
+            }
+
+            // Throttle modulation during drift - feather to maintain angle
+            if (this.isDrifting && this.throttle > 0.3) {
+                const targetSlip = 0.4 + driftAggression * 0.2;
+                const currentSlip = this.estimateRearSlip();
+                if (currentSlip > targetSlip) {
+                    this.throttle *= 0.95; // Lift slightly
+                } else if (currentSlip < targetSlip * 0.7) {
+                    this.throttle = Math.min(this.throttle * 1.02, 0.9); // Add throttle
+                }
+            }
         } else {
             this.handbrake = false;
         }

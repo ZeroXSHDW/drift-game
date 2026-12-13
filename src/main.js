@@ -1981,12 +1981,21 @@ class DriftGame {
         if (driftAngle > 12 && speed > 20) {
             this.driftComboTimer = 2.2;
             this._activeSlideDuration = (this._activeSlideDuration || 0) + delta;
+
+            // Enhanced combo ramping with speed/angle bonuses
             if (this._activeSlideDuration > 0.5) {
+                let comboRate = 0.38;
+                // Bonus combo rate for high angle
+                if (driftAngle > 40) comboRate += 0.15;
+                if (driftAngle > 55) comboRate += 0.1;
+                // Bonus for high speed
+                if (speed > 120) comboRate += 0.1;
                 this.game.comboMultiplier = Math.min(
                     10,
-                    (this.game.comboMultiplier || 1) + delta * 0.38
+                    (this.game.comboMultiplier || 1) + delta * comboRate
                 );
             }
+
             // Detect quick drift transition (Manji / S-bend snap from +angle to -angle!)
             const signed = vehicle.getDriftAngle();
             if (
@@ -2004,6 +2013,17 @@ class DriftGame {
             if (driftAngle > 14) {
                 this._lastDriftSign = Math.sign(signed);
             }
+
+            // Tandem proximity bonus (drift battle mode)
+            if (this.gameModes?.currentMode === 'driftBattle' || this.gameModes?.currentMode === 'tandem') {
+                this.checkTandemProximityBonus(vehicle, driftAngle, speed, delta);
+            }
+
+            // Clipping zone / apex bonus
+            this.checkClippingZoneBonus(vehicle, driftAngle, delta);
+
+            // Wall tap bonus
+            this.checkWallTapBonus(vehicle, driftAngle, delta);
 
             const scoreBefore = this.game.score || 0;
             this.game.addDriftPoints(driftAngle, speed, delta);
@@ -2038,6 +2058,110 @@ class DriftGame {
                 this.game.comboMultiplier = 1;
                 this._lastDriftSign = 0;
             }
+        }
+    }
+
+    // Tandem proximity bonus (drift battle / tandem modes)
+    checkTandemProximityBonus(vehicle, driftAngle, speed, delta) {
+        if (!this.tandemLeadVehicle || !this.tandemLeadVehicle.position) return;
+
+        const dist = vehicle.position.distanceTo(this.tandemLeadVehicle.position);
+        if (dist < 12 && driftAngle > 20) {
+            // Proximity bonus - closer = better (up to 2m)
+            const proximityFactor = Math.max(0, 1 - dist / 12);
+            const angleFactor = Math.min(1, driftAngle / 50);
+            const speedFactor = Math.min(1, speed / 100);
+            const bonus = Math.round(50 * proximityFactor * angleFactor * speedFactor * this.game.comboMultiplier);
+
+            if (!this._tandemBonusTimer) this._tandemBonusTimer = 0;
+            this._tandemBonusTimer += delta;
+            if (this._tandemBonusTimer > 0.5) { // Award every 0.5s of close proximity
+                this._tandemBonusTimer = 0;
+                if (bonus > 5) {
+                    this.game.score += bonus;
+                    this.currentDriftRunScore += bonus;
+                    this.ui.showDriftMessage(`TANDEM PROXIMITY +${bonus}`, bonus, 'proximity');
+                }
+            }
+        }
+    }
+
+    // Clipping zone / apex bonus
+    checkClippingZoneBonus(vehicle, driftAngle, delta) {
+        const track = this.tracks.getCurrentTrack();
+        if (!track || !track.clippingZones) return;
+
+        track.clippingZones.forEach(zone => {
+            if (zone.hit) return;
+            const dist = vehicle.position.distanceTo(zone.position);
+            const minAngle = zone.minAngle || 30;
+            if (dist < zone.radius && driftAngle > minAngle) {
+                zone.hit = true;
+                zone.cooldownUntil = 5.0; // 5s cooldown before reset
+                const bonus = Math.round(300 * this.game.comboMultiplier);
+                this.game.score += bonus;
+                this.currentDriftRunScore += bonus;
+                this.ui.showDriftMessage(`CLIPPING ZONE! +${bonus}`, bonus, 'apex');
+
+                // Visual feedback: flash the clipping zone
+                if (zone.padMesh) {
+                    zone.padMesh.material.opacity = 1.0;
+                    zone.padMesh.material.emissiveIntensity = 3.0;
+                    zone.padMesh.material.color.setHex(0x44ff44);
+                }
+                if (zone.pylonMesh) {
+                    zone.pylonMesh.material.emissiveIntensity = 4.0;
+                    zone.pylonMesh.material.color.setHex(0x44ff44);
+                }
+            }
+        });
+
+        // Cooldown management - reset zones after cooldown
+        track.clippingZones.forEach(zone => {
+            if (zone.cooldownUntil > 0) {
+                zone.cooldownUntil -= delta;
+                if (zone.cooldownUntil <= 0) {
+                    zone.hit = false;
+                    if (zone.padMesh) {
+                        zone.padMesh.material.opacity = 0.46;
+                        zone.padMesh.material.emissiveIntensity = 1.5;
+                        zone.padMesh.material.color.setHex(zone.baseColor);
+                    }
+                    if (zone.pylonMesh) {
+                        zone.pylonMesh.material.emissiveIntensity = 2.4;
+                        zone.pylonMesh.material.color.setHex(zone.baseColor);
+                    }
+                }
+            }
+        });
+    }
+
+    // Wall tap bonus
+    checkWallTapBonus(vehicle, driftAngle, delta) {
+        if (driftAngle < 25) return; // Only at high angle
+
+        const surfaceProps = this.game.physics.getSurfaceProperties?.(
+            vehicle.position.x,
+            vehicle.position.z
+        );
+        // Check if very close to wall/barrier (low grip surface at track edge)
+        if (surfaceProps && surfaceProps.grip < 0.2 && vehicle.getSpeedKmh() > 50) {
+            const distToWall = surfaceProps.distToWall || 999;
+            if (distToWall < 1.5 && !this._wallTapCooldown) {
+                this._wallTapCooldown = 1.0; // 1s cooldown
+                const bonus = Math.round(500 * this.game.comboMultiplier);
+                this.game.score += bonus;
+                this.currentDriftRunScore += bonus;
+                this.ui.showDriftMessage(`WALL TAP! +${bonus}`, bonus, 'walltap');
+
+                // Visual spark burst
+                if (this.game.particles) {
+                    this.game.particles.spawnSparks(vehicle.position.clone(), new THREE.Vector3(0, 3, 0), 3.0);
+                }
+            }
+        }
+        if (this._wallTapCooldown) {
+            this._wallTapCooldown -= delta;
         }
     }
 
