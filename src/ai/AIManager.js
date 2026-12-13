@@ -124,6 +124,7 @@ export class AIOpponent {
         this.name = options.name || `AI ${id}`;
         this.carSpecs = carSpecs;
         this.track = track;
+        this.battleMode = options.battleMode === true; // Drift battle mode flag
 
         // Physics state
         this.position = new THREE.Vector3().copy(track.startPosition);
@@ -873,6 +874,7 @@ export class AIManager {
                 skill: personality.skill,
                 racingLine: racingLine,
                 targetLapTime: baseLapTime * (1.2 - personality.skill * 0.3),
+                battleMode: this.options.battleMode === true,
             });
 
             opponent.position.copy(startPos).add(offset);

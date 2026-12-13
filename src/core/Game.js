@@ -1691,9 +1691,14 @@ export class Game {
 
         // Drift Angle Lock (mode 6): Camera locks to drift angle vector, shows side profile
         if (preset.lockToDriftVector && vehicle && isDrifting && driftAngleDeg > 8) {
-            const driftDir = new THREE.Vector3()
-                .setFromEuler(new THREE.Euler(0, vehicle.euler.y + driftAngleRad, 0))
-                .normalize();
+            // Build a yaw-only quaternion and rotate the forward vector (0,0,1) into world space
+            const driftYaw = vehicle.euler.y + driftAngleRad;
+            const driftQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), driftYaw);
+            const driftDir = new THREE.Vector3(0, 0, 1).applyQuaternion(driftQuat);
+            if (driftDir.lengthSq() < 1e-6) {
+                driftDir.set(0, 0, 1);
+            }
+            driftDir.normalize();
             const right = new THREE.Vector3().crossVectors(up, driftDir).normalize();
 
             targetPos = pos
@@ -1716,8 +1721,8 @@ export class Game {
             }
         }
         // Tandem Chase (mode 7): Offset to see both cars in tandem
-        else if (preset.tandemOffset && this.driftGame?.tandemLeadVehicle) {
-            const leadPos = this.driftGame.tandemLeadVehicle.position;
+        else if (preset.tandemOffset && this.driftGame?.tandemLead?.enabled && this.driftGame.tandemLead.position) {
+            const leadPos = this.driftGame.tandemLead.position;
             const midPoint = new THREE.Vector3().addVectors(pos, leadPos).multiplyScalar(0.5);
             const toLead = leadPos.clone().sub(pos).normalize();
 

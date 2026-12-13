@@ -2077,9 +2077,9 @@ class DriftGame {
 
     // Tandem proximity bonus (drift battle / tandem modes)
     checkTandemProximityBonus(vehicle, driftAngle, speed, delta) {
-        if (!this.tandemLeadVehicle || !this.tandemLeadVehicle.position) return;
+        if (!this.tandemLead?.enabled || !this.tandemLead.position) return;
 
-        const dist = vehicle.position.distanceTo(this.tandemLeadVehicle.position);
+        const dist = vehicle.position.distanceTo(this.tandemLead.position);
         if (dist < 12 && driftAngle > 20) {
             // Proximity bonus - closer = better (up to 2m)
             const proximityFactor = Math.max(0, 1 - dist / 12);
@@ -2150,30 +2150,10 @@ class DriftGame {
         });
     }
 
-    // Wall tap bonus
+    // Wall tap bonus - relies on the existing updateCollisionDamage / onWallTap
+    // pipeline in Game.js; kept here for combo bonus stacking when a wall tap
+    // occurs at high drift angle (called from onWallTap below).
     checkWallTapBonus(vehicle, driftAngle, delta) {
-        if (driftAngle < 25) return; // Only at high angle
-
-        const surfaceProps = this.game.physics.getSurfaceProperties?.(
-            vehicle.position.x,
-            vehicle.position.z
-        );
-        // Check if very close to wall/barrier (low grip surface at track edge)
-        if (surfaceProps && surfaceProps.grip < 0.2 && vehicle.getSpeedKmh() > 50) {
-            const distToWall = surfaceProps.distToWall || 999;
-            if (distToWall < 1.5 && !this._wallTapCooldown) {
-                this._wallTapCooldown = 1.0; // 1s cooldown
-                const bonus = Math.round(500 * this.game.comboMultiplier);
-                this.game.score += bonus;
-                this.currentDriftRunScore += bonus;
-                this.ui.showDriftMessage(`WALL TAP! +${bonus}`, bonus, 'walltap');
-
-                // Visual spark burst
-                if (this.game.particles) {
-                    this.game.particles.spawnSparks(vehicle.position.clone(), new THREE.Vector3(0, 3, 0), 3.0);
-                }
-            }
-        }
         if (this._wallTapCooldown) {
             this._wallTapCooldown -= delta;
         }
@@ -3259,8 +3239,8 @@ class DriftGame {
                 }
                 break;
             case 'proximity':
-                if (this.tandemLeadVehicle?.position) {
-                    const dist = vehicle.position.distanceTo(this.tandemLeadVehicle.position);
+                if (this.tandemLead?.enabled && this.tandemLead.position) {
+                    const dist = vehicle.position.distanceTo(this.tandemLead.position);
                     if (dist <= obj.target) {
                         if (!state._proximityTimer) state._proximityTimer = 0;
                         state._proximityTimer += delta;
@@ -3272,8 +3252,8 @@ class DriftGame {
                 break;
             case 'proximityTime':
                 // Same as proximity but longer duration
-                if (this.tandemLeadVehicle?.position) {
-                    const dist = vehicle.position.distanceTo(this.tandemLeadVehicle.position);
+                if (this.tandemLead?.enabled && this.tandemLead.position) {
+                    const dist = vehicle.position.distanceTo(this.tandemLead.position);
                     if (dist <= 5) {
                         if (!state._proximityTimer) state._proximityTimer = 0;
                         state._proximityTimer += delta;
@@ -3284,8 +3264,10 @@ class DriftGame {
                 }
                 break;
             case 'angleMatch':
-                if (this.tandemLeadVehicle?.getDriftAngle) {
-                    const diff = Math.abs(vehicle.getDriftAngle() - this.tandemLeadVehicle.getDriftAngle());
+                if (this.tandemLead?.enabled) {
+                    // tandemLead stores slip in radians (slipRad)
+                    const leadAngleDeg = Math.abs(THREE.MathUtils.radToDeg(this.tandemLead.slipRad || 0));
+                    const diff = Math.abs(Math.abs(vehicle.getDriftAngle()) - leadAngleDeg);
                     if (diff <= obj.target) {
                         if (!state._angleMatchTimer) state._angleMatchTimer = 0;
                         state._angleMatchTimer += delta;
