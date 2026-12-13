@@ -119,6 +119,11 @@
                     <!-- Legacy compatibility hooks -->
                     <div id="drift-zone-fill" style="display:none;"></div>
                     <div id="drift-zone-marker" style="display:none;"></div>
+                    <div id="drift-zone-bar" style="display:none;">
+                        <div id="drift-zone-fill-inner"></div>
+                        <div id="drift-zone-marker-inner"></div>
+                        <div id="drift-zone-label" style="display:none;"></div>
+                    </div>
                 </div>
 
                 <div class="drift-run-row">
@@ -171,6 +176,17 @@
                     <span id="career-value">Lv.1 · $5,000</span>
                     <span id="vr-status" style="display:none;">Inactive</span>
                 </div>
+            </div>
+
+            <!-- Shift Light Indicator -->
+            <div id="shift-light-indicator" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1000;opacity:0;transition:opacity 0.05s;"></div>
+
+            <!-- Tire Temperature & Wear HUD -->
+            <div id="tire-hud" style="position:fixed;bottom:160px;left:20px;pointer-events:none;z-index:100;display:flex;flex-direction:column;gap:4px;font-family:monospace;font-size:0.7rem;color:#aaa;">
+                <div id="tire-temp-fl" style="color:#4488ff;">FL: --°C 0%</div>
+                <div id="tire-temp-fr" style="color:#4488ff;">FR: --°C 0%</div>
+                <div id="tire-temp-rl" style="color:#4488ff;">RL: --°C 0%</div>
+                <div id="tire-temp-rr" style="color:#4488ff;">RR: --°C 0%</div>
             </div>
         </div>
 

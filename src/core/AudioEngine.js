@@ -1109,6 +1109,54 @@ export class AudioEngine {
         source.start();
     }
 
+    // Alias for playBackfire (used by gameplay code)
+    triggerBackfire() {
+        this.playBackfire();
+    }
+
+    // Shift clunk sound
+    triggerShiftClunk(isDownshift = false) {
+        this.playCollision(isDownshift ? 0.3 : 0.2);
+    }
+
+    // Rev match blip sound
+    triggerRevMatchBlip() {
+        if (!this.initialized || !this.backfireBuffer) return;
+        const source = this.audioContext.createBufferSource();
+        source.buffer = this.backfireBuffer;
+        const gainNode = this.audioContext.createGain();
+        gainNode.gain.value = 0.25 * this.options.engineVolume;
+        source.connect(gainNode);
+        if (this.options.spatialAudio && this.exhaustPanner) {
+            gainNode.connect(this.exhaustPanner);
+        } else {
+            gainNode.connect(this.masterGain);
+        }
+        source.start();
+    }
+
+    // Turbo flutter sound
+    triggerTurboFlutter() {
+        this.playWastegateFlutter();
+    }
+
+    // Set surface type for tire sounds
+    setSurfaceType(surfaceType, isDrifting = false) {
+        // Map surface type to tire sound parameters
+        // This could adjust squeal frequency, volume, etc.
+        this.currentSurface = surfaceType;
+        this.isDriftingOnSurface = isDrifting;
+    }
+
+    // Drift initiation sound
+    triggerDriftInitiation(type = 'handbrake') {
+        if (type === 'handbrake') {
+            this.playCollision(0.5); // Handbrake pop
+        } else {
+            this.playCollision(0.3); // Power-over rumble
+        }
+    }
+
     setMasterVolume(volume) {
         this.options.masterVolume = volume;
         if (this.masterGain) {

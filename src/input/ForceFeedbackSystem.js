@@ -688,6 +688,51 @@ export class ForceFeedbackSystem {
         this.effectTimers.abs = 0.1;
     }
 
+    // Generic event trigger for gameplay events
+    triggerEvent(eventName, params = {}) {
+        const { strength = 0.5, duration = 0.2, direction = 0, frequency = 80, amplitude = 0.5, constantForce = 0 } = params;
+
+        switch (eventName) {
+            case 'clutchKick':
+            case 'gearShift':
+            case 'driftInit':
+            case 'backfire': {
+                // Sharp torque pulse + collision-style vibration
+                const sign = direction === 'down' ? -1 : (direction === 'up' ? 1 : 0);
+                if (sign !== 0) {
+                    this.state.alignTorque += sign * strength * this.options.maxTorque * 0.8;
+                }
+                this.state.collisionVibration = Math.min(strength, 1.0);
+                this.effectTimers.collision = duration || 0.15;
+                this.state.collisionTime = 0;
+                break;
+            }
+            case 'surface': {
+                // Surface vibration (gravel, grass, etc.)
+                this.state.roadVibration = Math.min(amplitude, 1.0);
+                this.state.roadFrequency = Math.max(20, Math.min(300, frequency));
+                this.state.curbVibration = Math.min(amplitude * 0.5, 1.0);
+                this.effectTimers.curb = duration || 1.0;
+                if (constantForce !== 0) {
+                    this.state.alignTorque += constantForce * this.options.maxTorque * 0.1;
+                }
+                break;
+            }
+            case 'driftInit': {
+                // Sharp directional pulse for drift initiation
+                const sign = direction === 'sharp' ? 1 : -1;
+                this.state.alignTorque += sign * strength * this.options.maxTorque * 0.5;
+                this.state.collisionVibration = Math.min(strength * 0.7, 1.0);
+                this.effectTimers.collision = duration || 0.15;
+                this.state.collisionTime = 0;
+                break;
+            }
+            default:
+                // Unknown event - do nothing
+                break;
+        }
+    }
+
     // Settings
     setGain(effect, value) {
         const gains = [
