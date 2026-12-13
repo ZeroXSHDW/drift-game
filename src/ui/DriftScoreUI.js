@@ -9,10 +9,10 @@ export class DriftScoreUI {
 
         // Scoring state
         this.isDrifting = false;
-        this.driftTime = 0;        // s, +0.1 per frame while drifting
-        this.runScore = 0;         // accumulates during the current drift run
-        this.totalScore = 0;       // banks completed runs
-        this.bestRun = 0;          // highest single completed run
+        this.driftTime = 0; // s, +0.1 per frame while drifting
+        this.runScore = 0; // accumulates during the current drift run
+        this.totalScore = 0; // banks completed runs
+        this.bestRun = 0; // highest single completed run
 
         // DOM
         this.root = this._createPanel();
@@ -99,7 +99,9 @@ export class DriftScoreUI {
                 this.isDrifting = false;
                 if (this.runScore > 0) {
                     this.totalScore += this.runScore;
-                    if (this.runScore > this.bestRun) this.bestRun = this.runScore;
+                    if (this.runScore > this.bestRun) {
+                        this.bestRun = this.runScore;
+                    }
                     this.runScore = 0;
                     this.driftTime = 0;
                 }
@@ -111,7 +113,9 @@ export class DriftScoreUI {
 
     _render() {
         const { status, run, total, best, time, angle } = this.els;
-        if (!status) return;
+        if (!status) {
+            return;
+        }
 
         status.textContent = this.isDrifting ? 'DRIFTING' : 'READY';
         status.style.color = this.isDrifting ? '#ff6b35' : '#888';
@@ -124,7 +128,9 @@ export class DriftScoreUI {
     updateAngleDisplay(angle) {
         // Optional helper for angle readout (kept separate so update() stays allocation-free)
         const el = this.els.angle;
-        if (el) el.textContent = Math.min(Math.abs(angle), 90).toFixed(0) + '°';
+        if (el) {
+            el.textContent = Math.min(Math.abs(angle), 90).toFixed(0) + '°';
+        }
     }
 
     destroy() {

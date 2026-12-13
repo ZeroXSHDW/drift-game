@@ -13,7 +13,7 @@ export class TrackEditor {
             gridSnapSize: 10,
             minPointDistance: 5,
             maxPoints: 200,
-            ...options
+            ...options,
         };
 
         // Track data
@@ -33,8 +33,8 @@ export class TrackEditor {
             metadata: {
                 created: Date.now(),
                 modified: Date.now(),
-                version: 1
-            }
+                version: 1,
+            },
         };
 
         // Editing state
@@ -85,7 +85,12 @@ export class TrackEditor {
 
         // Center marker
         const centerGeo = new THREE.RingGeometry(5, 6, 32);
-        const centerMat = new THREE.MeshBasicMaterial({ color: 0x00ff00, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+        const centerMat = new THREE.MeshBasicMaterial({
+            color: 0x00ff00,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.5,
+        });
         this.centerMarker = new THREE.Mesh(centerGeo, centerMat);
         this.centerMarker.rotation.x = -Math.PI / 2;
         this.helpers.add(this.centerMarker);
@@ -101,7 +106,12 @@ export class TrackEditor {
         const splineGeo = new THREE.BufferGeometry();
         this.splineVisual = new THREE.Line(
             splineGeo,
-            new THREE.LineBasicMaterial({ color: 0x00ffff, linewidth: 3, transparent: true, opacity: 0.8 })
+            new THREE.LineBasicMaterial({
+                color: 0x00ffff,
+                linewidth: 3,
+                transparent: true,
+                opacity: 0.8,
+            })
         );
         this.splineVisual.name = 'SplineVisual';
         this.helpers.add(this.splineVisual);
@@ -110,7 +120,12 @@ export class TrackEditor {
         const widthGeo = new THREE.BufferGeometry();
         this.widthVisual = new THREE.LineSegments(
             widthGeo,
-            new THREE.LineBasicMaterial({ color: 0xffff00, linewidth: 2, transparent: true, opacity: 0.6 })
+            new THREE.LineBasicMaterial({
+                color: 0xffff00,
+                linewidth: 2,
+                transparent: true,
+                opacity: 0.6,
+            })
         );
         this.widthVisual.name = 'WidthVisual';
         this.helpers.add(this.widthVisual);
@@ -119,7 +134,12 @@ export class TrackEditor {
         const bankGeo = new THREE.BufferGeometry();
         this.bankingVisual = new THREE.Line(
             bankGeo,
-            new THREE.LineBasicMaterial({ color: 0xff8800, linewidth: 2, transparent: true, opacity: 0.5 })
+            new THREE.LineBasicMaterial({
+                color: 0xff8800,
+                linewidth: 2,
+                transparent: true,
+                opacity: 0.5,
+            })
         );
         this.bankingVisual.name = 'BankingVisual';
         this.helpers.add(this.bankingVisual);
@@ -141,11 +161,14 @@ export class TrackEditor {
         const axes = [
             new THREE.Vector3(1, 0, 0),
             new THREE.Vector3(0, 1, 0),
-            new THREE.Vector3(0, 0, 1)
+            new THREE.Vector3(0, 0, 1),
         ];
 
         axes.forEach((axis, i) => {
-            const arrow = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.8 }));
+            const arrow = new THREE.Mesh(
+                arrowGeo,
+                new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.8 })
+            );
             arrow.position.copy(axis).multiplyScalar(2);
             arrow.lookAt(new THREE.Vector3(0, 0, 0));
             arrow.rotateX(Math.PI / 2);
@@ -157,9 +180,21 @@ export class TrackEditor {
         // Rotation rings
         const ringGeo = new THREE.RingGeometry(1.5, 1.7, 32);
         axes.forEach((axis, i) => {
-            const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: colors[i], side: THREE.DoubleSide, transparent: true, opacity: 0.5 }));
-            if (axis.x) ring.rotation.y = Math.PI / 2;
-            if (axis.y) ring.rotation.x = -Math.PI / 2;
+            const ring = new THREE.Mesh(
+                ringGeo,
+                new THREE.MeshBasicMaterial({
+                    color: colors[i],
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.5,
+                })
+            );
+            if (axis.x) {
+                ring.rotation.y = Math.PI / 2;
+            }
+            if (axis.y) {
+                ring.rotation.x = -Math.PI / 2;
+            }
             ring.userData.axis = axis;
             ring.userData.type = 'rotate';
             this.gizmo.add(ring);
@@ -168,7 +203,10 @@ export class TrackEditor {
         // Scale handles
         const boxGeo = new THREE.BoxGeometry(0.4, 0.4, 0.4);
         axes.forEach((axis, i) => {
-            const handle = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.8 }));
+            const handle = new THREE.Mesh(
+                boxGeo,
+                new THREE.MeshBasicMaterial({ color: colors[i], transparent: true, opacity: 0.8 })
+            );
             handle.position.copy(axis).multiplyScalar(2.5);
             handle.userData.axis = axis;
             handle.userData.type = 'scale';
@@ -186,7 +224,7 @@ export class TrackEditor {
         }
 
         // Snap to grid
-        let pos = worldPosition.clone();
+        const pos = worldPosition.clone();
         if (this.options.snapToGrid) {
             const snap = this.options.gridSnapSize;
             pos.x = Math.round(pos.x / snap) * snap;
@@ -216,7 +254,7 @@ export class TrackEditor {
             handleIn: options.handleIn || { x: 0, y: 0, z: -10 },
             handleOut: options.handleOut || { x: 0, y: 0, z: 10 },
             // Metadata
-            id: 'pt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5)
+            id: 'pt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
         };
 
         this.saveToHistory('addPoint', { index: this.track.points.length });
@@ -227,7 +265,9 @@ export class TrackEditor {
     }
 
     removePoint(index) {
-        if (index < 0 || index >= this.track.points.length) return false;
+        if (index < 0 || index >= this.track.points.length) {
+            return false;
+        }
         if (this.track.points.length <= 4) {
             console.warn('Minimum 4 points required for a track');
             return false;
@@ -242,9 +282,11 @@ export class TrackEditor {
     }
 
     movePoint(index, newPosition) {
-        if (index < 0 || index >= this.track.points.length) return false;
+        if (index < 0 || index >= this.track.points.length) {
+            return false;
+        }
 
-        let pos = newPosition.clone();
+        const pos = newPosition.clone();
         if (this.options.snapToGrid) {
             const snap = this.options.gridSnapSize;
             pos.x = Math.round(pos.x / snap) * snap;
@@ -261,25 +303,39 @@ export class TrackEditor {
     }
 
     setPointProperty(index, property, value) {
-        if (index < 0 || index >= this.track.points.length) return false;
-        if (!this.track.points[index].hasOwnProperty(property)) return false;
+        if (index < 0 || index >= this.track.points.length) {
+            return false;
+        }
+        if (!this.track.points[index].hasOwnProperty(property)) {
+            return false;
+        }
 
-        this.saveToHistory('setProperty', { index, property, oldValue: this.track.points[index][property] });
+        this.saveToHistory('setProperty', {
+            index,
+            property,
+            oldValue: this.track.points[index][property],
+        });
         this.track.points[index][property] = value;
         this.updateVisuals();
-        if (property === 'width' || property === 'banking') this.updateSpline();
+        if (property === 'width' || property === 'banking') {
+            this.updateSpline();
+        }
         return true;
     }
 
     insertPoint(index, worldPosition) {
-        if (index < 0 || index > this.track.points.length) return -1;
+        if (index < 0 || index > this.track.points.length) {
+            return -1;
+        }
         return this.addPoint(worldPosition); // Simplified - adds to end
     }
 
     // Spline Generation
     updateSpline() {
         const points = this.track.points;
-        if (points.length < 2) return;
+        if (points.length < 2) {
+            return;
+        }
 
         // Create Catmull-Rom spline for smooth curves
         const vectors = points.map(p => new THREE.Vector3(p.x, p.y, p.z));
@@ -301,8 +357,8 @@ export class TrackEditor {
         // Generate sector triggers (3 sectors)
         this.track.sectorTriggers = [
             { sector: 1, distance: this.track.length / 3 },
-            { sector: 2, distance: this.track.length * 2 / 3 },
-            { sector: 3, distance: this.track.length }
+            { sector: 2, distance: (this.track.length * 2) / 3 },
+            { sector: 3, distance: this.track.length },
         ];
 
         // Update bounding box
@@ -314,11 +370,15 @@ export class TrackEditor {
         this.updateWidthVisual();
         this.updateBankingVisual();
 
-        if (this.onChange) this.onChange(this.getTrackData());
+        if (this.onChange) {
+            this.onChange(this.getTrackData());
+        }
     }
 
     updateSplineVisual() {
-        if (!this.track.spline) return;
+        if (!this.track.spline) {
+            return;
+        }
 
         const divisions = Math.max(this.track.points.length * 20, 200);
         const positions = [];
@@ -336,7 +396,9 @@ export class TrackEditor {
     }
 
     updateWidthVisual() {
-        if (!this.track.spline) return;
+        if (!this.track.spline) {
+            return;
+        }
 
         const divisions = Math.max(this.track.points.length * 20, 200);
         const positions = [];
@@ -352,7 +414,8 @@ export class TrackEditor {
 
             const left = point.clone().add(normal.clone().multiplyScalar(width / 2));
             const right = point.clone().sub(normal.clone().multiplyScalar(width / 2));
-            left.y += 0.1; right.y += 0.1;
+            left.y += 0.1;
+            right.y += 0.1;
 
             positions.push(left.x, left.y, left.z);
             positions.push(right.x, right.y, right.z);
@@ -365,7 +428,9 @@ export class TrackEditor {
     }
 
     updateBankingVisual() {
-        if (!this.track.spline) return;
+        if (!this.track.spline) {
+            return;
+        }
 
         const divisions = Math.max(this.track.points.length * 20, 200);
         const positions = [];
@@ -394,7 +459,9 @@ export class TrackEditor {
 
     getInterpolatedWidth(t) {
         const points = this.track.points;
-        if (points.length === 0) return 12;
+        if (points.length === 0) {
+            return 12;
+        }
 
         const index = t * (points.length - 1);
         const i0 = Math.floor(index);
@@ -406,7 +473,9 @@ export class TrackEditor {
 
     getInterpolatedBanking(t) {
         const points = this.track.points;
-        if (points.length === 0) return 0;
+        if (points.length === 0) {
+            return 0;
+        }
 
         const index = t * (points.length - 1);
         const i0 = Math.floor(index);
@@ -418,7 +487,9 @@ export class TrackEditor {
 
     getInterpolatedSurface(t) {
         const points = this.track.points;
-        if (points.length === 0) return 'asphalt';
+        if (points.length === 0) {
+            return 'asphalt';
+        }
 
         const index = t * (points.length - 1);
         const i0 = Math.floor(index);
@@ -450,11 +521,15 @@ export class TrackEditor {
         const isHovered = index === this.hoveredPointIndex;
 
         let color = 0x00ffff;
-        if (isSelected) color = 0xff0000;
-        else if (isHovered) color = 0xffff00;
-        else if (point.checkpoint) color = 0x00ff00;
+        if (isSelected) {
+            color = 0xff0000;
+        } else if (isHovered) {
+            color = 0xffff00;
+        } else if (point.checkpoint) {
+            color = 0x00ff00;
+        }
 
-        const size = isSelected ? 1.2 : (isHovered ? 1.0 : 0.8);
+        const size = isSelected ? 1.2 : isHovered ? 1.0 : 0.8;
 
         // Pillar
         const pillarGeo = new THREE.CylinderGeometry(size * 0.3, size * 0.5, 2, 8);
@@ -465,13 +540,21 @@ export class TrackEditor {
 
         // Top marker
         const topGeo = new THREE.SphereGeometry(size * 0.4, 8, 8);
-        const top = new THREE.Mesh(topGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
+        const top = new THREE.Mesh(
+            topGeo,
+            new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 })
+        );
         top.position.set(point.x, 2.2, point.z);
         group.add(top);
 
         // Width ring
         const ringGeo = new THREE.RingGeometry(point.width / 2 - 0.2, point.width / 2, 32);
-        const ringMat = new THREE.MeshBasicMaterial({ color: 0xffff00, side: THREE.DoubleSide, transparent: true, opacity: 0.3 });
+        const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xffff00,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.3,
+        });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.position.set(point.x, 0.1, point.z);
         ring.rotation.x = -Math.PI / 2;
@@ -479,23 +562,38 @@ export class TrackEditor {
 
         // Banking indicator
         if (point.banking !== 0) {
-            const bankGeo = new THREE.BoxGeometry(0.2, Math.abs(Math.tan(point.banking)) * point.width / 2, point.width);
-            const bankMat = new THREE.MeshBasicMaterial({ color: 0xff8800, transparent: true, opacity: 0.5 });
+            const bankGeo = new THREE.BoxGeometry(
+                0.2,
+                (Math.abs(Math.tan(point.banking)) * point.width) / 2,
+                point.width
+            );
+            const bankMat = new THREE.MeshBasicMaterial({
+                color: 0xff8800,
+                transparent: true,
+                opacity: 0.5,
+            });
             const bank = new THREE.Mesh(bankGeo, bankMat);
-            bank.position.set(point.x, Math.tan(point.banking) * point.width / 4, point.z);
+            bank.position.set(point.x, (Math.tan(point.banking) * point.width) / 4, point.z);
             group.add(bank);
         }
 
         // Checkpoint marker
         if (point.checkpoint) {
             const cpGeo = new THREE.BoxGeometry(4, 3, 0.2);
-            const cpMat = new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.5 });
+            const cpMat = new THREE.MeshBasicMaterial({
+                color: 0x00ff00,
+                transparent: true,
+                opacity: 0.5,
+            });
             const cp = new THREE.Mesh(cpGeo, cpMat);
             cp.position.set(point.x, 1.5, point.z);
             group.add(cp);
 
             // Number
-            const sprite = this.createTextSprite((point.checkpointIndex + 1).toString(), { fontsize: 24, color: 0x00ff00 });
+            const sprite = this.createTextSprite((point.checkpointIndex + 1).toString(), {
+                fontsize: 24,
+                color: 0x00ff00,
+            });
             sprite.position.set(point.x, 4, point.z);
             group.add(sprite);
         }
@@ -551,7 +649,9 @@ export class TrackEditor {
 
     // Track Generation (for gameplay)
     generateTrackMesh() {
-        if (!this.track.spline || this.track.points.length < 4) return null;
+        if (!this.track.spline || this.track.points.length < 4) {
+            return null;
+        }
 
         const group = new THREE.Group();
         group.name = 'GeneratedTrack';
@@ -594,20 +694,42 @@ export class TrackEditor {
             const segGeo = new THREE.BufferGeometry();
             const vertices = [
                 // Road surface (2 triangles per segment)
-                corners0[0].x, corners0[0].y, corners0[0].z,
-                corners0[1].x, corners0[1].y, corners0[1].z,
-                corners1[1].x, corners1[1].y, corners1[1].z,
-                corners1[1].x, corners1[1].y, corners1[1].z,
-                corners1[0].x, corners1[0].y, corners1[0].z,
-                corners0[0].x, corners0[0].y, corners0[0].z,
+                corners0[0].x,
+                corners0[0].y,
+                corners0[0].z,
+                corners0[1].x,
+                corners0[1].y,
+                corners0[1].z,
+                corners1[1].x,
+                corners1[1].y,
+                corners1[1].z,
+                corners1[1].x,
+                corners1[1].y,
+                corners1[1].z,
+                corners1[0].x,
+                corners1[0].y,
+                corners1[0].z,
+                corners0[0].x,
+                corners0[0].y,
+                corners0[0].z,
             ];
             segGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
             segGeo.computeVertexNormals();
 
             // UV for texture mapping
             const uvs = [
-                0, i / divisions, 1, i / divisions, 1, (i+1) / divisions,
-                1, (i+1) / divisions, 0, (i+1) / divisions, 0, i / divisions
+                0,
+                i / divisions,
+                1,
+                i / divisions,
+                1,
+                (i + 1) / divisions,
+                1,
+                (i + 1) / divisions,
+                0,
+                (i + 1) / divisions,
+                0,
+                i / divisions,
             ];
             segGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
 
@@ -635,15 +757,43 @@ export class TrackEditor {
 
     getSurfaceMaterial(type) {
         const materials = {
-            asphalt: new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.9, metalness: 0.1 }),
-            concrete: new THREE.MeshStandardMaterial({ color: 0x555555, roughness: 0.8, metalness: 0.05 }),
-            wet_asphalt: new THREE.MeshStandardMaterial({ color: 0x1a1a2a, roughness: 0.3, metalness: 0.3 }),
-            gravel: new THREE.MeshStandardMaterial({ color: 0x887755, roughness: 1.0, metalness: 0 }),
-            grass: new THREE.MeshStandardMaterial({ color: 0x225522, roughness: 1.0, metalness: 0 }),
+            asphalt: new THREE.MeshStandardMaterial({
+                color: 0x2a2a2a,
+                roughness: 0.9,
+                metalness: 0.1,
+            }),
+            concrete: new THREE.MeshStandardMaterial({
+                color: 0x555555,
+                roughness: 0.8,
+                metalness: 0.05,
+            }),
+            wet_asphalt: new THREE.MeshStandardMaterial({
+                color: 0x1a1a2a,
+                roughness: 0.3,
+                metalness: 0.3,
+            }),
+            gravel: new THREE.MeshStandardMaterial({
+                color: 0x887755,
+                roughness: 1.0,
+                metalness: 0,
+            }),
+            grass: new THREE.MeshStandardMaterial({
+                color: 0x225522,
+                roughness: 1.0,
+                metalness: 0,
+            }),
             dirt: new THREE.MeshStandardMaterial({ color: 0x664422, roughness: 1.0, metalness: 0 }),
             kerb: new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.7, metalness: 0 }),
-            rumble_strip: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0.1 }),
-            ice: new THREE.MeshStandardMaterial({ color: 0x88ffff, roughness: 0.1, metalness: 0.5 })
+            rumble_strip: new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                roughness: 0.5,
+                metalness: 0.1,
+            }),
+            ice: new THREE.MeshStandardMaterial({
+                color: 0x88ffff,
+                roughness: 0.1,
+                metalness: 0.5,
+            }),
         };
         return materials[type] || materials.asphalt;
     }
@@ -653,7 +803,8 @@ export class TrackEditor {
         const curbGeo = new THREE.BoxGeometry(0.3, 0.15, 1);
         const curbMat = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.7 });
 
-        for (let i = 0; i < divisions; i += 5) { // Every 5 segments
+        for (let i = 0; i < divisions; i += 5) {
+            // Every 5 segments
             const t = i / divisions;
             const point = this.track.spline.getPoint(t);
             const tangent = this.track.spline.getTangent(t);
@@ -685,7 +836,11 @@ export class TrackEditor {
                 point.objects.forEach(obj => {
                     const objMesh = this.createObjectMesh(obj);
                     if (objMesh) {
-                        objMesh.position.set(point.x + (obj.offsetX || 0), obj.offsetY || 0, point.z + (obj.offsetZ || 0));
+                        objMesh.position.set(
+                            point.x + (obj.offsetX || 0),
+                            obj.offsetY || 0,
+                            point.z + (obj.offsetZ || 0)
+                        );
                         objMesh.rotation.y = obj.rotationY || 0;
                         objMesh.scale.setScalar(obj.scale || 1);
                         group.add(objMesh);
@@ -698,18 +853,21 @@ export class TrackEditor {
     createObjectMesh(obj) {
         // Simple object creation based on type
         const types = {
-            cone: () => new THREE.Mesh(
-                new THREE.ConeGeometry(0.5, 1.2, 8),
-                new THREE.MeshStandardMaterial({ color: 0xff6600 })
-            ),
-            tire_stack: () => new THREE.Mesh(
-                new THREE.CylinderGeometry(0.8, 0.8, 2, 16),
-                new THREE.MeshStandardMaterial({ color: 0x111111 })
-            ),
-            barrier: () => new THREE.Mesh(
-                new THREE.BoxGeometry(4, 1, 0.5),
-                new THREE.MeshStandardMaterial({ color: 0x333333 })
-            ),
+            cone: () =>
+                new THREE.Mesh(
+                    new THREE.ConeGeometry(0.5, 1.2, 8),
+                    new THREE.MeshStandardMaterial({ color: 0xff6600 })
+                ),
+            tire_stack: () =>
+                new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.8, 0.8, 2, 16),
+                    new THREE.MeshStandardMaterial({ color: 0x111111 })
+                ),
+            barrier: () =>
+                new THREE.Mesh(
+                    new THREE.BoxGeometry(4, 1, 0.5),
+                    new THREE.MeshStandardMaterial({ color: 0x333333 })
+                ),
             light_pole: () => {
                 const pole = new THREE.Mesh(
                     new THREE.CylinderGeometry(0.1, 0.15, 8, 8),
@@ -717,16 +875,21 @@ export class TrackEditor {
                 );
                 const light = new THREE.Mesh(
                     new THREE.SphereGeometry(0.5, 8, 8),
-                    new THREE.MeshStandardMaterial({ color: 0xffffee, emissive: 0xffffee, emissiveIntensity: 2 })
+                    new THREE.MeshStandardMaterial({
+                        color: 0xffffee,
+                        emissive: 0xffffee,
+                        emissiveIntensity: 2,
+                    })
                 );
                 light.position.y = 4;
                 pole.add(light);
                 return pole;
             },
-            grandstand: () => new THREE.Mesh(
-                new THREE.BoxGeometry(20, 10, 8),
-                new THREE.MeshStandardMaterial({ color: 0x444444 })
-            )
+            grandstand: () =>
+                new THREE.Mesh(
+                    new THREE.BoxGeometry(20, 10, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x444444 })
+                ),
         };
         return types[obj.type] ? types[obj.type]() : null;
     }
@@ -740,7 +903,7 @@ export class TrackEditor {
                     color: index === 0 ? 0xffffff : 0x00ff00,
                     transparent: true,
                     opacity: 0.8,
-                    side: THREE.DoubleSide
+                    side: THREE.DoubleSide,
                 });
                 const line = new THREE.Mesh(lineGeo, lineMat);
                 line.position.set(point.x, 0.05, point.z);
@@ -765,8 +928,8 @@ export class TrackEditor {
             mesh: null,
             boundingBox: {
                 min: this.track.boundingBox.min.toArray(),
-                max: this.track.boundingBox.max.toArray()
-            }
+                max: this.track.boundingBox.max.toArray(),
+            },
         };
     }
 
@@ -774,11 +937,11 @@ export class TrackEditor {
         this.track = {
             ...data,
             boundingBox: new THREE.Box3(
-                new THREE.Vector3().fromArray(data.boundingBox?.min || [0,0,0]),
-                new THREE.Vector3().fromArray(data.boundingBox?.max || [0,0,0])
+                new THREE.Vector3().fromArray(data.boundingBox?.min || [0, 0, 0]),
+                new THREE.Vector3().fromArray(data.boundingBox?.max || [0, 0, 0])
             ),
             spline: null,
-            mesh: null
+            mesh: null,
         };
         this.updateVisuals();
         this.updateSpline();
@@ -796,7 +959,9 @@ export class TrackEditor {
         a.click();
         URL.revokeObjectURL(url);
 
-        if (this.onSave) this.onSave(data);
+        if (this.onSave) {
+            this.onSave(data);
+        }
     }
 
     async loadFromFile(file) {
@@ -817,7 +982,9 @@ export class TrackEditor {
     }
 
     undo() {
-        if (this.historyIndex < 0) return false;
+        if (this.historyIndex < 0) {
+            return false;
+        }
         const entry = this.history[this.historyIndex];
         this.revertAction(entry);
         this.historyIndex--;
@@ -827,7 +994,9 @@ export class TrackEditor {
     }
 
     redo() {
-        if (this.historyIndex >= this.history.length - 1) return false;
+        if (this.historyIndex >= this.history.length - 1) {
+            return false;
+        }
         this.historyIndex++;
         const entry = this.history[this.historyIndex];
         this.replayAction(entry);
@@ -875,7 +1044,9 @@ export class TrackEditor {
         const intersects = raycaster.intersectObjects(this.pointMarkersGroup.children, true);
         if (intersects.length > 0) {
             const pointIndex = intersects[0].object.userData.pointIndex;
-            if (pointIndex !== undefined) return pointIndex;
+            if (pointIndex !== undefined) {
+                return pointIndex;
+            }
         }
         return -1;
     }
@@ -891,18 +1062,28 @@ export class TrackEditor {
     dispose() {
         this.scene.remove(this.helpers);
         this.helpers.traverse(obj => {
-            if (obj.geometry) obj.geometry.dispose();
+            if (obj.geometry) {
+                obj.geometry.dispose();
+            }
             if (obj.material) {
-                if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-                else obj.material.dispose();
+                if (Array.isArray(obj.material)) {
+                    obj.material.forEach(m => m.dispose());
+                } else {
+                    obj.material.dispose();
+                }
             }
         });
         if (this.track.mesh) {
             this.track.mesh.traverse(obj => {
-                if (obj.geometry) obj.geometry.dispose();
+                if (obj.geometry) {
+                    obj.geometry.dispose();
+                }
                 if (obj.material) {
-                    if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-                    else obj.material.dispose();
+                    if (Array.isArray(obj.material)) {
+                        obj.material.forEach(m => m.dispose());
+                    } else {
+                        obj.material.dispose();
+                    }
                 }
             });
         }

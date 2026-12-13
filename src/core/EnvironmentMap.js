@@ -8,7 +8,7 @@ export class EnvironmentMap {
         this.renderer = renderer;
         this.options = {
             size: Math.min(256, options.resolution || options.size || 256),
-            ...options
+            ...options,
         };
         this._lastBakedTod = null;
         this._bakeCount = 0;
@@ -28,7 +28,7 @@ export class EnvironmentMap {
             format: THREE.RGBAFormat,
             generateMipmaps: true,
             minFilter: THREE.LinearMipmapLinearFilter,
-            colorSpace: THREE.SRGBColorSpace
+            colorSpace: THREE.SRGBColorSpace,
         });
 
         this.cubeCamera = new THREE.CubeCamera(0.1, 2000, this.renderTarget);
@@ -43,7 +43,7 @@ export class EnvironmentMap {
                 bottomColor: { value: new THREE.Color(0x9ec5e8) },
                 sunIntensity: { value: 1.0 },
                 starIntensity: { value: 0.0 },
-                time: { value: 0.0 }
+                time: { value: 0.0 },
             },
             vertexShader: `
                 varying vec3 vWorldPosition;
@@ -89,7 +89,7 @@ export class EnvironmentMap {
                 }
             `,
             side: THREE.BackSide,
-            depthWrite: false
+            depthWrite: false,
         });
 
         const sky = new THREE.Mesh(skyGeo, this.skyMat);
@@ -104,8 +104,16 @@ export class EnvironmentMap {
 
         // Clouds
         for (let i = 0; i < 40; i++) {
-            const cloudGeo = new THREE.BoxGeometry(50 + Math.random() * 80, 12 + Math.random() * 30, 50 + Math.random() * 80);
-            const cloudMat = new THREE.MeshBasicMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.26 });
+            const cloudGeo = new THREE.BoxGeometry(
+                50 + Math.random() * 80,
+                12 + Math.random() * 30,
+                50 + Math.random() * 80
+            );
+            const cloudMat = new THREE.MeshBasicMaterial({
+                color: 0xdbeafe,
+                transparent: true,
+                opacity: 0.26,
+            });
             const cloud = new THREE.Mesh(cloudGeo, cloudMat);
             cloud.position.set(
                 (Math.random() - 0.5) * 1000,
@@ -133,7 +141,7 @@ export class EnvironmentMap {
             this.scene.environment = hdrTexture;
             this.scene.background = hdrTexture;
             // Replace procedural sky with HDRI sky
-            this.envScene.traverse((child) => {
+            this.envScene.traverse(child => {
                 if (child.isMesh && child !== this.sunMesh && child !== this.clouds) {
                     child.visible = false;
                 }
@@ -150,7 +158,7 @@ export class EnvironmentMap {
         } catch (e) {
             console.warn('HDRI load failed, falling back to procedural sky:', e.message);
             // Ensure procedural sky is visible
-            this.envScene.traverse((child) => {
+            this.envScene.traverse(child => {
                 if (child.isMesh && child !== this.sunMesh && child !== this.clouds) {
                     child.visible = true;
                 }
@@ -220,7 +228,11 @@ export class EnvironmentMap {
     }
 
     dispose() {
-        if (this.renderTarget) this.renderTarget.dispose();
-        if (this.cubeCamera) this.cubeCamera.dispose();
+        if (this.renderTarget) {
+            this.renderTarget.dispose();
+        }
+        if (this.cubeCamera) {
+            this.cubeCamera.dispose();
+        }
     }
 }

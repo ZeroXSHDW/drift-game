@@ -8,7 +8,7 @@ export class LeaderboardSystem {
             driftScore: 'driftScore',
             driftCombo: 'driftCombo',
             topSpeed: 'topSpeed',
-            maxDriftAngle: 'maxDriftAngle'
+            maxDriftAngle: 'maxDriftAngle',
         };
     }
 
@@ -23,14 +23,16 @@ export class LeaderboardSystem {
 
     // Save a leaderboard entry
     saveEntry(trackId, carId, category, entry) {
-        if (!this.categories[category]) return false;
+        if (!this.categories[category]) {
+            return false;
+        }
 
         const key = this.getKey(trackId, carId, category);
         let leaderboard = this.loadLeaderboard(key);
-        
+
         // Check if this car/driver already has an entry
-        const existingIndex = leaderboard.findIndex(e => 
-            e.driverName === entry.driverName && e.carId === carId
+        const existingIndex = leaderboard.findIndex(
+            e => e.driverName === entry.driverName && e.carId === carId
         );
 
         const newEntry = {
@@ -39,12 +41,16 @@ export class LeaderboardSystem {
             carId,
             category,
             timestamp: Date.now(),
-            date: new Date().toISOString()
+            date: new Date().toISOString(),
         };
 
         if (existingIndex >= 0) {
             // Update if better
-            const isBetter = this.isBetterScore(category, newEntry.score, leaderboard[existingIndex].score);
+            const isBetter = this.isBetterScore(
+                category,
+                newEntry.score,
+                leaderboard[existingIndex].score
+            );
             if (isBetter) {
                 leaderboard[existingIndex] = newEntry;
             }
@@ -54,7 +60,7 @@ export class LeaderboardSystem {
 
         // Sort by best score
         leaderboard.sort((a, b) => this.compareScores(category, a.score, b.score));
-        
+
         // Trim to max entries
         if (leaderboard.length > this.maxEntriesPerTrack) {
             leaderboard = leaderboard.slice(0, this.maxEntriesPerTrack);
@@ -99,12 +105,19 @@ export class LeaderboardSystem {
         const key = this.getGlobalKey(category);
         let leaderboard = this.loadLeaderboard(key);
 
-        const existingIndex = leaderboard.findIndex(e => 
-            e.driverName === entry.driverName && e.carId === entry.carId && e.trackId === entry.trackId
+        const existingIndex = leaderboard.findIndex(
+            e =>
+                e.driverName === entry.driverName &&
+                e.carId === entry.carId &&
+                e.trackId === entry.trackId
         );
 
         if (existingIndex >= 0) {
-            const isBetter = this.isBetterScore(category, entry.score, leaderboard[existingIndex].score);
+            const isBetter = this.isBetterScore(
+                category,
+                entry.score,
+                leaderboard[existingIndex].score
+            );
             if (isBetter) {
                 leaderboard[existingIndex] = entry;
             }
@@ -113,7 +126,7 @@ export class LeaderboardSystem {
         }
 
         leaderboard.sort((a, b) => this.compareScores(category, a.score, b.score));
-        
+
         if (leaderboard.length > 100) {
             leaderboard = leaderboard.slice(0, 100);
         }
@@ -142,7 +155,9 @@ export class LeaderboardSystem {
 
     // Format time for display
     formatTime(ms) {
-        if (!ms || ms === Infinity) return '--:--.---';
+        if (!ms || ms === Infinity) {
+            return '--:--.---';
+        }
         const minutes = Math.floor(ms / 60000);
         const seconds = Math.floor((ms % 60000) / 1000);
         const millis = Math.floor((ms % 1000) / 10);
@@ -172,7 +187,7 @@ export class LeaderboardSystem {
             driftScore: 'Drift Score',
             driftCombo: 'Best Combo',
             topSpeed: 'Top Speed',
-            maxDriftAngle: 'Max Drift Angle'
+            maxDriftAngle: 'Max Drift Angle',
         };
         return names[category] || category;
     }
@@ -188,7 +203,9 @@ export class LeaderboardSystem {
                 if (k && k.startsWith(key) && k.includes(`_${category}`)) {
                     const lb = this.loadLeaderboard(k);
                     if (lb.length > 0) {
-                        if (!results[category]) results[category] = [];
+                        if (!results[category]) {
+                            results[category] = [];
+                        }
                         results[category].push(...lb.map(e => ({ ...e, carId: e.carId })));
                     }
                 }
@@ -207,7 +224,7 @@ export class LeaderboardSystem {
         return this.saveEntry(trackId, carId, 'timeTrial', {
             driverName,
             score: lapTime,
-            ...extra
+            ...extra,
         });
     }
 
@@ -216,7 +233,7 @@ export class LeaderboardSystem {
         return this.saveEntry(trackId, carId, 'driftScore', {
             driverName,
             score,
-            ...extra
+            ...extra,
         });
     }
 
@@ -225,7 +242,7 @@ export class LeaderboardSystem {
         return this.saveEntry(trackId, carId, 'driftCombo', {
             driverName,
             score: combo,
-            ...extra
+            ...extra,
         });
     }
 
@@ -234,7 +251,7 @@ export class LeaderboardSystem {
         return this.saveEntry(trackId, carId, 'topSpeed', {
             driverName,
             score: speed,
-            ...extra
+            ...extra,
         });
     }
 
@@ -243,7 +260,7 @@ export class LeaderboardSystem {
         return this.saveEntry(trackId, carId, 'maxDriftAngle', {
             driverName,
             score: angle,
-            ...extra
+            ...extra,
         });
     }
 
@@ -303,7 +320,10 @@ export class LeaderboardSystem {
                 const entry = lb.find(e => e.driverName === driverName);
                 if (entry) {
                     const catKey = entry.category;
-                    if (!bests[catKey] || this.isBetterScore(catKey, entry.score, bests[catKey].score)) {
+                    if (
+                        !bests[catKey] ||
+                        this.isBetterScore(catKey, entry.score, bests[catKey].score)
+                    ) {
                         bests[catKey] = entry;
                     }
                 }

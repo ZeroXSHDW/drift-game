@@ -83,12 +83,12 @@ export class TireMarksRenderer {
             `,
             uniforms: {
                 uTime: { value: 0.0 },
-                uLife: { value: this.markLength }
+                uLife: { value: this.markLength },
             },
             transparent: true,
             depthWrite: false,
             side: THREE.DoubleSide,
-            blending: THREE.NormalBlending
+            blending: THREE.NormalBlending,
         });
 
         this.mesh = new THREE.Mesh(this.geometry, this.material);
@@ -101,33 +101,49 @@ export class TireMarksRenderer {
         this.clock = new THREE.Clock();
     }
 
-    addMark(x, z, angle, intensity = 1.0, color = 0x090a0d, width = 0.16, temp = 90, prevX = null, prevZ = null) {
-        const dx = prevX !== null ? (x - prevX) : Math.sin(angle) * 0.45;
-        const dz = prevZ !== null ? (z - prevZ) : Math.cos(angle) * 0.45;
+    addMark(
+        x,
+        z,
+        angle,
+        intensity = 1.0,
+        color = 0x090a0d,
+        width = 0.16,
+        temp = 90,
+        prevX = null,
+        prevZ = null
+    ) {
+        const dx = prevX !== null ? x - prevX : Math.sin(angle) * 0.45;
+        const dz = prevZ !== null ? z - prevZ : Math.cos(angle) * 0.45;
         const segLen = Math.hypot(dx, dz);
-        if (segLen < 0.04 || segLen > 4.5) return;
+        if (segLen < 0.04 || segLen > 4.5) {
+            return;
+        }
 
         // Perpendicular half-width vector across the tire contact patch
         const nx = (-dz / segLen) * width;
         const nz = (dx / segLen) * width;
 
-        const sx = prevX !== null ? prevX : (x - dx);
-        const sz = prevZ !== null ? prevZ : (z - dz);
+        const sx = prevX !== null ? prevX : x - dx;
+        const sz = prevZ !== null ? prevZ : z - dz;
 
         const currentTime = this.clock.getElapsedTime();
         const alphaStrength = THREE.MathUtils.clamp(0.42 + intensity * 0.52, 0.25, 0.92);
 
         const mark = {
-            x0: sx + nx, z0: sz + nz,
-            x1: sx - nx, z1: sz - nz,
-            x2: x - nx,  z2: z - nz,
-            x3: x + nx,  z3: z + nz,
+            x0: sx + nx,
+            z0: sz + nz,
+            x1: sx - nx,
+            z1: sz - nz,
+            x2: x - nx,
+            z2: z - nz,
+            x3: x + nx,
+            z3: z + nz,
             r: 0.04,
             g: 0.04,
             b: 0.05,
             alpha: alphaStrength,
             time: currentTime,
-            life: this.markLength
+            life: this.markLength,
         };
 
         this.marks.push(mark);
@@ -151,7 +167,9 @@ export class TireMarksRenderer {
             return true;
         });
 
-        if (removed) this.dirty = true;
+        if (removed) {
+            this.dirty = true;
+        }
 
         if (this.dirty) {
             this.rebuildGeometry();
@@ -181,7 +199,7 @@ export class TireMarksRenderer {
                 [mark.x0, mark.z0],
                 [mark.x1, mark.z1],
                 [mark.x2, mark.z2],
-                [mark.x3, mark.z3]
+                [mark.x3, mark.z3],
             ];
             for (let c = 0; c < 4; c++) {
                 this.positions[idx * 3] = corners[c][0];

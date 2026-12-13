@@ -1,57 +1,70 @@
 // Enhanced AI System - Drift Battle AI, Adaptive Difficulty, Tire Strategy
 import * as THREE from 'three';
+import { createAIRecovery } from './AIRecovery.js';
 
 export const AI_PERSONALITIES = {
     // Drift battle specialists
     drift_king: {
         name: 'Drift King',
-        aggression: 0.9, skill: 0.95, reactionTime: 0.05,
+        aggression: 0.9,
+        skill: 0.95,
+        reactionTime: 0.05,
         driftStyle: 'aggressive', // aggressive, smooth, chicanery
         tandemPreference: 'lead', // lead, chase, either
         consistency: 0.9,
         riskTolerance: 0.9,
-        description: 'Master of tandem drifting, initiates early, high angle'
+        description: 'Master of tandem drifting, initiates early, high angle',
     },
     chaser: {
         name: 'The Chaser',
-        aggression: 0.7, skill: 0.85, reactionTime: 0.08,
+        aggression: 0.7,
+        skill: 0.85,
+        reactionTime: 0.08,
         driftStyle: 'smooth',
         tandemPreference: 'chase',
         consistency: 0.95,
         riskTolerance: 0.5,
-        description: 'Excels at chase runs, mirrors lead driver perfectly'
+        description: 'Excels at chase runs, mirrors lead driver perfectly',
     },
     gate_keeper: {
         name: 'Gate Keeper',
-        aggression: 0.5, skill: 0.9, reactionTime: 0.1,
+        aggression: 0.5,
+        skill: 0.9,
+        reactionTime: 0.1,
         driftStyle: 'technical',
         tandemPreference: 'lead',
         consistency: 0.98,
         riskTolerance: 0.3,
-        description: 'Precision driver, hits every clipping point, conservative'
+        description: 'Precision driver, hits every clipping point, conservative',
     },
     wild_card: {
         name: 'Wild Card',
-        aggression: 0.95, skill: 0.75, reactionTime: 0.03,
+        aggression: 0.95,
+        skill: 0.75,
+        reactionTime: 0.03,
         driftStyle: 'chicanery',
         tandemPreference: 'either',
         consistency: 0.6,
         riskTolerance: 1.0,
-        description: 'Unpredictable, high risk high reward, spectacular crashes'
+        description: 'Unpredictable, high risk high reward, spectacular crashes',
     },
     technician: {
         name: 'The Technician',
-        aggression: 0.4, skill: 0.92, reactionTime: 0.12,
+        aggression: 0.4,
+        skill: 0.92,
+        reactionTime: 0.12,
         driftStyle: 'smooth',
         tandemPreference: 'either',
         consistency: 0.99,
         riskTolerance: 0.2,
-        description: 'Maximum consistency, perfect lines, minimal angle'
+        description: 'Maximum consistency, perfect lines, minimal angle',
     },
     // Racing AI
     racer_balanced: {
         name: 'Balanced Racer',
-        aggression: 0.6, skill: 0.75, reactionTime: 0.1,
+        aggression: 0.6,
+        skill: 0.75,
+        reactionTime: 0.1,
         driftStyle: 'minimal',
         tandemPreference: 'none',
         consistency: 0.85,
@@ -59,11 +72,13 @@ export const AI_PERSONALITIES = {
         overtakeAggression: 0.7,
         defendAggression: 0.6,
         tireManagement: 0.8,
-        fuelSaving: 0.5
+        fuelSaving: 0.5,
     },
     racer_aggressive: {
         name: 'Aggressive Racer',
-        aggression: 0.85, skill: 0.8, reactionTime: 0.07,
+        aggression: 0.85,
+        skill: 0.8,
+        reactionTime: 0.07,
         driftStyle: 'minimal',
         tandemPreference: 'none',
         consistency: 0.75,
@@ -71,11 +86,13 @@ export const AI_PERSONALITIES = {
         overtakeAggression: 0.95,
         defendAggression: 0.8,
         tireManagement: 0.5,
-        fuelSaving: 0.3
+        fuelSaving: 0.3,
     },
     racer_defensive: {
         name: 'Defensive Racer',
-        aggression: 0.4, skill: 0.8, reactionTime: 0.15,
+        aggression: 0.4,
+        skill: 0.8,
+        reactionTime: 0.15,
         driftStyle: 'minimal',
         tandemPreference: 'none',
         consistency: 0.9,
@@ -83,11 +100,13 @@ export const AI_PERSONALITIES = {
         overtakeAggression: 0.4,
         defendAggression: 0.9,
         tireManagement: 0.9,
-        fuelSaving: 0.8
+        fuelSaving: 0.8,
     },
     rookie: {
         name: 'Rookie',
-        aggression: 0.3, skill: 0.4, reactionTime: 0.3,
+        aggression: 0.3,
+        skill: 0.4,
+        reactionTime: 0.3,
         driftStyle: 'minimal',
         tandemPreference: 'none',
         consistency: 0.5,
@@ -95,8 +114,8 @@ export const AI_PERSONALITIES = {
         overtakeAggression: 0.2,
         defendAggression: 0.3,
         tireManagement: 0.3,
-        fuelSaving: 0.2
-    }
+        fuelSaving: 0.2,
+    },
 };
 
 export class EnhancedAIOpponent {
@@ -130,7 +149,7 @@ export class EnhancedAIOpponent {
             wet: options.wetRacingLine || [],
             drift: options.driftRacingLine || [],
             defensive: options.defensiveRacingLine || [],
-            overtaking: options.overtakingRacingLine || []
+            overtaking: options.overtakingRacingLine || [],
         };
         this.currentLineKey = 'optimal';
         this.racingLineIndex = 0;
@@ -197,9 +216,34 @@ export class EnhancedAIOpponent {
         this.mesh = null;
         this.ghostMesh = null; // For replay/ghost mode
 
+        // Off-track / stuck recovery (delegated to shared AIRecovery module)
+        this.recovery = createAIRecovery({
+            maxOffTrackDistance: 40,
+            stuckSpeedThreshold: 3,
+            stuckDistanceThreshold: 8,
+            farOffTrackGrace: 0.8,
+            stuckGrace: 2.0,
+            cooldown: 3,
+        });
+        this.offTrackTime = 0;
+
         // Telemetry for analysis
         this.telemetry = [];
         this.maxTelemetryFrames = 3600; // 1 minute at 60Hz
+    }
+
+    // Backward-compatible getters/setters for recovery state
+    get recoveryCooldown() {
+        return this.recovery.recoveryCooldown;
+    }
+    set recoveryCooldown(value) {
+        this.recovery.recoveryCooldown = value;
+    }
+    get offTrackTime() {
+        return this.recovery.offTrackTime;
+    }
+    set offTrackTime(value) {
+        this.recovery.offTrackTime = value;
     }
 
     setMesh(mesh) {
@@ -257,6 +301,9 @@ export class EnhancedAIOpponent {
 
         // Update drift detection
         this.updateDriftState();
+
+        // Self-rescue: recover if the AI wanders far off the racing line or gets stuck
+        this.recoverIfLost(delta);
     }
 
     selectRacingLine(gameMode) {
@@ -308,7 +355,9 @@ export class EnhancedAIOpponent {
         // skill is not finite (e.g. a bad frame upstream), which previously
         // threw and froze the whole race loop.
         const target = line[targetIndex] || line[bestIndex] || line[0];
-        if (!target) return this.position.clone().add(new THREE.Vector3(0, 0, 20));
+        if (!target) {
+            return this.position.clone().add(new THREE.Vector3(0, 0, 20));
+        }
         return target.clone();
     }
 
@@ -339,7 +388,6 @@ export class EnhancedAIOpponent {
                 // Line score - stay on racing line
                 const lineDist = this.getDistanceToRacingLine();
                 this.lineScore = Math.max(0, 100 - lineDist * 20);
-
             } else if (this.driftRole === 'lead') {
                 // Lead: consistent line, good angle, don't brake check
                 this.proximityScore = 100; // Lead doesn't get proximity scored
@@ -364,7 +412,7 @@ export class EnhancedAIOpponent {
                 velocity: playerVehicle.velocity,
                 quaternion: playerVehicle.quaternion,
                 driftAngle: Math.abs(playerVehicle.getDriftAngle?.() || 0),
-                getSpeedKmh: () => playerVehicle.getSpeedKmh?.() || 0
+                getSpeedKmh: () => playerVehicle.getSpeedKmh?.() || 0,
             };
         } else {
             // Pair with closest AI
@@ -379,7 +427,9 @@ export class EnhancedAIOpponent {
                     }
                 }
             });
-            if (closest) this.tandemPartner = closest;
+            if (closest) {
+                this.tandemPartner = closest;
+            }
         }
     }
 
@@ -432,8 +482,10 @@ export class EnhancedAIOpponent {
     }
 
     isAhead(vehicle) {
-        if (!vehicle.position || !this.position || !this.quaternion) return false;
-        
+        if (!vehicle.position || !this.position || !this.quaternion) {
+            return false;
+        }
+
         const toVehicle = vehicle.position.clone().sub(this.position);
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
         return forward.dot(toVehicle.normalize()) > 0;
@@ -460,7 +512,9 @@ export class EnhancedAIOpponent {
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.quaternion);
         const trackWidth = this.track.width || 12;
-        const defendOffset = right.clone().multiplyScalar(-trackWidth * 0.3 * this.personality.defendAggression);
+        const defendOffset = right
+            .clone()
+            .multiplyScalar(-trackWidth * 0.3 * this.personality.defendAggression);
 
         return baseTarget.clone().add(defendOffset);
     }
@@ -487,10 +541,12 @@ export class EnhancedAIOpponent {
         steerInput *= THREE.MathUtils.clamp(1.5 - speed / 100, 0.5, 1.5);
 
         // Skill-based precision
-        steerInput *= (this.personality.skill * 0.5 + 0.5);
+        steerInput *= this.personality.skill * 0.5 + 0.5;
 
         // Reaction delay simulation
-        if (!this.lastSteerTarget) this.lastSteerTarget = steerInput;
+        if (!this.lastSteerTarget) {
+            this.lastSteerTarget = steerInput;
+        }
         const maxChange = (1 / this.personality.reactionTime) * delta;
         steerInput = THREE.MathUtils.lerp(this.lastSteerTarget, steerInput, maxChange);
         this.lastSteerTarget = steerInput;
@@ -561,7 +617,9 @@ export class EnhancedAIOpponent {
 
     getUpcomingCurvature() {
         const line = this.racingLines[this.currentLineKey] || this.racingLines.optimal;
-        if (!line || line.length < 10) return 0;
+        if (!line || line.length < 10) {
+            return 0;
+        }
 
         let totalAngle = 0;
         const checkPoints = 10;
@@ -592,7 +650,9 @@ export class EnhancedAIOpponent {
         // Drift battle mode: always try to drift in corners
         if (this.driftBattleMode) {
             if (curvature > 0.2 && speed > 50 && !this.isDrifting) {
-                const shouldInitiate = Math.random() < (0.05 * this.personality.aggression * this.personality.riskTolerance);
+                const shouldInitiate =
+                    Math.random() <
+                    0.05 * this.personality.aggression * this.personality.riskTolerance;
                 if (shouldInitiate) {
                     this.initiateDrift();
                 }
@@ -602,10 +662,11 @@ export class EnhancedAIOpponent {
 
         // Race mode: minimal drift, only for rotation
         if (curvature > 0.5 && speed > 60 && this.drivetrain === 'rwd') {
-            const driftChance = 0.01 * this.personality.aggression * (1 - this.personality.skill * 0.3);
+            const driftChance =
+                0.01 * this.personality.aggression * (1 - this.personality.skill * 0.3);
             if (Math.random() < driftChance) {
                 this.handbrake = true;
-                setTimeout(() => this.handbrake = false, 200);
+                setTimeout(() => (this.handbrake = false), 200);
             }
         }
     }
@@ -643,7 +704,7 @@ export class EnhancedAIOpponent {
         // Rev matching on downshift
         if (this.engineRPM > this.redline * 0.9 && this.gear > 1) {
             this.clutch = 0.5;
-            setTimeout(() => this.clutch = 0, 100);
+            setTimeout(() => (this.clutch = 0), 100);
         }
     }
 
@@ -652,9 +713,16 @@ export class EnhancedAIOpponent {
         const lapDistance = this.track.length || 5000;
 
         // Tire wear based on slip and speed
-        const avgSlip = (Math.abs(this.slipAngleFL || 0) + Math.abs(this.slipAngleFR || 0) +
-                        Math.abs(this.slipAngleRL || 0) + Math.abs(this.slipAngleRR || 0)) / 4;
-        const wearRate = (avgSlip * 0.001 + speed * 0.00001) * delta * (1.1 - this.personality.tireManagement * 0.2);
+        const avgSlip =
+            (Math.abs(this.slipAngleFL || 0) +
+                Math.abs(this.slipAngleFR || 0) +
+                Math.abs(this.slipAngleRL || 0) +
+                Math.abs(this.slipAngleRR || 0)) /
+            4;
+        const wearRate =
+            (avgSlip * 0.001 + speed * 0.00001) *
+            delta *
+            (1.1 - this.personality.tireManagement * 0.2);
 
         ['fl', 'fr', 'rl', 'rr'].forEach(wheel => {
             this.tireWear[wheel] = Math.min(1.0, this.tireWear[wheel] + wearRate);
@@ -667,7 +735,7 @@ export class EnhancedAIOpponent {
         });
 
         // Fuel consumption
-        this.fuelLevel -= this.fuelPerLap / (lapDistance / (speed + 0.1)) * delta;
+        this.fuelLevel -= (this.fuelPerLap / (lapDistance / (speed + 0.1))) * delta;
         this.fuelLevel = Math.max(0, this.fuelLevel);
 
         // Pit stop logic
@@ -677,6 +745,58 @@ export class EnhancedAIOpponent {
                 this.pitLap = this.lap + 1;
             }
         }
+    }
+
+    // Self-rescue: recover if the AI wanders far off the racing line or gets stuck
+    recoverIfLost(delta) {
+        // Snap the AI back onto its active racing line if it wanders far off or
+        // stops in place, so enhanced opponents never get permanently stuck.
+        if (this.recoveryCooldown > 0) {
+            this.recoveryCooldown -= delta;
+            return;
+        }
+        const line = this.racingLines[this.currentLineKey] || this.racingLines.optimal;
+        if (!line || line.length < 3) {
+            return;
+        }
+
+        const speed = this.getSpeedKmh();
+        // True nearest point on the active line (full scan to beat a stale index).
+        let nearestIdx = 0;
+        let nearestDist = Infinity;
+        for (let i = 0; i < line.length; i++) {
+            const d = this.position.distanceTo(line[i]);
+            if (d < nearestDist) {
+                nearestDist = d;
+                nearestIdx = i;
+            }
+        }
+        this.racingLineIndex = nearestIdx;
+
+        const farOffTrack = nearestDist > 40;
+        const stuck = speed < 3 && nearestDist > 8;
+        if (!farOffTrack && !stuck) {
+            this.offTrackTime = 0;
+            return;
+        }
+
+        this.offTrackTime += delta;
+        if (farOffTrack ? this.offTrackTime < 0.8 : this.offTrackTime < 2.0) {
+            return;
+        }
+
+        const point = line[nearestIdx];
+        const next = line[(nearestIdx + 2) % line.length];
+        this.position.copy(point);
+        this.position.y = 0.5;
+        this.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 0, 1),
+            next.clone().sub(point).normalize()
+        );
+        this.velocity.set(0, 0, 8);
+        this.angularVelocity.set(0, 0, 0);
+        this.offTrackTime = 0;
+        this.recoveryCooldown = 3;
     }
 
     updateDriftState() {
@@ -689,7 +809,9 @@ export class EnhancedAIOpponent {
 
     getDistanceToRacingLine() {
         const line = this.racingLines[this.currentLineKey] || this.racingLines.optimal;
-        if (!line || line.length === 0) return 0;
+        if (!line || line.length === 0) {
+            return 0;
+        }
 
         let minDist = Infinity;
         for (let i = 0; i < Math.min(20, line.length); i++) {
@@ -714,7 +836,9 @@ export class EnhancedAIOpponent {
     }
 
     applyAdaptiveDifficulty(delta, playerVehicle) {
-        if (!playerVehicle) return;
+        if (!playerVehicle) {
+            return;
+        }
 
         const playerSpeed = playerVehicle.getSpeedKmh?.() || 0;
         const aiSpeed = this.getSpeedKmh();
@@ -727,7 +851,9 @@ export class EnhancedAIOpponent {
         if (Math.abs(gapError) > 0.5) {
             const adjustment = gapError * this.adaptationRate * delta;
             this.performanceModifier = THREE.MathUtils.clamp(
-                this.performanceModifier + adjustment, 0.7, 1.3
+                this.performanceModifier + adjustment,
+                0.7,
+                1.3
             );
         }
 
@@ -750,7 +876,7 @@ export class EnhancedAIOpponent {
             isDrifting: this.isDrifting,
             tireWear: { ...this.tireWear },
             tireTemp: { ...this.tireTemp },
-            fuel: this.fuelLevel
+            fuel: this.fuelLevel,
         });
 
         if (this.telemetry.length > this.maxTelemetryFrames) {
@@ -770,15 +896,15 @@ export class EnhancedAIOpponent {
         const wheelTorque = engineTorque * this.gearRatios[this.gear - 1] * this.finalDrive * 0.9;
 
         // Forces
-        const driveForce = this.throttle * wheelTorque / (this.wheelbase / 2);
+        const driveForce = (this.throttle * wheelTorque) / (this.wheelbase / 2);
         const brakeForce = this.brake * 15000; // Nm
 
         // Apply forces
-        this.velocity.addScaledVector(forward, (driveForce - brakeForce) * delta / this.mass);
+        this.velocity.addScaledVector(forward, ((driveForce - brakeForce) * delta) / this.mass);
 
         // Drag
         const dragForce = 0.5 * 1.225 * this.dragCoefficient * this.frontalArea * speed * speed;
-        this.velocity.addScaledVector(forward, -dragForce * delta / this.mass);
+        this.velocity.addScaledVector(forward, (-dragForce * delta) / this.mass);
 
         // Lateral force (simplified cornering)
         const lateralAccel = this.steering * speed * 0.5;
@@ -790,23 +916,23 @@ export class EnhancedAIOpponent {
 
         // Update rotation
         const turnRate = this.steering * this.maxSteerAngle * (speed / 50 + 0.5) * delta;
-        this.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(
-            new THREE.Vector3(0, 1, 0), turnRate
-        ));
+        this.quaternion.multiply(
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turnRate)
+        );
         this.quaternion.normalize();
 
         // Engine RPM from wheel speed
         const wheelSpeed = speed;
         const gearRatio = this.gearRatios[this.gear - 1] * this.finalDrive;
-        this.engineRPM = wheelSpeed * gearRatio * 60 / (2 * Math.PI * 0.35); // 0.35m tire radius
+        this.engineRPM = (wheelSpeed * gearRatio * 60) / (2 * Math.PI * 0.35); // 0.35m tire radius
         this.engineRPM = THREE.MathUtils.clamp(this.engineRPM, this.idleRPM, this.redline * 1.1);
 
         // Slip angles (estimated)
         const yawRate = turnRate / delta;
-        this.slipAngleFL = this.steering - yawRate * this.wheelbase / 2 / speed;
-        this.slipAngleFR = this.steering - yawRate * this.wheelbase / 2 / speed;
-        this.slipAngleRL = -yawRate * this.wheelbase / 2 / speed;
-        this.slipAngleRR = -yawRate * this.wheelbase / 2 / speed;
+        this.slipAngleFL = this.steering - (yawRate * this.wheelbase) / 2 / speed;
+        this.slipAngleFR = this.steering - (yawRate * this.wheelbase) / 2 / speed;
+        this.slipAngleRL = (-yawRate * this.wheelbase) / 2 / speed;
+        this.slipAngleRR = (-yawRate * this.wheelbase) / 2 / speed;
 
         // Lap timing
         this.lapTime += delta;
@@ -850,7 +976,7 @@ export class EnhancedAIOpponent {
             proximity: this.proximityScore,
             angle: this.angleScore,
             line: this.lineScore,
-            total: (this.proximityScore + this.angleScore + this.lineScore) / 3
+            total: (this.proximityScore + this.angleScore + this.lineScore) / 3,
         };
     }
 
@@ -881,7 +1007,7 @@ export class EnhancedAIManager {
             opponentCount: options.opponentCount || 8,
             difficulty: options.difficulty || 'medium', // 'easy', 'medium', 'hard', 'expert', 'adaptive'
             driftBattleMode: false,
-            ...options
+            ...options,
         };
 
         this.difficultySettings = {
@@ -889,13 +1015,14 @@ export class EnhancedAIManager {
             medium: { skillRange: [0.5, 0.7], aggressionRange: [0.4, 0.7], count: 6 },
             hard: { skillRange: [0.7, 0.85], aggressionRange: [0.6, 0.9], count: 8 },
             expert: { skillRange: [0.85, 0.98], aggressionRange: [0.7, 1.0], count: 10 },
-            adaptive: { skillRange: [0.4, 0.9], aggressionRange: [0.3, 0.9], count: 8 }
+            adaptive: { skillRange: [0.4, 0.9], aggressionRange: [0.3, 0.9], count: 8 },
         };
     }
 
     spawnOpponents(carSpecs, mode = 'race') {
         this.opponents = [];
-        const settings = this.difficultySettings[this.options.difficulty] || this.difficultySettings.medium;
+        const settings =
+            this.difficultySettings[this.options.difficulty] || this.difficultySettings.medium;
         const count = this.options.opponentCount || settings.count;
 
         const startPos = this.track.startPosition;
@@ -913,11 +1040,7 @@ export class EnhancedAIManager {
         }
 
         for (let i = 0; i < count; i++) {
-            const offset = new THREE.Vector3(
-                (Math.random() - 0.5) * 8,
-                0,
-                -(i + 1) * 10
-            );
+            const offset = new THREE.Vector3((Math.random() - 0.5) * 8, 0, -(i + 1) * 10);
 
             // Select personality with difficulty bias
             let personality;
@@ -927,17 +1050,21 @@ export class EnhancedAIManager {
             } else {
                 const skillBias = (settings.skillRange[0] + settings.skillRange[1]) / 2;
                 const personalitySkills = personalityPool.map(p => AI_PERSONALITIES[p].skill);
-                const avgSkill = personalitySkills.reduce((a, b) => a + b, 0) / personalitySkills.length;
+                const avgSkill =
+                    personalitySkills.reduce((a, b) => a + b, 0) / personalitySkills.length;
                 // Weight towards personalities matching difficulty
-                const weights = personalityPool.map(p => 1 - Math.abs(AI_PERSONALITIES[p].skill - skillBias));
+                const weights = personalityPool.map(
+                    p => 1 - Math.abs(AI_PERSONALITIES[p].skill - skillBias)
+                );
                 const totalWeight = weights.reduce((a, b) => a + b, 0);
                 let rand = Math.random() * totalWeight;
-                personality = personalityPool[weights.findIndex((w, i) => (rand -= weights[i]) < 0)];
+                personality =
+                    personalityPool[weights.findIndex((w, i) => (rand -= weights[i]) < 0)];
             }
 
             const opponent = new EnhancedAIOpponent(i + 1, carSpecs, this.track, personality, {
                 name: `${AI_PERSONALITIES[personality].name} ${i + 1}`,
-                racingLine: racingLine
+                racingLine: racingLine,
             });
 
             opponent.position.copy(startPos).add(offset);
@@ -969,13 +1096,14 @@ export class EnhancedAIManager {
 
     updateRanks(playerVehicle) {
         const allVehicles = this.opponents.map(opp => ({
-            opp, dist: opp.position.distanceTo(this.track.startPosition)
+            opp,
+            dist: opp.position.distanceTo(this.track.startPosition),
         }));
 
         if (playerVehicle) {
             allVehicles.push({
                 opp: { position: playerVehicle.position, isPlayer: true },
-                dist: playerVehicle.position.distanceTo(this.track.startPosition)
+                dist: playerVehicle.position.distanceTo(this.track.startPosition),
             });
         }
 
@@ -986,19 +1114,25 @@ export class EnhancedAIManager {
             if (!entry.opp.isPlayer) {
                 entry.opp.positionRank = index + 1;
                 entry.opp.gapBehind = index > 0 ? allVehicles[index - 1].dist - entry.dist : 0;
-                entry.opp.gapAhead = index < allVehicles.length - 1 ? entry.dist - allVehicles[index + 1].dist : 0;
+                entry.opp.gapAhead =
+                    index < allVehicles.length - 1 ? entry.dist - allVehicles[index + 1].dist : 0;
             }
         });
     }
 
     adjustAdaptiveDifficulty(playerVehicle) {
         const playerLapTime = playerVehicle.lapTime || 0;
-        if (playerLapTime === 0) return;
+        if (playerLapTime === 0) {
+            return;
+        }
 
-        const avgAILapTime = this.opponents.reduce((sum, opp) => sum + (opp.bestLapTime || 0), 0) /
-                           this.opponents.filter(o => o.bestLapTime < Infinity).length;
+        const avgAILapTime =
+            this.opponents.reduce((sum, opp) => sum + (opp.bestLapTime || 0), 0) /
+            this.opponents.filter(o => o.bestLapTime < Infinity).length;
 
-        if (avgAILapTime === 0 || avgAILapTime === Infinity) return;
+        if (avgAILapTime === 0 || avgAILapTime === Infinity) {
+            return;
+        }
 
         const ratio = playerLapTime / avgAILapTime;
 
@@ -1020,13 +1154,17 @@ export class EnhancedAIManager {
 
     setMeshes(meshes) {
         this.opponents.forEach((opp, i) => {
-            if (meshes[i]) opp.setMesh(meshes[i]);
+            if (meshes[i]) {
+                opp.setMesh(meshes[i]);
+            }
         });
     }
 
     setGhostMeshes(meshes) {
         this.opponents.forEach((opp, i) => {
-            if (meshes[i]) opp.setGhostMesh(meshes[i]);
+            if (meshes[i]) {
+                opp.setGhostMesh(meshes[i]);
+            }
         });
     }
 
@@ -1034,7 +1172,9 @@ export class EnhancedAIManager {
         this.options.driftBattleMode = enabled;
         this.opponents.forEach(opp => {
             opp.driftBattleMode = enabled;
-            if (enabled) opp.driftRole = Math.random() < 0.5 ? 'lead' : 'chase';
+            if (enabled) {
+                opp.driftRole = Math.random() < 0.5 ? 'lead' : 'chase';
+            }
         });
     }
 
@@ -1047,7 +1187,7 @@ export class EnhancedAIManager {
                 lapTime: opp.lapTime,
                 bestLap: opp.bestLapTime,
                 gap: opp.gapAhead,
-                driftScore: opp.getDriftScore?.()?.total || 0
+                driftScore: opp.getDriftScore?.()?.total || 0,
             }))
             .sort((a, b) => a.position - b.position);
     }

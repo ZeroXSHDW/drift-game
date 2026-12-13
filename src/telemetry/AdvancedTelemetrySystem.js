@@ -5,11 +5,11 @@ import * as THREE from 'three';
 export class AdvancedTelemetrySystem {
     constructor(options = {}) {
         this.options = {
-            sampleRate: 60,           // Hz
-            maxSamples: 36000,        // 10 minutes at 60Hz
+            sampleRate: 60, // Hz
+            maxSamples: 36000, // 10 minutes at 60Hz
             autoStart: true,
             logToConsole: false,
-            exportFormat: 'csv',      // 'csv', 'json', 'motec' (LD)
+            exportFormat: 'csv', // 'csv', 'json', 'motec' (LD)
             // Channels to record
             channels: {
                 // Vehicle dynamics
@@ -98,9 +98,9 @@ export class AdvancedTelemetrySystem {
                 sector2Time: true,
                 sector3Time: true,
                 trackPosition: true,
-                distance: true
+                distance: true,
             },
-            ...options
+            ...options,
         };
 
         this.isRecording = false;
@@ -171,13 +171,15 @@ export class AdvancedTelemetrySystem {
         // For now, use distance-based sectors
         this.sectorTriggers = [
             { sector: 1, distance: this.trackLength / 3 },
-            { sector: 2, distance: this.trackLength * 2 / 3 },
-            { sector: 3, distance: this.trackLength }
+            { sector: 2, distance: (this.trackLength * 2) / 3 },
+            { sector: 3, distance: this.trackLength },
         ];
     }
 
     start() {
-        if (this.isRecording) return;
+        if (this.isRecording) {
+            return;
+        }
         this.isRecording = true;
         this.sessionStartTime = performance.now();
         this.lastSampleTime = this.sessionStartTime;
@@ -189,7 +191,9 @@ export class AdvancedTelemetrySystem {
     }
 
     stop() {
-        if (!this.isRecording) return;
+        if (!this.isRecording) {
+            return;
+        }
         this.isRecording = false;
         this.finalizeLap();
         console.log('Telemetry recording stopped. Samples:', this.samples.length);
@@ -212,12 +216,14 @@ export class AdvancedTelemetrySystem {
             fuelUsed: 0,
             tireWear: { fl: 0, fr: 0, rl: 0, rr: 0 },
             isValid: true,
-            invalidReason: null
+            invalidReason: null,
         };
     }
 
     update(delta) {
-        if (!this.isRecording || !this.vehicle) return;
+        if (!this.isRecording || !this.vehicle) {
+            return;
+        }
 
         const now = performance.now();
         const elapsed = now - this.sessionStartTime;
@@ -241,7 +247,9 @@ export class AdvancedTelemetrySystem {
 
         // Helper to add channel if enabled
         const add = (key, value) => {
-            if (this.options.channels[key]) sample[key] = value;
+            if (this.options.channels[key]) {
+                sample[key] = value;
+            }
         };
 
         // Vehicle dynamics
@@ -283,7 +291,10 @@ export class AdvancedTelemetrySystem {
             const wheel = v.wheels[key];
             if (wheel) {
                 add(`wheelSpeed${key.toUpperCase()}`, wheel.spin * 0.35 * 3.6); // km/h
-                add(`slipAngle${key.toUpperCase()}`, THREE.MathUtils.radToDeg(wheel.slipAngle || 0));
+                add(
+                    `slipAngle${key.toUpperCase()}`,
+                    THREE.MathUtils.radToDeg(wheel.slipAngle || 0)
+                );
                 add(`slipRatio${key.toUpperCase()}`, wheel.slipRatio || 0);
                 add(`wheelLoad${key.toUpperCase()}`, wheel.load || 0);
                 add(`wheelTemp${key.toUpperCase()}`, wheel.temperature || 80);
@@ -338,34 +349,44 @@ export class AdvancedTelemetrySystem {
         }
 
         this.cacheValid = false;
-        if (this.onSampleRecorded) this.onSampleRecorded(sample);
+        if (this.onSampleRecorded) {
+            this.onSampleRecorded(sample);
+        }
     }
 
     getTrackPosition() {
         // Return normalized track position (0-1)
-        if (!this.trackManager) return 0;
+        if (!this.trackManager) {
+            return 0;
+        }
         const track = this.trackManager.getCurrentTrack();
-        if (!track || !track.spline) return 0;
+        if (!track || !track.spline) {
+            return 0;
+        }
         // Would use spline projection in real implementation
         return 0;
     }
 
     getDistanceTraveled() {
         // Calculate from lap start
-        if (!this.currentLap || this.currentLap.samples.length < 2) return 0;
+        if (!this.currentLap || this.currentLap.samples.length < 2) {
+            return 0;
+        }
         const samples = this.currentLap.samples;
         let dist = 0;
         for (let i = 1; i < samples.length; i++) {
-            const dx = samples[i].posX - samples[i-1].posX;
-            const dy = samples[i].posY - samples[i-1].posY;
-            const dz = samples[i].posZ - samples[i-1].posZ;
-            dist += Math.sqrt(dx*dx + dy*dy + dz*dz);
+            const dx = samples[i].posX - samples[i - 1].posX;
+            const dy = samples[i].posY - samples[i - 1].posY;
+            const dz = samples[i].posZ - samples[i - 1].posZ;
+            dist += Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
         return dist;
     }
 
     checkTriggers(elapsed) {
-        if (!this.vehicle || this.sectorTriggers.length === 0) return;
+        if (!this.vehicle || this.sectorTriggers.length === 0) {
+            return;
+        }
 
         const pos = this.vehicle.position;
 
@@ -384,7 +405,10 @@ export class AdvancedTelemetrySystem {
         // Check lap trigger (start/finish)
         if (this.currentLap && this.currentLap.samples.length > 10) {
             const dist = this.getDistanceAlongTrack(pos);
-            if (dist > this.trackLength * 0.9 && this.getDistanceAlongTrack(this.currentLap.samples[0]) < this.trackLength * 0.1) {
+            if (
+                dist > this.trackLength * 0.9 &&
+                this.getDistanceAlongTrack(this.currentLap.samples[0]) < this.trackLength * 0.1
+            ) {
                 this.completeLap(elapsed);
             }
         }
@@ -396,7 +420,9 @@ export class AdvancedTelemetrySystem {
     }
 
     crossSector(sector, elapsed) {
-        if (!this.currentLap) return;
+        if (!this.currentLap) {
+            return;
+        }
         const sectorIndex = sector - 1;
         const sectorStartTime = this.currentLap.sectorStartTimes[sectorIndex];
         if (sectorStartTime !== null && sectorIndex < 2) {
@@ -404,12 +430,16 @@ export class AdvancedTelemetrySystem {
             this.currentLap.sectorTimes[sectorIndex] = sectorTime;
             this.currentLap.sectorStartTimes[sectorIndex + 1] = elapsed;
             this.sectorTimes[sector].push(sectorTime);
-            if (this.onSectorComplete) this.onSectorComplete(sector, sectorTime, this.currentLap);
+            if (this.onSectorComplete) {
+                this.onSectorComplete(sector, sectorTime, this.currentLap);
+            }
         }
     }
 
     completeLap(elapsed) {
-        if (!this.currentLap) return;
+        if (!this.currentLap) {
+            return;
+        }
         const lapTime = (elapsed - this.currentLap.startTime) / 1000;
         this.currentLap.endTime = elapsed;
         this.currentLap.lapTime = lapTime;
@@ -423,7 +453,9 @@ export class AdvancedTelemetrySystem {
         this.finalizeLap();
         this.laps.push(this.currentLap);
 
-        if (this.onLapComplete) this.onLapComplete(this.currentLap);
+        if (this.onLapComplete) {
+            this.onLapComplete(this.currentLap);
+        }
 
         // Start new lap
         this.currentLap = this.createLapData();
@@ -431,11 +463,18 @@ export class AdvancedTelemetrySystem {
     }
 
     finalizeLap() {
-        if (!this.currentLap) return;
+        if (!this.currentLap) {
+            return;
+        }
         const samples = this.currentLap.samples;
-        if (samples.length === 0) return;
+        if (samples.length === 0) {
+            return;
+        }
 
-        let maxSpeed = 0, maxRPM = 0, maxDriftAngle = 0, maxGForce = 0;
+        let maxSpeed = 0,
+            maxRPM = 0,
+            maxDriftAngle = 0,
+            maxGForce = 0;
         let speedSum = 0;
 
         samples.forEach(s => {
@@ -446,7 +485,7 @@ export class AdvancedTelemetrySystem {
             const gx = s.accX || 0;
             const gy = s.accY || 0;
             const gz = s.accZ || 0;
-            const gForce = Math.sqrt(gx*gx + gy*gy + gz*gz) / 9.81;
+            const gForce = Math.sqrt(gx * gx + gy * gy + gz * gz) / 9.81;
             maxGForce = Math.max(maxGForce, gForce);
             speedSum += s.speed || 0;
         });
@@ -463,23 +502,27 @@ export class AdvancedTelemetrySystem {
             fl: lastSample.wheelWearFL || 0,
             fr: lastSample.wheelWearFR || 0,
             rl: lastSample.wheelWearRL || 0,
-            rr: lastSample.wheelWearRR || 0
+            rr: lastSample.wheelWearRR || 0,
         };
     }
 
     resetSectorTriggers() {
-        this.sectorTriggers.forEach(t => t.crossed = false);
+        this.sectorTriggers.forEach(t => (t.crossed = false));
     }
 
     updateCurrentLap(elapsed) {
-        if (!this.currentLap) return;
+        if (!this.currentLap) {
+            return;
+        }
         // Update real-time lap data for UI
     }
 
     // Analysis methods
     getLapAnalysis(lapIndex = -1) {
         const lap = lapIndex === -1 ? this.laps[this.laps.length - 1] : this.laps[lapIndex];
-        if (!lap) return null;
+        if (!lap) {
+            return null;
+        }
 
         return {
             lapNumber: lap.id,
@@ -502,7 +545,7 @@ export class AdvancedTelemetrySystem {
             // G-force trace
             gForceTrace: this.getGForceTrace(lap),
             // Racing line analysis
-            racingLine: this.getRacingLine(lap)
+            racingLine: this.getRacingLine(lap),
         };
     }
 
@@ -510,7 +553,7 @@ export class AdvancedTelemetrySystem {
         return lap.sectorTimes.map((time, i) => ({
             sector: i + 1,
             time: time,
-            deltaToBest: time ? time - Math.min(...this.sectorTimes[i+1].filter(t => t)) : null
+            deltaToBest: time ? time - Math.min(...this.sectorTimes[i + 1].filter(t => t)) : null,
         }));
     }
 
@@ -527,22 +570,26 @@ export class AdvancedTelemetrySystem {
             const gx = s.accX || 0;
             const gy = s.accY || 0;
             const gz = s.accZ || 0;
-            return { t: s.t, gForce: Math.sqrt(gx*gx + gy*gy + gz*gz) / 9.81 };
+            return { t: s.t, gForce: Math.sqrt(gx * gx + gy * gy + gz * gz) / 9.81 };
         });
     }
 
     getRacingLine(lap) {
         return lap.samples.map(s => ({
-            x: s.posX, y: s.posY, z: s.posZ,
+            x: s.posX,
+            y: s.posY,
+            z: s.posZ,
             speed: s.speed,
-            driftAngle: s.driftAngle
+            driftAngle: s.driftAngle,
         }));
     }
 
     getBestLap() {
         const validLaps = this.laps.filter(l => l.isValid && l.lapTime);
-        if (validLaps.length === 0) return null;
-        return validLaps.reduce((best, lap) => lap.lapTime < best.lapTime ? lap : best);
+        if (validLaps.length === 0) {
+            return null;
+        }
+        return validLaps.reduce((best, lap) => (lap.lapTime < best.lapTime ? lap : best));
     }
 
     getSessionSummary() {
@@ -556,30 +603,39 @@ export class AdvancedTelemetrySystem {
             validLaps: validLaps.length,
             bestLapTime: bestLap?.lapTime,
             bestLapNumber: bestLap?.id,
-            averageLapTime: validLaps.length > 0 ? validLaps.reduce((sum, l) => sum + l.lapTime, 0) / validLaps.length : null,
+            averageLapTime:
+                validLaps.length > 0
+                    ? validLaps.reduce((sum, l) => sum + l.lapTime, 0) / validLaps.length
+                    : null,
             totalDistance: this.getTotalDistance(),
             maxSpeed: Math.max(...validLaps.map(l => l.maxSpeed)),
-            avgMaxSpeed: validLaps.length > 0 ? validLaps.reduce((sum, l) => sum + l.maxSpeed, 0) / validLaps.length : 0,
+            avgMaxSpeed:
+                validLaps.length > 0
+                    ? validLaps.reduce((sum, l) => sum + l.maxSpeed, 0) / validLaps.length
+                    : 0,
             sectorBestTimes: {
                 1: Math.min(...this.sectorTimes[1].filter(t => t), Infinity),
                 2: Math.min(...this.sectorTimes[2].filter(t => t), Infinity),
-                3: Math.min(...this.sectorTimes[3].filter(t => t), Infinity)
-            }
+                3: Math.min(...this.sectorTimes[3].filter(t => t), Infinity),
+            },
         };
     }
 
     getTotalDistance() {
-        return this.laps.reduce((sum, lap) => sum + (lap.samples.length > 1 ? this.calculateLapDistance(lap) : 0), 0);
+        return this.laps.reduce(
+            (sum, lap) => sum + (lap.samples.length > 1 ? this.calculateLapDistance(lap) : 0),
+            0
+        );
     }
 
     calculateLapDistance(lap) {
         let dist = 0;
         const samples = lap.samples;
         for (let i = 1; i < samples.length; i++) {
-            const dx = samples[i].posX - samples[i-1].posX;
-            const dy = samples[i].posY - samples[i-1].posY;
-            const dz = samples[i].posZ - samples[i-1].posZ;
-            dist += Math.sqrt(dx*dx + dy*dy + dz*dz);
+            const dx = samples[i].posX - samples[i - 1].posX;
+            const dy = samples[i].posY - samples[i - 1].posY;
+            const dz = samples[i].posZ - samples[i - 1].posZ;
+            dist += Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
         return dist;
     }
@@ -588,7 +644,9 @@ export class AdvancedTelemetrySystem {
     compareLaps(lapIndexA, lapIndexB) {
         const lapA = this.laps[lapIndexA];
         const lapB = this.laps[lapIndexB];
-        if (!lapA || !lapB) return null;
+        if (!lapA || !lapB) {
+            return null;
+        }
 
         // Time delta trace
         const minSamples = Math.min(lapA.samples.length, lapB.samples.length);
@@ -600,12 +658,13 @@ export class AdvancedTelemetrySystem {
         }
 
         return {
-            lapA: lapA.id, lapB: lapB.id,
+            lapA: lapA.id,
+            lapB: lapB.id,
             timeDelta: lapB.lapTime - lapA.lapTime,
             sectorDeltas: lapB.sectorTimes.map((t, i) => t - (lapA.sectorTimes[i] || 0)),
             deltaTrace: deltaTrace,
             speedComparison: this.compareSpeedTraces(lapA, lapB),
-            driftComparison: this.compareDriftTraces(lapA, lapB)
+            driftComparison: this.compareDriftTraces(lapA, lapB),
         };
     }
 
@@ -615,7 +674,7 @@ export class AdvancedTelemetrySystem {
             t: lapA.samples[i].t,
             speedA: lapA.samples[i].speed,
             speedB: lapB.samples[i].speed,
-            delta: lapB.samples[i].speed - lapA.samples[i].speed
+            delta: lapB.samples[i].speed - lapA.samples[i].speed,
         }));
     }
 
@@ -625,29 +684,35 @@ export class AdvancedTelemetrySystem {
             t: lapA.samples[i].t,
             angleA: lapA.samples[i].driftAngle,
             angleB: lapB.samples[i].driftAngle,
-            delta: lapB.samples[i].driftAngle - lapA.samples[i].driftAngle
+            delta: lapB.samples[i].driftAngle - lapA.samples[i].driftAngle,
         }));
     }
 
     // Export
     export(format = this.options.exportFormat) {
         switch (format) {
-            case 'csv': return this.exportCSV();
-            case 'json': return this.exportJSON();
-            case 'motec': return this.exportMoTeC();
-            default: return this.exportCSV();
+            case 'csv':
+                return this.exportCSV();
+            case 'json':
+                return this.exportJSON();
+            case 'motec':
+                return this.exportMoTeC();
+            default:
+                return this.exportCSV();
         }
     }
 
     exportCSV() {
-        if (this.samples.length === 0) return '';
+        if (this.samples.length === 0) {
+            return '';
+        }
 
         // Get all channel names from first sample
         const channels = Object.keys(this.samples[0]).filter(k => k !== 't');
         const header = ['time', ...channels].join(',');
 
         const rows = this.samples.map(s => {
-            const vals = channels.map(c => s[c] !== undefined ? s[c] : '');
+            const vals = channels.map(c => (s[c] !== undefined ? s[c] : ''));
             return [s.t.toFixed(3), ...vals].join(',');
         });
 
@@ -655,25 +720,29 @@ export class AdvancedTelemetrySystem {
     }
 
     exportJSON() {
-        return JSON.stringify({
-            sessionId: this.sessionId,
-            startTime: this.sessionStartTime,
-            sampleRate: this.options.sampleRate,
-            channels: this.options.channels,
-            laps: this.laps.map(l => ({
-                id: l.id,
-                lapTime: l.lapTime,
-                sectorTimes: l.sectorTimes,
-                maxSpeed: l.maxSpeed,
-                avgSpeed: l.avgSpeed,
-                maxDriftAngle: l.maxDriftAngle,
-                maxRPM: l.maxRPM,
-                maxGForce: l.maxGForce,
-                tireWear: l.tireWear,
-                isValid: l.isValid
-            })),
-            samples: this.samples
-        }, null, 2);
+        return JSON.stringify(
+            {
+                sessionId: this.sessionId,
+                startTime: this.sessionStartTime,
+                sampleRate: this.options.sampleRate,
+                channels: this.options.channels,
+                laps: this.laps.map(l => ({
+                    id: l.id,
+                    lapTime: l.lapTime,
+                    sectorTimes: l.sectorTimes,
+                    maxSpeed: l.maxSpeed,
+                    avgSpeed: l.avgSpeed,
+                    maxDriftAngle: l.maxDriftAngle,
+                    maxRPM: l.maxRPM,
+                    maxGForce: l.maxGForce,
+                    tireWear: l.tireWear,
+                    isValid: l.isValid,
+                })),
+                samples: this.samples,
+            },
+            null,
+            2
+        );
     }
 
     exportMoTeC() {
@@ -700,7 +769,7 @@ export class AdvancedTelemetrySystem {
         const channels = Object.keys(this.samples[0]).filter(k => k !== 't');
         output += `Time,${channels.join(',')}\n`;
         this.samples.forEach(s => {
-            const vals = channels.map(c => s[c] !== undefined ? s[c] : '');
+            const vals = channels.map(c => (s[c] !== undefined ? s[c] : ''));
             output += `${s.t.toFixed(3)},${vals.join(',')}\n`;
         });
 
@@ -738,7 +807,9 @@ export class AdvancedTelemetrySystem {
         for (let i = 1; i < lines.length; i++) {
             const vals = lines[i].split(',');
             const sample = { t: parseFloat(vals[0]) };
-            headers.slice(1).forEach((h, j) => { sample[h] = parseFloat(vals[j+1]) || 0; });
+            headers.slice(1).forEach((h, j) => {
+                sample[h] = parseFloat(vals[j + 1]) || 0;
+            });
             samples.push(sample);
         }
         return { samples };
@@ -746,7 +817,9 @@ export class AdvancedTelemetrySystem {
 
     // Real-time data for UI
     getRealtimeData() {
-        if (this.samples.length === 0) return null;
+        if (this.samples.length === 0) {
+            return null;
+        }
         const latest = this.samples[this.samples.length - 1];
         return {
             speed: latest.speed,
@@ -763,32 +836,36 @@ export class AdvancedTelemetrySystem {
                 fl: latest.wheelTempFL,
                 fr: latest.wheelTempFR,
                 rl: latest.wheelTempRL,
-                rr: latest.wheelTempRR
+                rr: latest.wheelTempRR,
             },
             wheelWear: {
                 fl: latest.wheelWearFL,
                 fr: latest.wheelWearFR,
                 rl: latest.wheelWearRL,
-                rr: latest.wheelWearRR
+                rr: latest.wheelWearRR,
             },
             suspensionTravel: {
                 fl: latest.suspensionTravelFL,
                 fr: latest.suspensionTravelFR,
                 rl: latest.suspensionTravelRL,
-                rr: latest.suspensionTravelRR
+                rr: latest.suspensionTravelRR,
             },
             tirePressures: {
                 fl: latest.pressureFL,
                 fr: latest.pressureFR,
                 rl: latest.pressureRL,
-                rr: latest.pressureRR
+                rr: latest.pressureRR,
             },
-            currentLap: this.currentLap ? {
-                lapTime: (performance.now() - this.sessionStartTime - this.currentLap.startTime) / 1000,
-                sectorTimes: this.currentLap.sectorTimes,
-                maxSpeed: this.currentLap.maxSpeed,
-                maxDriftAngle: this.currentLap.maxDriftAngle
-            } : null
+            currentLap: this.currentLap
+                ? {
+                      lapTime:
+                          (performance.now() - this.sessionStartTime - this.currentLap.startTime) /
+                          1000,
+                      sectorTimes: this.currentLap.sectorTimes,
+                      maxSpeed: this.currentLap.maxSpeed,
+                      maxDriftAngle: this.currentLap.maxDriftAngle,
+                  }
+                : null,
         };
     }
 

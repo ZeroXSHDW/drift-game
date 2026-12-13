@@ -9,7 +9,7 @@ export class RainOnLensManager {
             maxDroplets: 150,
             dropletSize: 0.02,
             streakLength: 0.1,
-            ...options
+            ...options,
         };
 
         this.droplets = [];
@@ -42,7 +42,7 @@ export class RainOnLensManager {
         this.dropletMaterial = new THREE.ShaderMaterial({
             uniforms: {
                 time: { value: 0 },
-                rainIntensity: { value: 0 }
+                rainIntensity: { value: 0 },
             },
             vertexShader: `
                 attribute float size;
@@ -72,7 +72,7 @@ export class RainOnLensManager {
             `,
             transparent: true,
             depthTest: false,
-            depthWrite: false
+            depthWrite: false,
         });
 
         this.dropletMesh = new THREE.Points(dropletGeo, this.dropletMaterial);
@@ -82,11 +82,15 @@ export class RainOnLensManager {
     }
 
     update(delta, rainIntensity) {
-        if (!this.enabled) return;
+        if (!this.enabled) {
+            return;
+        }
 
         const visible = rainIntensity > 0.1;
         this.dropletMesh.visible = visible;
-        if (!visible) return;
+        if (!visible) {
+            return;
+        }
 
         this.dropletMaterial.uniforms['time'].value += delta;
         this.dropletMaterial.uniforms['rainIntensity'].value = rainIntensity;
@@ -119,7 +123,11 @@ export class RainOnLensManager {
     }
 
     dispose() {
-        if (this.dropletMesh) this.scene.remove(this.dropletMesh);
-        if (this.dropletMaterial) this.dropletMaterial.dispose();
+        if (this.dropletMesh) {
+            this.scene.remove(this.dropletMesh);
+        }
+        if (this.dropletMaterial) {
+            this.dropletMaterial.dispose();
+        }
     }
 }

@@ -12,12 +12,12 @@ export class CarDamageSystem {
             performanceImpact: true,
             autoRepair: false,
             repairRate: 0.001, // per second
-            ...options
+            ...options,
         };
 
         this.damage = {
-            body: 0,      // 0-1 overall body damage
-            dents: [],    // {position, normal, depth, size, age, meshIndex, vertices}
+            body: 0, // 0-1 overall body damage
+            dents: [], // {position, normal, depth, size, age, meshIndex, vertices}
             scratches: [], // {start, end, depth, width, age}
             parts: {
                 bumper: { damaged: false, detachment: 0 },
@@ -28,10 +28,10 @@ export class CarDamageSystem {
                 light: { headlight: { broken: false }, taillight: { broken: false } },
                 wheel: { fl: { bent: 0 }, fr: { bent: 0 }, rl: { bent: 0 }, rr: { bent: 0 } },
                 exhaust: { damaged: false, leak: false },
-                radiator: { damaged: false, leak: 0 }
+                radiator: { damaged: false, leak: 0 },
             },
             paintDamage: [], // {position, size, color, opacity}
-            totalDamage: 0
+            totalDamage: 0,
         };
 
         this.damageMeshes = {};
@@ -46,7 +46,9 @@ export class CarDamageSystem {
         // carManager may be null at Game.init() time — it is assigned later in
         // main.js (damageSystem.carManager = this.cars) and init() is re-called
         // after car selection, so a null carManager here is not an error.
-        if (!this.carManager) return;
+        if (!this.carManager) {
+            return;
+        }
         const carMesh = this.carManager.getCarMesh();
         if (carMesh) {
             this.storeOriginalState(carMesh);
@@ -54,32 +56,38 @@ export class CarDamageSystem {
     }
 
     storeOriginalState(mesh) {
-        mesh.traverse((child) => {
+        mesh.traverse(child => {
             if (child.isMesh && child.geometry) {
                 // Store original vertex positions for deformation
                 const positions = child.geometry.attributes.position;
                 if (positions) {
                     this.originalGeometries[child.uuid] = {
                         position: positions.array.slice(),
-                        normal: child.geometry.attributes.normal ? child.geometry.attributes.normal.array.slice() : null,
-                        count: positions.count
+                        normal: child.geometry.attributes.normal
+                            ? child.geometry.attributes.normal.array.slice()
+                            : null,
+                        count: positions.count,
                     };
                 }
-                
+
                 this.originalPositions[child.uuid] = {
                     position: child.position.clone(),
                     quaternion: child.quaternion.clone(),
-                    scale: child.scale.clone()
+                    scale: child.scale.clone(),
                 };
             }
         });
     }
 
     applyCollisionDamage(impactSpeed, impactPoint, impactNormal, carMesh) {
-        if (!this.options.damageEnabled) return;
+        if (!this.options.damageEnabled) {
+            return;
+        }
 
         const speedKmh = impactSpeed * 3.6;
-        if (speedKmh < this.options.collisionThreshold) return;
+        if (speedKmh < this.options.collisionThreshold) {
+            return;
+        }
 
         const damageAmount = Math.min(1.0, (speedKmh - this.options.collisionThreshold) / 100);
         this.damage.body = Math.min(1.0, this.damage.body + damageAmount * 0.3);
@@ -99,7 +107,7 @@ export class CarDamageSystem {
 
             // Find closest mesh and vertices for actual deformation
             const meshInfo = this.findClosestMesh(carMesh, dentPos);
-            
+
             this.damage.dents.push({
                 position: dentPos,
                 normal: impactNormal.clone(),
@@ -107,34 +115,38 @@ export class CarDamageSystem {
                 size: dentSize,
                 age: 0,
                 meshUuid: meshInfo?.uuid,
-                vertexIndices: meshInfo?.vertexIndices
+                vertexIndices: meshInfo?.vertexIndices,
             });
         }
 
         // Scratches
         if (Math.random() < damageAmount * 0.7) {
             const scratchLength = 0.3 + Math.random() * 1.0 * damageAmount;
-            const scratchStart = impactPoint.clone().add(
-                new THREE.Vector3(
-                    (Math.random() - 0.5) * scratchLength,
-                    0,
-                    (Math.random() - 0.5) * scratchLength
-                )
-            );
-            const scratchEnd = scratchStart.clone().add(
-                new THREE.Vector3(
-                    (Math.random() - 0.5) * scratchLength * 0.5,
-                    0,
-                    (Math.random() - 0.5) * scratchLength * 0.5
-                )
-            );
+            const scratchStart = impactPoint
+                .clone()
+                .add(
+                    new THREE.Vector3(
+                        (Math.random() - 0.5) * scratchLength,
+                        0,
+                        (Math.random() - 0.5) * scratchLength
+                    )
+                );
+            const scratchEnd = scratchStart
+                .clone()
+                .add(
+                    new THREE.Vector3(
+                        (Math.random() - 0.5) * scratchLength * 0.5,
+                        0,
+                        (Math.random() - 0.5) * scratchLength * 0.5
+                    )
+                );
 
             this.damage.scratches.push({
                 start: scratchStart,
                 end: scratchEnd,
                 depth: 0.02 + Math.random() * 0.05 * damageAmount,
                 width: 0.01 + Math.random() * 0.02 * damageAmount,
-                age: 0
+                age: 0,
             });
         }
 
@@ -160,7 +172,7 @@ export class CarDamageSystem {
                 position: impactPoint.clone().add(offset),
                 size: 0.02 + Math.random() * 0.05,
                 color: this.getUnderlyingPaintColor(impactPoint),
-                opacity: 0.7 + Math.random() * 0.3
+                opacity: 0.7 + Math.random() * 0.3,
             });
         }
     }
@@ -171,21 +183,25 @@ export class CarDamageSystem {
     }
 
     findClosestMesh(carMesh, worldPoint) {
-        if (!carMesh) return null;
-        
+        if (!carMesh) {
+            return null;
+        }
+
         let closestMesh = null;
         let closestDist = Infinity;
         let closestVertexIndices = null;
-        
-        carMesh.traverse((child) => {
+
+        carMesh.traverse(child => {
             if (child.isMesh && child.geometry && this.originalGeometries[child.uuid]) {
                 // Transform world point to local space
                 const localPoint = worldPoint.clone();
                 child.worldToLocal(localPoint);
-                
+
                 const positions = child.geometry.attributes.position;
-                if (!positions) return;
-                
+                if (!positions) {
+                    return;
+                }
+
                 // Find closest vertices
                 const vertexIndices = [];
                 for (let i = 0; i < positions.count; i++) {
@@ -193,16 +209,15 @@ export class CarDamageSystem {
                     const y = positions.getY(i);
                     const z = positions.getZ(i);
                     const dist = Math.sqrt(
-                        (x - localPoint.x) ** 2 + 
-                        (y - localPoint.y) ** 2 + 
-                        (z - localPoint.z) ** 2
+                        (x - localPoint.x) ** 2 + (y - localPoint.y) ** 2 + (z - localPoint.z) ** 2
                     );
-                    
-                    if (dist < 0.3) { // Within dent radius
+
+                    if (dist < 0.3) {
+                        // Within dent radius
                         vertexIndices.push(i);
                     }
                 }
-                
+
                 if (vertexIndices.length > 0) {
                     const centerDist = child.position.distanceTo(worldPoint);
                     if (centerDist < closestDist) {
@@ -213,7 +228,7 @@ export class CarDamageSystem {
                 }
             }
         });
-        
+
         return { uuid: closestMesh?.uuid, vertexIndices: closestVertexIndices };
     }
 
@@ -229,7 +244,10 @@ export class CarDamageSystem {
             if (Math.abs(relativeX) < 1.0) {
                 // Bumper hit
                 this.damage.parts.bumper.damaged = true;
-                this.damage.parts.bumper.detachment = Math.min(1.0, this.damage.parts.bumper.detachment + damageAmount * 0.4);
+                this.damage.parts.bumper.detachment = Math.min(
+                    1.0,
+                    this.damage.parts.bumper.detachment + damageAmount * 0.4
+                );
             }
             // Headlights
             if (Math.random() < damageAmount * 0.5) {
@@ -238,7 +256,10 @@ export class CarDamageSystem {
             // Radiator
             if (relativeY < 0.5 && Math.random() < damageAmount * 0.3) {
                 this.damage.parts.radiator.damaged = true;
-                this.damage.parts.radiator.leak = Math.min(1.0, this.damage.parts.radiator.leak + damageAmount * 0.5);
+                this.damage.parts.radiator.leak = Math.min(
+                    1.0,
+                    this.damage.parts.radiator.leak + damageAmount * 0.5
+                );
             }
         }
 
@@ -258,11 +279,17 @@ export class CarDamageSystem {
         if (Math.abs(relativeX) > 1.0) {
             if (Math.random() < damageAmount * 0.4) {
                 this.damage.parts.door.damaged = true;
-                this.damage.parts.door.dent = Math.min(1.0, this.damage.parts.door.dent + damageAmount * 0.5);
+                this.damage.parts.door.dent = Math.min(
+                    1.0,
+                    this.damage.parts.door.dent + damageAmount * 0.5
+                );
             }
             if (Math.abs(relativeX) > 1.2 && Math.random() < damageAmount * 0.3) {
                 this.damage.parts.fender.damaged = true;
-                this.damage.parts.fender.dent = Math.min(1.0, this.damage.parts.fender.dent + damageAmount * 0.4);
+                this.damage.parts.fender.dent = Math.min(
+                    1.0,
+                    this.damage.parts.fender.dent + damageAmount * 0.4
+                );
             }
         }
 
@@ -270,7 +297,10 @@ export class CarDamageSystem {
         const wheelKeys = ['fl', 'fr', 'rl', 'rr'];
         wheelKeys.forEach(key => {
             if (Math.random() < damageAmount * 0.3) {
-                this.damage.parts.wheel[key].bent = Math.min(1.0, this.damage.parts.wheel[key].bent + damageAmount * 0.4);
+                this.damage.parts.wheel[key].bent = Math.min(
+                    1.0,
+                    this.damage.parts.wheel[key].bent + damageAmount * 0.4
+                );
             }
         });
 
@@ -278,7 +308,10 @@ export class CarDamageSystem {
         if (relativeZ > 0.5 && Math.abs(relativeX) < 1.0 && relativeY > 0.5) {
             if (Math.random() < damageAmount * 0.4) {
                 this.damage.parts.hood.damaged = true;
-                this.damage.parts.hood.dent = Math.min(1.0, this.damage.parts.hood.dent + damageAmount * 0.5);
+                this.damage.parts.hood.dent = Math.min(
+                    1.0,
+                    this.damage.parts.hood.dent + damageAmount * 0.5
+                );
             }
         }
 
@@ -289,54 +322,62 @@ export class CarDamageSystem {
     }
 
     applyVisualDamage(carMesh) {
-        if (!carMesh || !this.options.visualDamageEnabled) return;
+        if (!carMesh || !this.options.visualDamageEnabled) {
+            return;
+        }
 
         // Apply mesh deformation for dents
         this.applyDentDeformation(carMesh);
-        
+
         // Apply wheel bending
         this.applyWheelBending(carMesh);
-        
+
         // Update light states
         this.updateLightDamage(carMesh);
-        
+
         // Update part detachment
         this.updatePartDetachment(carMesh);
-        
+
         // Create visual dent/scratch indicators
         this.updateDamageIndicators(carMesh);
     }
 
     applyDentDeformation(carMesh) {
-        if (!this.originalGeometries) return;
-        
-        carMesh.traverse((child) => {
+        if (!this.originalGeometries) {
+            return;
+        }
+
+        carMesh.traverse(child => {
             if (child.isMesh && child.geometry && this.originalGeometries[child.uuid]) {
                 const original = this.originalGeometries[child.uuid];
                 const positions = child.geometry.attributes.position;
                 const normals = child.geometry.attributes.normal;
-                
-                if (!positions || !normals) return;
-                
+
+                if (!positions || !normals) {
+                    return;
+                }
+
                 // Get dents affecting this mesh
                 const meshDents = this.damage.dents.filter(d => d.meshUuid === child.uuid);
-                if (meshDents.length === 0) return;
-                
+                if (meshDents.length === 0) {
+                    return;
+                }
+
                 // Apply deformation
                 const positionArray = positions.array;
                 const normalArray = normals?.array;
-                
+
                 meshDents.forEach(dent => {
                     if (dent.vertexIndices) {
                         dent.vertexIndices.forEach(vIdx => {
                             const i3 = vIdx * 3;
-                            
+
                             // Push vertices along normal direction (inward)
                             if (normalArray) {
                                 const nx = normalArray[i3];
                                 const ny = normalArray[i3 + 1];
                                 const nz = normalArray[i3 + 2];
-                                
+
                                 positionArray[i3] -= nx * dent.depth;
                                 positionArray[i3 + 1] -= ny * dent.depth;
                                 positionArray[i3 + 2] -= nz * dent.depth;
@@ -344,17 +385,21 @@ export class CarDamageSystem {
                         });
                     }
                 });
-                
+
                 positions.needsUpdate = true;
-                if (normals) normals.needsUpdate = true;
+                if (normals) {
+                    normals.needsUpdate = true;
+                }
                 child.geometry.computeVertexNormals();
             }
         });
     }
 
     applyWheelBending(carMesh) {
-        if (!carMesh) return;
-        
+        if (!carMesh) {
+            return;
+        }
+
         const mesh = this.carManager.getCarMesh();
         if (mesh && mesh.userData.wheels) {
             mesh.userData.wheels.forEach((wheelGroup, i) => {
@@ -371,9 +416,11 @@ export class CarDamageSystem {
     }
 
     updateLightDamage(carMesh) {
-        if (!carMesh) return;
+        if (!carMesh) {
+            return;
+        }
 
-        carMesh.traverse((child) => {
+        carMesh.traverse(child => {
             if (child.name === 'headlight' || child.name?.includes('headlight')) {
                 if (this.damage.parts.light.headlight.broken) {
                     child.material.emissive.setHex(0x333333);
@@ -392,9 +439,11 @@ export class CarDamageSystem {
     }
 
     updatePartDetachment(carMesh) {
-        if (!carMesh) return;
-        
-        carMesh.traverse((child) => {
+        if (!carMesh) {
+            return;
+        }
+
+        carMesh.traverse(child => {
             // Bumper detachment
             if (child.name === 'bumper' || child.name?.includes('bumper')) {
                 if (this.damage.parts.bumper.detachment > 0) {
@@ -403,21 +452,22 @@ export class CarDamageSystem {
                     child.rotation.x -= detach * 0.1; // Tilt slightly
                 }
             }
-            
+
             // Hood
             if (child.name === 'hood' || child.name?.includes('hood')) {
                 if (this.damage.parts.hood.dent > 0) {
                     child.position.y += this.damage.parts.hood.dent * 0.05;
                 }
             }
-            
+
             // Doors
             if (child.name === 'door' || child.name?.includes('door')) {
                 if (this.damage.parts.door.dent > 0) {
-                    child.position.x += Math.sign(child.position.x) * this.damage.parts.door.dent * 0.03;
+                    child.position.x +=
+                        Math.sign(child.position.x) * this.damage.parts.door.dent * 0.03;
                 }
             }
-            
+
             // Mirrors
             if (child.name === 'mirror' || child.name?.includes('mirror')) {
                 if (this.damage.parts.mirror.broken) {
@@ -432,7 +482,7 @@ export class CarDamageSystem {
         // Clear old indicators
         this.dentIndicators.clear();
         this.scratchIndicators.clear();
-        
+
         // Add dent markers
         this.damage.dents.forEach(dent => {
             const marker = new THREE.Mesh(
@@ -441,13 +491,13 @@ export class CarDamageSystem {
                     color: 0x333333,
                     transparent: true,
                     opacity: 0.5,
-                    depthWrite: false
+                    depthWrite: false,
                 })
             );
             marker.position.copy(dent.position);
             this.dentIndicators.add(marker);
         });
-        
+
         // Add scratch markers
         this.damage.scratches.forEach(scratch => {
             const length = scratch.start.distanceTo(scratch.end);
@@ -457,7 +507,7 @@ export class CarDamageSystem {
                 transparent: true,
                 opacity: 0.6,
                 side: THREE.DoubleSide,
-                depthWrite: false
+                depthWrite: false,
             });
             const marker = new THREE.Mesh(geometry, material);
             marker.position.lerpVectors(scratch.start, scratch.end, 0.5);
@@ -466,7 +516,7 @@ export class CarDamageSystem {
             marker.rotateX(-Math.PI / 2);
             this.scratchIndicators.add(marker);
         });
-        
+
         // Add to scene
         if (carMesh) {
             carMesh.add(this.dentIndicators);
@@ -481,7 +531,7 @@ export class CarDamageSystem {
             dentCount: this.damage.dents.length,
             scratchCount: this.damage.scratches.length,
             parts: { ...this.damage.parts },
-            isSeverelyDamaged: this.damage.body > 0.7
+            isSeverelyDamaged: this.damage.body > 0.7,
         };
     }
 
@@ -490,24 +540,24 @@ export class CarDamageSystem {
         if (!this.options.performanceImpact) {
             return { power: 1.0, handling: 1.0, braking: 1.0, aero: 1.0 };
         }
-        
+
         const bodyDmg = this.damage.body;
         const aeroDmg = this.damage.parts.bumper.detachment + this.damage.parts.hood.dent;
         const coolingDmg = this.damage.parts.radiator.leak;
-        
+
         return {
             power: 1.0 - bodyDmg * 0.2 - coolingDmg * 0.3, // Engine power loss
             handling: 1.0 - bodyDmg * 0.15 - this.getAvgWheelBent() * 0.4, // Handling loss
             braking: 1.0 - bodyDmg * 0.1, // Braking loss
             aero: 1.0 - aeroDmg * 0.5, // Downforce/drag loss
-            cooling: 1.0 - coolingDmg * 0.5 // Cooling efficiency
+            cooling: 1.0 - coolingDmg * 0.5, // Cooling efficiency
         };
     }
 
     getAvgWheelBent() {
         const wheels = ['fl', 'fr', 'rl', 'rr'];
         let total = 0;
-        wheels.forEach(k => total += this.damage.parts.wheel[k].bent);
+        wheels.forEach(k => (total += this.damage.parts.wheel[k].bent));
         return total / 4;
     }
 
@@ -515,41 +565,55 @@ export class CarDamageSystem {
         // Repair damage by amount (0-1)
         this.damage.body = Math.max(0, this.damage.body - amount * 0.5);
         this.damage.totalDamage = this.damage.body;
-        
+
         // Repair parts
         Object.keys(this.damage.parts).forEach(key => {
             const part = this.damage.parts[key];
             if (typeof part === 'object' && part !== null) {
-                if (part.detachment !== undefined) part.detachment = Math.max(0, part.detachment - amount * 0.3);
-                if (part.dent !== undefined) part.dent = Math.max(0, part.dent - amount * 0.3);
-                if (part.bent !== undefined) part.bent = Math.max(0, part.bent - amount * 0.3);
-                if (part.leak !== undefined) part.leak = Math.max(0, part.leak - amount * 0.3);
-                if (part.broken !== undefined && amount === 1.0) part.broken = false; // Full repair fixes broken parts
-                if (part.damaged !== undefined && amount === 1.0) part.damaged = false;
+                if (part.detachment !== undefined) {
+                    part.detachment = Math.max(0, part.detachment - amount * 0.3);
+                }
+                if (part.dent !== undefined) {
+                    part.dent = Math.max(0, part.dent - amount * 0.3);
+                }
+                if (part.bent !== undefined) {
+                    part.bent = Math.max(0, part.bent - amount * 0.3);
+                }
+                if (part.leak !== undefined) {
+                    part.leak = Math.max(0, part.leak - amount * 0.3);
+                }
+                if (part.broken !== undefined && amount === 1.0) {
+                    part.broken = false;
+                } // Full repair fixes broken parts
+                if (part.damaged !== undefined && amount === 1.0) {
+                    part.damaged = false;
+                }
             }
         });
-        
+
         // Clear dents and scratches on full repair
         if (amount === 1.0) {
             this.damage.dents = [];
             this.damage.scratches = [];
             this.damage.paintDamage = [];
         }
-        
+
         // Restore mesh to original
         this.restoreOriginalMesh();
     }
 
     restoreOriginalMesh() {
         const carMesh = this.carManager.getCarMesh();
-        if (!carMesh) return;
-        
-        carMesh.traverse((child) => {
+        if (!carMesh) {
+            return;
+        }
+
+        carMesh.traverse(child => {
             if (child.isMesh && this.originalGeometries[child.uuid]) {
                 const original = this.originalGeometries[child.uuid];
                 const positions = child.geometry.attributes.position;
                 const normals = child.geometry.attributes.normal;
-                
+
                 if (positions && original.position) {
                     positions.array.set(original.position);
                     positions.needsUpdate = true;
@@ -561,9 +625,9 @@ export class CarDamageSystem {
                 child.geometry.computeVertexNormals();
             }
         });
-        
+
         // Reset part positions
-        carMesh.traverse((child) => {
+        carMesh.traverse(child => {
             if (this.originalPositions[child.uuid]) {
                 const orig = this.originalPositions[child.uuid];
                 child.position.copy(orig.position);
@@ -579,7 +643,7 @@ export class CarDamageSystem {
             this.damage.body = Math.max(0, this.damage.body - this.options.repairRate * delta);
             this.damage.totalDamage = this.damage.body;
         }
-        
+
         // Age dents and scratches (fade over time)
         this.damage.dents.forEach(dent => {
             dent.age += delta;
@@ -604,7 +668,7 @@ export class CarDamageSystem {
             light: { headlight: { broken: false }, taillight: { broken: false } },
             wheel: { fl: { bent: 0 }, fr: { bent: 0 }, rl: { bent: 0 }, rr: { bent: 0 } },
             exhaust: { damaged: false, leak: false },
-            radiator: { damaged: false, leak: 0 }
+            radiator: { damaged: false, leak: 0 },
         };
         this.restoreOriginalMesh();
     }

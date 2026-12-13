@@ -85,7 +85,7 @@ export class CarSetupManager {
             steeringLock: 38, // degrees
             ackermann: 0.3,
             antiSquat: 1.0,
-            antiDive: 1.0
+            antiDive: 1.0,
         };
     }
 
@@ -114,7 +114,7 @@ export class CarSetupManager {
                 frontTirePressure: 2.4,
                 rearTirePressure: 2.4,
                 tcsStrength: 0.5,
-                absStrength: 1.0
+                absStrength: 1.0,
             },
             drift: {
                 ...base,
@@ -128,7 +128,7 @@ export class CarSetupManager {
                 rearDamperRebound: base.rearDamperRebound * 1.2,
                 frontARBRate: base.frontARBRate * 1.4,
                 rearARBRate: base.rearARBRate * 0.8,
-                frontRideHeight: 0.10,
+                frontRideHeight: 0.1,
                 rearRideHeight: 0.11,
                 frontCamber: -4.5,
                 rearCamber: -2.0,
@@ -144,7 +144,7 @@ export class CarSetupManager {
                 rearTirePressure: 1.9,
                 steeringLock: 45,
                 ackermann: 0.1,
-                antiSquat: 1.2
+                antiSquat: 1.2,
             },
             track: {
                 ...base,
@@ -175,7 +175,7 @@ export class CarSetupManager {
                 rearDownforce: 1.2,
                 rearWingAngle: 8,
                 tcsStrength: 0.1,
-                absStrength: 0.3
+                absStrength: 0.3,
             },
             timeAttack: {
                 ...base,
@@ -210,7 +210,7 @@ export class CarSetupManager {
                 steeringRatio: base.steeringRatio * 0.9,
                 steeringLock: 35,
                 tcsStrength: 0,
-                absStrength: 0
+                absStrength: 0,
             },
             touge: {
                 ...base,
@@ -225,7 +225,7 @@ export class CarSetupManager {
                 frontARBRate: base.frontARBRate * 1.1,
                 rearARBRate: base.rearARBRate * 1.2,
                 frontRideHeight: 0.11,
-                rearRideHeight: 0.10,
+                rearRideHeight: 0.1,
                 frontCamber: -3.0,
                 rearCamber: -1.8,
                 frontToe: 0.15,
@@ -238,18 +238,22 @@ export class CarSetupManager {
                 frontTirePressure: 2.15,
                 rearTirePressure: 2.1,
                 steeringLock: 40,
-                ackermann: 0.25
-            }
+                ackermann: 0.25,
+            },
         };
     }
 
     applyPreset(carId, presetName) {
         const presets = this.setupPresets;
-        if (!presets[presetName]) return false;
+        if (!presets[presetName]) {
+            return false;
+        }
 
         const preset = presets[presetName];
         const setup = this.setups.get(carId);
-        if (!setup) return false;
+        if (!setup) {
+            return false;
+        }
 
         // Merge preset into current setup (only override defined values)
         Object.keys(preset).forEach(key => {
@@ -268,7 +272,9 @@ export class CarSetupManager {
 
     updateSetup(carId, updates) {
         const setup = this.setups.get(carId);
-        if (!setup) return false;
+        if (!setup) {
+            return false;
+        }
 
         Object.keys(updates).forEach(key => {
             if (setup[key] !== undefined) {
@@ -281,7 +287,9 @@ export class CarSetupManager {
 
     // Apply setup to physics vehicle
     applyToVehicle(vehicle) {
-        if (!vehicle || !this.currentSetup) return;
+        if (!vehicle || !this.currentSetup) {
+            return;
+        }
 
         const s = this.currentSetup;
 
@@ -296,7 +304,12 @@ export class CarSetupManager {
             susp.rearDamperRateRebound = s.rearDamperRebound;
             susp.frontARBRate = s.frontARBRate;
             susp.rearARBRate = s.rearARBRate;
-            susp.rideHeight = [s.frontRideHeight, s.frontRideHeight, s.rearRideHeight, s.rearRideHeight];
+            susp.rideHeight = [
+                s.frontRideHeight,
+                s.frontRideHeight,
+                s.rearRideHeight,
+                s.rearRideHeight,
+            ];
             susp.frontCamberGain = s.frontCamber / 90; // Convert degrees to rad/deg
             susp.rearCamberGain = s.rearCamber / 90;
             susp.casterAngle = s.casterAngle;
@@ -314,7 +327,9 @@ export class CarSetupManager {
 
         // Aero
         vehicle.aeroBalance = s.frontDownforce / (s.frontDownforce + s.rearDownforce);
-        vehicle.downforceCoefficient = (vehicle.specs.downforceCoefficient || 0.1) * (s.frontDownforce + s.rearDownforce) / 2;
+        vehicle.downforceCoefficient =
+            ((vehicle.specs.downforceCoefficient || 0.1) * (s.frontDownforce + s.rearDownforce)) /
+            2;
         vehicle.dragCoefficient = (vehicle.specs.dragCoefficient || 0.32) * (1 - s.dragReduction);
 
         // Gearbox
@@ -337,7 +352,9 @@ export class CarSetupManager {
     // Export setup as JSON
     exportSetup(carId) {
         const setup = this.setups.get(carId);
-        if (!setup) return null;
+        if (!setup) {
+            return null;
+        }
         return JSON.stringify(setup, null, 2);
     }
 
@@ -346,8 +363,15 @@ export class CarSetupManager {
         try {
             const setup = JSON.parse(jsonString);
             // Validate setup has required fields
-            const required = ['frontSpringRate', 'rearSpringRate', 'frontDamperRate', 'rearDamperRate'];
-            if (!required.every(k => setup[k] !== undefined)) return false;
+            const required = [
+                'frontSpringRate',
+                'rearSpringRate',
+                'frontDamperRate',
+                'rearDamperRate',
+            ];
+            if (!required.every(k => setup[k] !== undefined)) {
+                return false;
+            }
 
             this.setups.set(carId, { ...this.createDefaultSetup({}), ...setup });
             this.currentSetup = this.setups.get(carId);
@@ -363,35 +387,47 @@ export class CarSetupManager {
         return Object.entries(this.setupPresets).map(([key, value]) => ({
             id: key,
             name: value.name,
-            description: value.description
+            description: value.description,
         }));
     }
 
     // Calculate setup balance score (0-100)
     calculateBalanceScore(setup = this.currentSetup) {
-        if (!setup) return 0;
+        if (!setup) {
+            return 0;
+        }
 
         let score = 50; // Base
 
         // Spring balance
         const springRatio = setup.frontSpringRate / setup.rearSpringRate;
-        if (springRatio > 0.85 && springRatio < 1.1) score += 10;
+        if (springRatio > 0.85 && springRatio < 1.1) {
+            score += 10;
+        }
 
         // Damper balance
         const damperRatio = setup.frontDamperRate / setup.rearDamperRate;
-        if (damperRatio > 0.8 && damperRatio < 1.2) score += 10;
+        if (damperRatio > 0.8 && damperRatio < 1.2) {
+            score += 10;
+        }
 
         // ARB balance
         const arbRatio = setup.frontARBRate / setup.rearARBRate;
-        if (arbRatio > 0.8 && arbRatio < 1.5) score += 10;
+        if (arbRatio > 0.8 && arbRatio < 1.5) {
+            score += 10;
+        }
 
         // Ride height balance
         const rideHeightDiff = Math.abs(setup.frontRideHeight - setup.rearRideHeight);
-        if (rideHeightDiff < 0.02) score += 10;
+        if (rideHeightDiff < 0.02) {
+            score += 10;
+        }
 
         // Camber balance
         const camberDiff = Math.abs(setup.frontCamber - setup.rearCamber);
-        if (camberDiff < 2.0) score += 10;
+        if (camberDiff < 2.0) {
+            score += 10;
+        }
 
         return Math.min(100, score);
     }
@@ -404,7 +440,7 @@ export class CarSetupManager {
             street: ['street'],
             mountain: ['touge', 'drift'],
             highway: ['track', 'street'],
-            autocross: ['timeAttack', 'track']
+            autocross: ['timeAttack', 'track'],
         };
         return recommendations[trackType] || ['track'];
     }

@@ -8,7 +8,7 @@ export class ModelLoader {
         this.options = {
             modelsPath: options.modelsPath || '/assets/models/',
             enableDRACO: options.enableDRACO !== false,
-            ...options
+            ...options,
         };
 
         this.loader = new GLTFLoader();
@@ -17,7 +17,9 @@ export class ModelLoader {
 
         if (this.options.enableDRACO) {
             const dracoLoader = new DRACOLoader();
-            dracoLoader.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+            dracoLoader.setDecoderPath(
+                'https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/'
+            );
             this.loader.setDRACOLoader(dracoLoader);
         }
     }
@@ -34,13 +36,13 @@ export class ModelLoader {
         const promise = new Promise((resolve, reject) => {
             this.loader.load(
                 url,
-                (gltf) => {
+                gltf => {
                     this.cache.set(url, gltf);
                     this.loading.delete(url);
                     resolve(gltf);
                 },
                 undefined,
-                (err) => {
+                err => {
                     this.loading.delete(url);
                     reject(err);
                 }
@@ -54,7 +56,7 @@ export class ModelLoader {
     loadCarModel(carId) {
         const candidates = [
             `${this.options.modelsPath}cars/${carId}.glb`,
-            `${this.options.modelsPath}cars/${carId}.gltf`
+            `${this.options.modelsPath}cars/${carId}.gltf`,
         ];
 
         return this.tryLoadCandidates(candidates);
@@ -63,7 +65,7 @@ export class ModelLoader {
     loadTrackModel(trackId) {
         const candidates = [
             `${this.options.modelsPath}tracks/${trackId}.glb`,
-            `${this.options.modelsPath}tracks/${trackId}.gltf`
+            `${this.options.modelsPath}tracks/${trackId}.gltf`,
         ];
 
         return this.tryLoadCandidates(candidates);
@@ -107,7 +109,9 @@ export class CarModelManager {
         }
 
         const gltf = await this.modelLoader.loadCarModel(carId);
-        if (!gltf) return null;
+        if (!gltf) {
+            return null;
+        }
 
         const model = gltf.scene.clone();
         model.name = `car_${carId}`;
@@ -124,9 +128,13 @@ export class CarModelManager {
     dispose() {
         for (const model of this.carModels.values()) {
             this.scene.remove(model);
-            model.traverse((child) => {
-                if (child.geometry) child.geometry.dispose();
-                if (child.material) child.material.dispose();
+            model.traverse(child => {
+                if (child.geometry) {
+                    child.geometry.dispose();
+                }
+                if (child.material) {
+                    child.material.dispose();
+                }
             });
         }
         this.carModels.clear();

@@ -9,7 +9,7 @@ export class TracksideEnvironment {
             grandstandCount: 4,
             fenceCount: 40,
             bannerCount: 20,
-            ...options
+            ...options,
         };
 
         this.trees = [];
@@ -75,7 +75,7 @@ export class TracksideEnvironment {
 
             const mat = new THREE.MeshLambertMaterial({
                 vertexColors: true,
-                side: THREE.DoubleSide
+                side: THREE.DoubleSide,
             });
             const mesh = new THREE.Mesh(geo, mat);
             return mesh;
@@ -99,8 +99,12 @@ export class TracksideEnvironment {
 
         // Architectural spandrel bands & steel mullions
         ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        for (let y = 0; y < 256; y += 8) ctx.fillRect(0, y, 128, 2);
-        for (let x = 0; x < 128; x += 12) ctx.fillRect(x, 0, 2, 256);
+        for (let y = 0; y < 256; y += 8) {
+            ctx.fillRect(0, y, 128, 2);
+        }
+        for (let x = 0; x < 128; x += 12) {
+            ctx.fillRect(x, 0, 2, 256);
+        }
 
         for (let r = 0; r < 28; r++) {
             for (let c = 0; c < 10; c++) {
@@ -119,7 +123,7 @@ export class TracksideEnvironment {
             color: 0xdbeafe,
             map: winTex,
             roughness: 0.32,
-            metalness: 0.65
+            metalness: 0.65,
         });
 
         const skylineGroup = new THREE.Group();
@@ -182,14 +186,16 @@ export class TracksideEnvironment {
         const grandstandGroup = new THREE.Group();
 
         const positions = [
-            [-700, 0, -300], [700, 0, -300],
-            [-700, 0, 300], [700, 0, 300]
+            [-700, 0, -300],
+            [700, 0, -300],
+            [-700, 0, 300],
+            [700, 0, 300],
         ];
 
         positions.forEach((pos, i) => {
             const stand = this.createGrandstand();
             stand.position.set(pos[0], pos[1], pos[2]);
-            stand.rotation.y = (i % 2 === 0) ? 0 : Math.PI;
+            stand.rotation.y = i % 2 === 0 ? 0 : Math.PI;
             stand.castShadow = true;
             stand.receiveShadow = true;
             grandstandGroup.add(stand);
@@ -297,7 +303,7 @@ export class TracksideEnvironment {
             { color: 0x00ff00, text: 'KING' },
             { color: 0x0000ff, text: 'PRO' },
             { color: 0xffff00, text: 'SPEED' },
-            { color: 0xff00ff, text: 'DRIFT' }
+            { color: 0xff00ff, text: 'DRIFT' },
         ];
 
         for (let i = 0; i < this.options.bannerCount; i++) {
@@ -323,7 +329,7 @@ export class TracksideEnvironment {
         const boardMat = new THREE.MeshStandardMaterial({
             color: color,
             roughness: 0.4,
-            metalness: 0.2
+            metalness: 0.2,
         });
         const board = new THREE.Mesh(boardGeo, boardMat);
         board.castShadow = true;
@@ -348,6 +354,8 @@ export class TracksideEnvironment {
     }
 
     dispose() {
-        if (this.envGroup) this.scene.remove(this.envGroup);
+        if (this.envGroup) {
+            this.scene.remove(this.envGroup);
+        }
     }
 }

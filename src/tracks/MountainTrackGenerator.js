@@ -40,7 +40,7 @@ export class MountainTrackGenerator {
             rawPoints.push({
                 x: Math.cos(t) * radius,
                 y: y,
-                z: Math.sin(t) * radius
+                z: Math.sin(t) * radius,
             });
         }
 
@@ -59,10 +59,14 @@ export class MountainTrackGenerator {
             const gradient = (dy / horizontal) * 100;
 
             // Hairpin detection: turn angle between incoming and outgoing segments
-            const inX = curr.x - prev.x, inZ = curr.z - prev.z;
-            const outX = next.x - curr.x, outZ = next.z - curr.z;
-            const dot = (inX * outX + inZ * outZ) /
-                ((Math.sqrt(inX * inX + inZ * inZ) || 1) * (Math.sqrt(outX * outX + outZ * outZ) || 1));
+            const inX = curr.x - prev.x,
+                inZ = curr.z - prev.z;
+            const outX = next.x - curr.x,
+                outZ = next.z - curr.z;
+            const dot =
+                (inX * outX + inZ * outZ) /
+                ((Math.sqrt(inX * inX + inZ * inZ) || 1) *
+                    (Math.sqrt(outX * outX + outZ * outZ) || 1));
             const turnAngle = Math.acos(Math.max(-1, Math.min(1, dot)));
             const isHairpin = turnAngle > 1.9; // > ~109 degrees = hairpin
 
@@ -88,7 +92,7 @@ export class MountainTrackGenerator {
         return {
             geometry,
             options: { width: 10, detail: 50 },
-            points
+            points,
         };
     }
 }

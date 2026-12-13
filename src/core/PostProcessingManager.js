@@ -18,7 +18,7 @@ export class PostProcessingManager {
             ssaoRadius: options.ssaoRadius || 8,
             ssaoBias: options.ssaoBias || 0.025,
             ssaoSamples: options.ssaoSamples || 16,
-            enabled: options.enabled !== false
+            enabled: options.enabled !== false,
         };
 
         this.composer = null;

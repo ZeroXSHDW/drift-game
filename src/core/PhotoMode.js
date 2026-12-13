@@ -6,7 +6,7 @@ export class PhotoMode {
         this.game = game;
         this.options = {
             enabled: options.enabled !== false,
-            ...options
+            ...options,
         };
 
         this.active = false;
@@ -28,12 +28,13 @@ export class PhotoMode {
     }
 
     activate() {
-        if (!this.options.enabled) return;
+        if (!this.options.enabled) {
+            return;
+        }
         this.active = true;
         const vehicle = this.game.physics.getVehicle();
         if (vehicle && vehicle.position) {
-            this.cameraPos.copy(vehicle.position)
-                .add(new THREE.Vector3(0, 5, -12));
+            this.cameraPos.copy(vehicle.position).add(new THREE.Vector3(0, 5, -12));
             this.cameraTarget.copy(vehicle.position);
         }
         if (this.game.camera && this.game.renderer) {
@@ -56,19 +57,27 @@ export class PhotoMode {
             this.game.renderer.toneMappingExposure = 1.3;
         }
         if (this.game.scene) {
-            if (this.originalBackground !== undefined) this.game.scene.background = this.originalBackground;
-            else this.game.scene.background = new THREE.Color(0x0a0a0f);
+            if (this.originalBackground !== undefined) {
+                this.game.scene.background = this.originalBackground;
+            } else {
+                this.game.scene.background = new THREE.Color(0x0a0a0f);
+            }
         }
         this.game.sessionActive = true;
     }
 
     toggle() {
-        if (this.active) this.deactivate();
-        else this.activate();
+        if (this.active) {
+            this.deactivate();
+        } else {
+            this.activate();
+        }
     }
 
     update(delta) {
-        if (!this.active) return;
+        if (!this.active) {
+            return;
+        }
 
         const vehicle = this.game.physics.getVehicle();
 
@@ -96,7 +105,9 @@ export class PhotoMode {
      */
     _setBackgroundHex(hex) {
         const scene = this.game.scene;
-        if (!scene) return;
+        if (!scene) {
+            return;
+        }
         const bg = scene.background;
         if (bg && typeof bg.setHex === 'function') {
             bg.setHex(hex);
@@ -106,8 +117,11 @@ export class PhotoMode {
     }
 
     applyFilter() {
-        if (!this.game.renderer) return;
-        switch (this.filter) {            case 'warm':
+        if (!this.game.renderer) {
+            return;
+        }
+        switch (this.filter) {
+            case 'warm':
                 this.game.renderer.toneMappingExposure = 1.4;
                 this._setBackgroundHex(0x1a1010);
                 break;
@@ -140,11 +154,15 @@ export class PhotoMode {
 
     setExposure(val) {
         this.exposure = val;
-        if (this.game.renderer) this.game.renderer.toneMappingExposure = val;
+        if (this.game.renderer) {
+            this.game.renderer.toneMappingExposure = val;
+        }
     }
 
     capture() {
-        if (!this.active) return null;
+        if (!this.active) {
+            return null;
+        }
         const dataURL = this.game.renderer.domElement.toDataURL('image/png');
         const link = document.createElement('a');
         link.download = `drift-game-photo-${Date.now()}.png`;

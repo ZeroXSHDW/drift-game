@@ -6,7 +6,7 @@ export class TelemetrySystem {
         this.options = {
             maxFrames: options.maxFrames || 3600, // 60 seconds at 60fps
             saveKey: 'driftGameReplays',
-            ...options
+            ...options,
         };
 
         this.recording = false;
@@ -28,15 +28,33 @@ export class TelemetrySystem {
     }
 
     recordFrame(vehicle, input, delta) {
-        if (!this.recording || !vehicle) return;
-        if (!vehicle.position || !vehicle.quaternion || !vehicle.velocity || !vehicle.angularVelocity) return;
+        if (!this.recording || !vehicle) {
+            return;
+        }
+        if (
+            !vehicle.position ||
+            !vehicle.quaternion ||
+            !vehicle.velocity ||
+            !vehicle.angularVelocity
+        ) {
+            return;
+        }
 
         const frame = {
             t: this.frameCount * delta,
             position: { x: vehicle.position.x, y: vehicle.position.y, z: vehicle.position.z },
-            quaternion: { x: vehicle.quaternion.x, y: vehicle.quaternion.y, z: vehicle.quaternion.z, w: vehicle.quaternion.w },
+            quaternion: {
+                x: vehicle.quaternion.x,
+                y: vehicle.quaternion.y,
+                z: vehicle.quaternion.z,
+                w: vehicle.quaternion.w,
+            },
             velocity: { x: vehicle.velocity.x, y: vehicle.velocity.y, z: vehicle.velocity.z },
-            angularVelocity: { x: vehicle.angularVelocity.x, y: vehicle.angularVelocity.y, z: vehicle.angularVelocity.z },
+            angularVelocity: {
+                x: vehicle.angularVelocity.x,
+                y: vehicle.angularVelocity.y,
+                z: vehicle.angularVelocity.z,
+            },
             engineRPM: vehicle.engineRPM,
             gear: vehicle.gear,
             throttle: vehicle.throttle,
@@ -46,7 +64,7 @@ export class TelemetrySystem {
             driftAngle: vehicle.driftAngle,
             speed: vehicle.getSpeedKmh ? vehicle.getSpeedKmh() : 0,
             tireTemps: vehicle.getTireTemperatures ? vehicle.getTireTemperatures() : {},
-            brakeTemps: vehicle.getBrakeTemperatures ? vehicle.getBrakeTemperatures() : []
+            brakeTemps: vehicle.getBrakeTemperatures ? vehicle.getBrakeTemperatures() : [],
         };
 
         this.frames.push(frame);
@@ -58,7 +76,9 @@ export class TelemetrySystem {
     }
 
     saveReplay(name, track, car) {
-        if (this.frames.length === 0) return null;
+        if (this.frames.length === 0) {
+            return null;
+        }
 
         const replay = {
             id: Date.now().toString(),
@@ -67,11 +87,13 @@ export class TelemetrySystem {
             car,
             date: new Date().toISOString(),
             duration: this.frames[this.frames.length - 1]?.t || 0,
-            frames: this.frames
+            frames: this.frames,
         };
 
         this.replays.unshift(replay);
-        if (this.replays.length > 50) this.replays.pop();
+        if (this.replays.length > 50) {
+            this.replays.pop();
+        }
 
         StorageUtils.save(this.options.saveKey, this.replays);
         return replay;
@@ -99,7 +121,9 @@ export class TelemetrySystem {
     }
 
     getStats() {
-        if (this.frames.length === 0) return null;
+        if (this.frames.length === 0) {
+            return null;
+        }
 
         let maxSpeed = 0;
         let maxDriftAngle = 0;
@@ -108,20 +132,26 @@ export class TelemetrySystem {
         let driftTime = 0;
 
         for (const frame of this.frames) {
-            if (frame.speed > maxSpeed) maxSpeed = frame.speed;
-            if (Math.abs(frame.driftAngle) > maxDriftAngle) maxDriftAngle = Math.abs(frame.driftAngle);
+            if (frame.speed > maxSpeed) {
+                maxSpeed = frame.speed;
+            }
+            if (Math.abs(frame.driftAngle) > maxDriftAngle) {
+                maxDriftAngle = Math.abs(frame.driftAngle);
+            }
             totalThrottle += frame.throttle;
             totalBrake += frame.brake;
-            if (Math.abs(frame.driftAngle) > 15 && frame.speed > 30) driftTime += (this.frames[1]?.t || 0) - (this.frames[0]?.t || 0) || 0;
+            if (Math.abs(frame.driftAngle) > 15 && frame.speed > 30) {
+                driftTime += (this.frames[1]?.t || 0) - (this.frames[0]?.t || 0) || 0;
+            }
         }
 
         return {
             maxSpeed: Math.round(maxSpeed),
             maxDriftAngle: Math.round(maxDriftAngle),
-            avgThrottle: (totalThrottle / this.frames.length * 100).toFixed(0),
-            avgBrake: (totalBrake / this.frames.length * 100).toFixed(0),
+            avgThrottle: ((totalThrottle / this.frames.length) * 100).toFixed(0),
+            avgBrake: ((totalBrake / this.frames.length) * 100).toFixed(0),
             driftTime: driftTime.toFixed(1),
-            frameCount: this.frames.length
+            frameCount: this.frames.length,
         };
     }
 }
@@ -140,7 +170,7 @@ export class SectorTimer {
         this.sectors = sectorPositions.map((pos, i) => ({
             id: `sector_${i}`,
             position: pos,
-            bestTime: Infinity
+            bestTime: Infinity,
         }));
         this.reset();
     }
@@ -152,7 +182,9 @@ export class SectorTimer {
     }
 
     checkSector(vehiclePosition) {
-        if (this.currentSector >= this.sectors.length) return null;
+        if (this.currentSector >= this.sectors.length) {
+            return null;
+        }
 
         const sector = this.sectors[this.currentSector];
         const dist = vehiclePosition.distanceTo(sector.position);
@@ -170,7 +202,7 @@ export class SectorTimer {
                 sectorId: sector.id,
                 sectorNumber: this.currentSector + 1,
                 time: sectorTime,
-                bestTime: sector.bestTime
+                bestTime: sector.bestTime,
             };
 
             this.currentSector++;

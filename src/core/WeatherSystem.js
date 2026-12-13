@@ -9,7 +9,7 @@ export class WeatherSystem {
             wetness: options.wetness || 0,
             rainIntensity: options.rainIntensity || 0,
             timeOfDay: options.timeOfDay || 'day',
-            ...options
+            ...options,
         };
 
         this.rainParticles = [];
@@ -26,21 +26,45 @@ export class WeatherSystem {
         this.wetReflectionMaterial = null;
 
         this.dayNightCycle = {
-            day: { skyColor: 0x446688, fogColor: 0x446688, sunColor: 0xffeecc, sunIntensity: 2, ambientIntensity: 0.5 },
-            dawn: { skyColor: 0xffaa66, fogColor: 0xffaa66, sunColor: 0xffaa66, sunIntensity: 1.5, ambientIntensity: 0.4 },
-            sunset: { skyColor: 0xff6644, fogColor: 0xff6644, sunColor: 0xff6644, sunIntensity: 1.2, ambientIntensity: 0.3 },
-            night: { skyColor: 0x0a0a1a, fogColor: 0x0a0a1a, sunColor: 0x444466, sunIntensity: 0.2, ambientIntensity: 0.1 }
+            day: {
+                skyColor: 0x446688,
+                fogColor: 0x446688,
+                sunColor: 0xffeecc,
+                sunIntensity: 2,
+                ambientIntensity: 0.5,
+            },
+            dawn: {
+                skyColor: 0xffaa66,
+                fogColor: 0xffaa66,
+                sunColor: 0xffaa66,
+                sunIntensity: 1.5,
+                ambientIntensity: 0.4,
+            },
+            sunset: {
+                skyColor: 0xff6644,
+                fogColor: 0xff6644,
+                sunColor: 0xff6644,
+                sunIntensity: 1.2,
+                ambientIntensity: 0.3,
+            },
+            night: {
+                skyColor: 0x0a0a1a,
+                fogColor: 0x0a0a1a,
+                sunColor: 0x444466,
+                sunIntensity: 0.2,
+                ambientIntensity: 0.1,
+            },
         };
 
         // Wind configuration for realistic rain physics
         this.wind = {
             direction: new THREE.Vector2(0.3, 0.1), // Base wind direction (x, z normalized)
-            strength: 2.0,  // Base wind strength affecting rain drift
+            strength: 2.0, // Base wind strength affecting rain drift
             gusts: {
                 enabled: false,
                 intensity: 0.5,
-                interval: 3000  // ms between gusts
-            }
+                interval: 3000, // ms between gusts
+            },
         };
 
         // Rain streaks configuration
@@ -51,7 +75,7 @@ export class WeatherSystem {
             maxLength: 0.8,
             minWidth: 0.05,
             maxWidth: 0.12,
-            opacity: 0.3
+            opacity: 0.3,
         };
 
         this.timeCycle = 0; // 0 to 1
@@ -102,7 +126,7 @@ export class WeatherSystem {
             size: 0.1,
             transparent: true,
             opacity: 0.4,
-            blending: THREE.AdditiveBlending
+            blending: THREE.AdditiveBlending,
         });
 
         this.rainMesh = new THREE.Points(this.rainGeometry, this.rainMaterial);
@@ -159,7 +183,9 @@ export class WeatherSystem {
 
     initRainStreaks() {
         // Create a separate system for rain streaks that render as lines
-        if (!this.rainStreaks.enabled) return;
+        if (!this.rainStreaks.enabled) {
+            return;
+        }
 
         this.rainStreakGeometry = new THREE.BufferGeometry();
         const streakCount = this.rainStreaks.count;
@@ -181,10 +207,12 @@ export class WeatherSystem {
             positions[i * 6 + 2] = startZ;
 
             // Random streak length and width
-            const length = this.rainStreaks.minLength + Math.random() *
-                (this.rainStreaks.maxLength - this.rainStreaks.minLength);
-            const width = this.rainStreaks.minWidth + Math.random() *
-                (this.rainStreaks.maxWidth - this.rainStreaks.minWidth);
+            const length =
+                this.rainStreaks.minLength +
+                Math.random() * (this.rainStreaks.maxLength - this.rainStreaks.minLength);
+            const width =
+                this.rainStreaks.minWidth +
+                Math.random() * (this.rainStreaks.maxWidth - this.rainStreaks.minWidth);
 
             // End point - streaks appear to fall at an angle due to wind
             const angle = Math.atan2(windDir.y, windDir.x) + Math.PI / 2 + 0.3;
@@ -204,7 +232,9 @@ export class WeatherSystem {
             alphas[i] = this.rainStreaks.opacity * this.options.rainIntensity;
 
             // Add slight rotation variance
-            if (!this.rainStreakAngles) this.rainStreakAngles = [];
+            if (!this.rainStreakAngles) {
+                this.rainStreakAngles = [];
+            }
             this.rainStreakAngles[i] = angle + (Math.random() - 0.5) * 0.2;
         }
 
@@ -219,7 +249,7 @@ export class WeatherSystem {
             vertexColors: true,
             uniforms: {
                 time: { value: 0 },
-                rainIntensity: { value: this.options.rainIntensity }
+                rainIntensity: { value: this.options.rainIntensity },
             },
             vertexShader: `
                 attribute float alpha;
@@ -245,7 +275,7 @@ export class WeatherSystem {
                     vec3 color = vColor * (1.0 - dist);
                     gl_FragColor = vec4(color, vAlpha * 0.6);
                 }
-            `
+            `,
         });
 
         this.rainStreakParticles = new THREE.Points(this.rainStreakGeometry, streakMaterial);
@@ -254,10 +284,14 @@ export class WeatherSystem {
     }
 
     updateRainStreaks(delta, camera, windDir, windStrength) {
-        if (!this.rainStreakParticles || !this.rainStreakGeometry) return;
+        if (!this.rainStreakParticles || !this.rainStreakGeometry) {
+            return;
+        }
 
         this.rainStreakParticles.visible = this.options.rainIntensity > 0;
-        if (!this.rainStreakParticles.visible) return;
+        if (!this.rainStreakParticles.visible) {
+            return;
+        }
 
         // Position streaks above the camera view
         this.rainStreakParticles.position.copy(camera.position);
@@ -279,8 +313,9 @@ export class WeatherSystem {
                 positions[i * 6 + 2] = startZ;
 
                 // Calculate wind-influenced endpoint
-                const length = this.rainStreaks.minLength + Math.random() *
-                    (this.rainStreaks.maxLength - this.rainStreaks.minLength);
+                const length =
+                    this.rainStreaks.minLength +
+                    Math.random() * (this.rainStreaks.maxLength - this.rainStreaks.minLength);
                 const angle = this.rainStreakAngles[i];
                 positions[i * 6 + 3] = startX + Math.cos(angle) * length;
                 positions[i * 6 + 4] = yPos - length;
@@ -301,7 +336,8 @@ export class WeatherSystem {
 
         // Update material opacity based on intensity
         if (this.rainStreakParticles.material) {
-            this.rainStreakParticles.material.uniforms.rainIntensity.value = this.options.rainIntensity;
+            this.rainStreakParticles.material.uniforms.rainIntensity.value =
+                this.options.rainIntensity;
         }
     }
 
@@ -317,7 +353,7 @@ export class WeatherSystem {
             transparent: true,
             opacity: 0.0,
             envMapIntensity: 1.8,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
 
         this.wetReflectionMesh = new THREE.Mesh(wetGeo, this.wetReflectionMaterial);
@@ -374,7 +410,8 @@ export class WeatherSystem {
             }
 
             this.rainGeometry.attributes.position.needsUpdate = true;
-            this.rainMaterial.opacity = 0.4 * this.options.rainIntensity * (0.8 + this.wind.strength * 0.2);
+            this.rainMaterial.opacity =
+                0.4 * this.options.rainIntensity * (0.8 + this.wind.strength * 0.2);
 
             // Update rain streak material if enabled
             if (this.rainStreakParticles) {
@@ -430,7 +467,8 @@ export class WeatherSystem {
         const fogColor = this.lerpColor(from.fogColor, to.fogColor, lerp);
         const sunColor = this.lerpColor(from.sunColor, to.sunColor, lerp);
         const sunIntensity = from.sunIntensity + (to.sunIntensity - from.sunIntensity) * lerp;
-        const ambientIntensity = from.ambientIntensity + (to.ambientIntensity - from.ambientIntensity) * lerp;
+        const ambientIntensity =
+            from.ambientIntensity + (to.ambientIntensity - from.ambientIntensity) * lerp;
 
         // Apply to scene
         this.scene.background.setHex(skyColor);
@@ -441,7 +479,7 @@ export class WeatherSystem {
             this.sunLight.intensity = sunIntensity;
 
             // Move sun based on time
-            const angle = (t * Math.PI * 2) - Math.PI / 2;
+            const angle = t * Math.PI * 2 - Math.PI / 2;
             const sunDistance = 200;
             this.sunLight.position.set(
                 Math.cos(angle) * sunDistance,
@@ -454,14 +492,27 @@ export class WeatherSystem {
             this.ambientLight.intensity = ambientIntensity;
         }
 
-        return { skyColor, fogColor, sunColor, sunIntensity, ambientIntensity, timeOfDay: this.getTimeOfDay() };
+        return {
+            skyColor,
+            fogColor,
+            sunColor,
+            sunIntensity,
+            ambientIntensity,
+            timeOfDay: this.getTimeOfDay(),
+        };
     }
 
     getTimeOfDay() {
         const t = this.timeCycle;
-        if (t < 0.25) return 'day';
-        if (t < 0.5) return 'dawn';
-        if (t < 0.75) return 'sunset';
+        if (t < 0.25) {
+            return 'day';
+        }
+        if (t < 0.5) {
+            return 'dawn';
+        }
+        if (t < 0.75) {
+            return 'sunset';
+        }
         return 'night';
     }
 
@@ -492,7 +543,7 @@ export class WeatherSystem {
             grass: 0.25,
             dirt: 0.35,
             kerb: 0.8,
-            ice: 0.08
+            ice: 0.08,
         };
         const base = baseGrips[surfaceType] || 1.0;
         const wetPenalty = this.options.wetness * 0.4;

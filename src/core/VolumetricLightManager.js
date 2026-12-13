@@ -30,7 +30,7 @@ export class VolumetricLightManager {
                 density: { value: 0.8 },
                 intensity: { value: 1.0 },
                 time: { value: 0.0 },
-                sunIntensity: { value: 1.0 }
+                sunIntensity: { value: 1.0 },
             },
             vertexShader: `
                 varying vec3 vWorldPosition;
@@ -83,7 +83,7 @@ export class VolumetricLightManager {
             transparent: true,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
-            side: THREE.BackSide
+            side: THREE.BackSide,
         });
 
         this.volumeMesh = new THREE.Mesh(volumeGeo, this.volumeMaterial);
@@ -93,7 +93,9 @@ export class VolumetricLightManager {
     }
 
     update(delta) {
-        if (!this.enabled || !this.sunLight) return;
+        if (!this.enabled || !this.sunLight) {
+            return;
+        }
 
         const timeOfDay = this.getTimeOfDay();
         const isDay = timeOfDay === 'day' || timeOfDay === 'dawn';
@@ -121,11 +123,19 @@ export class VolumetricLightManager {
 
     getTimeOfDay() {
         // Approximate from sun position
-        if (!this.sunLight) return 'day';
+        if (!this.sunLight) {
+            return 'day';
+        }
         const y = this.sunLight.position.y;
-        if (y > 100) return 'day';
-        if (y > 0) return 'dawn';
-        if (y > -50) return 'sunset';
+        if (y > 100) {
+            return 'day';
+        }
+        if (y > 0) {
+            return 'dawn';
+        }
+        if (y > -50) {
+            return 'sunset';
+        }
         return 'night';
     }
 
@@ -138,7 +148,11 @@ export class VolumetricLightManager {
     }
 
     dispose() {
-        if (this.volumeMesh) this.scene.remove(this.volumeMesh);
-        if (this.volumeMaterial) this.volumeMaterial.dispose();
+        if (this.volumeMesh) {
+            this.scene.remove(this.volumeMesh);
+        }
+        if (this.volumeMaterial) {
+            this.volumeMaterial.dispose();
+        }
     }
 }

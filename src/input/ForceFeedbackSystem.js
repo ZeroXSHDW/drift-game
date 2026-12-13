@@ -8,27 +8,27 @@ export class ForceFeedbackSystem {
             enabled: true,
             autoDetect: true,
             // Force feedback parameters
-            maxTorque: 5.0,        // Nm - maximum torque output
-            damping: 0.3,          // Damping coefficient
-            friction: 0.15,        // Static friction
-            inertia: 0.05,         // Wheel inertia
+            maxTorque: 5.0, // Nm - maximum torque output
+            damping: 0.3, // Damping coefficient
+            friction: 0.15, // Static friction
+            inertia: 0.05, // Wheel inertia
             // Effect gains
-            alignGain: 1.0,        // Self-aligning torque gain
-            slipGain: 0.8,         // Slip/grip loss vibration
-            curbGain: 1.2,         // Curb/rumble strip effect
-            collisionGain: 1.5,    // Collision impact
-            absGain: 0.5,          // ABS vibration
-            engineGain: 0.3,       // Engine vibration
-            roadGain: 0.4,         // Road texture vibration
+            alignGain: 1.0, // Self-aligning torque gain
+            slipGain: 0.8, // Slip/grip loss vibration
+            curbGain: 1.2, // Curb/rumble strip effect
+            collisionGain: 1.5, // Collision impact
+            absGain: 0.5, // ABS vibration
+            engineGain: 0.3, // Engine vibration
+            roadGain: 0.4, // Road texture vibration
             // Frequency ranges
-            lowFreqRange: [20, 80],    // Hz - for engine, road
-            highFreqRange: [80, 300],  // Hz - for slip, ABS, collisions
+            lowFreqRange: [20, 80], // Hz - for engine, road
+            highFreqRange: [80, 300], // Hz - for slip, ABS, collisions
             // Smoothing
             smoothing: 0.15,
             deadzone: 0.02,
             // Device
             preferredDevice: null, // 'logitech', 'thrustmaster', 'fanatec', 'auto'
-            ...options
+            ...options,
         };
 
         this.gamepad = null;
@@ -54,7 +54,7 @@ export class ForceFeedbackSystem {
             springForce: 0,
             damperForce: 0,
             frictionForce: 0,
-            inertiaForce: 0
+            inertiaForce: 0,
         };
 
         // Smoothed output
@@ -70,7 +70,7 @@ export class ForceFeedbackSystem {
         this.effectTimers = {
             collision: 0,
             curb: 0,
-            abs: 0
+            abs: 0,
         };
 
         // Road texture simulation
@@ -92,8 +92,8 @@ export class ForceFeedbackSystem {
         }
 
         // Listen for gamepad events
-        window.addEventListener('gamepadconnected', (e) => this.onGamepadConnected(e));
-        window.addEventListener('gamepaddisconnected', (e) => this.onGamepadDisconnected(e));
+        window.addEventListener('gamepadconnected', e => this.onGamepadConnected(e));
+        window.addEventListener('gamepaddisconnected', e => this.onGamepadDisconnected(e));
 
         // Check for already connected gamepads
         const gamepads = navigator.getGamepads();
@@ -108,11 +108,25 @@ export class ForceFeedbackSystem {
     isSteeringWheel(gamepad) {
         const id = gamepad.id.toLowerCase();
         const wheelKeywords = [
-            'g29', 'g920', 'g923', 'g27', 'g25',
-            't300', 't500', 'tx', 'tgt', 'ts-xw', 'ts-pc',
-            'csl', 'dd1', 'dd2', 'podium',
-            'racing wheel', 'steering wheel',
-            'driving force', 'force feedback'
+            'g29',
+            'g920',
+            'g923',
+            'g27',
+            'g25',
+            't300',
+            't500',
+            'tx',
+            'tgt',
+            'ts-xw',
+            'ts-pc',
+            'csl',
+            'dd1',
+            'dd2',
+            'podium',
+            'racing wheel',
+            'steering wheel',
+            'driving force',
+            'force feedback',
         ];
         return wheelKeywords.some(kw => id.includes(kw));
     }
@@ -127,7 +141,7 @@ export class ForceFeedbackSystem {
                         await this.connectHIDDevice(device);
                     }
                 }
-                navigator.hid.addEventListener('connect', (e) => {
+                navigator.hid.addEventListener('connect', e => {
                     if (this.isHIDWheel(e.device)) {
                         this.connectHIDDevice(e.device);
                     }
@@ -148,7 +162,9 @@ export class ForceFeedbackSystem {
             { vendorId: 0x0eb7, productId: 0x0014 }, // Fanatec CSL DD
             { vendorId: 0x0eb7, productId: 0x0015 }, // Fanatec DD1/DD2
         ];
-        return wheelDevices.some(w => w.vendorId === device.vendorId && w.productId === device.productId);
+        return wheelDevices.some(
+            w => w.vendorId === device.vendorId && w.productId === device.productId
+        );
     }
 
     async connectHIDDevice(device) {
@@ -159,10 +175,12 @@ export class ForceFeedbackSystem {
                 device: device,
                 name: device.productName,
                 vendorId: device.vendorId,
-                productId: device.productId
+                productId: device.productId,
             };
             this.isConnected = true;
-            if (this.onDeviceConnect) this.onDeviceConnect(this.deviceInfo);
+            if (this.onDeviceConnect) {
+                this.onDeviceConnect(this.deviceInfo);
+            }
             console.log('Connected to HID wheel:', device.productName);
         } catch (e) {
             console.error('Failed to connect HID device:', e);
@@ -171,7 +189,9 @@ export class ForceFeedbackSystem {
 
     onGamepadConnected(e) {
         const gp = e.gamepad;
-        if (!this.isSteeringWheel(gp)) return;
+        if (!this.isSteeringWheel(gp)) {
+            return;
+        }
 
         this.gamepad = gp;
         this.hapticActuators = gp.hapticActuators || [];
@@ -182,15 +202,21 @@ export class ForceFeedbackSystem {
             index: gp.index,
             axes: gp.axes.length,
             buttons: gp.buttons.length,
-            hapticActuators: this.hapticActuators.length
+            hapticActuators: this.hapticActuators.length,
         };
         this.isConnected = true;
 
         // Configure for wheel
         this.configureGamepad(gp);
 
-        if (this.onDeviceConnect) this.onDeviceConnect(this.deviceInfo);
-        console.log('Steering wheel connected:', gp.id, `(${this.hapticActuators.length} haptic actuators)`);
+        if (this.onDeviceConnect) {
+            this.onDeviceConnect(this.deviceInfo);
+        }
+        console.log(
+            'Steering wheel connected:',
+            gp.id,
+            `(${this.hapticActuators.length} haptic actuators)`
+        );
     }
 
     configureGamepad(gamepad) {
@@ -208,19 +234,25 @@ export class ForceFeedbackSystem {
             this.gamepad = null;
             this.hapticActuators = [];
             this.isConnected = false;
-            if (this.onDeviceDisconnect) this.onDeviceDisconnect(this.deviceInfo);
+            if (this.onDeviceDisconnect) {
+                this.onDeviceDisconnect(this.deviceInfo);
+            }
             this.deviceInfo = null;
             console.log('Steering wheel disconnected');
         }
     }
 
     update(delta) {
-        if (!this.options.enabled || !this.isConnected) return;
+        if (!this.options.enabled || !this.isConnected) {
+            return;
+        }
 
         // Update gamepad state
         if (this.gamepad) {
             const gp = navigator.getGamepads()[this.gamepad.index];
-            if (gp) this.gamepad = gp;
+            if (gp) {
+                this.gamepad = gp;
+            }
         }
 
         // Calculate all force feedback effects
@@ -237,7 +269,9 @@ export class ForceFeedbackSystem {
     }
 
     calculateEffects(delta) {
-        if (!this.vehicle) return;
+        if (!this.vehicle) {
+            return;
+        }
 
         const v = this.vehicle;
         const speed = v.velocity.length();
@@ -289,10 +323,15 @@ export class ForceFeedbackSystem {
         // Steering angle factor - peaks around 10-15 degrees
         const steerFactor = Math.sin(Math.abs(vehicle.steeringAngle) * 3) * 1.5;
 
-        this.state.alignTorque = totalAlignTorque * speedFactor * steerFactor * this.options.alignGain;
+        this.state.alignTorque =
+            totalAlignTorque * speedFactor * steerFactor * this.options.alignGain;
 
         // Clamp to max torque
-        this.state.alignTorque = THREE.MathUtils.clamp(this.state.alignTorque, -this.options.maxTorque, this.options.maxTorque);
+        this.state.alignTorque = THREE.MathUtils.clamp(
+            this.state.alignTorque,
+            -this.options.maxTorque,
+            this.options.maxTorque
+        );
     }
 
     calculateSlipVibration(vehicle, speedKmh) {
@@ -311,7 +350,7 @@ export class ForceFeedbackSystem {
         // Combined slip indicator
         const slipLevel = Math.max(
             THREE.MathUtils.clamp((maxSlipAngle - 0.15) / 0.3, 0, 1), // > ~8.5 deg
-            THREE.MathUtils.clamp((maxSlipRatio - 0.1) / 0.3, 0, 1)   // > 10% slip
+            THREE.MathUtils.clamp((maxSlipRatio - 0.1) / 0.3, 0, 1) // > 10% slip
         );
 
         if (slipLevel > 0.1 && speedKmh > 20) {
@@ -336,9 +375,12 @@ export class ForceFeedbackSystem {
         ['fl', 'fr', 'rl', 'rr'].forEach(key => {
             const wheel = vehicle.wheels[key];
             if (wheel.contact) {
-                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
-                
-                const wheelPos = vehicle.wheelPositions[key].clone()
+                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) {
+                    return;
+                }
+
+                const wheelPos = vehicle.wheelPositions[key]
+                    .clone()
                     .applyQuaternion(vehicle.quaternion)
                     .add(vehicle.position);
                 const surface = this.physicsWorld.getSurfaceProperties(wheelPos.x, wheelPos.z);
@@ -415,8 +457,10 @@ export class ForceFeedbackSystem {
 
         // Multi-octave noise for road texture
         const noise1 = this.simplexNoise(this.roadTexturePhase * 0.5 + this.roadTextureSeed);
-        const noise2 = this.simplexNoise(this.roadTexturePhase * 2 + this.roadTextureSeed * 2) * 0.5;
-        const noise3 = this.simplexNoise(this.roadTexturePhase * 8 + this.roadTextureSeed * 3) * 0.25;
+        const noise2 =
+            this.simplexNoise(this.roadTexturePhase * 2 + this.roadTextureSeed * 2) * 0.5;
+        const noise3 =
+            this.simplexNoise(this.roadTexturePhase * 8 + this.roadTextureSeed * 3) * 0.25;
 
         const roadTexture = (noise1 + noise2 + noise3) / 1.75;
 
@@ -426,7 +470,8 @@ export class ForceFeedbackSystem {
             if (!vehicle.wheelPositions?.fl || !vehicle.quaternion || !vehicle.position) {
                 surfaceRoughness = 0.3;
             } else {
-                const wheelPos = vehicle.wheelPositions.fl.clone()
+                const wheelPos = vehicle.wheelPositions.fl
+                    .clone()
                     .applyQuaternion(vehicle.quaternion)
                     .add(vehicle.position);
                 const surface = this.physicsWorld.getSurfaceProperties(wheelPos.x, wheelPos.z);
@@ -434,7 +479,11 @@ export class ForceFeedbackSystem {
             }
         }
 
-        this.state.roadVibration = Math.abs(roadTexture) * surfaceRoughness * this.options.roadGain * THREE.MathUtils.clamp(speedKmh / 200, 0.1, 1);
+        this.state.roadVibration =
+            Math.abs(roadTexture) *
+            surfaceRoughness *
+            this.options.roadGain *
+            THREE.MathUtils.clamp(speedKmh / 200, 0.1, 1);
         this.state.roadFrequency = 30 + speedKmh * 0.3; // Increases with speed
     }
 
@@ -465,7 +514,8 @@ export class ForceFeedbackSystem {
 
         // Friction (static + dynamic)
         const staticFriction = this.options.friction * (speedKmh < 5 ? 1.5 : 1.0);
-        this.state.frictionForce = -Math.sign(steerAngle) * staticFriction * (1 - Math.exp(-Math.abs(steerAngle) * 5));
+        this.state.frictionForce =
+            -Math.sign(steerAngle) * staticFriction * (1 - Math.exp(-Math.abs(steerAngle) * 5));
 
         // Inertia (resists acceleration)
         this.state.inertiaForce = -vehicle.steeringAcceleration * this.options.inertia * 100;
@@ -481,13 +531,20 @@ export class ForceFeedbackSystem {
 
         // Collision torque (impulse)
         if (this.effectTimers.collision > 0) {
-            const collisionTorque = this.state.collisionVibration * this.options.collisionGain *
-                Math.sin(this.state.collisionTime * 80) * Math.exp(-this.state.collisionTime * 10);
+            const collisionTorque =
+                this.state.collisionVibration *
+                this.options.collisionGain *
+                Math.sin(this.state.collisionTime * 80) *
+                Math.exp(-this.state.collisionTime * 10);
             totalTorque += collisionTorque * (Math.random() > 0.5 ? 1 : -1);
         }
 
         // Smooth torque output
-        const targetTorque = THREE.MathUtils.clamp(totalTorque, -this.options.maxTorque, this.options.maxTorque);
+        const targetTorque = THREE.MathUtils.clamp(
+            totalTorque,
+            -this.options.maxTorque,
+            this.options.maxTorque
+        );
         this.outputTorque += (targetTorque - this.outputTorque) * this.options.smoothing;
 
         // Combine vibrations (take maximum of active vibrations)
@@ -496,12 +553,14 @@ export class ForceFeedbackSystem {
             { amp: this.state.curbVibration, freq: this.state.curbFrequency },
             { amp: this.state.absVibration, freq: this.state.absFrequency },
             { amp: this.state.engineVibration, freq: this.state.engineFrequency },
-            { amp: this.state.roadVibration, freq: this.state.roadFrequency }
+            { amp: this.state.roadVibration, freq: this.state.roadFrequency },
         ];
 
         let maxVib = { amp: 0, freq: 0 };
         vibrations.forEach(v => {
-            if (v.amp > maxVib.amp) maxVib = v;
+            if (v.amp > maxVib.amp) {
+                maxVib = v;
+            }
         });
 
         // Smooth vibration output
@@ -518,7 +577,9 @@ export class ForceFeedbackSystem {
     }
 
     outputToDevice(delta) {
-        if (!this.isConnected) return;
+        if (!this.isConnected) {
+            return;
+        }
 
         // Gamepad Haptic Actuators API
         if (this.gamepad && this.hapticActuators.length > 0) {
@@ -541,7 +602,7 @@ export class ForceFeedbackSystem {
                 curbVibration: this.state.curbVibration,
                 absVibration: this.state.absVibration,
                 engineVibration: this.state.engineVibration,
-                roadVibration: this.state.roadVibration
+                roadVibration: this.state.roadVibration,
             });
         }
     }
@@ -560,12 +621,14 @@ export class ForceFeedbackSystem {
                 // Vibration actuator
                 const intensity = Math.min(this.outputVibration, 1.0);
                 const duration = 100; // ms
-                actuator.playEffect('dual-rumble', {
-                    startDelay: 0,
-                    duration: duration,
-                    weakMagnitude: intensity * 0.5,
-                    strongMagnitude: intensity
-                }).catch(() => {}); // Ignore errors
+                actuator
+                    .playEffect('dual-rumble', {
+                        startDelay: 0,
+                        duration: duration,
+                        weakMagnitude: intensity * 0.5,
+                        strongMagnitude: intensity,
+                    })
+                    .catch(() => {}); // Ignore errors
             }
         });
     }
@@ -582,17 +645,17 @@ export class ForceFeedbackSystem {
     createHIDReport() {
         // Generic HID force feedback report (simplified)
         // Real implementation needs device-specific descriptors
-        const torque = Math.round(this.outputTorque / this.options.maxTorque * 32767);
+        const torque = Math.round((this.outputTorque / this.options.maxTorque) * 32767);
         const vibration = Math.round(this.outputVibration * 32767);
         const frequency = Math.round(this.outputFrequency);
 
         // Create report buffer (format varies by device)
         const buffer = new ArrayBuffer(8);
         const view = new DataView(buffer);
-        view.setInt16(0, torque, true);      // Torque
-        view.setUint16(2, vibration, true);  // Vibration magnitude
-        view.setUint16(4, frequency, true);  // Frequency
-        view.setUint16(6, 0, true);          // Reserved
+        view.setInt16(0, torque, true); // Torque
+        view.setUint16(2, vibration, true); // Vibration magnitude
+        view.setUint16(4, frequency, true); // Frequency
+        view.setUint16(6, 0, true); // Reserved
         return new Uint8Array(buffer);
     }
 
@@ -627,7 +690,15 @@ export class ForceFeedbackSystem {
 
     // Settings
     setGain(effect, value) {
-        const gains = ['alignGain', 'slipGain', 'curbGain', 'collisionGain', 'absGain', 'engineGain', 'roadGain'];
+        const gains = [
+            'alignGain',
+            'slipGain',
+            'curbGain',
+            'collisionGain',
+            'absGain',
+            'engineGain',
+            'roadGain',
+        ];
         if (gains.includes(effect)) {
             this.options[effect] = THREE.MathUtils.clamp(value, 0, 3);
         }
@@ -652,7 +723,7 @@ export class ForceFeedbackSystem {
             output: {
                 torque: this.outputTorque,
                 vibration: this.outputVibration,
-                frequency: this.outputFrequency
+                frequency: this.outputFrequency,
             },
             effects: {
                 align: this.state.alignTorque,
@@ -661,8 +732,8 @@ export class ForceFeedbackSystem {
                 collision: this.state.collisionVibration,
                 abs: this.state.absVibration,
                 engine: this.state.engineVibration,
-                road: this.state.roadVibration
-            }
+                road: this.state.roadVibration,
+            },
         };
     }
 

@@ -26,7 +26,9 @@ export class GhostCar {
     }
 
     createMesh() {
-        if (!this.scene) return;
+        if (!this.scene) {
+            return;
+        }
         const group = new THREE.Group();
         group.name = `ghost_${this.id}`;
 
@@ -37,7 +39,7 @@ export class GhostCar {
             metalness: 0.8,
             roughness: 0.2,
             transparent: true,
-            opacity: 0.6
+            opacity: 0.6,
         });
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.castShadow = true;
@@ -49,7 +51,7 @@ export class GhostCar {
         const emissiveMat = new THREE.MeshBasicMaterial({
             color: this.color,
             transparent: true,
-            opacity: 0.3
+            opacity: 0.3,
         });
         const emissive = new THREE.Mesh(emissiveGeo, emissiveMat);
         group.add(emissive);
@@ -59,8 +61,10 @@ export class GhostCar {
         wheelGeo.rotateZ(Math.PI / 2);
         const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
         const wheelPositions = [
-            [-1.2, 0.35, 1.5], [1.2, 0.35, 1.5],
-            [-1.2, 0.35, -1.5], [1.2, 0.35, -1.5]
+            [-1.2, 0.35, 1.5],
+            [1.2, 0.35, 1.5],
+            [-1.2, 0.35, -1.5],
+            [1.2, 0.35, -1.5],
         ];
         wheelPositions.forEach((pos, i) => {
             const wheel = new THREE.Mesh(wheelGeo, wheelMat);
@@ -75,7 +79,9 @@ export class GhostCar {
     }
 
     update(delta) {
-        if (!this.active || this.finished || !this.mesh) return;
+        if (!this.active || this.finished || !this.mesh) {
+            return;
+        }
 
         this.currentFrame += delta * 60;
         const frameIndex = Math.floor(this.currentFrame);
@@ -96,10 +102,14 @@ export class GhostCar {
         this.position.z = frame.position.z + (nextFrame.position.z - frame.position.z) * t;
 
         if (frame.quaternion && nextFrame.quaternion) {
-            this.quaternion.x = frame.quaternion.x + (nextFrame.quaternion.x - frame.quaternion.x) * t;
-            this.quaternion.y = frame.quaternion.y + (nextFrame.quaternion.y - frame.quaternion.y) * t;
-            this.quaternion.z = frame.quaternion.z + (nextFrame.quaternion.z - frame.quaternion.z) * t;
-            this.quaternion.w = frame.quaternion.w + (nextFrame.quaternion.w - frame.quaternion.w) * t;
+            this.quaternion.x =
+                frame.quaternion.x + (nextFrame.quaternion.x - frame.quaternion.x) * t;
+            this.quaternion.y =
+                frame.quaternion.y + (nextFrame.quaternion.y - frame.quaternion.y) * t;
+            this.quaternion.z =
+                frame.quaternion.z + (nextFrame.quaternion.z - frame.quaternion.z) * t;
+            this.quaternion.w =
+                frame.quaternion.w + (nextFrame.quaternion.w - frame.quaternion.w) * t;
             this.quaternion.normalize();
         }
 
@@ -117,20 +127,28 @@ export class GhostCar {
         this.active = true;
         this.currentFrame = 0;
         this.finished = false;
-        if (this.mesh) this.mesh.visible = true;
+        if (this.mesh) {
+            this.mesh.visible = true;
+        }
     }
 
     stop() {
         this.active = false;
-        if (this.mesh) this.mesh.visible = false;
+        if (this.mesh) {
+            this.mesh.visible = false;
+        }
     }
 
     dispose() {
         if (this.mesh && this.scene) {
             this.scene.remove(this.mesh);
-            this.mesh.traverse((child) => {
-                if (child.geometry) child.geometry.dispose();
-                if (child.material) child.material.dispose();
+            this.mesh.traverse(child => {
+                if (child.geometry) {
+                    child.geometry.dispose();
+                }
+                if (child.material) {
+                    child.material.dispose();
+                }
             });
         }
     }
@@ -143,7 +161,7 @@ export class GhostManager {
         this.ghosts = [];
         this.options = {
             maxGhosts: options.maxGhosts || 3,
-            ...options
+            ...options,
         };
     }
 

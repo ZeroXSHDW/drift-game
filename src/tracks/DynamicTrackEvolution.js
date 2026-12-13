@@ -10,31 +10,31 @@ export class DynamicTrackEvolution {
             // Grid resolution (meters per cell)
             gridResolution: 5.0,
             // Rubber buildup
-            rubberDepositionRate: 0.001,      // per second at max slip
-            rubberMaxBuildup: 0.4,            // max grip multiplier from rubber
-            rubberFadeRate: 0.00001,          // natural fading per second
-            rubberTempSensitivity: 0.002,     // rubber effectiveness vs temp
+            rubberDepositionRate: 0.001, // per second at max slip
+            rubberMaxBuildup: 0.4, // max grip multiplier from rubber
+            rubberFadeRate: 0.00001, // natural fading per second
+            rubberTempSensitivity: 0.002, // rubber effectiveness vs temp
             // Marbles (loose rubber)
-            marbleFormationRate: 0.0005,      // off racing line
-            marbleMaxDepth: 0.15,             // grip reduction from marbles
-            marbleCleanupRate: 0.00002,       // marbles get cleaned by traffic
+            marbleFormationRate: 0.0005, // off racing line
+            marbleMaxDepth: 0.15, // grip reduction from marbles
+            marbleCleanupRate: 0.00002, // marbles get cleaned by traffic
             // Track temperature
-            baseTemp: 25,                     // °C ambient
-            tempSunMultiplier: 15,            // max temp increase from sun
-            tempShadowMultiplier: -5,         // temp decrease in shadow
-            tempRubberHeating: 0.5,           // °C per rubber deposition
-            tempCarHeating: 0.1,              // °C per car passing
-            tempDissipation: 0.01,            // cooling rate per second
-            tempConduction: 0.005,            // heat spread to neighbors
+            baseTemp: 25, // °C ambient
+            tempSunMultiplier: 15, // max temp increase from sun
+            tempShadowMultiplier: -5, // temp decrease in shadow
+            tempRubberHeating: 0.5, // °C per rubber deposition
+            tempCarHeating: 0.1, // °C per car passing
+            tempDissipation: 0.01, // cooling rate per second
+            tempConduction: 0.005, // heat spread to neighbors
             // Wet/Dry line
-            wetDryRate: 0.001,                // drying rate per second
-            wetLineWidth: 3.0,                // meters
+            wetDryRate: 0.001, // drying rate per second
+            wetLineWidth: 3.0, // meters
             // Visual
-            visualUpdateRate: 1.0,            // seconds between visual updates
+            visualUpdateRate: 1.0, // seconds between visual updates
             showRubber: true,
             showMarbles: true,
             showTemp: true,
-            ...options
+            ...options,
         };
 
         this.trackManager = null;
@@ -80,7 +80,13 @@ export class DynamicTrackEvolution {
         this.createVisualMeshes(scene);
 
         this.isInitialized = true;
-        console.log('DynamicTrackEvolution initialized:', this.gridWidth, 'x', this.gridHeight, 'cells');
+        console.log(
+            'DynamicTrackEvolution initialized:',
+            this.gridWidth,
+            'x',
+            this.gridHeight,
+            'cells'
+        );
     }
 
     calculateGridBounds() {
@@ -94,7 +100,10 @@ export class DynamicTrackEvolution {
         }
 
         // Get track bounds from spline or mesh
-        let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+        let minX = Infinity,
+            minZ = Infinity,
+            maxX = -Infinity,
+            maxZ = -Infinity;
 
         if (track.spline && track.spline.points) {
             track.spline.points.forEach(p => {
@@ -105,17 +114,24 @@ export class DynamicTrackEvolution {
             });
         } else if (track.mesh) {
             const box = new THREE.Box3().setFromObject(track.mesh);
-            minX = box.min.x; minZ = box.min.z;
-            maxX = box.max.x; maxZ = box.max.z;
+            minX = box.min.x;
+            minZ = box.min.z;
+            maxX = box.max.x;
+            maxZ = box.max.z;
         } else {
             // Default
-            minX = -500; minZ = -500; maxX = 500; maxZ = 500;
+            minX = -500;
+            minZ = -500;
+            maxX = 500;
+            maxZ = 500;
         }
 
         // Add padding
         const padding = 50;
-        minX -= padding; minZ -= padding;
-        maxX += padding; maxZ += padding;
+        minX -= padding;
+        minZ -= padding;
+        maxX += padding;
+        maxZ += padding;
 
         // Align to grid
         this.gridOrigin.set(
@@ -134,16 +150,16 @@ export class DynamicTrackEvolution {
 
         for (let i = 0; i < cells; i++) {
             this.grid[i] = {
-                rubber: 0,           // 0-1 rubber buildup
-                marbles: 0,          // 0-1 marble coverage
+                rubber: 0, // 0-1 rubber buildup
+                marbles: 0, // 0-1 marble coverage
                 temperature: this.options.baseTemp, // °C
-                wetness: 0,          // 0-1 surface wetness
-                gripMult: 1.0,       // calculated grip multiplier
-                lastUpdated: 0,      // timestamp
+                wetness: 0, // 0-1 surface wetness
+                gripMult: 1.0, // calculated grip multiplier
+                lastUpdated: 0, // timestamp
                 // Visual
                 rubberColor: 0,
                 marbleColor: 0,
-                tempColor: 0
+                tempColor: 0,
             };
         }
     }
@@ -151,7 +167,9 @@ export class DynamicTrackEvolution {
     getCellIndex(x, z) {
         const gx = Math.floor((x - this.gridOrigin.x) / this.cellSize);
         const gz = Math.floor((z - this.gridOrigin.z) / this.cellSize);
-        if (gx < 0 || gx >= this.gridWidth || gz < 0 || gz >= this.gridHeight) return -1;
+        if (gx < 0 || gx >= this.gridWidth || gz < 0 || gz >= this.gridHeight) {
+            return -1;
+        }
         return gz * this.gridWidth + gx;
     }
 
@@ -165,7 +183,7 @@ export class DynamicTrackEvolution {
         const gx = index % this.gridWidth;
         return {
             x: this.gridOrigin.x + gx * this.cellSize + this.cellSize / 2,
-            z: this.gridOrigin.z + gz * this.cellSize + this.cellSize / 2
+            z: this.gridOrigin.z + gz * this.cellSize + this.cellSize / 2,
         };
     }
 
@@ -183,11 +201,14 @@ export class DynamicTrackEvolution {
             opacity: 0.6,
             depthWrite: false,
             roughness: 0.9,
-            metalness: 0.1
+            metalness: 0.1,
         });
         this.rubberMesh = new THREE.InstancedMesh(geometry, rubberMaterial, cellCount);
         this.rubberMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        this.rubberMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cellCount * 3), 3);
+        this.rubberMesh.instanceColor = new THREE.InstancedBufferAttribute(
+            new Float32Array(cellCount * 3),
+            3
+        );
         this.rubberMesh.frustumCulled = false;
         this.visualGroup.add(this.rubberMesh);
 
@@ -198,11 +219,14 @@ export class DynamicTrackEvolution {
             opacity: 0.4,
             depthWrite: false,
             roughness: 0.8,
-            metalness: 0.0
+            metalness: 0.0,
         });
         this.marbleMesh = new THREE.InstancedMesh(geometry, marbleMaterial, cellCount);
         this.marbleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        this.marbleMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cellCount * 3), 3);
+        this.marbleMesh.instanceColor = new THREE.InstancedBufferAttribute(
+            new Float32Array(cellCount * 3),
+            3
+        );
         this.marbleMesh.frustumCulled = false;
         this.visualGroup.add(this.marbleMesh);
 
@@ -212,13 +236,16 @@ export class DynamicTrackEvolution {
             opacity: 0.3,
             depthWrite: false,
             vertexColors: true,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
         this.tempMesh = new THREE.InstancedMesh(geometry, tempMaterial, cellCount);
         this.tempMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         // InstancedMesh only creates instanceColor lazily inside setColorAt();
         // updateVisuals() writes this array directly, so allocate it up front.
-        this.tempMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cellCount * 3), 3);
+        this.tempMesh.instanceColor = new THREE.InstancedBufferAttribute(
+            new Float32Array(cellCount * 3),
+            3
+        );
         this.tempMesh.frustumCulled = false;
         this.visualGroup.add(this.tempMesh);
 
@@ -240,7 +267,9 @@ export class DynamicTrackEvolution {
     }
 
     update(delta, vehicles = []) {
-        if (!this.options.enabled || !this.isInitialized) return;
+        if (!this.options.enabled || !this.isInitialized) {
+            return;
+        }
 
         // Update from vehicles (rubber deposition, heating)
         vehicles.forEach(v => this.processVehicle(v, delta));
@@ -260,27 +289,38 @@ export class DynamicTrackEvolution {
     }
 
     processVehicle(vehicle, delta) {
-        if (!vehicle.wheels) return;
+        if (!vehicle.wheels) {
+            return;
+        }
 
         ['fl', 'fr', 'rl', 'rr'].forEach(key => {
             const wheel = vehicle.wheels[key];
-            if (!wheel.contact) return;
-            
-            if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+            if (!wheel.contact) {
+                return;
+            }
 
-            const wheelPos = vehicle.wheelPositions[key].clone()
+            if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) {
+                return;
+            }
+
+            const wheelPos = vehicle.wheelPositions[key]
+                .clone()
                 .applyQuaternion(vehicle.quaternion)
                 .add(vehicle.position);
 
             const idx = this.getCellIndex(wheelPos.x, wheelPos.z);
-            if (idx < 0) return;
+            if (idx < 0) {
+                return;
+            }
 
             const cell = this.grid[idx];
             const speed = vehicle.velocity.length();
             const speedKmh = speed * 3.6;
 
             // Only deposit at speed
-            if (speedKmh < 30) return;
+            if (speedKmh < 30) {
+                return;
+            }
 
             // Calculate slip
             const slipAngle = Math.abs(wheel.slipAngle || 0);
@@ -290,7 +330,8 @@ export class DynamicTrackEvolution {
             // Rubber deposition (mainly rear wheels when drifting)
             const isRear = key.startsWith('r');
             const driftFactor = isRear ? 1.5 : 0.3;
-            const rubberAmount = combinedSlip * driftFactor * this.options.rubberDepositionRate * delta;
+            const rubberAmount =
+                combinedSlip * driftFactor * this.options.rubberDepositionRate * delta;
 
             if (rubberAmount > 0) {
                 cell.rubber = Math.min(this.options.rubberMaxBuildup, cell.rubber + rubberAmount);
@@ -305,7 +346,8 @@ export class DynamicTrackEvolution {
             const onRacingLine = surfaceProps?.isRacingLine || false;
 
             if (!onRacingLine && combinedSlip > 0.5) {
-                const marbleAmount = (combinedSlip - 0.5) * this.options.marbleFormationRate * delta;
+                const marbleAmount =
+                    (combinedSlip - 0.5) * this.options.marbleFormationRate * delta;
                 cell.marbles = Math.min(this.options.marbleMaxDepth, cell.marbles + marbleAmount);
                 this.dirtyCells.add(idx);
             }
@@ -361,7 +403,7 @@ export class DynamicTrackEvolution {
         grip *= tempFactor;
 
         // Wetness reduces grip
-        grip *= (1.0 - cell.wetness * 0.7); // -70% when fully wet
+        grip *= 1.0 - cell.wetness * 0.7; // -70% when fully wet
 
         cell.gripMult = THREE.MathUtils.clamp(grip, 0.1, 2.0);
     }
@@ -379,7 +421,10 @@ export class DynamicTrackEvolution {
 
                 // 4-connected neighbors
                 const neighbors = [
-                    [gx-1, gz], [gx+1, gz], [gx, gz-1], [gx, gz+1]
+                    [gx - 1, gz],
+                    [gx + 1, gz],
+                    [gx, gz - 1],
+                    [gx, gz + 1],
                 ];
 
                 neighbors.forEach(([nx, nz]) => {
@@ -397,13 +442,22 @@ export class DynamicTrackEvolution {
         // Apply with conduction factor
         for (let i = 0; i < this.grid.length; i++) {
             const cell = this.grid[i];
-            cell.temperature += (newTemps[i] - cell.temperature) * this.options.tempConduction * delta;
+            cell.temperature +=
+                (newTemps[i] - cell.temperature) * this.options.tempConduction * delta;
         }
     }
 
     updateVisuals() {
-        if (!this.rubberMesh || !this.marbleMesh || !this.tempMesh) return;
-        if (!this.rubberMesh.instanceColor || !this.marbleMesh.instanceColor || !this.tempMesh.instanceColor) return;
+        if (!this.rubberMesh || !this.marbleMesh || !this.tempMesh) {
+            return;
+        }
+        if (
+            !this.rubberMesh.instanceColor ||
+            !this.marbleMesh.instanceColor ||
+            !this.tempMesh.instanceColor
+        ) {
+            return;
+        }
 
         const rubberColor = new THREE.Color();
         const marbleColor = new THREE.Color();
@@ -412,7 +466,11 @@ export class DynamicTrackEvolution {
         this.grid.forEach((cell, i) => {
             // Rubber color (darker with more rubber)
             if (this.options.showRubber && cell.rubber > 0.01) {
-                const intensity = THREE.MathUtils.clamp(cell.rubber / this.options.rubberMaxBuildup, 0, 1);
+                const intensity = THREE.MathUtils.clamp(
+                    cell.rubber / this.options.rubberMaxBuildup,
+                    0,
+                    1
+                );
                 rubberColor.setHSL(0, 0, 0.1 + intensity * 0.15); // Dark gray to black
                 rubberColor.toArray(this.rubberMesh.instanceColor.array, i * 3);
                 this.rubberMesh.setColorAt(i, rubberColor);
@@ -423,7 +481,11 @@ export class DynamicTrackEvolution {
 
             // Marble color (lighter gray)
             if (this.options.showMarbles && cell.marbles > 0.01) {
-                const intensity = THREE.MathUtils.clamp(cell.marbles / this.options.marbleMaxDepth, 0, 1);
+                const intensity = THREE.MathUtils.clamp(
+                    cell.marbles / this.options.marbleMaxDepth,
+                    0,
+                    1
+                );
                 marbleColor.setHSL(0, 0, 0.3 + intensity * 0.2); // Light to medium gray
                 marbleColor.toArray(this.marbleMesh.instanceColor.array, i * 3);
                 this.marbleMesh.setColorAt(i, marbleColor);
@@ -437,10 +499,18 @@ export class DynamicTrackEvolution {
                 const tempNorm = THREE.MathUtils.clamp((cell.temperature - 10) / 60, 0, 1); // 10-70°C
                 // Blue(0) -> Cyan(0.25) -> Green(0.33) -> Yellow(0.5) -> Red(1)
                 let hue;
-                if (tempNorm < 0.25) hue = 0.55 + tempNorm * 0.2; // Blue to cyan
-                else if (tempNorm < 0.5) hue = 0.33 - (tempNorm - 0.25) * 0.52; // Cyan to green
-                else if (tempNorm < 0.75) hue = 0.17 - (tempNorm - 0.5) * 0.34; // Green to yellow
-                else hue = 0 - (tempNorm - 0.75) * 0.67; // Yellow to red (hue 0)
+                if (tempNorm < 0.25) {
+                    hue = 0.55 + tempNorm * 0.2;
+                } // Blue to cyan
+                else if (tempNorm < 0.5) {
+                    hue = 0.33 - (tempNorm - 0.25) * 0.52;
+                } // Cyan to green
+                else if (tempNorm < 0.75) {
+                    hue = 0.17 - (tempNorm - 0.5) * 0.34;
+                } // Green to yellow
+                else {
+                    hue = 0 - (tempNorm - 0.75) * 0.67;
+                } // Yellow to red (hue 0)
                 tempColor.setHSL(hue, 0.8, 0.5);
                 tempColor.toArray(this.tempMesh.instanceColor.array, i * 3);
                 this.tempMesh.setColorAt(i, tempColor);
@@ -460,7 +530,15 @@ export class DynamicTrackEvolution {
 
     getSurfaceProperties(x, z) {
         const cell = this.getCell(x, z);
-        if (!cell) return { grip: 1.0, rubber: 0, marbles: 0, temperature: this.options.baseTemp, wetness: 0 };
+        if (!cell) {
+            return {
+                grip: 1.0,
+                rubber: 0,
+                marbles: 0,
+                temperature: this.options.baseTemp,
+                wetness: 0,
+            };
+        }
 
         return {
             grip: cell.gripMult,
@@ -468,7 +546,7 @@ export class DynamicTrackEvolution {
             marbles: cell.marbles,
             temperature: cell.temperature,
             wetness: cell.wetness,
-            isRacingLine: cell.rubber > 0.1 // Heavily rubbered = racing line
+            isRacingLine: cell.rubber > 0.1, // Heavily rubbered = racing line
         };
     }
 
@@ -505,8 +583,8 @@ export class DynamicTrackEvolution {
                 r: c.rubber,
                 m: c.marbles,
                 t: c.temperature,
-                w: c.wetness
-            }))
+                w: c.wetness,
+            })),
         };
         return JSON.stringify(data);
     }

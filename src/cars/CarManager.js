@@ -47,175 +47,775 @@ export class CarManager {
     defineCars() {
         this.cars = {
             charger: {
-                id: 'charger', name: '1969 Dodge Charger R/T',
-                category: 'Muscle Car', drivetrain: 'RWD',
-                specs: { mass: 1760, power: 375, torque: 480, maxPowerRPM: 6000, maxTorqueRPM: 4500, redline: 6500, dragCoefficient: 0.32, downforceCoefficient: 0.08, frontalArea: 2.3, tireGrip: 1.15, tireStiffness: 28, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.92, torsionalRigidity: 19500 },
-                color: 0x000000, secondaryColor: 0x660000, wheelColor: 0x222222, brakeColor: 0xff0000,
+                id: 'charger',
+                name: '1969 Dodge Charger R/T',
+                category: 'Muscle Car',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1760,
+                    power: 375,
+                    torque: 480,
+                    maxPowerRPM: 6000,
+                    maxTorqueRPM: 4500,
+                    redline: 6500,
+                    dragCoefficient: 0.32,
+                    downforceCoefficient: 0.08,
+                    frontalArea: 2.3,
+                    tireGrip: 1.15,
+                    tireStiffness: 28,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 0.92,
+                    torsionalRigidity: 19500,
+                },
+                color: 0x000000,
+                secondaryColor: 0x660000,
+                wheelColor: 0x222222,
+                brakeColor: 0xff0000,
                 bodyType: 'muscle',
-                paint: { metallic: 0.92, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08 },
-                description: 'Iconic American muscle. Big V8, rear-wheel drive, and a legendary drift silhouette.',
-                engineSound: { type: 'v8', cylinders: 8, idleRpm: 650, redline: 6500, character: 'deep_rumble', exhaustNote: 'loud', turboWhistle: false, gearWhine: 0.15 }
+                paint: {
+                    metallic: 0.92,
+                    roughness: 0.12,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.08,
+                },
+                description:
+                    'Iconic American muscle. Big V8, rear-wheel drive, and a legendary drift silhouette.',
+                engineSound: {
+                    type: 'v8',
+                    cylinders: 8,
+                    idleRpm: 650,
+                    redline: 6500,
+                    character: 'deep_rumble',
+                    exhaustNote: 'loud',
+                    turboWhistle: false,
+                    gearWhine: 0.15,
+                },
             },
             nissan_370z: {
-                id: 'nissan_370z', name: 'Nissan 370Z Nismo',
-                category: 'Sports Coupe', drivetrain: 'RWD',
-                specs: { mass: 1520, power: 257, torque: 374, maxPowerRPM: 7000, maxTorqueRPM: 5200, redline: 7500, dragCoefficient: 0.30, downforceCoefficient: 0.15, frontalArea: 2.1, tireGrip: 1.2, tireStiffness: 26, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.95, torsionalRigidity: 17000 },
-                color: 0xff6600, secondaryColor: 0x000000, wheelColor: 0x222222, brakeColor: 0xff6600,
+                id: 'nissan_370z',
+                name: 'Nissan 370Z Nismo',
+                category: 'Sports Coupe',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1520,
+                    power: 257,
+                    torque: 374,
+                    maxPowerRPM: 7000,
+                    maxTorqueRPM: 5200,
+                    redline: 7500,
+                    dragCoefficient: 0.3,
+                    downforceCoefficient: 0.15,
+                    frontalArea: 2.1,
+                    tireGrip: 1.2,
+                    tireStiffness: 26,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 0.95,
+                    torsionalRigidity: 17000,
+                },
+                color: 0xff6600,
+                secondaryColor: 0x000000,
+                wheelColor: 0x222222,
+                brakeColor: 0xff6600,
                 bodyType: 'coupe',
-                paint: { metallic: 0.88, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.14 },
+                paint: {
+                    metallic: 0.88,
+                    roughness: 0.16,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.14,
+                },
                 description: 'Classic Z-car. High-revving NA V6, legendary drift pedigree.',
-                engineSound: { type: 'v6', cylinders: 6, idleRpm: 750, redline: 7500, character: 'raspy', exhaustNote: 'sport', turboWhistle: false, gearWhine: 0.1 }
+                engineSound: {
+                    type: 'v6',
+                    cylinders: 6,
+                    idleRpm: 750,
+                    redline: 7500,
+                    character: 'raspy',
+                    exhaustNote: 'sport',
+                    turboWhistle: false,
+                    gearWhine: 0.1,
+                },
             },
             toyota_gr86: {
-                id: 'toyota_gr86', name: 'Toyota GR86',
-                category: 'Sports Coupe', drivetrain: 'RWD',
-                specs: { mass: 1270, power: 171, torque: 250, maxPowerRPM: 7000, maxTorqueRPM: 3700, redline: 7500, dragCoefficient: 0.29, downforceCoefficient: 0.10, frontalArea: 2.0, tireGrip: 1.15, tireStiffness: 24, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.96, torsionalRigidity: 15000 },
-                color: 0xff3366, secondaryColor: 0x111111, wheelColor: 0x333333, brakeColor: 0xff3366,
+                id: 'toyota_gr86',
+                name: 'Toyota GR86',
+                category: 'Sports Coupe',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1270,
+                    power: 171,
+                    torque: 250,
+                    maxPowerRPM: 7000,
+                    maxTorqueRPM: 3700,
+                    redline: 7500,
+                    dragCoefficient: 0.29,
+                    downforceCoefficient: 0.1,
+                    frontalArea: 2.0,
+                    tireGrip: 1.15,
+                    tireStiffness: 24,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 0.96,
+                    torsionalRigidity: 15000,
+                },
+                color: 0xff3366,
+                secondaryColor: 0x111111,
+                wheelColor: 0x333333,
+                brakeColor: 0xff3366,
                 bodyType: 'coupe',
-                paint: { metallic: 0.85, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.16 },
+                paint: {
+                    metallic: 0.85,
+                    roughness: 0.18,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.16,
+                },
                 description: 'Lightweight, balanced, affordable. The modern drift king.',
-                engineSound: { type: 'boxer4', cylinders: 4, idleRpm: 800, redline: 7500, character: 'boxer_rumble', exhaustNote: 'sport', turboWhistle: false, gearWhine: 0.08 }
+                engineSound: {
+                    type: 'boxer4',
+                    cylinders: 4,
+                    idleRpm: 800,
+                    redline: 7500,
+                    character: 'boxer_rumble',
+                    exhaustNote: 'sport',
+                    turboWhistle: false,
+                    gearWhine: 0.08,
+                },
             },
             mazda_mx5: {
-                id: 'mazda_mx5', name: 'Mazda MX-5 Miata ND2',
-                category: 'Roadster', drivetrain: 'RWD',
-                specs: { mass: 1060, power: 135, torque: 205, maxPowerRPM: 7000, maxTorqueRPM: 4000, redline: 7500, dragCoefficient: 0.32, downforceCoefficient: 0.05, frontalArea: 1.9, tireGrip: 1.1, tireStiffness: 22, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.98, torsionalRigidity: 12000 },
-                color: 0xcc0000, secondaryColor: 0x000000, wheelColor: 0x444444, brakeColor: 0xcc0000,
+                id: 'mazda_mx5',
+                name: 'Mazda MX-5 Miata ND2',
+                category: 'Roadster',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1060,
+                    power: 135,
+                    torque: 205,
+                    maxPowerRPM: 7000,
+                    maxTorqueRPM: 4000,
+                    redline: 7500,
+                    dragCoefficient: 0.32,
+                    downforceCoefficient: 0.05,
+                    frontalArea: 1.9,
+                    tireGrip: 1.1,
+                    tireStiffness: 22,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 0.98,
+                    torsionalRigidity: 12000,
+                },
+                color: 0xcc0000,
+                secondaryColor: 0x000000,
+                wheelColor: 0x444444,
+                brakeColor: 0xcc0000,
                 bodyType: 'roadster',
-                paint: { metallic: 0.87, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
+                paint: {
+                    metallic: 0.87,
+                    roughness: 0.15,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.13,
+                },
                 description: 'Ultra-light, perfect balance. Momentum drifting at its finest.',
-                engineSound: { type: 'inline4', cylinders: 4, idleRpm: 800, redline: 7500, character: 'high_revving', exhaustNote: 'crisp', turboWhistle: false, gearWhine: 0.05 }
+                engineSound: {
+                    type: 'inline4',
+                    cylinders: 4,
+                    idleRpm: 800,
+                    redline: 7500,
+                    character: 'high_revving',
+                    exhaustNote: 'crisp',
+                    turboWhistle: false,
+                    gearWhine: 0.05,
+                },
             },
             nissan_gt_r: {
-                id: 'nissan_gt_r', name: 'Nissan GT-R R35',
-                category: 'Supercar', drivetrain: 'AWD',
-                specs: { mass: 1745, power: 419, torque: 633, maxPowerRPM: 6400, maxTorqueRPM: 3200, redline: 7000, dragCoefficient: 0.26, downforceCoefficient: 0.28, frontalArea: 2.0, tireGrip: 1.45, tireStiffness: 32, diffType: 'awd', hasTurbo: true, maxBoost: 1.4, chassisFlex: 0.95, torsionalRigidity: 28000 },
-                color: 0xb70000, secondaryColor: 0x1a1a1a, wheelColor: 0x0a0a0a, brakeColor: 0xb70000,
+                id: 'nissan_gt_r',
+                name: 'Nissan GT-R R35',
+                category: 'Supercar',
+                drivetrain: 'AWD',
+                specs: {
+                    mass: 1745,
+                    power: 419,
+                    torque: 633,
+                    maxPowerRPM: 6400,
+                    maxTorqueRPM: 3200,
+                    redline: 7000,
+                    dragCoefficient: 0.26,
+                    downforceCoefficient: 0.28,
+                    frontalArea: 2.0,
+                    tireGrip: 1.45,
+                    tireStiffness: 32,
+                    diffType: 'awd',
+                    hasTurbo: true,
+                    maxBoost: 1.4,
+                    chassisFlex: 0.95,
+                    torsionalRigidity: 28000,
+                },
+                color: 0xb70000,
+                secondaryColor: 0x1a1a1a,
+                wheelColor: 0x0a0a0a,
+                brakeColor: 0xb70000,
                 bodyType: 'coupe',
                 paint: { metallic: 0.96, roughness: 0.1, clearcoat: 1.0, clearcoatRoughness: 0.06 },
-                description: 'Godzilla. AWD launch control, telemetry-driven precision, ultimate grip.',
-                engineSound: { type: 'v6_turbo', cylinders: 6, idleRpm: 700, redline: 7000, character: 'mechanical_growl', exhaustNote: 'aggressive', turboWhistle: true, gearWhine: 0.25 }
+                description:
+                    'Godzilla. AWD launch control, telemetry-driven precision, ultimate grip.',
+                engineSound: {
+                    type: 'v6_turbo',
+                    cylinders: 6,
+                    idleRpm: 700,
+                    redline: 7000,
+                    character: 'mechanical_growl',
+                    exhaustNote: 'aggressive',
+                    turboWhistle: true,
+                    gearWhine: 0.25,
+                },
             },
             toyota_supra: {
-                id: 'toyota_supra', name: 'Toyota Supra Mk4',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 1470, power: 235, torque: 427, maxPowerRPM: 5600, maxTorqueRPM: 4000, redline: 7000, dragCoefficient: 0.31, downforceCoefficient: 0.18, frontalArea: 2.0, tireGrip: 1.25, tireStiffness: 28, diffType: 'lsd', hasTurbo: true, maxBoost: 1.0, chassisFlex: 0.9, torsionalRigidity: 20000 },
-                color: 0xffcc00, secondaryColor: 0x111111, wheelColor: 0x222222, brakeColor: 0xffcc00,
+                id: 'toyota_supra',
+                name: 'Toyota Supra Mk4',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1470,
+                    power: 235,
+                    torque: 427,
+                    maxPowerRPM: 5600,
+                    maxTorqueRPM: 4000,
+                    redline: 7000,
+                    dragCoefficient: 0.31,
+                    downforceCoefficient: 0.18,
+                    frontalArea: 2.0,
+                    tireGrip: 1.25,
+                    tireStiffness: 28,
+                    diffType: 'lsd',
+                    hasTurbo: true,
+                    maxBoost: 1.0,
+                    chassisFlex: 0.9,
+                    torsionalRigidity: 20000,
+                },
+                color: 0xffcc00,
+                secondaryColor: 0x111111,
+                wheelColor: 0x222222,
+                brakeColor: 0xffcc00,
                 bodyType: 'coupe',
                 paint: { metallic: 0.9, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.11 },
-                description: 'Legendary 2JZ inline-6. Tuner favorite with endless aftermarket potential.',
-                engineSound: { type: 'inline6_turbo', cylinders: 6, idleRpm: 750, redline: 7000, character: 'smooth_growl', exhaustNote: 'legendary', turboWhistle: true, gearWhine: 0.15 }
+                description:
+                    'Legendary 2JZ inline-6. Tuner favorite with endless aftermarket potential.',
+                engineSound: {
+                    type: 'inline6_turbo',
+                    cylinders: 6,
+                    idleRpm: 750,
+                    redline: 7000,
+                    character: 'smooth_growl',
+                    exhaustNote: 'legendary',
+                    turboWhistle: true,
+                    gearWhine: 0.15,
+                },
             },
             mazda_rx7: {
-                id: 'mazda_rx7', name: 'Mazda RX-7 FD',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 1280, power: 182, torque: 213, maxPowerRPM: 6500, maxTorqueRPM: 5000, redline: 8000, dragCoefficient: 0.30, downforceCoefficient: 0.15, frontalArea: 1.8, tireGrip: 1.2, tireStiffness: 26, diffType: 'lsd', hasTurbo: true, maxBoost: 0.8, chassisFlex: 0.92, torsionalRigidity: 16000 },
-                color: 0xff0000, secondaryColor: 0x000000, wheelColor: 0x444444, brakeColor: 0xff0000,
+                id: 'mazda_rx7',
+                name: 'Mazda RX-7 FD',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1280,
+                    power: 182,
+                    torque: 213,
+                    maxPowerRPM: 6500,
+                    maxTorqueRPM: 5000,
+                    redline: 8000,
+                    dragCoefficient: 0.3,
+                    downforceCoefficient: 0.15,
+                    frontalArea: 1.8,
+                    tireGrip: 1.2,
+                    tireStiffness: 26,
+                    diffType: 'lsd',
+                    hasTurbo: true,
+                    maxBoost: 0.8,
+                    chassisFlex: 0.92,
+                    torsionalRigidity: 16000,
+                },
+                color: 0xff0000,
+                secondaryColor: 0x000000,
+                wheelColor: 0x444444,
+                brakeColor: 0xff0000,
                 bodyType: 'coupe',
-                paint: { metallic: 0.87, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
+                paint: {
+                    metallic: 0.87,
+                    roughness: 0.15,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.13,
+                },
                 description: 'Rotary engine wail. Lightweight, balanced, perfect drift machine.',
-                engineSound: { type: 'rotary', cylinders: 2, idleRpm: 900, redline: 8000, character: 'rotary_scream', exhaustNote: 'unique', turboWhistle: true, gearWhine: 0.1 }
+                engineSound: {
+                    type: 'rotary',
+                    cylinders: 2,
+                    idleRpm: 900,
+                    redline: 8000,
+                    character: 'rotary_scream',
+                    exhaustNote: 'unique',
+                    turboWhistle: true,
+                    gearWhine: 0.1,
+                },
             },
             toyota_ae86: {
-                id: 'toyota_ae86', name: 'Toyota AE86 Sprinter Trueno',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 940, power: 128, torque: 152, maxPowerRPM: 6600, maxTorqueRPM: 5200, redline: 7800, dragCoefficient: 0.36, downforceCoefficient: 0.02, frontalArea: 1.8, tireGrip: 1.0, tireStiffness: 18, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 1.0, torsionalRigidity: 9000 },
-                color: 0xf5f5f0, secondaryColor: 0x111111, wheelColor: 0x555555, brakeColor: 0xf5f5f0,
+                id: 'toyota_ae86',
+                name: 'Toyota AE86 Sprinter Trueno',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 940,
+                    power: 128,
+                    torque: 152,
+                    maxPowerRPM: 6600,
+                    maxTorqueRPM: 5200,
+                    redline: 7800,
+                    dragCoefficient: 0.36,
+                    downforceCoefficient: 0.02,
+                    frontalArea: 1.8,
+                    tireGrip: 1.0,
+                    tireStiffness: 18,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 1.0,
+                    torsionalRigidity: 9000,
+                },
+                color: 0xf5f5f0,
+                secondaryColor: 0x111111,
+                wheelColor: 0x555555,
+                brakeColor: 0xf5f5f0,
                 bodyType: 'coupe',
                 paint: { metallic: 0.82, roughness: 0.2, clearcoat: 1.0, clearcoatRoughness: 0.18 },
-                description: 'The tofu-delivery legend. Featherweight, low-grip, pure momentum drifting. Tsuchiya-approved.',
-                engineSound: { type: 'inline4', cylinders: 4, idleRpm: 850, redline: 7800, character: 'high_revving', exhaustNote: 'crisp', turboWhistle: false, gearWhine: 0.05 }
+                description:
+                    'The tofu-delivery legend. Featherweight, low-grip, pure momentum drifting. Tsuchiya-approved.',
+                engineSound: {
+                    type: 'inline4',
+                    cylinders: 4,
+                    idleRpm: 850,
+                    redline: 7800,
+                    character: 'high_revving',
+                    exhaustNote: 'crisp',
+                    turboWhistle: false,
+                    gearWhine: 0.05,
+                },
             },
             nissan_silvia: {
-                id: 'nissan_silvia', name: 'Nissan Silvia S15 Spec-R',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 1200, power: 247, torque: 275, maxPowerRPM: 6400, maxTorqueRPM: 4800, redline: 7500, dragCoefficient: 0.32, downforceCoefficient: 0.08, frontalArea: 1.9, tireGrip: 1.18, tireStiffness: 25, diffType: 'lsd', hasTurbo: true, maxBoost: 0.9, chassisFlex: 0.94, torsionalRigidity: 14500 },
-                color: 0x2244cc, secondaryColor: 0x0a0a0a, wheelColor: 0x333333, brakeColor: 0x2244cc,
+                id: 'nissan_silvia',
+                name: 'Nissan Silvia S15 Spec-R',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1200,
+                    power: 247,
+                    torque: 275,
+                    maxPowerRPM: 6400,
+                    maxTorqueRPM: 4800,
+                    redline: 7500,
+                    dragCoefficient: 0.32,
+                    downforceCoefficient: 0.08,
+                    frontalArea: 1.9,
+                    tireGrip: 1.18,
+                    tireStiffness: 25,
+                    diffType: 'lsd',
+                    hasTurbo: true,
+                    maxBoost: 0.9,
+                    chassisFlex: 0.94,
+                    torsionalRigidity: 14500,
+                },
+                color: 0x2244cc,
+                secondaryColor: 0x0a0a0a,
+                wheelColor: 0x333333,
+                brakeColor: 0x2244cc,
                 bodyType: 'coupe',
-                paint: { metallic: 0.89, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
-                description: 'The drift silhouette. SR20DET turbo, short wheelbase, instant angle. Pro drift staple.',
-                engineSound: { type: 'inline4_turbo', cylinders: 4, idleRpm: 800, redline: 7500, character: 'turbo_whistle', exhaustNote: 'aggressive', turboWhistle: true, gearWhine: 0.12 }
+                paint: {
+                    metallic: 0.89,
+                    roughness: 0.15,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.13,
+                },
+                description:
+                    'The drift silhouette. SR20DET turbo, short wheelbase, instant angle. Pro drift staple.',
+                engineSound: {
+                    type: 'inline4_turbo',
+                    cylinders: 4,
+                    idleRpm: 800,
+                    redline: 7500,
+                    character: 'turbo_whistle',
+                    exhaustNote: 'aggressive',
+                    turboWhistle: true,
+                    gearWhine: 0.12,
+                },
             },
             bmw_m3: {
-                id: 'bmw_m3', name: 'BMW M3 E92',
-                category: 'German Tuner', drivetrain: 'RWD',
-                specs: { mass: 1480, power: 414, torque: 440, maxPowerRPM: 8300, maxTorqueRPM: 3700, redline: 8200, dragCoefficient: 0.28, downforceCoefficient: 0.12, frontalArea: 2.1, tireGrip: 1.22, tireStiffness: 27, diffType: 'lsd', hasTurbo: true, maxBoost: 0.7, chassisFlex: 0.97, torsionalRigidity: 25000 },
-                color: 0x0066cc, secondaryColor: 0x1a1a1a, wheelColor: 0x444444, brakeColor: 0x0066cc,
+                id: 'bmw_m3',
+                name: 'BMW M3 E92',
+                category: 'German Tuner',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1480,
+                    power: 414,
+                    torque: 440,
+                    maxPowerRPM: 8300,
+                    maxTorqueRPM: 3700,
+                    redline: 8200,
+                    dragCoefficient: 0.28,
+                    downforceCoefficient: 0.12,
+                    frontalArea: 2.1,
+                    tireGrip: 1.22,
+                    tireStiffness: 27,
+                    diffType: 'lsd',
+                    hasTurbo: true,
+                    maxBoost: 0.7,
+                    chassisFlex: 0.97,
+                    torsionalRigidity: 25000,
+                },
+                color: 0x0066cc,
+                secondaryColor: 0x1a1a1a,
+                wheelColor: 0x444444,
+                brakeColor: 0x0066cc,
                 bodyType: 'coupe',
-                paint: { metallic: 0.93, roughness: 0.11, clearcoat: 1.0, clearcoatRoughness: 0.09 },
-                description: 'German perfection. High-revving NA inline-6, precise steering, track-capable suspension. Timeless M aesthetic.',
-                engineSound: { type: 'v8', cylinders: 8, idleRpm: 700, redline: 8200, character: 'high_rev_v8', exhaustNote: 'race', turboWhistle: false, gearWhine: 0.2 }
+                paint: {
+                    metallic: 0.93,
+                    roughness: 0.11,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.09,
+                },
+                description:
+                    'German perfection. High-revving NA inline-6, precise steering, track-capable suspension. Timeless M aesthetic.',
+                engineSound: {
+                    type: 'v8',
+                    cylinders: 8,
+                    idleRpm: 700,
+                    redline: 8200,
+                    character: 'high_rev_v8',
+                    exhaustNote: 'race',
+                    turboWhistle: false,
+                    gearWhine: 0.2,
+                },
             },
             audi_s3: {
-                id: 'audi_s3', name: 'Audi S3 Sportback',
-                category: 'German Tuner', drivetrain: 'RWD',
-                specs: { mass: 1460, power: 300, torque: 380, maxPowerRPM: 5200, maxTorqueRPM: 4000, redline: 6800, dragCoefficient: 0.29, downforceCoefficient: 0.10, frontalArea: 2.05, tireGrip: 1.18, tireStiffness: 26, diffType: 'lsd', hasTurbo: true, maxBoost: 0.8, chassisFlex: 0.96, torsionalRigidity: 18500 },
-                color: 0x3399ff, secondaryColor: 0x1a1a1a, wheelColor: 0x333333, brakeColor: 0x3399ff,
+                id: 'audi_s3',
+                name: 'Audi S3 Sportback',
+                category: 'German Tuner',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1460,
+                    power: 300,
+                    torque: 380,
+                    maxPowerRPM: 5200,
+                    maxTorqueRPM: 4000,
+                    redline: 6800,
+                    dragCoefficient: 0.29,
+                    downforceCoefficient: 0.1,
+                    frontalArea: 2.05,
+                    tireGrip: 1.18,
+                    tireStiffness: 26,
+                    diffType: 'lsd',
+                    hasTurbo: true,
+                    maxBoost: 0.8,
+                    chassisFlex: 0.96,
+                    torsionalRigidity: 18500,
+                },
+                color: 0x3399ff,
+                secondaryColor: 0x1a1a1a,
+                wheelColor: 0x333333,
+                brakeColor: 0x3399ff,
                 bodyType: 'coupe',
                 paint: { metallic: 0.91, roughness: 0.13, clearcoat: 1.0, clearcoatRoughness: 0.1 },
-                description: 'German tuner profile. Turbo inline-5, precise handling, rally-inspired AWD heritage that shines on Tarmac.',
-                engineSound: { type: 'inline5_turbo', cylinders: 5, idleRpm: 750, redline: 6800, character: 'five_cylinder_growl', exhaustNote: 'rally', turboWhistle: true, gearWhine: 0.15 }
+                description:
+                    'German tuner profile. Turbo inline-5, precise handling, rally-inspired AWD heritage that shines on Tarmac.',
+                engineSound: {
+                    type: 'inline5_turbo',
+                    cylinders: 5,
+                    idleRpm: 750,
+                    redline: 6800,
+                    character: 'five_cylinder_growl',
+                    exhaustNote: 'rally',
+                    turboWhistle: true,
+                    gearWhine: 0.15,
+                },
             },
             nissan_180sx: {
-                id: 'nissan_180sx', name: 'Nissan 180SX Type X',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 1150, power: 202, torque: 275, maxPowerRPM: 6400, maxTorqueRPM: 4800, redline: 7200, dragCoefficient: 0.33, downforceCoefficient: 0.08, frontalArea: 1.9, tireGrip: 1.15, tireStiffness: 24, diffType: 'lsd', hasTurbo: true, maxBoost: 0.9, chassisFlex: 0.93, torsionalRigidity: 13500 },
-                color: 0x66aaff, secondaryColor: 0x111111, wheelColor: 0x333333, brakeColor: 0x66aaff,
+                id: 'nissan_180sx',
+                name: 'Nissan 180SX Type X',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1150,
+                    power: 202,
+                    torque: 275,
+                    maxPowerRPM: 6400,
+                    maxTorqueRPM: 4800,
+                    redline: 7200,
+                    dragCoefficient: 0.33,
+                    downforceCoefficient: 0.08,
+                    frontalArea: 1.9,
+                    tireGrip: 1.15,
+                    tireStiffness: 24,
+                    diffType: 'lsd',
+                    hasTurbo: true,
+                    maxBoost: 0.9,
+                    chassisFlex: 0.93,
+                    torsionalRigidity: 13500,
+                },
+                color: 0x66aaff,
+                secondaryColor: 0x111111,
+                wheelColor: 0x333333,
+                brakeColor: 0x66aaff,
                 bodyType: 'coupe',
-                paint: { metallic: 0.88, roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.14 },
-                description: 'S13 hatchback sibling to the Silvia. CA18DET/SR20DET turbo, pop-up headlights, drift culture icon.',
-                engineSound: { type: 'inline4_turbo', cylinders: 4, idleRpm: 850, redline: 7200, character: 'turbo_whistle', exhaustNote: 'aggressive', turboWhistle: true, gearWhine: 0.12 }
+                paint: {
+                    metallic: 0.88,
+                    roughness: 0.16,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.14,
+                },
+                description:
+                    'S13 hatchback sibling to the Silvia. CA18DET/SR20DET turbo, pop-up headlights, drift culture icon.',
+                engineSound: {
+                    type: 'inline4_turbo',
+                    cylinders: 4,
+                    idleRpm: 850,
+                    redline: 7200,
+                    character: 'turbo_whistle',
+                    exhaustNote: 'aggressive',
+                    turboWhistle: true,
+                    gearWhine: 0.12,
+                },
             },
             bmw_e30: {
-                id: 'bmw_e30', name: 'BMW M3 E30',
-                category: 'German Tuner', drivetrain: 'RWD',
-                specs: { mass: 1200, power: 192, torque: 240, maxPowerRPM: 6750, maxTorqueRPM: 4750, redline: 7200, dragCoefficient: 0.34, downforceCoefficient: 0.05, frontalArea: 1.95, tireGrip: 1.15, tireStiffness: 23, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.98, torsionalRigidity: 14000 },
-                color: 0x990000, secondaryColor: 0x000000, wheelColor: 0x444444, brakeColor: 0x990000,
+                id: 'bmw_e30',
+                name: 'BMW M3 E30',
+                category: 'German Tuner',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1200,
+                    power: 192,
+                    torque: 240,
+                    maxPowerRPM: 6750,
+                    maxTorqueRPM: 4750,
+                    redline: 7200,
+                    dragCoefficient: 0.34,
+                    downforceCoefficient: 0.05,
+                    frontalArea: 1.95,
+                    tireGrip: 1.15,
+                    tireStiffness: 23,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 0.98,
+                    torsionalRigidity: 14000,
+                },
+                color: 0x990000,
+                secondaryColor: 0x000000,
+                wheelColor: 0x444444,
+                brakeColor: 0x990000,
                 bodyType: 'sedan',
-                paint: { metallic: 0.85, roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.16 },
-                description: 'The original M3. S14 inline-4, boxy perfection, touring car legend. Raw analog driving.',
-                engineSound: { type: 'inline4', cylinders: 4, idleRpm: 850, redline: 7200, character: 'motorsport', exhaustNote: 'race', turboWhistle: false, gearWhine: 0.1 }
+                paint: {
+                    metallic: 0.85,
+                    roughness: 0.18,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.16,
+                },
+                description:
+                    'The original M3. S14 inline-4, boxy perfection, touring car legend. Raw analog driving.',
+                engineSound: {
+                    type: 'inline4',
+                    cylinders: 4,
+                    idleRpm: 850,
+                    redline: 7200,
+                    character: 'motorsport',
+                    exhaustNote: 'race',
+                    turboWhistle: false,
+                    gearWhine: 0.1,
+                },
             },
             mazda_rx8: {
-                id: 'mazda_rx8', name: 'Mazda RX-8 Spirit R',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 1320, power: 228, torque: 216, maxPowerRPM: 8250, maxTorqueRPM: 5500, redline: 9000, dragCoefficient: 0.31, downforceCoefficient: 0.12, frontalArea: 1.9, tireGrip: 1.18, tireStiffness: 25, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.95, torsionalRigidity: 16500 },
-                color: 0xff3300, secondaryColor: 0x000000, wheelColor: 0x333333, brakeColor: 0xff3300,
+                id: 'mazda_rx8',
+                name: 'Mazda RX-8 Spirit R',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1320,
+                    power: 228,
+                    torque: 216,
+                    maxPowerRPM: 8250,
+                    maxTorqueRPM: 5500,
+                    redline: 9000,
+                    dragCoefficient: 0.31,
+                    downforceCoefficient: 0.12,
+                    frontalArea: 1.9,
+                    tireGrip: 1.18,
+                    tireStiffness: 25,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 0.95,
+                    torsionalRigidity: 16500,
+                },
+                color: 0xff3300,
+                secondaryColor: 0x000000,
+                wheelColor: 0x333333,
+                brakeColor: 0xff3300,
                 bodyType: 'coupe',
-                paint: { metallic: 0.87, roughness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.13 },
-                description: 'Last rotary production car. 13B-MSP Renesis, 9000 RPM redline, 50:50 weight balance. Unique wail.',
-                engineSound: { type: 'rotary', cylinders: 2, idleRpm: 900, redline: 9000, character: 'rotary_scream', exhaustNote: 'unique', turboWhistle: false, gearWhine: 0.08 }
+                paint: {
+                    metallic: 0.87,
+                    roughness: 0.15,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.13,
+                },
+                description:
+                    'Last rotary production car. 13B-MSP Renesis, 9000 RPM redline, 50:50 weight balance. Unique wail.',
+                engineSound: {
+                    type: 'rotary',
+                    cylinders: 2,
+                    idleRpm: 900,
+                    redline: 9000,
+                    character: 'rotary_scream',
+                    exhaustNote: 'unique',
+                    turboWhistle: false,
+                    gearWhine: 0.08,
+                },
             },
             honda_s2000: {
-                id: 'honda_s2000', name: 'Honda S2000 CR',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 1265, power: 247, torque: 218, maxPowerRPM: 8300, maxTorqueRPM: 7500, redline: 9000, dragCoefficient: 0.30, downforceCoefficient: 0.15, frontalArea: 1.8, tireGrip: 1.2, tireStiffness: 26, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 0.97, torsionalRigidity: 18000 },
-                color: 0xffff00, secondaryColor: 0x000000, wheelColor: 0x333333, brakeColor: 0xffff00,
+                id: 'honda_s2000',
+                name: 'Honda S2000 CR',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 1265,
+                    power: 247,
+                    torque: 218,
+                    maxPowerRPM: 8300,
+                    maxTorqueRPM: 7500,
+                    redline: 9000,
+                    dragCoefficient: 0.3,
+                    downforceCoefficient: 0.15,
+                    frontalArea: 1.8,
+                    tireGrip: 1.2,
+                    tireStiffness: 26,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 0.97,
+                    torsionalRigidity: 18000,
+                },
+                color: 0xffff00,
+                secondaryColor: 0x000000,
+                wheelColor: 0x333333,
+                brakeColor: 0xffff00,
                 bodyType: 'roadster',
                 paint: { metallic: 0.9, roughness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.11 },
-                description: 'F20C inline-4, highest specific output NA engine. 9000 RPM, digital precision, roadster perfection.',
-                engineSound: { type: 'inline4_highrev', cylinders: 4, idleRpm: 900, redline: 9000, character: 'vtec_scream', exhaustNote: 'high_rev', turboWhistle: false, gearWhine: 0.05 }
+                description:
+                    'F20C inline-4, highest specific output NA engine. 9000 RPM, digital precision, roadster perfection.',
+                engineSound: {
+                    type: 'inline4_highrev',
+                    cylinders: 4,
+                    idleRpm: 900,
+                    redline: 9000,
+                    character: 'vtec_scream',
+                    exhaustNote: 'high_rev',
+                    turboWhistle: false,
+                    gearWhine: 0.05,
+                },
             },
             nissan_r32: {
-                id: 'nissan_r32', name: 'Nissan Skyline GT-R R32',
-                category: 'JDM Icon', drivetrain: 'AWD',
-                specs: { mass: 1430, power: 276, torque: 353, maxPowerRPM: 6800, maxTorqueRPM: 4400, redline: 7600, dragCoefficient: 0.33, downforceCoefficient: 0.20, frontalArea: 2.1, tireGrip: 1.35, tireStiffness: 30, diffType: 'awd', hasTurbo: true, maxBoost: 1.0, chassisFlex: 0.94, torsionalRigidity: 22000 },
-                color: 0x003366, secondaryColor: 0x1a1a1a, wheelColor: 0x0a0a0a, brakeColor: 0x003366,
+                id: 'nissan_r32',
+                name: 'Nissan Skyline GT-R R32',
+                category: 'JDM Icon',
+                drivetrain: 'AWD',
+                specs: {
+                    mass: 1430,
+                    power: 276,
+                    torque: 353,
+                    maxPowerRPM: 6800,
+                    maxTorqueRPM: 4400,
+                    redline: 7600,
+                    dragCoefficient: 0.33,
+                    downforceCoefficient: 0.2,
+                    frontalArea: 2.1,
+                    tireGrip: 1.35,
+                    tireStiffness: 30,
+                    diffType: 'awd',
+                    hasTurbo: true,
+                    maxBoost: 1.0,
+                    chassisFlex: 0.94,
+                    torsionalRigidity: 22000,
+                },
+                color: 0x003366,
+                secondaryColor: 0x1a1a1a,
+                wheelColor: 0x0a0a0a,
+                brakeColor: 0x003366,
                 bodyType: 'coupe',
-                paint: { metallic: 0.94, roughness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.08 },
-                description: 'Godzilla\'s birth. RB26DETT, ATTESA E-TS AWD, Super-HICAS. Group A dominator.',
-                engineSound: { type: 'rb26', cylinders: 6, idleRpm: 800, redline: 7600, character: 'rb26_growl', exhaustNote: 'legendary', turboWhistle: true, gearWhine: 0.2 }
+                paint: {
+                    metallic: 0.94,
+                    roughness: 0.12,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.08,
+                },
+                description:
+                    "Godzilla's birth. RB26DETT, ATTESA E-TS AWD, Super-HICAS. Group A dominator.",
+                engineSound: {
+                    type: 'rb26',
+                    cylinders: 6,
+                    idleRpm: 800,
+                    redline: 7600,
+                    character: 'rb26_growl',
+                    exhaustNote: 'legendary',
+                    turboWhistle: true,
+                    gearWhine: 0.2,
+                },
             },
             toyota_ke70: {
-                id: 'toyota_ke70', name: 'Toyota Corolla KE70',
-                category: 'JDM Icon', drivetrain: 'RWD',
-                specs: { mass: 880, power: 75, torque: 124, maxPowerRPM: 5600, maxTorqueRPM: 3600, redline: 6200, dragCoefficient: 0.38, downforceCoefficient: 0.01, frontalArea: 1.8, tireGrip: 0.9, tireStiffness: 16, diffType: 'lsd', hasTurbo: false, maxBoost: 0, chassisFlex: 1.05, torsionalRigidity: 7500 },
-                color: 0xffcc00, secondaryColor: 0x111111, wheelColor: 0x555555, brakeColor: 0xffcc00,
+                id: 'toyota_ke70',
+                name: 'Toyota Corolla KE70',
+                category: 'JDM Icon',
+                drivetrain: 'RWD',
+                specs: {
+                    mass: 880,
+                    power: 75,
+                    torque: 124,
+                    maxPowerRPM: 5600,
+                    maxTorqueRPM: 3600,
+                    redline: 6200,
+                    dragCoefficient: 0.38,
+                    downforceCoefficient: 0.01,
+                    frontalArea: 1.8,
+                    tireGrip: 0.9,
+                    tireStiffness: 16,
+                    diffType: 'lsd',
+                    hasTurbo: false,
+                    maxBoost: 0,
+                    chassisFlex: 1.05,
+                    torsionalRigidity: 7500,
+                },
+                color: 0xffcc00,
+                secondaryColor: 0x111111,
+                wheelColor: 0x555555,
+                brakeColor: 0xffcc00,
                 bodyType: 'coupe',
-                paint: { metallic: 0.75, roughness: 0.25, clearcoat: 1.0, clearcoatRoughness: 0.22 },
-                description: 'Ultra-lightweight budget drift missile. 3K/4K/5K/7K engines, live axle, infinite angle potential.',
-                engineSound: { type: 'classic_inline4', cylinders: 4, idleRpm: 850, redline: 6200, character: 'classic', exhaustNote: 'retro', turboWhistle: false, gearWhine: 0.03 }
-            }
+                paint: {
+                    metallic: 0.75,
+                    roughness: 0.25,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.22,
+                },
+                description:
+                    'Ultra-lightweight budget drift missile. 3K/4K/5K/7K engines, live axle, infinite angle potential.',
+                engineSound: {
+                    type: 'classic_inline4',
+                    cylinders: 4,
+                    idleRpm: 850,
+                    redline: 6200,
+                    character: 'classic',
+                    exhaustNote: 'retro',
+                    turboWhistle: false,
+                    gearWhine: 0.03,
+                },
+            },
         };
     }
 
@@ -307,7 +907,9 @@ export class CarManager {
         for (let r = 18; r < 60; r += 4) {
             ctx.strokeStyle = r % 8 === 0 ? 'rgba(220,230,242,0.45)' : 'rgba(40,45,55,0.35)';
             ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(64, 64, r, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(64, 64, r, 0, Math.PI * 2);
+            ctx.stroke();
         }
         ctx.fillStyle = '#14171f';
         for (let s = 0; s < 12; s++) {
@@ -331,7 +933,8 @@ export class CarManager {
         } else if (!this.underglowEnabled) {
             this.underglowEnabled = true;
         } else {
-            this.underglowColorIndex = (this.underglowColorIndex + 1) % (this.underglowPalette.length + 1);
+            this.underglowColorIndex =
+                (this.underglowColorIndex + 1) % (this.underglowPalette.length + 1);
             if (this.underglowColorIndex === this.underglowPalette.length) {
                 this.underglowEnabled = false;
                 this.underglowColorIndex = 0;
@@ -351,7 +954,7 @@ export class CarManager {
     createCarMesh(car) {
         const group = new THREE.Group();
         // Ground is at local y = -0.50 because physics vehicle center rides at world y = 0.50
-        const groundY = -0.50;
+        const groundY = -0.5;
 
         // Soft ambient-occlusion contact shadow anchored right above tarmac (never rolls with body)
         const shadowGeo = new THREE.PlaneGeometry(2.45, 5.15);
@@ -360,7 +963,7 @@ export class CarManager {
             map: this._sharedShadowTex || this.createContactShadowTexture(),
             transparent: true,
             depthWrite: false,
-            opacity: 0.88
+            opacity: 0.88,
         });
         const contactShadow = new THREE.Mesh(shadowGeo, shadowMat);
         contactShadow.position.set(0, groundY + 0.035, 0);
@@ -374,9 +977,12 @@ export class CarManager {
             transparent: true,
             depthWrite: false,
             opacity: 0.78,
-            blending: THREE.AdditiveBlending
+            blending: THREE.AdditiveBlending,
         });
-        const underglowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 4.75).rotateX(-Math.PI / 2), underglowMat);
+        const underglowMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.35, 4.75).rotateX(-Math.PI / 2),
+            underglowMat
+        );
         underglowMesh.position.set(0, groundY + 0.042, 0);
         underglowMesh.renderOrder = 3;
         underglowMesh.visible = this.underglowEnabled;
@@ -400,7 +1006,7 @@ export class CarManager {
             clearcoat: 0.88,
             clearcoatRoughness: 0.08,
             envMap: this.envMap,
-            envMapIntensity: 0.82
+            envMapIntensity: 0.82,
         });
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.castShadow = true;
@@ -415,7 +1021,7 @@ export class CarManager {
             metalness: 0.55,
             roughness: 0.32,
             clearcoat: 0.5,
-            clearcoatRoughness: 0.25
+            clearcoatRoughness: 0.25,
         });
 
         // Accent livery stripe / Panda two-tone lower rocker or hood detail
@@ -424,9 +1030,14 @@ export class CarManager {
             color: isPanda ? 0x111317 : car.secondaryColor,
             metalness: 0.65,
             roughness: 0.25,
-            clearcoat: 0.85
+            clearcoat: 0.85,
         });
-        if (isPanda || car.bodyType === 'muscle' || car.id === 'nissan_silvia' || car.id === 'toyota_supra') {
+        if (
+            isPanda ||
+            car.bodyType === 'muscle' ||
+            car.id === 'nissan_silvia' ||
+            car.id === 'toyota_supra'
+        ) {
             const hoodPanelGeo = new THREE.BoxGeometry(dims.width * 0.64, 0.025, halfL * 0.62);
             const hoodPanel = new THREE.Mesh(hoodPanelGeo, isPanda ? carbonMat : accentMat);
             hoodPanel.position.set(0, groundY + dims.hoodH + 0.015, halfL * 0.56);
@@ -446,7 +1057,7 @@ export class CarManager {
             opacity: 0.84,
             envMap: this.envMap,
             envMapIntensity: 1.35,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
         if (car.bodyType === 'roadster') {
             // Open-top roadster raked windshield + gloss header rail + dark cockpit tonneau
@@ -456,7 +1067,10 @@ export class CarManager {
             wsPane.position.set(0, groundY + dims.hoodH + wsH * 0.41, 0.26);
             wsPane.rotation.x = -0.58;
             wsPane.name = 'roof';
-            const wsFrame = new THREE.Mesh(new THREE.BoxGeometry(wsW + 0.04, 0.028, 0.035), bodyMat);
+            const wsFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(wsW + 0.04, 0.028, 0.035),
+                bodyMat
+            );
             wsFrame.position.set(0, groundY + dims.hoodH + wsH * 0.78, 0.14);
             wsFrame.rotation.x = -0.58;
             const cockpitTub = new THREE.Mesh(
@@ -475,38 +1089,70 @@ export class CarManager {
 
         // Interior racing bucket seats + diagonal chromoly roll-bar visible through smoked glass
         const seatMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.7 });
-        const harnessMat = new THREE.MeshStandardMaterial({ color: car.brakeColor || 0xff2a2a, roughness: 0.4 });
+        const harnessMat = new THREE.MeshStandardMaterial({
+            color: car.brakeColor || 0xff2a2a,
+            roughness: 0.4,
+        });
         [-0.36, 0.36].forEach(sx => {
             const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.12), seatMat);
             seatBack.position.set(sx, groundY + dims.hoodH + 0.12, -0.18);
             seatBack.rotation.x = -0.18;
-            const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.10), harnessMat);
+            const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.1), harnessMat);
             headrest.position.set(sx, groundY + dims.hoodH + 0.34, -0.22);
             chassisGroup.add(seatBack, headrest);
         });
-        const cageBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, dims.width * 0.66, 8), harnessMat);
+        const cageBar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.022, 0.022, dims.width * 0.66, 8),
+            harnessMat
+        );
         cageBar.rotation.z = Math.PI / 4.2;
-        cageBar.position.set(0, groundY + dims.hoodH + 0.20, -0.48);
+        cageBar.position.set(0, groundY + dims.hoodH + 0.2, -0.48);
         chassisGroup.add(cageBar);
 
         // Structural A-Pillars, Gloss B-Pillars & Fastback C-Pillars tucked cleanly underneath the curved roof skin
-        const cabinLen = car.bodyType === 'roadster' ? dims.length * 0.36 : (car.bodyType === 'sedan' ? dims.length * 0.48 : dims.length * 0.46);
+        const cabinLen =
+            car.bodyType === 'roadster'
+                ? dims.length * 0.36
+                : car.bodyType === 'sedan'
+                  ? dims.length * 0.48
+                  : dims.length * 0.46;
         const cabinH = Math.max(0.22, dims.roofH - (dims.hoodH + 0.01));
         [-1, 1].forEach(side => {
-            const aPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, cabinH * 0.94, 8), bodyMat);
-            aPillar.position.set(side * (dims.width * 0.335), groundY + dims.hoodH + cabinH * 0.44, cabinLen * 0.34 - 0.12);
+            const aPillar = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.026, 0.032, cabinH * 0.94, 8),
+                bodyMat
+            );
+            aPillar.position.set(
+                side * (dims.width * 0.335),
+                groundY + dims.hoodH + cabinH * 0.44,
+                cabinLen * 0.34 - 0.12
+            );
             aPillar.rotation.x = -0.52;
             aPillar.rotation.z = -side * 0.17;
             chassisGroup.add(aPillar);
 
             if (car.bodyType !== 'roadster') {
-                const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.025, cabinH * 0.80, 0.07), carbonMat);
-                bPillar.position.set(side * (dims.width * 0.340), groundY + dims.hoodH + cabinH * 0.40, -0.10);
+                const bPillar = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.025, cabinH * 0.8, 0.07),
+                    carbonMat
+                );
+                bPillar.position.set(
+                    side * (dims.width * 0.34),
+                    groundY + dims.hoodH + cabinH * 0.4,
+                    -0.1
+                );
                 bPillar.rotation.z = -side * 0.16;
                 chassisGroup.add(bPillar);
 
-                const cPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.044, cabinH * 0.78, 8), bodyMat);
-                cPillar.position.set(side * (dims.width * 0.325), groundY + dims.hoodH + cabinH * 0.36, -cabinLen * 0.31 - 0.12);
+                const cPillar = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.032, 0.044, cabinH * 0.78, 8),
+                    bodyMat
+                );
+                cPillar.position.set(
+                    side * (dims.width * 0.325),
+                    groundY + dims.hoodH + cabinH * 0.36,
+                    -cabinLen * 0.31 - 0.12
+                );
                 cPillar.rotation.x = car.bodyType === 'sedan' ? 0.44 : 0.56;
                 cPillar.rotation.z = -side * 0.17;
                 chassisGroup.add(cPillar);
@@ -516,7 +1162,10 @@ export class CarManager {
         // Smoothly arched contoured roof skin hugging the fastback greenhouse (zero flat box-slab corners!)
         if (car.bodyType !== 'roadster') {
             const roofSkinGeo = this.createRoofSkinGeometry(car.bodyType, car.id);
-            const roofCap = new THREE.Mesh(roofSkinGeo, car.id === 'nissan_gt_r' || car.id === 'bmw_m3' ? carbonMat : bodyMat);
+            const roofCap = new THREE.Mesh(
+                roofSkinGeo,
+                car.id === 'nissan_gt_r' || car.id === 'bmw_m3' ? carbonMat : bodyMat
+            );
             roofCap.castShadow = true;
             chassisGroup.add(roofCap);
 
@@ -528,9 +1177,16 @@ export class CarManager {
                 chassisGroup.add(vent);
             });
         } else {
-            const hoopMat = new THREE.MeshStandardMaterial({ color: 0xd8dee9, metalness: 0.9, roughness: 0.18 });
+            const hoopMat = new THREE.MeshStandardMaterial({
+                color: 0xd8dee9,
+                metalness: 0.9,
+                roughness: 0.18,
+            });
             [-0.36, 0.36].forEach(hx => {
-                const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.028, 10, 20, Math.PI), hoopMat);
+                const hoop = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.17, 0.028, 10, 20, Math.PI),
+                    hoopMat
+                );
                 hoop.position.set(hx, groundY + dims.hoodH + 0.14, -0.35);
                 chassisGroup.add(hoop);
             });
@@ -541,7 +1197,7 @@ export class CarManager {
             const mirrorArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.08), carbonMat);
             mirrorArm.position.set(side * (halfW * 0.89), groundY + dims.hoodH + 0.12, 0.42);
             const mirrorCap = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.12), bodyMat);
-            mirrorCap.position.set(side * (halfW * 0.96), groundY + dims.hoodH + 0.14, 0.40);
+            mirrorCap.position.set(side * (halfW * 0.96), groundY + dims.hoodH + 0.14, 0.4);
             chassisGroup.add(mirrorArm, mirrorCap);
         });
 
@@ -552,7 +1208,10 @@ export class CarManager {
         const flareArchGeo = new THREE.TorusGeometry(0.356, 0.034, 10, 22, Math.PI);
         [frontAxleZ, rearAxleZ].forEach(az => {
             [-1, 1].forEach(side => {
-                const well = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.345, 0.32, 20, 1, false, 0, Math.PI), archMat);
+                const well = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.345, 0.345, 0.32, 20, 1, false, 0, Math.PI),
+                    archMat
+                );
                 well.rotation.z = Math.PI / 2;
                 well.rotation.y = side > 0 ? 0 : Math.PI;
                 well.position.set(side * (halfW - 0.14), groundY + 0.24, az);
@@ -582,11 +1241,18 @@ export class CarManager {
         chassisGroup.add(towStrap);
 
         // Front bumper mouth + JDM Front-Mount Intercooler (FMIC) + Splitter + Canards
-        const grilleMouth = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.62, 0.22, 0.12), archMat);
+        const grilleMouth = new THREE.Mesh(
+            new THREE.BoxGeometry(dims.width * 0.62, 0.22, 0.12),
+            archMat
+        );
         grilleMouth.position.set(0, groundY + 0.27, halfL - 0.03);
         chassisGroup.add(grilleMouth);
 
-        const fmicMat = new THREE.MeshStandardMaterial({ color: 0xc8d2e0, metalness: 0.92, roughness: 0.24 });
+        const fmicMat = new THREE.MeshStandardMaterial({
+            color: 0xc8d2e0,
+            metalness: 0.92,
+            roughness: 0.24,
+        });
         const fmic = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.46, 0.17, 0.08), fmicMat);
         fmic.position.set(0, groundY + 0.26, halfL - 0.01);
         chassisGroup.add(fmic);
@@ -600,14 +1266,20 @@ export class CarManager {
 
         // Side skirts + Widebody rocker extensions
         [-1, 1].forEach(side => {
-            const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.09, dims.wheelbase - 0.55), carbonMat);
+            const skirt = new THREE.Mesh(
+                new THREE.BoxGeometry(0.1, 0.09, dims.wheelbase - 0.55),
+                carbonMat
+            );
             skirt.position.set(side * (halfW + 0.01), groundY + 0.15, 0);
             skirt.castShadow = true;
             chassisGroup.add(skirt);
         });
 
         // Rear Diffuser with vertical aero strakes
-        const diffuser = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.82, 0.15, 0.22), carbonMat);
+        const diffuser = new THREE.Mesh(
+            new THREE.BoxGeometry(dims.width * 0.82, 0.15, 0.22),
+            carbonMat
+        );
         diffuser.position.set(0, groundY + 0.19, -halfL + 0.06);
         chassisGroup.add(diffuser);
         for (let s = -1.5; s <= 1.5; s += 1.0) {
@@ -617,9 +1289,17 @@ export class CarManager {
         }
 
         // Car-specific Rear Drift Wing / Ducktail Spoiler
-        const useDucktail = car.id === 'toyota_ae86' || car.id === 'charger' || car.id === 'mazda_mx5' || car.id === 'toyota_ke70' || car.id === 'bmw_e30';
+        const useDucktail =
+            car.id === 'toyota_ae86' ||
+            car.id === 'charger' ||
+            car.id === 'mazda_mx5' ||
+            car.id === 'toyota_ke70' ||
+            car.id === 'bmw_e30';
         if (useDucktail) {
-            const duck = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.86, 0.13, 0.18), carbonMat);
+            const duck = new THREE.Mesh(
+                new THREE.BoxGeometry(dims.width * 0.86, 0.13, 0.18),
+                carbonMat
+            );
             duck.position.set(0, groundY + dims.trunkH + 0.06, -halfL + 0.12);
             duck.rotation.x = -0.38;
             duck.castShadow = true;
@@ -627,8 +1307,11 @@ export class CarManager {
             chassisGroup.add(duck);
         } else {
             const wingY = groundY + dims.trunkH + 0.27;
-            const wingZ = -halfL + 0.20;
-            const wingBlade = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.98, 0.045, 0.30), carbonMat);
+            const wingZ = -halfL + 0.2;
+            const wingBlade = new THREE.Mesh(
+                new THREE.BoxGeometry(dims.width * 0.98, 0.045, 0.3),
+                carbonMat
+            );
             wingBlade.position.set(0, wingY, wingZ);
             wingBlade.rotation.x = 0.11;
             wingBlade.castShadow = true;
@@ -654,9 +1337,10 @@ export class CarManager {
             color: 0xffffff,
             emissive: 0xd8eeff,
             emissiveIntensity: 2.6,
-            roughness: 0.1
+            roughness: 0.1,
         });
-        const hasPopups = car.id === 'toyota_ae86' || car.id === 'nissan_180sx' || car.id === 'mazda_rx7';
+        const hasPopups =
+            car.id === 'toyota_ae86' || car.id === 'nissan_180sx' || car.id === 'mazda_rx7';
         [-1, 1].forEach(side => {
             const hx = side * (halfW * 0.66);
             if (hasPopups) {
@@ -666,7 +1350,7 @@ export class CarManager {
                 lens.position.set(hx, groundY + dims.frontH + 0.08, halfL - 0.065);
                 chassisGroup.add(housing, lens);
             } else {
-                const lens = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.085, 0.10), hlMat);
+                const lens = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.085, 0.1), hlMat);
                 lens.position.set(hx, groundY + dims.frontH - 0.02, halfL - 0.06);
                 lens.rotation.y = -side * 0.18;
                 chassisGroup.add(lens);
@@ -674,18 +1358,21 @@ export class CarManager {
         });
 
         // Signature Glowing Taillights mounted proud of a recessed smoked JDM rear garnish panel
-        const rearGarnish = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.88, 0.14, 0.04), carbonMat);
+        const rearGarnish = new THREE.Mesh(
+            new THREE.BoxGeometry(dims.width * 0.88, 0.14, 0.04),
+            carbonMat
+        );
         rearGarnish.position.set(0, groundY + dims.trunkH - 0.08, -halfL + 0.038);
         chassisGroup.add(rearGarnish);
 
         // Printed JDM rear & offset front license plates
         const plateMat = new THREE.MeshStandardMaterial({
             map: this._sharedPlateTex || this.createLicensePlateTexture(),
-            roughness: 0.35
+            roughness: 0.35,
         });
         const plateMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.15, 0.018), plateMat);
         plateMesh.position.set(0, groundY + 0.32, -halfL - 0.01);
-        const frontPlate = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.14, 0.018), plateMat);
+        const frontPlate = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.018), plateMat);
         frontPlate.position.set(-halfW * 0.46, groundY + 0.24, halfL + 0.015);
         chassisGroup.add(plateMesh, frontPlate);
 
@@ -693,65 +1380,96 @@ export class CarManager {
             color: 0xff1a24,
             emissive: 0xd90416,
             emissiveIntensity: 2.1,
-            roughness: 0.14
+            roughness: 0.14,
         });
-        const isQuadRound = car.id === 'nissan_gt_r' || car.id === 'nissan_r32' || car.id === 'mazda_rx7';
+        const isQuadRound =
+            car.id === 'nissan_gt_r' || car.id === 'nissan_r32' || car.id === 'mazda_rx7';
         if (isQuadRound) {
             [-1, 1].forEach(side => {
                 [0.54, 0.74].forEach((offsetRatio, idx) => {
                     const ring = new THREE.Mesh(
-                        new THREE.CylinderGeometry(idx === 1 ? 0.085 : 0.07, idx === 1 ? 0.085 : 0.07, 0.06, 20),
+                        new THREE.CylinderGeometry(
+                            idx === 1 ? 0.085 : 0.07,
+                            idx === 1 ? 0.085 : 0.07,
+                            0.06,
+                            20
+                        ),
                         tailBaseMat
                     );
                     ring.rotation.x = Math.PI / 2;
-                    ring.position.set(side * (halfW * offsetRatio), groundY + dims.trunkH - 0.08, -halfL - 0.006);
+                    ring.position.set(
+                        side * (halfW * offsetRatio),
+                        groundY + dims.trunkH - 0.08,
+                        -halfL - 0.006
+                    );
                     chassisGroup.add(ring);
                 });
             });
         } else {
             [-1, 1].forEach(side => {
                 const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.085, 0.06), tailBaseMat);
-                blade.position.set(side * (halfW * 0.62), groundY + dims.trunkH - 0.08, -halfL - 0.006);
+                blade.position.set(
+                    side * (halfW * 0.62),
+                    groundY + dims.trunkH - 0.08,
+                    -halfL - 0.006
+                );
                 chassisGroup.add(blade);
             });
             // Subtle center LED lightbar on modern tuners
             if (car.id === 'audi_s3' || car.id === 'nissan_silvia' || car.id === 'toyota_gr86') {
-                const centerBar = new THREE.Mesh(new THREE.BoxGeometry(dims.width * 0.55, 0.035, 0.05), tailBaseMat);
+                const centerBar = new THREE.Mesh(
+                    new THREE.BoxGeometry(dims.width * 0.55, 0.035, 0.05),
+                    tailBaseMat
+                );
                 centerBar.position.set(0, groundY + dims.trunkH - 0.075, -halfL - 0.004);
                 chassisGroup.add(centerBar);
             }
         }
 
         // Dual Burnt-Titanium Exhaust Cannons + Dynamic Backfire Flame Cones
-        const exhaustMat = new THREE.MeshStandardMaterial({ color: 0x9aa8b8, metalness: 0.96, roughness: 0.14 });
+        const exhaustMat = new THREE.MeshStandardMaterial({
+            color: 0x9aa8b8,
+            metalness: 0.96,
+            roughness: 0.14,
+        });
         const innerPipeMat = new THREE.MeshBasicMaterial({ color: 0x08080a });
         const flameOuterMat = new THREE.MeshBasicMaterial({
             color: 0xff6a00,
             transparent: true,
             opacity: 0.0,
             blending: THREE.AdditiveBlending,
-            depthWrite: false
+            depthWrite: false,
         });
         const flameCoreMat = new THREE.MeshBasicMaterial({
             color: 0x66ccff,
             transparent: true,
             opacity: 0.0,
             blending: THREE.AdditiveBlending,
-            depthWrite: false
+            depthWrite: false,
         });
         const exhaustFlames = [];
-        const dualExhaustOffsets = car.id === 'nissan_silvia' || car.id === 'toyota_supra' || car.id === 'toyota_ae86'
-            ? [-0.54] // Iconic single angled JDM cannon on S15 / Supra / AE86
-            : [-0.56, 0.56];
+        const dualExhaustOffsets =
+            car.id === 'nissan_silvia' || car.id === 'toyota_supra' || car.id === 'toyota_ae86'
+                ? [-0.54] // Iconic single angled JDM cannon on S15 / Supra / AE86
+                : [-0.56, 0.56];
 
         dualExhaustOffsets.forEach(ex => {
             const pipeGroup = new THREE.Group();
-            const cannon = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.28, 18), exhaustMat);
+            const cannon = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.072, 0.078, 0.28, 18),
+                exhaustMat
+            );
             cannon.rotation.x = Math.PI / 2;
-            const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.29, 16), innerPipeMat);
+            const bore = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.06, 0.29, 16),
+                innerPipeMat
+            );
             bore.rotation.x = Math.PI / 2;
 
-            const flameOuter = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.55, 12), flameOuterMat);
+            const flameOuter = new THREE.Mesh(
+                new THREE.ConeGeometry(0.11, 0.55, 12),
+                flameOuterMat
+            );
             flameOuter.rotation.x = -Math.PI / 2;
             flameOuter.position.z = -0.34;
             const flameCore = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.34, 10), flameCoreMat);
@@ -760,7 +1478,9 @@ export class CarManager {
 
             pipeGroup.add(cannon, bore, flameOuter, flameCore);
             pipeGroup.position.set(ex, groundY + 0.19, -halfL - 0.02);
-            if (dualExhaustOffsets.length === 1) pipeGroup.rotation.y = -0.14;
+            if (dualExhaustOffsets.length === 1) {
+                pipeGroup.rotation.y = -0.14;
+            }
             chassisGroup.add(pipeGroup);
             exhaustFlames.push({ outer: flameOuter, core: flameCore });
         });
@@ -770,18 +1490,18 @@ export class CarManager {
         const wheelY = groundY + wheelRadius + 0.03; // -0.12 local => world y = 0.38, tire bottom at y = 0.03
         const trackHalfW = halfW - 0.06;
         const wheelPositions = [
-            [-trackHalfW, wheelY, frontAxleZ],   // FL
-            [trackHalfW, wheelY, frontAxleZ],    // FR
-            [-trackHalfW, wheelY, rearAxleZ],    // RL
-            [trackHalfW, wheelY, rearAxleZ]      // RR
+            [-trackHalfW, wheelY, frontAxleZ], // FL
+            [trackHalfW, wheelY, frontAxleZ], // FR
+            [-trackHalfW, wheelY, rearAxleZ], // RL
+            [trackHalfW, wheelY, rearAxleZ], // RR
         ];
 
         // True 3D hollow pneumatic tire profile (LatheGeometry with open 0.232m rim bore so spokes, rotors & calipers shine!)
         if (!this._hollowTireGeo) {
             const hw = 0.136;
-            const rOuter = wheelRadius;      // 0.350m outer tread
-            const rShoulder = 0.336;         // Rounded tread shoulder
-            const rRim = 0.232;              // Open 18-inch alloy wheel bead bore
+            const rOuter = wheelRadius; // 0.350m outer tread
+            const rShoulder = 0.336; // Rounded tread shoulder
+            const rRim = 0.232; // Open 18-inch alloy wheel bead bore
             const profile = [
                 new THREE.Vector2(rRim, -hw * 0.92),
                 new THREE.Vector2(rShoulder, -hw),
@@ -789,7 +1509,7 @@ export class CarManager {
                 new THREE.Vector2(rOuter, hw * 0.82),
                 new THREE.Vector2(rShoulder, hw),
                 new THREE.Vector2(rRim, hw * 0.92),
-                new THREE.Vector2(rRim, -hw * 0.92)
+                new THREE.Vector2(rRim, -hw * 0.92),
             ];
             const lathe = new THREE.LatheGeometry(profile, 32);
             lathe.rotateZ(Math.PI / 2);
@@ -801,7 +1521,7 @@ export class CarManager {
             map: this._sharedTireTex || this.createTireTexture(),
             color: 0x1c1f26,
             roughness: 0.78,
-            metalness: 0.08
+            metalness: 0.08,
         });
 
         const lipMat = new THREE.MeshStandardMaterial({
@@ -810,15 +1530,15 @@ export class CarManager {
             roughness: 0.12,
             envMap: this.envMap,
             envMapIntensity: 1.45,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
-        const innerBarrelGeo = new THREE.CylinderGeometry(0.230, 0.230, 0.245, 28, 1, true);
+        const innerBarrelGeo = new THREE.CylinderGeometry(0.23, 0.23, 0.245, 28, 1, true);
         innerBarrelGeo.rotateZ(Math.PI / 2);
         const innerBarrelMat = new THREE.MeshStandardMaterial({
             color: 0x202632,
             metalness: 0.85,
             roughness: 0.28,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
         const spokeColorHex = car.wheelColor <= 0x252525 ? 0xd4a853 : car.wheelColor; // Bronze/gold JDM accent vs custom wheelColor
         const spokeMat = new THREE.MeshStandardMaterial({
@@ -826,15 +1546,19 @@ export class CarManager {
             metalness: 0.88,
             roughness: 0.18,
             envMap: this.envMap,
-            envMapIntensity: 1.25
+            envMapIntensity: 1.25,
         });
         const discMat = new THREE.MeshStandardMaterial({
             map: this._sharedRotorTex || this.createBrakeRotorTexture(),
             color: 0xc8d0dc,
             metalness: 0.88,
-            roughness: 0.22
+            roughness: 0.22,
         });
-        const caliperMat = new THREE.MeshStandardMaterial({ color: car.brakeColor || 0xff2200, metalness: 0.55, roughness: 0.26 });
+        const caliperMat = new THREE.MeshStandardMaterial({
+            color: car.brakeColor || 0xff2200,
+            metalness: 0.55,
+            roughness: 0.26,
+        });
 
         const wheels = [];
         wheelPositions.forEach((pos, i) => {
@@ -859,20 +1583,29 @@ export class CarManager {
             const innerBarrel = new THREE.Mesh(innerBarrelGeo, innerBarrelMat);
             spinGroup.add(innerBarrel);
 
-            const barrelRing = new THREE.Mesh(new THREE.TorusGeometry(0.233, 0.017, 10, 28), lipMat);
+            const barrelRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.233, 0.017, 10, 28),
+                lipMat
+            );
             barrelRing.rotation.y = Math.PI / 2;
             barrelRing.position.x = outSign * 0.128;
             spinGroup.add(barrelRing);
 
             // Forged center hub + 5-lug cap + 6 sculpted concave Volk TE37 spokes visible outside the rotor
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.072, 0.055, 18), spokeMat);
+            const hub = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.064, 0.072, 0.055, 18),
+                spokeMat
+            );
             hub.rotation.z = Math.PI / 2;
             hub.position.x = outSign * 0.106;
             spinGroup.add(hub);
 
-            const centerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.062, 14), lipMat);
+            const centerCap = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.032, 0.032, 0.062, 14),
+                lipMat
+            );
             centerCap.rotation.z = Math.PI / 2;
-            centerCap.position.x = outSign * 0.110;
+            centerCap.position.x = outSign * 0.11;
             spinGroup.add(centerCap);
 
             const spokeGeo = new THREE.BoxGeometry(0.024, 0.175, 0.044);
@@ -887,7 +1620,10 @@ export class CarManager {
             }
 
             // Cross-drilled ventilated brake rotor + thermal glow ring sitting right behind the spokes
-            const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.188, 0.026, 24), discMat);
+            const disc = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.188, 0.188, 0.026, 24),
+                discMat
+            );
             disc.rotation.z = Math.PI / 2;
             disc.position.x = outSign * 0.068;
             spinGroup.add(disc);
@@ -895,9 +1631,12 @@ export class CarManager {
             const brakeGlowMat = new THREE.MeshBasicMaterial({
                 color: 0xff4400,
                 transparent: true,
-                opacity: 0
+                opacity: 0,
             });
-            const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.190, 0.190, 0.030, 22), brakeGlowMat);
+            const glow = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.19, 0.19, 0.03, 22),
+                brakeGlowMat
+            );
             glow.rotation.z = Math.PI / 2;
             glow.position.x = outSign * 0.068;
             glow.name = 'brakeGlow';
@@ -929,26 +1668,66 @@ export class CarManager {
             exhaustFlames,
             rollAngle: 0,
             pitchAngle: 0,
-            lastGear: 1
+            lastGear: 1,
         };
         return group;
     }
 
     getBodyDimensions(type, carId = '') {
         const table = {
-            muscle:   { width: 1.98, length: 4.92, wheelbase: 2.86, frontH: 0.56, hoodH: 0.74, roofH: 1.24, trunkH: 0.78 },
-            sedan:    { width: 1.88, length: 4.56, wheelbase: 2.68, frontH: 0.55, hoodH: 0.73, roofH: 1.28, trunkH: 0.80 },
-            coupe:    { width: 1.92, length: 4.58, wheelbase: 2.66, frontH: 0.52, hoodH: 0.70, roofH: 1.22, trunkH: 0.76 },
-            roadster: { width: 1.84, length: 4.18, wheelbase: 2.44, frontH: 0.49, hoodH: 0.66, roofH: 1.06, trunkH: 0.70 }
+            muscle: {
+                width: 1.98,
+                length: 4.92,
+                wheelbase: 2.86,
+                frontH: 0.56,
+                hoodH: 0.74,
+                roofH: 1.24,
+                trunkH: 0.78,
+            },
+            sedan: {
+                width: 1.88,
+                length: 4.56,
+                wheelbase: 2.68,
+                frontH: 0.55,
+                hoodH: 0.73,
+                roofH: 1.28,
+                trunkH: 0.8,
+            },
+            coupe: {
+                width: 1.92,
+                length: 4.58,
+                wheelbase: 2.66,
+                frontH: 0.52,
+                hoodH: 0.7,
+                roofH: 1.22,
+                trunkH: 0.76,
+            },
+            roadster: {
+                width: 1.84,
+                length: 4.18,
+                wheelbase: 2.44,
+                frontH: 0.49,
+                hoodH: 0.66,
+                roofH: 1.06,
+                trunkH: 0.7,
+            },
         };
         const base = { ...(table[type] || table.coupe) };
-        if (carId === 'nissan_gt_r') { base.width = 1.96; base.length = 4.71; base.roofH = 1.26; }
-        if (carId === 'toyota_ae86' || carId === 'toyota_ke70') { base.width = 1.80; base.length = 4.28; base.wheelbase = 2.46; }
+        if (carId === 'nissan_gt_r') {
+            base.width = 1.96;
+            base.length = 4.71;
+            base.roofH = 1.26;
+        }
+        if (carId === 'toyota_ae86' || carId === 'toyota_ke70') {
+            base.width = 1.8;
+            base.length = 4.28;
+            base.wheelbase = 2.46;
+        }
         return base;
     }
 
     applyEnvMapToMesh(mesh) {
-        mesh.traverse((child) => {
+        mesh.traverse(child => {
             if (child.isMesh && child.material && 'envMap' in child.material) {
                 if (child.material.envMap !== this.envMap) {
                     child.material.envMap = this.envMap;
@@ -963,7 +1742,7 @@ export class CarManager {
         // Seamless continuous superellipse-lofted automotive body shell (zero BoxGeometry edge seams!)
         // Sweeps 38 longitudinal stations x 32 circumferential vertices with welded nose & tail poles.
         const dims = this.getBodyDimensions(type, carId);
-        const groundY = -0.50;
+        const groundY = -0.5;
         const halfW = dims.width * 0.5;
         const halfL = dims.length * 0.5;
         const frontAxleZ = dims.wheelbase * 0.5;
@@ -989,30 +1768,50 @@ export class CarManager {
             let topDeck = dims.hoodH;
             if (s > 0.28) {
                 const t = (s - 0.28) / 0.72;
-                topDeck = THREE.MathUtils.lerp(dims.hoodH + 0.025, dims.frontH - 0.02, Math.pow(t, 1.38));
+                topDeck = THREE.MathUtils.lerp(
+                    dims.hoodH + 0.025,
+                    dims.frontH - 0.02,
+                    Math.pow(t, 1.38)
+                );
             } else if (s < -0.36) {
                 const t = (-0.36 - s) / 0.64;
                 topDeck = THREE.MathUtils.lerp(dims.trunkH + 0.02, dims.trunkH - 0.045, t * t);
             } else {
-                topDeck = THREE.MathUtils.lerp(dims.trunkH + 0.02, dims.hoodH + 0.025, (s + 0.36) / 0.64);
+                topDeck = THREE.MathUtils.lerp(
+                    dims.trunkH + 0.02,
+                    dims.hoodH + 0.025,
+                    (s + 0.36) / 0.64
+                );
             }
 
             let bottomY = groundY + 0.135;
-            if (s < -0.70) bottomY += ((-0.70 - s) / 0.30) * 0.07;
-            if (s > 0.80) bottomY += ((s - 0.80) / 0.20) * 0.03;
+            if (s < -0.7) {
+                bottomY += ((-0.7 - s) / 0.3) * 0.07;
+            }
+            if (s > 0.8) {
+                bottomY += ((s - 0.8) / 0.2) * 0.03;
+            }
 
             let widthScale = 1.0 - 0.03 * Math.exp(-s * s * 6.0);
-            if (s > 0.62) widthScale -= Math.pow((s - 0.62) / 0.38, 1.65) * 0.13;
-            if (s < -0.66) widthScale -= Math.pow((-0.66 - s) / 0.34, 1.65) * 0.09;
+            if (s > 0.62) {
+                widthScale -= Math.pow((s - 0.62) / 0.38, 1.65) * 0.13;
+            }
+            if (s < -0.66) {
+                widthScale -= Math.pow((-0.66 - s) / 0.34, 1.65) * 0.09;
+            }
 
             const dFront = (zBase - frontAxleZ) / 0.54;
             const dRear = (zBase - rearAxleZ) / 0.58;
             const archBell = Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.78);
-            widthScale += (Math.exp(-dFront * dFront) * 0.08 + Math.exp(-dRear * dRear) * 0.095) * archBell;
+            widthScale +=
+                (Math.exp(-dFront * dFront) * 0.08 + Math.exp(-dRear * dRear) * 0.095) * archBell;
 
-            const shoulderTaper = v > 0.60
-                ? (1.0 - Math.pow((v - 0.60) / 0.40, 1.45) * 0.11)
-                : (v < 0.18 ? (0.93 + (v / 0.18) * 0.07) : 1.0);
+            const shoulderTaper =
+                v > 0.6
+                    ? 1.0 - Math.pow((v - 0.6) / 0.4, 1.45) * 0.11
+                    : v < 0.18
+                      ? 0.93 + (v / 0.18) * 0.07
+                      : 1.0;
             const crown = (1.0 - u * u) * (s > 0.12 ? 0.04 : 0.025) * Math.pow(v, 1.5);
 
             const midY = (bottomY + groundY + topDeck) * 0.5;
@@ -1021,7 +1820,11 @@ export class CarManager {
             const finalX = rawX * endPinch;
             const finalY = THREE.MathUtils.lerp(midY, rawY, endPinch);
 
-            const bumperRound = (1.0 - Math.pow(Math.abs(u), 2.1)) * 0.075 * Math.sign(s) * Math.pow(Math.abs(s), 4);
+            const bumperRound =
+                (1.0 - Math.pow(Math.abs(u), 2.1)) *
+                0.075 *
+                Math.sign(s) *
+                Math.pow(Math.abs(s), 4);
             return [finalX, finalY, zBase + bumperRound];
         };
 
@@ -1083,10 +1886,15 @@ export class CarManager {
     createRoofGeometry(type, carId = '') {
         // Seamless continuous superellipse-lofted fastback glasshouse (zero BoxGeometry corner creases!)
         const dims = this.getBodyDimensions(type, carId);
-        const groundY = -0.50;
+        const groundY = -0.5;
         const baseH = dims.hoodH + 0.005;
         const cabinH = Math.max(0.22, dims.roofH - baseH);
-        const cabinLen = type === 'roadster' ? dims.length * 0.36 : (type === 'sedan' ? dims.length * 0.48 : dims.length * 0.46);
+        const cabinLen =
+            type === 'roadster'
+                ? dims.length * 0.36
+                : type === 'sedan'
+                  ? dims.length * 0.48
+                  : dims.length * 0.46;
         const halfW = dims.width * 0.395;
         const halfL = cabinLen * 0.5;
 
@@ -1094,7 +1902,7 @@ export class CarManager {
         const ringSegs = 32;
         const verts = [];
         const indices = [];
-        const fastback = type === 'sedan' ? 0.66 : (type === 'roadster' ? 0.58 : 0.44);
+        const fastback = type === 'sedan' ? 0.66 : type === 'roadster' ? 0.58 : 0.44;
 
         const evalCabin = (v, theta) => {
             const c = Math.cos(theta);
@@ -1103,9 +1911,10 @@ export class CarManager {
             const s = Math.sign(sn) * Math.pow(Math.abs(sn), 0.52);
 
             const xScale = THREE.MathUtils.lerp(1.0, 0.78, Math.pow(v, 1.12));
-            const zScale = s > 0
-                ? THREE.MathUtils.lerp(1.0, 0.54, Math.pow(v, 1.05))
-                : THREE.MathUtils.lerp(1.0, fastback, Math.pow(v, 1.05));
+            const zScale =
+                s > 0
+                    ? THREE.MathUtils.lerp(1.0, 0.54, Math.pow(v, 1.05))
+                    : THREE.MathUtils.lerp(1.0, fastback, Math.pow(v, 1.05));
 
             const px = u * halfW * xScale;
             const pz = s * halfL * zScale - 0.12;
@@ -1149,7 +1958,7 @@ export class CarManager {
 
     createRoofSkinGeometry(type, carId = '') {
         const dims = this.getBodyDimensions(type, carId);
-        const groundY = -0.50;
+        const groundY = -0.5;
         const baseH = dims.hoodH + 0.005;
         const cabinH = Math.max(0.22, dims.roofH - baseH);
         const cabinLen = type === 'sedan' ? dims.length * 0.48 : dims.length * 0.46;
@@ -1158,7 +1967,8 @@ export class CarManager {
         const zFront = cabinLen * 0.5 * 0.53 - 0.12;
         const zRear = -cabinLen * 0.5 * fastback - 0.12;
 
-        const nx = 12, nz = 12;
+        const nx = 12,
+            nz = 12;
         const verts = [];
         const indices = [];
         for (let iz = 0; iz <= nz; iz++) {
@@ -1170,7 +1980,7 @@ export class CarManager {
                 const u = -1 + 2 * tx;
                 const taper = 1.0 - 0.08 * s * s;
                 const px = u * halfW * taper;
-                const arch = (1.0 - u * u * 0.82) * (1.0 - s * s * 0.30) * 0.048;
+                const arch = (1.0 - u * u * 0.82) * (1.0 - s * s * 0.3) * 0.048;
                 const py = groundY + baseH + cabinH + arch + 0.009;
                 verts.push(px, py, pz);
             }
@@ -1229,18 +2039,24 @@ export class CarManager {
     }
 
     selectCar(carId) {
-        if (!this.cars[carId]) return false;
+        if (!this.cars[carId]) {
+            return false;
+        }
 
         Object.entries(this.carMeshes).forEach(([id, m]) => {
             if (id !== carId && m) {
                 m.visible = false;
-                if (this.scene) this.scene.remove(m);
+                if (this.scene) {
+                    this.scene.remove(m);
+                }
             }
         });
 
         if (this.currentCarId && this.carModelManager) {
             const prevModel = this.carModelManager.getCarModel(this.currentCarId);
-            if (prevModel) prevModel.visible = false;
+            if (prevModel) {
+                prevModel.visible = false;
+            }
         }
 
         this.currentCarId = carId;
@@ -1261,7 +2077,7 @@ export class CarManager {
             if (gltfModel) {
                 gltfModel.visible = true;
             } else {
-                this.carModelManager.loadCarModel(carId).then((model) => {
+                this.carModelManager.loadCarModel(carId).then(model => {
                     if (model && this.currentCarId === carId) {
                         model.visible = true;
                     }
@@ -1291,7 +2107,9 @@ export class CarManager {
 
     updateCarMeshTransform(position, quaternion) {
         const mesh = this.carMeshes[this.currentCarId];
-        if (!mesh) return;
+        if (!mesh) {
+            return;
+        }
 
         mesh.position.copy(position);
         mesh.quaternion.copy(quaternion);
@@ -1326,8 +2144,16 @@ export class CarManager {
             if (ud.chassisGroup) {
                 const driftRad = THREE.MathUtils.degToRad(vehicle.getDriftAngle?.() || 0);
                 const speedNorm = Math.min(1, (vehicle.getSpeedKmh?.() || 0) / 90);
-                const targetRoll = THREE.MathUtils.clamp(-driftRad * 0.095 * speedNorm - (vehicle.steeringAngle || 0) * 0.04 * speedNorm, -0.068, 0.068);
-                const targetPitch = THREE.MathUtils.clamp(((vehicle.brake || 0) * 0.032) - ((vehicle.throttle || 0) * 0.024), -0.038, 0.042);
+                const targetRoll = THREE.MathUtils.clamp(
+                    -driftRad * 0.095 * speedNorm - (vehicle.steeringAngle || 0) * 0.04 * speedNorm,
+                    -0.068,
+                    0.068
+                );
+                const targetPitch = THREE.MathUtils.clamp(
+                    (vehicle.brake || 0) * 0.032 - (vehicle.throttle || 0) * 0.024,
+                    -0.038,
+                    0.042
+                );
 
                 ud.rollAngle = THREE.MathUtils.lerp(ud.rollAngle || 0, targetRoll, 0.16);
                 ud.pitchAngle = THREE.MathUtils.lerp(ud.pitchAngle || 0, targetPitch, 0.16);
@@ -1347,14 +2173,19 @@ export class CarManager {
                 const rpm = vehicle.getRPM?.() || 800;
                 const redline = vehicle.redline || 7200;
                 const gear = vehicle.getGear?.() || 1;
-                const gearChanged = ud.lastGear !== undefined && gear !== ud.lastGear && rpm > redline * 0.55;
+                const gearChanged =
+                    ud.lastGear !== undefined && gear !== ud.lastGear && rpm > redline * 0.55;
                 ud.lastGear = gear;
 
                 const revLimiterPop = rpm > redline * 0.91 && (vehicle.throttle || 0) > 0.6;
-                const liftOffPop = rpm > redline * 0.68 && (vehicle.throttle || 0) < 0.18 && (ud.prevThrottle || 0) > 0.6;
+                const liftOffPop =
+                    rpm > redline * 0.68 &&
+                    (vehicle.throttle || 0) < 0.18 &&
+                    (ud.prevThrottle || 0) > 0.6;
                 ud.prevThrottle = vehicle.throttle || 0;
 
-                const isOverboost = (vehicle.wastegateDuty || 0) > 0.25 && (vehicle.throttle || 0) > 0.5;
+                const isOverboost =
+                    (vehicle.wastegateDuty || 0) > 0.25 && (vehicle.throttle || 0) > 0.5;
                 if (gearChanged || liftOffPop) {
                     ud.backfireTimer = 0.16;
                 } else if (isOverboost) {
@@ -1365,10 +2196,10 @@ export class CarManager {
 
                 if ((ud.backfireTimer || 0) > 0) {
                     ud.backfireTimer -= 1 / 60;
-                    const flicker = 0.70 + Math.random() * 0.30;
+                    const flicker = 0.7 + Math.random() * 0.3;
                     ud.flameOuterMat.color.setHex(isOverboost ? 0x3b82f6 : 0xff6a00);
                     ud.flameCoreMat.color.setHex(isOverboost ? 0xe0f2fe : 0x66ccff);
-                    ud.flameOuterMat.opacity = 0.90 * flicker;
+                    ud.flameOuterMat.opacity = 0.9 * flicker;
                     ud.flameCoreMat.opacity = 0.96 * flicker;
                     (ud.exhaustFlames || []).forEach(f => {
                         const s = (isOverboost ? 1.25 : 0.85) + Math.random() * 0.55;
@@ -1385,7 +2216,9 @@ export class CarManager {
 
     updateCarSelectorUI() {
         const container = document.getElementById('car-selector');
-        if (!container) return;
+        if (!container) {
+            return;
+        }
 
         container.innerHTML = '';
 

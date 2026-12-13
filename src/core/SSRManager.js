@@ -371,7 +371,7 @@ export class SSRManager {
         this.renderer = renderer;
         this.scene = scene;
         this.camera = camera;
-        
+
         this.maxSteps = options.maxSteps || 64;
         this.numRays = options.numRays || 4;
         this.maxDistance = options.maxDistance || 100.0;
@@ -390,13 +390,13 @@ export class SSRManager {
         this.historySamples = options.historySamples || 8;
         this.groundPlaneY = options.groundPlaneY || 0.0;
         this.puddleMaskThreshold = options.puddleMaskThreshold || 0.5;
-        
+
         // Resolution scaling
         this.resolutionScale = options.resolutionScale || 0.5;
-        
+
         this._init();
     }
-    
+
     _init() {
         // SSR Material
         this.ssrMaterial = new THREE.ShaderMaterial({
@@ -434,12 +434,12 @@ export class SSRManager {
                 historyRejectionThreshold: { value: this.historyRejectionThreshold },
                 historySamples: { value: this.historySamples },
                 groundPlaneY: { value: this.groundPlaneY },
-                puddleMaskThreshold: { value: this.puddleMaskThreshold }
+                puddleMaskThreshold: { value: this.puddleMaskThreshold },
             },
             depthWrite: false,
-            depthTest: false
+            depthTest: false,
         });
-        
+
         // Blur materials
         this.blurMaterialH = new THREE.ShaderMaterial({
             vertexShader: BLUR_VERTEX_SHADER,
@@ -452,10 +452,10 @@ export class SSRManager {
                 radius: { value: 4.0 },
                 depthSigma: { value: 50.0 },
                 normalSigma: { value: 10.0 },
-                horizontal: { value: true }
-            }
+                horizontal: { value: true },
+            },
         });
-        
+
         this.blurMaterialV = new THREE.ShaderMaterial({
             vertexShader: BLUR_VERTEX_SHADER,
             fragmentShader: BLUR_FRAGMENT_SHADER,
@@ -467,75 +467,72 @@ export class SSRManager {
                 radius: { value: 4.0 },
                 depthSigma: { value: 50.0 },
                 normalSigma: { value: 10.0 },
-                horizontal: { value: false }
-            }
+                horizontal: { value: false },
+            },
         });
-        
+
         // Quad for rendering
-        this.quad = new THREE.Mesh(
-            new THREE.PlaneGeometry(2, 2),
-            this.ssrMaterial
-        );
+        this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.ssrMaterial);
         this.quad.frustumCulled = false;
-        
+
         // Render targets
         this._createRenderTargets();
-        
+
         // Frame counter
         this.frameIndex = 0;
-        
+
         // Previous view-projection for temporal reprojection
         this.prevViewProj = new THREE.Matrix4();
     }
-    
+
     _createRenderTargets() {
         const width = Math.floor(this.renderer.domElement.width * this.resolutionScale);
         const height = Math.floor(this.renderer.domElement.height * this.resolutionScale);
-        
+
         const params = {
             minFilter: THREE.LinearFilter,
             magFilter: THREE.LinearFilter,
             format: THREE.RGBAFormat,
             type: THREE.HalfFloatType,
             depthBuffer: false,
-            stencilBuffer: false
+            stencilBuffer: false,
         };
-        
+
         this.ssrTarget = new THREE.WebGLRenderTarget(width, height, params);
         this.ssrTarget.texture.name = 'SSR';
-        
+
         this.blurTargetH = new THREE.WebGLRenderTarget(width, height, params);
         this.blurTargetH.texture.name = 'SSR_Blur_H';
-        
+
         this.blurTargetV = new THREE.WebGLRenderTarget(width, height, params);
         this.blurTargetV.texture.name = 'SSR_Blur_V';
-        
+
         this.historyTarget = new THREE.WebGLRenderTarget(width, height, params);
         this.historyTarget.texture.name = 'SSR_History';
-        
+
         this.velocityTarget = new THREE.WebGLRenderTarget(width, height, {
             ...params,
             format: THREE.RGFormat,
-            type: THREE.HalfFloatType
+            type: THREE.HalfFloatType,
         });
         this.velocityTarget.texture.name = 'SSR_Velocity';
     }
-    
+
     setSize(width, height) {
         const w = Math.floor(width * this.resolutionScale);
         const h = Math.floor(height * this.resolutionScale);
-        
+
         this.ssrTarget.setSize(w, h);
         this.blurTargetH.setSize(w, h);
         this.blurTargetV.setSize(w, h);
         this.historyTarget.setSize(w, h);
         this.velocityTarget.setSize(w, h);
-        
+
         this.ssrMaterial.uniforms.resolution.value.set(w, h);
         this.blurMaterialH.uniforms.resolution.value.set(w, h);
         this.blurMaterialV.uniforms.resolution.value.set(w, h);
     }
-    
+
     setQuality(quality) {
         // quality: 'ultra', 'high', 'medium', 'low', 'potato'
         const settings = {
@@ -543,17 +540,17 @@ export class SSRManager {
             high: { scale: 0.75, steps: 96, rays: 6, blur: 6 },
             medium: { scale: 0.5, steps: 64, rays: 4, blur: 4 },
             low: { scale: 0.35, steps: 32, rays: 2, blur: 2 },
-            potato: { scale: 0.25, steps: 16, rays: 1, blur: 0 }
+            potato: { scale: 0.25, steps: 16, rays: 1, blur: 0 },
         };
-        
+
         const s = settings[quality] || settings.medium;
         this.resolutionScale = s.scale;
         this.maxSteps = s.steps;
         this.numRays = s.rays;
-        
+
         this.ssrMaterial.uniforms.maxSteps.value = this.maxSteps;
         this.ssrMaterial.uniforms.numRays.value = this.numRays;
-        
+
         if (s.blur === 0) {
             this.bilateralUpsample = false;
             this.ssrMaterial.uniforms.bilateralUpsample.value = false;
@@ -564,18 +561,18 @@ export class SSRManager {
             this.blurMaterialV.uniforms.radius.value = s.blur;
         }
     }
-    
+
     updateCamera(camera) {
         this.camera = camera;
         this.ssrMaterial.uniforms.cameraProjection.value.copy(camera.projectionMatrix);
         this.ssrMaterial.uniforms.cameraView.value.copy(camera.matrixWorldInverse);
     }
-    
+
     render(gBuffer, velocityTexture) {
         // gBuffer: { color, depth, normal, metalness, roughness }
-        
+
         this.frameIndex++;
-        
+
         // Update uniforms
         this.ssrMaterial.uniforms.tColor.value = gBuffer.color;
         this.ssrMaterial.uniforms.tDepth.value = gBuffer.depth;
@@ -586,7 +583,7 @@ export class SSRManager {
         this.ssrMaterial.uniforms.tHistory.value = this.historyTarget.texture;
         this.ssrMaterial.uniforms.time.value = performance.now() * 0.001;
         this.ssrMaterial.uniforms.frameIndex.value = this.frameIndex;
-        
+
         // Current view-projection
         const viewProj = new THREE.Matrix4().multiplyMatrices(
             this.camera.projectionMatrix,
@@ -595,47 +592,47 @@ export class SSRManager {
         this.ssrMaterial.uniforms.cameraViewProj.value.copy(viewProj);
         this.ssrMaterial.uniforms.cameraPrevViewProj.value.copy(this.prevViewProj);
         this.prevViewProj.copy(viewProj);
-        
+
         // Render SSR
         this.renderer.setRenderTarget(this.ssrTarget);
         this.renderer.clear();
         this.quad.material = this.ssrMaterial;
         this.renderer.render(this.quad, this.camera);
-        
+
         // Blur passes for roughness filtering
         if (this.bilateralUpsample) {
             // Horizontal blur
             this.blurMaterialH.uniforms.tInput.value = this.ssrTarget.texture;
             this.blurMaterialH.uniforms.tDepth.value = gBuffer.depth;
             this.blurMaterialH.uniforms.tNormal.value = gBuffer.normal;
-            
+
             this.renderer.setRenderTarget(this.blurTargetH);
             this.renderer.clear();
             this.quad.material = this.blurMaterialH;
             this.renderer.render(this.quad, this.camera);
-            
+
             // Vertical blur
             this.blurMaterialV.uniforms.tInput.value = this.blurTargetH.texture;
             this.blurMaterialV.uniforms.tDepth.value = gBuffer.depth;
             this.blurMaterialV.uniforms.tNormal.value = gBuffer.normal;
-            
+
             this.renderer.setRenderTarget(this.blurTargetV);
             this.renderer.clear();
             this.quad.material = this.blurMaterialV;
             this.renderer.render(this.quad, this.camera);
-            
+
             // Copy to history
             this._copyToHistory(this.blurTargetV.texture);
         } else {
             // Direct copy to history
             this._copyToHistory(this.ssrTarget.texture);
         }
-        
+
         this.renderer.setRenderTarget(null);
-        
+
         return this.getSSRTexture();
     }
-    
+
     _copyToHistory(texture) {
         // Simple copy shader
         if (!this.copyMaterial) {
@@ -648,53 +645,52 @@ export class SSRManager {
                         gl_FragColor = texture2D(tInput, vUv);
                     }
                 `,
-                uniforms: { tInput: { value: null } }
+                uniforms: { tInput: { value: null } },
             });
-            this.copyQuad = new THREE.Mesh(
-                new THREE.PlaneGeometry(2, 2),
-                this.copyMaterial
-            );
+            this.copyQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.copyMaterial);
         }
-        
+
         this.copyMaterial.uniforms.tInput.value = texture;
         this.renderer.setRenderTarget(this.historyTarget);
         this.renderer.clear();
         this.renderer.render(this.copyQuad, this.camera);
     }
-    
+
     getSSRTexture() {
         if (this.bilateralUpsample) {
             return this.blurTargetV.texture;
         }
         return this.ssrTarget.texture;
     }
-    
+
     getHistoryTexture() {
         return this.historyTarget.texture;
     }
-    
+
     setGroundPlaneY(y) {
         this.groundPlaneY = y;
         this.ssrMaterial.uniforms.groundPlaneY.value = y;
     }
-    
+
     setPuddleMask(threshold) {
         this.puddleMaskThreshold = threshold;
         this.ssrMaterial.uniforms.puddleMaskThreshold.value = threshold;
     }
-    
+
     dispose() {
         this.ssrTarget.dispose();
         this.blurTargetH.dispose();
         this.blurTargetV.dispose();
         this.historyTarget.dispose();
         this.velocityTarget.dispose();
-        
+
         this.ssrMaterial.dispose();
         this.blurMaterialH.dispose();
         this.blurMaterialV.dispose();
-        
-        if (this.copyMaterial) this.copyMaterial.dispose();
+
+        if (this.copyMaterial) {
+            this.copyMaterial.dispose();
+        }
     }
 }
 
@@ -705,22 +701,25 @@ export class SSRPass extends Pass {
         this.renderer = renderer;
         this.scene = scene;
         this.camera = camera;
-        
+
         this.ssr = new SSRManager(renderer, scene, camera, options);
         this.needsSwap = true;
     }
-    
+
     render(renderer, writeBuffer, readBuffer, deltaTime, maskActive) {
         // This expects G-Buffer textures to be bound externally
         // For full integration, would need a G-Buffer pass first
-        this.ssr.render({
-            color: readBuffer.texture,
-            depth: null, // Would come from depth prepass
-            normal: null,
-            metalness: null,
-            roughness: null
-        }, null);
-        
+        this.ssr.render(
+            {
+                color: readBuffer.texture,
+                depth: null, // Would come from depth prepass
+                normal: null,
+                metalness: null,
+                roughness: null,
+            },
+            null
+        );
+
         if (this.renderToScreen) {
             renderer.setRenderTarget(null);
             this.quad.material = this.ssr.ssrMaterial;
@@ -732,11 +731,11 @@ export class SSRPass extends Pass {
             renderer.render(this.quad, this.camera);
         }
     }
-    
+
     setSize(width, height) {
         this.ssr.setSize(width, height);
     }
-    
+
     dispose() {
         this.ssr.dispose();
     }

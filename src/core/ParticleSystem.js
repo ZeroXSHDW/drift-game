@@ -3,19 +3,21 @@ import * as THREE from 'three';
 
 // Compound-specific smoke colors — realistic thick white/silver tire smoke with subtle tint accents
 const COMPOUND_SMOKE_COLORS = {
-    soft:     { r: 0.94, g: 0.91, b: 0.93, name: 'Soft' },
-    medium:   { r: 0.92, g: 0.94, b: 0.97, name: 'Medium' },
-    sport:    { r: 0.93, g: 0.95, b: 0.98, name: 'Sport' },
-    hard:     { r: 0.85, g: 0.87, b: 0.90, name: 'Hard' },
-    wet:      { r: 0.78, g: 0.88, b: 0.98, name: 'Wet' },
-    rain:     { r: 0.78, g: 0.88, b: 0.98, name: 'Rain' },
-    drift:    { r: 0.96, g: 0.96, b: 0.99, name: 'Drift' },
-    semiSlick:{ r: 0.90, g: 0.92, b: 0.95, name: 'Semi-Slick' },
-    default:  { r: 0.91, g: 0.93, b: 0.96, name: 'Default' }
+    soft: { r: 0.94, g: 0.91, b: 0.93, name: 'Soft' },
+    medium: { r: 0.92, g: 0.94, b: 0.97, name: 'Medium' },
+    sport: { r: 0.93, g: 0.95, b: 0.98, name: 'Sport' },
+    hard: { r: 0.85, g: 0.87, b: 0.9, name: 'Hard' },
+    wet: { r: 0.78, g: 0.88, b: 0.98, name: 'Wet' },
+    rain: { r: 0.78, g: 0.88, b: 0.98, name: 'Rain' },
+    drift: { r: 0.96, g: 0.96, b: 0.99, name: 'Drift' },
+    semiSlick: { r: 0.9, g: 0.92, b: 0.95, name: 'Semi-Slick' },
+    default: { r: 0.91, g: 0.93, b: 0.96, name: 'Default' },
 };
 
 function createSoftPuffTexture() {
-    if (typeof document === 'undefined') return null;
+    if (typeof document === 'undefined') {
+        return null;
+    }
     const canvas = document.createElement('canvas');
     canvas.width = 128;
     canvas.height = 128;
@@ -26,9 +28,9 @@ function createSoftPuffTexture() {
     const blobs = [
         [64, 64, 58, 0.52],
         [52, 58, 42, 0.32],
-        [76, 60, 40, 0.30],
+        [76, 60, 40, 0.3],
         [62, 74, 44, 0.28],
-        [66, 50, 38, 0.25]
+        [66, 50, 38, 0.25],
     ];
     blobs.forEach(([cx, cy, r, alpha]) => {
         const g = ctx.createRadialGradient(cx, cy, r * 0.08, cx, cy, r);
@@ -67,7 +69,12 @@ export class ParticleSystem {
             uniforms: {
                 uMap: { value: puffTex },
                 uHasMap: { value: puffTex ? 1.0 : 0.0 },
-                uPixelRatio: { value: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1 }
+                uPixelRatio: {
+                    value:
+                        typeof window !== 'undefined'
+                            ? Math.min(window.devicePixelRatio || 1, 2)
+                            : 1,
+                },
             },
             vertexShader: `
                 attribute float size;
@@ -100,7 +107,7 @@ export class ParticleSystem {
             `,
             transparent: true,
             depthWrite: false,
-            blending: THREE.NormalBlending
+            blending: THREE.NormalBlending,
         });
 
         this.mesh = new THREE.Points(this.geometry, this.material);
@@ -121,7 +128,9 @@ export class ParticleSystem {
     }
 
     setMaxParticles(maxParticles) {
-        if (!maxParticles || maxParticles === this.maxParticles) return;
+        if (!maxParticles || maxParticles === this.maxParticles) {
+            return;
+        }
 
         this.maxParticles = maxParticles;
         this.positions = new Float32Array(this.maxParticles * 3);
@@ -146,8 +155,10 @@ export class ParticleSystem {
     }
 
     getLODMultiplier(position) {
-        if (!this.camera) return 1.0;
-        
+        if (!this.camera) {
+            return 1.0;
+        }
+
         const dist = position.distanceTo(this.camera.position);
         for (let i = 0; i < this.lodDistances.length; i++) {
             if (dist < this.lodDistances[i]) {
@@ -158,7 +169,9 @@ export class ParticleSystem {
     }
 
     spawn(position, velocity, color, size, life, alpha = 0.55) {
-        if (this.count >= this.maxParticles) return;
+        if (this.count >= this.maxParticles) {
+            return;
+        }
 
         const idx = this.count;
         const i3 = idx * 3;
@@ -185,16 +198,38 @@ export class ParticleSystem {
         this.count++;
     }
 
-    spawnTireSmokeContactPatch(position, wheelVel, slipAngle = 0, slipRatio = 0, intensity = 1, tireTemp = 90, compound = 'default') {
+    spawnTireSmokeContactPatch(
+        position,
+        wheelVel,
+        slipAngle = 0,
+        slipRatio = 0,
+        intensity = 1,
+        tireTemp = 90,
+        compound = 'default'
+    ) {
         // Billowing rear contact-patch drift smoke trailing naturally behind the sliding tire
         const dampedVel = wheelVel
-            ? new THREE.Vector3(wheelVel.x * 0.22, 0.55 + Math.min(1.6, intensity * 0.45), wheelVel.z * 0.22)
+            ? new THREE.Vector3(
+                  wheelVel.x * 0.22,
+                  0.55 + Math.min(1.6, intensity * 0.45),
+                  wheelVel.z * 0.22
+              )
             : new THREE.Vector3(0, 0.8, 0);
-        this.spawnTireSmoke(position, dampedVel, Math.min(2.2, Math.max(0.5, intensity)), tireTemp, compound);
+        this.spawnTireSmoke(
+            position,
+            dampedVel,
+            Math.min(2.2, Math.max(0.5, intensity)),
+            tireTemp,
+            compound
+        );
     }
 
     spawnDonutSmoke(position, throttle = 1, compound = 'default') {
-        const ringVel = new THREE.Vector3((Math.random() - 0.5) * 2.5, 0.9 + throttle * 0.8, (Math.random() - 0.5) * 2.5);
+        const ringVel = new THREE.Vector3(
+            (Math.random() - 0.5) * 2.5,
+            0.9 + throttle * 0.8,
+            (Math.random() - 0.5) * 2.5
+        );
         this.spawnTireSmoke(position, ringVel, 1.4 * throttle, 105, compound);
     }
 
@@ -216,14 +251,18 @@ export class ParticleSystem {
                 0.05 + Math.random() * 0.18,
                 (Math.random() - 0.5) * 0.36
             );
-            const smokeVel = velocity.clone().add(new THREE.Vector3(
-                (Math.random() - 0.5) * 1.4,
-                0.45 + Math.random() * 1.1,
-                (Math.random() - 0.5) * 1.4
-            ));
-            const baseSize = 0.45 + Math.min(0.75, intensity * 0.30) + Math.random() * 0.28;
+            const smokeVel = velocity
+                .clone()
+                .add(
+                    new THREE.Vector3(
+                        (Math.random() - 0.5) * 1.4,
+                        0.45 + Math.random() * 1.1,
+                        (Math.random() - 0.5) * 1.4
+                    )
+                );
+            const baseSize = 0.45 + Math.min(0.75, intensity * 0.3) + Math.random() * 0.28;
             const life = 0.75 + Math.random() * 0.65;
-            const alpha = Math.min(0.38, 0.16 + intensity * 0.10);
+            const alpha = Math.min(0.38, 0.16 + intensity * 0.1);
 
             this.spawn(position.clone().add(spawnOffset), smokeVel, color, baseSize, life, alpha);
         }
@@ -232,21 +271,31 @@ export class ParticleSystem {
     spawnDust(position, velocity, intensity = 1) {
         const lodMult = this.getLODMultiplier(position);
         const count = Math.floor((2 + intensity * 3) * lodMult);
-        if (count <= 0) return;
-        
+        if (count <= 0) {
+            return;
+        }
+
         const color = new THREE.Color(0x887766);
         for (let i = 0; i < count; i++) {
             this.spawn(
-                position.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.4,
-                    0,
-                    (Math.random() - 0.5) * 0.4
-                )),
-                velocity.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.5,
-                    Math.random() * 0.5,
-                    (Math.random() - 0.5) * 0.5
-                )),
+                position
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.4,
+                            0,
+                            (Math.random() - 0.5) * 0.4
+                        )
+                    ),
+                velocity
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.5,
+                            Math.random() * 0.5,
+                            (Math.random() - 0.5) * 0.5
+                        )
+                    ),
                 color,
                 0.3 + Math.random() * 0.5,
                 0.4 + Math.random() * 0.6
@@ -258,24 +307,34 @@ export class ParticleSystem {
         const lodMult = this.getLODMultiplier(position);
         const dustMult = surfaceProps.dustMultiplier || 0.1;
         const count = Math.floor((2 + intensity * 3 * dustMult) * lodMult);
-        if (count <= 0) return;
-        
+        if (count <= 0) {
+            return;
+        }
+
         // Use surface color for dust
         const surfaceColor = surfaceProps.color || 0x887766;
         const color = new THREE.Color(surfaceColor);
-        
+
         for (let i = 0; i < count; i++) {
             this.spawn(
-                position.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.5,
-                    0,
-                    (Math.random() - 0.5) * 0.5
-                )),
-                velocity.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.8,
-                    Math.random() * 0.8,
-                    (Math.random() - 0.5) * 0.8
-                )),
+                position
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.5,
+                            0,
+                            (Math.random() - 0.5) * 0.5
+                        )
+                    ),
+                velocity
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.8,
+                            Math.random() * 0.8,
+                            (Math.random() - 0.5) * 0.8
+                        )
+                    ),
                 color,
                 0.2 + Math.random() * 0.6,
                 0.3 + Math.random() * 0.8
@@ -286,17 +345,23 @@ export class ParticleSystem {
     spawnSparks(position, velocity, intensity = 1) {
         const lodMult = this.getLODMultiplier(position);
         const count = Math.floor((4 + intensity * 6) * lodMult);
-        if (count <= 0) return;
-        
+        if (count <= 0) {
+            return;
+        }
+
         const color = new THREE.Color(0xffaa00);
         for (let i = 0; i < count; i++) {
             this.spawn(
                 position.clone(),
-                velocity.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 3,
-                    (Math.random() - 0.5) * 3,
-                    (Math.random() - 0.5) * 3
-                )),
+                velocity
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 3,
+                            (Math.random() - 0.5) * 3,
+                            (Math.random() - 0.5) * 3
+                        )
+                    ),
                 color,
                 0.1 + Math.random() * 0.2,
                 0.3 + Math.random() * 0.4
@@ -308,18 +373,26 @@ export class ParticleSystem {
     spawnHeatHaze(position, temperature) {
         const lodMult = this.getLODMultiplier(position);
         // Only spawn at high temperatures
-        if (temperature < 120) return;
+        if (temperature < 120) {
+            return;
+        }
         const intensity = Math.min(1.0, (temperature - 120) / 80);
         const count = Math.floor(2 * intensity * lodMult);
-        if (count <= 0) return;
-        
+        if (count <= 0) {
+            return;
+        }
+
         for (let i = 0; i < count; i++) {
             this.spawn(
-                position.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.3,
-                    Math.random() * 0.2,
-                    (Math.random() - 0.5) * 0.3
-                )),
+                position
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.3,
+                            Math.random() * 0.2,
+                            (Math.random() - 0.5) * 0.3
+                        )
+                    ),
                 new THREE.Vector3(
                     (Math.random() - 0.5) * 0.5,
                     Math.random() * 1.5 + 0.5,
@@ -336,16 +409,22 @@ export class ParticleSystem {
     spawnExhaust(position, velocity, throttle) {
         const lodMult = this.getLODMultiplier(position);
         const count = Math.floor((1 + throttle * 3) * lodMult);
-        if (count <= 0) return;
-        
+        if (count <= 0) {
+            return;
+        }
+
         for (let i = 0; i < count; i++) {
             this.spawn(
                 position.clone(),
-                velocity.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.3,
-                    Math.random() * 0.5,
-                    (Math.random() - 0.5) * 0.3
-                )),
+                velocity
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.3,
+                            Math.random() * 0.5,
+                            (Math.random() - 0.5) * 0.3
+                        )
+                    ),
                 new THREE.Color(0.2, 0.15, 0.1), // Dark exhaust
                 0.2 + throttle * 0.3,
                 0.3 + Math.random() * 0.5
@@ -356,25 +435,38 @@ export class ParticleSystem {
     // Speed lines for sense of speed
     spawnSpeedLines(position, velocity, speedKmh) {
         const lodMult = this.getLODMultiplier(position);
-        if (speedKmh < 120) return;
+        if (speedKmh < 120) {
+            return;
+        }
         const intensity = Math.min(1.0, (speedKmh - 120) / 100);
         const count = Math.floor(3 * intensity * lodMult);
-        if (count <= 0) return;
-        
+        if (count <= 0) {
+            return;
+        }
+
         const speedDir = velocity.clone().normalize().negate();
-        
+
         for (let i = 0; i < count; i++) {
             this.spawn(
-                position.clone().add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 2,
-                    Math.random() * 1.5,
-                    (Math.random() - 0.5) * 2
-                )),
-                speedDir.clone().multiplyScalar(20 + speedKmh * 0.1).add(new THREE.Vector3(
-                    (Math.random() - 0.5) * 2,
-                    (Math.random() - 0.5) * 1,
-                    (Math.random() - 0.5) * 2
-                )),
+                position
+                    .clone()
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 2,
+                            Math.random() * 1.5,
+                            (Math.random() - 0.5) * 2
+                        )
+                    ),
+                speedDir
+                    .clone()
+                    .multiplyScalar(20 + speedKmh * 0.1)
+                    .add(
+                        new THREE.Vector3(
+                            (Math.random() - 0.5) * 2,
+                            (Math.random() - 0.5) * 1,
+                            (Math.random() - 0.5) * 2
+                        )
+                    ),
                 new THREE.Color(0.8, 0.9, 1.0), // Bluish speed lines
                 0.1 + intensity * 0.2,
                 0.1 + Math.random() * 0.2
@@ -383,7 +475,9 @@ export class ParticleSystem {
     }
 
     update(delta) {
-        if (this.count === 0) return;
+        if (this.count === 0) {
+            return;
+        }
 
         let activeCount = 0;
 
@@ -421,11 +515,15 @@ export class ParticleSystem {
             const ageRatio = 1.0 - lifeRatio;
             const drag = Math.exp(-delta * 1.85);
             this.velocities[i3] *= drag;
-            this.velocities[i3 + 1] = this.velocities[i3 + 1] * Math.exp(-delta * 0.9) + 0.35 * delta;
+            this.velocities[i3 + 1] =
+                this.velocities[i3 + 1] * Math.exp(-delta * 0.9) + 0.35 * delta;
             this.velocities[i3 + 2] *= drag;
 
             this.positions[i3] += this.velocities[i3] * delta;
-            this.positions[i3 + 1] = Math.max(0.12, this.positions[i3 + 1] + this.velocities[i3 + 1] * delta);
+            this.positions[i3 + 1] = Math.max(
+                0.12,
+                this.positions[i3 + 1] + this.velocities[i3 + 1] * delta
+            );
             this.positions[i3 + 2] += this.velocities[i3 + 2] * delta;
 
             // Expand cloud plume smoothly from 1x to 3.4x and fade out gracefully

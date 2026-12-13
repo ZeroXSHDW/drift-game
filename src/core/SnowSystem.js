@@ -10,7 +10,7 @@ export class SnowSystem {
             snowIntensity: 0,
             snowSpeed: 2,
             windSpeed: 0.5,
-            ...options
+            ...options,
         };
 
         this.snowParticles = [];
@@ -55,7 +55,7 @@ export class SnowSystem {
             transparent: true,
             opacity: 0.8,
             blending: THREE.AdditiveBlending,
-            sizeAttenuation: true
+            sizeAttenuation: true,
         });
 
         this.snowMesh = new THREE.Points(this.snowGeometry, this.snowMaterial);
@@ -65,7 +65,9 @@ export class SnowSystem {
 
     update(delta) {
         if (!this.enabled || this.options.snowIntensity <= 0) {
-            if (this.snowMesh) this.snowMesh.visible = false;
+            if (this.snowMesh) {
+                this.snowMesh.visible = false;
+            }
             return;
         }
 
@@ -84,7 +86,8 @@ export class SnowSystem {
             positions[i * 3 + 2] += velocities[i * 3 + 2] * delta * intensity;
 
             // Add wind drift
-            positions[i * 3] += Math.sin(this.snowMesh.position.y * 0.01 + i) * 0.5 * delta * intensity;
+            positions[i * 3] +=
+                Math.sin(this.snowMesh.position.y * 0.01 + i) * 0.5 * delta * intensity;
 
             if (positions[i * 3 + 1] < 0) {
                 positions[i * 3 + 1] = 100;

@@ -9,7 +9,7 @@ export class CloudSystem {
             cloudHeight: 150,
             cloudSpeed: 0.5,
             cloudSize: 80,
-            ...options
+            ...options,
         };
 
         this.clouds = [];
@@ -29,7 +29,7 @@ export class CloudSystem {
             color: 0xffffff,
             transparent: true,
             opacity: 0.4,
-            roughness: 0.9
+            roughness: 0.9,
         });
 
         for (let i = 0; i < this.options.cloudCount; i++) {
@@ -55,7 +55,11 @@ export class CloudSystem {
         for (let s = 0; s < segmentCount; s++) {
             const segment = new THREE.Mesh(geo, mat);
             const scale = 0.4 + Math.random() * 1.2;
-            segment.scale.set(scale * this.options.cloudSize, scale * 0.4, scale * this.options.cloudSize);
+            segment.scale.set(
+                scale * this.options.cloudSize,
+                scale * 0.4,
+                scale * this.options.cloudSize
+            );
             segment.position.set(
                 (Math.random() - 0.5) * this.options.cloudSize,
                 (Math.random() - 0.5) * 20,
@@ -68,7 +72,9 @@ export class CloudSystem {
     }
 
     update(delta) {
-        if (!this.enabled) return;
+        if (!this.enabled) {
+            return;
+        }
 
         this.time += delta;
         const speed = this.options.cloudSpeed * delta;
@@ -107,6 +113,8 @@ export class CloudSystem {
     }
 
     dispose() {
-        if (this.cloudGroup) this.scene.remove(this.cloudGroup);
+        if (this.cloudGroup) {
+            this.scene.remove(this.cloudGroup);
+        }
     }
 }

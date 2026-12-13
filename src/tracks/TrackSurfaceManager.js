@@ -14,7 +14,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.85,
                 dustMultiplier: 0.1,
                 temperatureAbsorption: 1.1,
-                tags: ['asphalt', 'track', 'high-grip']
+                tags: ['asphalt', 'track', 'high-grip'],
             },
             asphalt_worn: {
                 id: 'asphalt_worn',
@@ -27,7 +27,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.75,
                 dustMultiplier: 0.3,
                 temperatureAbsorption: 1.0,
-                tags: ['asphalt', 'street', 'medium-grip']
+                tags: ['asphalt', 'street', 'medium-grip'],
             },
             asphalt_cracked: {
                 id: 'asphalt_cracked',
@@ -40,7 +40,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.65,
                 dustMultiplier: 0.6,
                 temperatureAbsorption: 0.9,
-                tags: ['asphalt', 'street', 'low-grip', 'bumpy']
+                tags: ['asphalt', 'street', 'low-grip', 'bumpy'],
             },
 
             // Concrete variants
@@ -55,7 +55,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.9,
                 dustMultiplier: 0.05,
                 temperatureAbsorption: 0.8,
-                tags: ['concrete', 'airport', 'high-grip', 'cool']
+                tags: ['concrete', 'airport', 'high-grip', 'cool'],
             },
             concrete_rough: {
                 id: 'concrete_rough',
@@ -68,7 +68,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.8,
                 dustMultiplier: 0.2,
                 temperatureAbsorption: 0.85,
-                tags: ['concrete', 'industrial', 'high-grip', 'abrasive']
+                tags: ['concrete', 'industrial', 'high-grip', 'abrasive'],
             },
             concrete_polished: {
                 id: 'concrete_polished',
@@ -81,7 +81,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.5,
                 dustMultiplier: 0.02,
                 temperatureAbsorption: 0.7,
-                tags: ['concrete', 'warehouse', 'low-grip', 'slippery']
+                tags: ['concrete', 'warehouse', 'low-grip', 'slippery'],
             },
 
             // Dirt/Gravel variants
@@ -96,7 +96,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 1.2, // Mud can be grippier
                 dustMultiplier: 1.5,
                 temperatureAbsorption: 0.5,
-                tags: ['dirt', 'rally', 'medium-grip', 'dusty']
+                tags: ['dirt', 'rally', 'medium-grip', 'dusty'],
             },
             dirt_loose: {
                 id: 'dirt_loose',
@@ -109,7 +109,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 1.5,
                 dustMultiplier: 3.0,
                 temperatureAbsorption: 0.4,
-                tags: ['dirt', 'rally', 'low-grip', 'very-dusty']
+                tags: ['dirt', 'rally', 'low-grip', 'very-dusty'],
             },
             gravel: {
                 id: 'gravel',
@@ -122,7 +122,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 1.1,
                 dustMultiplier: 2.0,
                 temperatureAbsorption: 0.5,
-                tags: ['gravel', 'rally', 'low-grip', 'stones']
+                tags: ['gravel', 'rally', 'low-grip', 'stones'],
             },
 
             // Special surfaces
@@ -137,7 +137,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.2,
                 dustMultiplier: 0.5,
                 temperatureAbsorption: 0.3,
-                tags: ['grass', 'off-track', 'very-low-grip']
+                tags: ['grass', 'off-track', 'very-low-grip'],
             },
             sand: {
                 id: 'sand',
@@ -150,7 +150,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.5,
                 dustMultiplier: 4.0,
                 temperatureAbsorption: 0.2,
-                tags: ['sand', 'beach', 'extreme-low-grip']
+                tags: ['sand', 'beach', 'extreme-low-grip'],
             },
             ice: {
                 id: 'ice',
@@ -163,7 +163,7 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 1.0,
                 dustMultiplier: 0.0,
                 temperatureAbsorption: 0.1,
-                tags: ['ice', 'winter', 'no-grip']
+                tags: ['ice', 'winter', 'no-grip'],
             },
             rumble_strip: {
                 id: 'rumble_strip',
@@ -176,8 +176,8 @@ export class TrackSurfaceManager {
                 wetGripMultiplier: 0.7,
                 dustMultiplier: 0.1,
                 temperatureAbsorption: 0.9,
-                tags: ['concrete', 'track', 'kerb', 'vibration']
-            }
+                tags: ['concrete', 'track', 'kerb', 'vibration'],
+            },
         };
 
         // Track surface layouts - maps track zones to surface types
@@ -188,7 +188,7 @@ export class TrackSurfaceManager {
                 zones: [
                     { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'asphalt_worn' },
                     { bounds: { min: [-50, -50], max: [50, 50] }, surface: 'concrete_smooth' }, // Start/finish area
-                ]
+                ],
             },
             drift_course_2: {
                 // Mountain - asphalt with gravel shoulders
@@ -196,7 +196,7 @@ export class TrackSurfaceManager {
                 zones: [
                     { bounds: { min: [-200, -200], max: [200, 200] }, surface: 'asphalt_worn' },
                 ],
-                shoulder: 'gravel'
+                shoulder: 'gravel',
             },
             drift_course_3: {
                 // Industrial - mix of concrete and asphalt
@@ -204,14 +204,14 @@ export class TrackSurfaceManager {
                 zones: [
                     { bounds: { min: [-150, -150], max: [150, 150] }, surface: 'concrete_rough' },
                     { bounds: { min: [-80, -80], max: [80, 80] }, surface: 'asphalt_new' }, // Main straight
-                ]
+                ],
             },
             drift_course_4: {
                 // Airport - smooth concrete
                 default: 'concrete_smooth',
                 zones: [
                     { bounds: { min: [-300, -300], max: [300, 300] }, surface: 'concrete_smooth' },
-                ]
+                ],
             },
             drift_course_5: {
                 // Dockyard - mix
@@ -219,14 +219,14 @@ export class TrackSurfaceManager {
                 zones: [
                     { bounds: { min: [-200, -200], max: [200, 200] }, surface: 'asphalt_cracked' },
                 ],
-                shoulder: 'dirt_packed'
+                shoulder: 'dirt_packed',
             },
             drift_course_6: {
                 // City Streets - polished asphalt
                 default: 'asphalt_worn',
                 zones: [
                     { bounds: { min: [-150, -150], max: [150, 150] }, surface: 'asphalt_worn' },
-                ]
+                ],
             },
             drift_course_7: {
                 // Desert - dirt and sand
@@ -234,7 +234,7 @@ export class TrackSurfaceManager {
                 zones: [
                     { bounds: { min: [-250, -250], max: [250, 250] }, surface: 'dirt_packed' },
                     { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'sand' }, // Sand traps
-                ]
+                ],
             },
             drift_course_8: {
                 // Snow Mountain - ice and packed snow
@@ -242,7 +242,7 @@ export class TrackSurfaceManager {
                 zones: [
                     { bounds: { min: [-200, -200], max: [200, 200] }, surface: 'ice' },
                     { bounds: { min: [-50, -50], max: [50, 50] }, surface: 'dirt_packed' }, // Cleared racing line
-                ]
+                ],
             },
             drift_course_9: {
                 // Forest - dirt and gravel
@@ -250,15 +250,18 @@ export class TrackSurfaceManager {
                 zones: [
                     { bounds: { min: [-200, -200], max: [200, 200] }, surface: 'dirt_loose' },
                     { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'gravel' }, // Main path
-                ]
+                ],
             },
             drift_course_10: {
                 // Skid Pad - polished concrete
                 default: 'concrete_polished',
                 zones: [
-                    { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'concrete_polished' },
-                ]
-            }
+                    {
+                        bounds: { min: [-100, -100], max: [100, 100] },
+                        surface: 'concrete_polished',
+                    },
+                ],
+            },
         };
 
         this.currentTrackId = null;
@@ -287,7 +290,9 @@ export class TrackSurfaceManager {
      * @returns {{gradient: number, isHairpin: boolean, dist: number}|null}
      */
     getGradientAtPosition(x, z, maxDist = 15) {
-        if (!this.gradientData || !this.gradientData.points) return null;
+        if (!this.gradientData || !this.gradientData.points) {
+            return null;
+        }
 
         let nearest = null;
         let nearestDist = Infinity;
@@ -301,12 +306,16 @@ export class TrackSurfaceManager {
             }
         }
 
-        if (!nearest || nearestDist > maxDist) return null;
+        if (!nearest || nearestDist > maxDist) {
+            return null;
+        }
         return { gradient: nearest.gradient, isHairpin: nearest.isHairpin, dist: nearestDist };
     }
 
     getSurfaceAtPosition(x, z) {
-        if (!this.currentLayout) return this.getSurface('asphalt_worn');
+        if (!this.currentLayout) {
+            return this.getSurface('asphalt_worn');
+        }
 
         let surface;
         // Check zones
@@ -320,7 +329,9 @@ export class TrackSurfaceManager {
                     break;
                 }
             }
-            if (!matched) surface = null;
+            if (!matched) {
+                surface = null;
+            }
         }
 
         // Check shoulder
@@ -336,7 +347,11 @@ export class TrackSurfaceManager {
         // Attach gradient/hairpin data if this track has any (near the centerline)
         const gradientInfo = this.getGradientAtPosition(x, z);
         if (gradientInfo) {
-            surface = { ...surface, gradient: gradientInfo.gradient, isHairpin: gradientInfo.isHairpin };
+            surface = {
+                ...surface,
+                gradient: gradientInfo.gradient,
+                isHairpin: gradientInfo.isHairpin,
+            };
         }
 
         return surface;

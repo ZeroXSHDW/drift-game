@@ -18,7 +18,7 @@ import {
     DepthOfFieldShader,
     VolumetricFogShader,
     LensFlareShader,
-    SSRShader
+    SSRShader,
 } from '../shaders/ECCShaders.js';
 
 export class ECCPostProcessingManager {
@@ -30,20 +30,80 @@ export class ECCPostProcessingManager {
             enabled: options ? options.enabled !== false : true,
             chromaticAberration: { enabled: true, offset: 0.0, radialOffset: 0.0006 },
             motionBlur: { enabled: false, intensity: 0.25, samples: 4, shutterAngle: 180.0 },
-            colorGrade: { 
-                exposure: 1.0, contrast: 1.06, saturation: 1.08, warmth: 0.015,
-                lift: new THREE.Vector3(0, 0, 0), gamma: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1),
-                filmCurve: 0.0, tint: 0, shadows: 0, highlights: 0,
-                vignetteAmount: 0.18, vignetteRadius: 1.08, vignetteFeather: 0.65
+            colorGrade: {
+                exposure: 1.0,
+                contrast: 1.06,
+                saturation: 1.08,
+                warmth: 0.015,
+                lift: new THREE.Vector3(0, 0, 0),
+                gamma: new THREE.Vector3(1, 1, 1),
+                gain: new THREE.Vector3(1, 1, 1),
+                filmCurve: 0.0,
+                tint: 0,
+                shadows: 0,
+                highlights: 0,
+                vignetteAmount: 0.18,
+                vignetteRadius: 1.08,
+                vignetteFeather: 0.65,
             },
-            vignette: { enabled: false, intensity: 0.24, radius: 1.15, feather: 1.2, shape: 0.0, color: new THREE.Vector3(0, 0, 0) },
-            filmGrain: { enabled: false, intensity: 0.018, size: 1.0, grainType: 0, temporalJitter: 0.5 },
-            depthOfField: { enabled: false, focalDistance: 15, focalLength: 0.04, aperture: 0.015, bokehShape: 0.0, maxBlur: 0.02, nearBlurMax: 0.015, farBlurMax: 0.02 },
-            ssao: { enabled: false, kernelSize: 8, kernelRadius: 8, radius: 8, bias: 0.025, samples: 16 },
-            bloom: { strength: 0.24, radius: 0.35, threshold: 0.90, mips: 3 },
-            volumetricFog: { enabled: false, fogDensity: 0.03, fogHeight: 50.0, lightIntensity: 1.0, sunIntensity: 0.8, mieScattering: 0.005, rayleighScattering: 0.003, windStrength: 0.3 },
-            lensFlare: { enabled: false, threshold: 0.92, ghostCount: 5, anamorphicRatio: 2.39, flareTint: new THREE.Vector3(1.0, 0.8, 0.5) },
-            ssr: { enabled: false, thickness: 0.5, maxSteps: 24, fadeDistance: 50.0, fresnel: 0.025 },
+            vignette: {
+                enabled: false,
+                intensity: 0.24,
+                radius: 1.15,
+                feather: 1.2,
+                shape: 0.0,
+                color: new THREE.Vector3(0, 0, 0),
+            },
+            filmGrain: {
+                enabled: false,
+                intensity: 0.018,
+                size: 1.0,
+                grainType: 0,
+                temporalJitter: 0.5,
+            },
+            depthOfField: {
+                enabled: false,
+                focalDistance: 15,
+                focalLength: 0.04,
+                aperture: 0.015,
+                bokehShape: 0.0,
+                maxBlur: 0.02,
+                nearBlurMax: 0.015,
+                farBlurMax: 0.02,
+            },
+            ssao: {
+                enabled: false,
+                kernelSize: 8,
+                kernelRadius: 8,
+                radius: 8,
+                bias: 0.025,
+                samples: 16,
+            },
+            bloom: { strength: 0.24, radius: 0.35, threshold: 0.9, mips: 3 },
+            volumetricFog: {
+                enabled: false,
+                fogDensity: 0.03,
+                fogHeight: 50.0,
+                lightIntensity: 1.0,
+                sunIntensity: 0.8,
+                mieScattering: 0.005,
+                rayleighScattering: 0.003,
+                windStrength: 0.3,
+            },
+            lensFlare: {
+                enabled: false,
+                threshold: 0.92,
+                ghostCount: 5,
+                anamorphicRatio: 2.39,
+                flareTint: new THREE.Vector3(1.0, 0.8, 0.5),
+            },
+            ssr: {
+                enabled: false,
+                thickness: 0.5,
+                maxSteps: 24,
+                fadeDistance: 50.0,
+                fresnel: 0.025,
+            },
         };
 
         this.options = { ...DEFAULT_OPTIONS };
@@ -82,7 +142,7 @@ export class ECCPostProcessingManager {
             format: THREE.RGBAFormat,
             type: THREE.HalfFloatType,
             minFilter: THREE.NearestFilter,
-            magFilter: THREE.NearestFilter
+            magFilter: THREE.NearestFilter,
         });
 
         // Velocity texture for motion blur (rendered from scene)
@@ -90,7 +150,7 @@ export class ECCPostProcessingManager {
             format: THREE.RGBAFormat,
             type: THREE.UnsignedByteType,
             minFilter: THREE.NearestFilter,
-            magFilter: THREE.NearestFilter
+            magFilter: THREE.NearestFilter,
         });
 
         const pr = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -101,7 +161,7 @@ export class ECCPostProcessingManager {
             {
                 type: THREE.HalfFloatType,
                 format: THREE.RGBAFormat,
-                samples: 4
+                samples: 4,
             }
         );
         this.composer = new EffectComposer(this.renderer, hdrTarget);
@@ -119,7 +179,8 @@ export class ECCPostProcessingManager {
             // do not exist on SSAOPass (they were dead config before).
             const kernelSize = this.options.ssao.kernelSize ?? 8;
             this.passes.ssao = new SSAOPass(this.scene, this.camera, width, height, kernelSize);
-            this.passes.ssao.kernelRadius = this.options.ssao.kernelRadius ?? this.options.ssao.radius ?? 8;
+            this.passes.ssao.kernelRadius =
+                this.options.ssao.kernelRadius ?? this.options.ssao.radius ?? 8;
             this.composer.addPass(this.passes.ssao);
         }
 
@@ -138,8 +199,10 @@ export class ECCPostProcessingManager {
         // 4. Chromatic aberration - color fringing
         if (this.options.chromaticAberration.enabled) {
             this.customPasses.chromaticAberration = new ShaderPass(ChromaticAberrationShader);
-            this.customPasses.chromaticAberration.uniforms['offset'].value = this.options.chromaticAberration.offset;
-            this.customPasses.chromaticAberration.uniforms['radialOffset'].value = this.options.chromaticAberration.radialOffset;
+            this.customPasses.chromaticAberration.uniforms['offset'].value =
+                this.options.chromaticAberration.offset;
+            this.customPasses.chromaticAberration.uniforms['radialOffset'].value =
+                this.options.chromaticAberration.radialOffset;
             this.customPasses.chromaticAberration.uniforms['aspect'].value = width / height;
             this.composer.addPass(this.customPasses.chromaticAberration);
         }
@@ -148,18 +211,24 @@ export class ECCPostProcessingManager {
         this.customPasses.colorGrade = new ShaderPass(ColorGradeShader);
         this.customPasses.colorGrade.uniforms['exposure'].value = this.options.colorGrade.exposure;
         this.customPasses.colorGrade.uniforms['contrast'].value = this.options.colorGrade.contrast;
-        this.customPasses.colorGrade.uniforms['saturation'].value = this.options.colorGrade.saturation;
+        this.customPasses.colorGrade.uniforms['saturation'].value =
+            this.options.colorGrade.saturation;
         this.customPasses.colorGrade.uniforms['warmth'].value = this.options.colorGrade.warmth;
         this.customPasses.colorGrade.uniforms['lift'].value = this.options.colorGrade.lift;
         this.customPasses.colorGrade.uniforms['gamma'].value = this.options.colorGrade.gamma;
         this.customPasses.colorGrade.uniforms['gain'].value = this.options.colorGrade.gain;
-        this.customPasses.colorGrade.uniforms['filmCurve'].value = this.options.colorGrade.filmCurve;
+        this.customPasses.colorGrade.uniforms['filmCurve'].value =
+            this.options.colorGrade.filmCurve;
         this.customPasses.colorGrade.uniforms['tint'].value = this.options.colorGrade.tint;
         this.customPasses.colorGrade.uniforms['shadows'].value = this.options.colorGrade.shadows;
-        this.customPasses.colorGrade.uniforms['highlights'].value = this.options.colorGrade.highlights;
-        this.customPasses.colorGrade.uniforms['vignetteAmount'].value = this.options.colorGrade.vignetteAmount;
-        this.customPasses.colorGrade.uniforms['vignetteRadius'].value = this.options.colorGrade.vignetteRadius;
-        this.customPasses.colorGrade.uniforms['vignetteFeather'].value = this.options.colorGrade.vignetteFeather;
+        this.customPasses.colorGrade.uniforms['highlights'].value =
+            this.options.colorGrade.highlights;
+        this.customPasses.colorGrade.uniforms['vignetteAmount'].value =
+            this.options.colorGrade.vignetteAmount;
+        this.customPasses.colorGrade.uniforms['vignetteRadius'].value =
+            this.options.colorGrade.vignetteRadius;
+        this.customPasses.colorGrade.uniforms['vignetteFeather'].value =
+            this.options.colorGrade.vignetteFeather;
         this.composer.addPass(this.customPasses.colorGrade);
 
         // 6. Volumetric fog - atmospheric scattering and light rays (only when enabled)
@@ -167,39 +236,66 @@ export class ECCPostProcessingManager {
             this.customPasses.volumetricFog = new ShaderPass(VolumetricFogShader);
             this.customPasses.volumetricFog.uniforms['tDepth'].value = this.depthTexture;
             this.customPasses.volumetricFog.uniforms['fogColor'].value = new THREE.Color(0x446688);
-            this.customPasses.volumetricFog.uniforms['fogDensity'].value = this.options.volumetricFog.fogDensity;
-            this.customPasses.volumetricFog.uniforms['fogHeight'].value = this.options.volumetricFog.fogHeight;
-            this.customPasses.volumetricFog.uniforms['lightPosition'].value = new THREE.Vector3(100, 200, 100);
-            this.customPasses.volumetricFog.uniforms['lightIntensity'].value = this.options.volumetricFog.lightIntensity;
-            this.customPasses.volumetricFog.uniforms['lightColor'].value = new THREE.Color(0xffeecc);
+            this.customPasses.volumetricFog.uniforms['fogDensity'].value =
+                this.options.volumetricFog.fogDensity;
+            this.customPasses.volumetricFog.uniforms['fogHeight'].value =
+                this.options.volumetricFog.fogHeight;
+            this.customPasses.volumetricFog.uniforms['lightPosition'].value = new THREE.Vector3(
+                100,
+                200,
+                100
+            );
+            this.customPasses.volumetricFog.uniforms['lightIntensity'].value =
+                this.options.volumetricFog.lightIntensity;
+            this.customPasses.volumetricFog.uniforms['lightColor'].value = new THREE.Color(
+                0xffeecc
+            );
             this.customPasses.volumetricFog.uniforms['timeOfDay'].value = 0.5;
-            this.customPasses.volumetricFog.uniforms['windDirection'].value = new THREE.Vector2(0.5, 0.0);
-            this.customPasses.volumetricFog.uniforms['windStrength'].value = this.options.volumetricFog.windStrength;
+            this.customPasses.volumetricFog.uniforms['windDirection'].value = new THREE.Vector2(
+                0.5,
+                0.0
+            );
+            this.customPasses.volumetricFog.uniforms['windStrength'].value =
+                this.options.volumetricFog.windStrength;
             this.customPasses.volumetricFog.uniforms['cameraNear'].value = this.camera.near;
             this.customPasses.volumetricFog.uniforms['cameraFar'].value = this.camera.far;
-            this.customPasses.volumetricFog.uniforms['sunDirection'].value = new THREE.Vector3(0.5, 0.7, 0.3).normalize();
-            this.customPasses.volumetricFog.uniforms['sunIntensity'].value = this.options.volumetricFog.sunIntensity;
-            this.customPasses.volumetricFog.uniforms['mieScattering'].value = this.options.volumetricFog.mieScattering;
-            this.customPasses.volumetricFog.uniforms['rayleighScattering'].value = this.options.volumetricFog.rayleighScattering;
+            this.customPasses.volumetricFog.uniforms['sunDirection'].value = new THREE.Vector3(
+                0.5,
+                0.7,
+                0.3
+            ).normalize();
+            this.customPasses.volumetricFog.uniforms['sunIntensity'].value =
+                this.options.volumetricFog.sunIntensity;
+            this.customPasses.volumetricFog.uniforms['mieScattering'].value =
+                this.options.volumetricFog.mieScattering;
+            this.customPasses.volumetricFog.uniforms['rayleighScattering'].value =
+                this.options.volumetricFog.rayleighScattering;
             this.composer.addPass(this.customPasses.volumetricFog);
         }
 
         // 7. Lens flares - anamorphic lens flares for bright lights
         if (this.options.lensFlare.enabled) {
             this.customPasses.lensFlare = new ShaderPass(LensFlareShader);
-            this.customPasses.lensFlare.uniforms['threshold'].value = this.options.lensFlare.threshold;
-            this.customPasses.lensFlare.uniforms['ghostCount'].value = this.options.lensFlare.ghostCount;
-            this.customPasses.lensFlare.uniforms['anamorphicRatio'].value = this.options.lensFlare.anamorphicRatio;
-            this.customPasses.lensFlare.uniforms['flareTint'].value = this.options.lensFlare.flareTint;
+            this.customPasses.lensFlare.uniforms['threshold'].value =
+                this.options.lensFlare.threshold;
+            this.customPasses.lensFlare.uniforms['ghostCount'].value =
+                this.options.lensFlare.ghostCount;
+            this.customPasses.lensFlare.uniforms['anamorphicRatio'].value =
+                this.options.lensFlare.anamorphicRatio;
+            this.customPasses.lensFlare.uniforms['flareTint'].value =
+                this.options.lensFlare.flareTint;
             this.composer.addPass(this.customPasses.lensFlare);
         }
 
         // 8. Motion blur - velocity-based
         if (this.options.motionBlur.enabled) {
             this.customPasses.motionBlur = new ShaderPass(MotionBlurShader);
-            this.customPasses.motionBlur.uniforms['intensity'].value = this.options.motionBlur.intensity;
-            this.customPasses.motionBlur.uniforms['samples'].value = this.options.motionBlur.samples;
-            this.customPasses.motionBlur.uniforms['shutterAngle'].value = this.options.motionBlur.shutterAngle;
+            this.customPasses.motionBlur.uniforms['intensity'].value =
+                this.options.motionBlur.intensity;
+            this.customPasses.motionBlur.uniforms['samples'].value =
+                this.options.motionBlur.samples;
+            this.customPasses.motionBlur.uniforms['shutterAngle'].value =
+                this.options.motionBlur.shutterAngle;
             this.composer.addPass(this.customPasses.motionBlur);
         }
 
@@ -207,14 +303,19 @@ export class ECCPostProcessingManager {
         if (this.options.depthOfField.enabled) {
             this.customPasses.dof = new ShaderPass(DepthOfFieldShader);
             this.customPasses.dof.uniforms['tDepth'].value = this.depthTexture;
-            this.customPasses.dof.uniforms['focalDistance'].value = this.options.depthOfField.focalDistance;
-            this.customPasses.dof.uniforms['focalLength'].value = this.options.depthOfField.focalLength;
+            this.customPasses.dof.uniforms['focalDistance'].value =
+                this.options.depthOfField.focalDistance;
+            this.customPasses.dof.uniforms['focalLength'].value =
+                this.options.depthOfField.focalLength;
             this.customPasses.dof.uniforms['aperture'].value = this.options.depthOfField.aperture;
             this.customPasses.dof.uniforms['aspect'].value = width / height;
-            this.customPasses.dof.uniforms['bokehShape'].value = this.options.depthOfField.bokehShape;
+            this.customPasses.dof.uniforms['bokehShape'].value =
+                this.options.depthOfField.bokehShape;
             this.customPasses.dof.uniforms['maxBlur'].value = this.options.depthOfField.maxBlur;
-            this.customPasses.dof.uniforms['nearBlurMax'].value = this.options.depthOfField.nearBlurMax;
-            this.customPasses.dof.uniforms['farBlurMax'].value = this.options.depthOfField.farBlurMax;
+            this.customPasses.dof.uniforms['nearBlurMax'].value =
+                this.options.depthOfField.nearBlurMax;
+            this.customPasses.dof.uniforms['farBlurMax'].value =
+                this.options.depthOfField.farBlurMax;
             this.composer.addPass(this.customPasses.dof);
         }
 
@@ -225,8 +326,10 @@ export class ECCPostProcessingManager {
             this.customPasses.ssr.uniforms['tNormal'].value = this.normalTexture.texture;
             this.customPasses.ssr.uniforms['cameraNear'].value = this.camera.near;
             this.customPasses.ssr.uniforms['cameraFar'].value = this.camera.far;
-            this.customPasses.ssr.uniforms['cameraProjectionMatrix'].value = this.camera.projectionMatrix;
-            this.customPasses.ssr.uniforms['cameraInverseProjectionMatrix'].value = this.camera.projectionMatrixInverse;
+            this.customPasses.ssr.uniforms['cameraProjectionMatrix'].value =
+                this.camera.projectionMatrix;
+            this.customPasses.ssr.uniforms['cameraInverseProjectionMatrix'].value =
+                this.camera.projectionMatrixInverse;
             this.customPasses.ssr.uniforms['resolution'].value = new THREE.Vector2(width, height);
             this.customPasses.ssr.uniforms['thickness'].value = this.options.ssr.thickness;
             this.customPasses.ssr.uniforms['maxSteps'].value = this.options.ssr.maxSteps;
@@ -238,7 +341,8 @@ export class ECCPostProcessingManager {
         // 11. Vignette - dark corners
         if (this.options.vignette.enabled) {
             this.customPasses.vignette = new ShaderPass(VignetteShader);
-            this.customPasses.vignette.uniforms['intensity'].value = this.options.vignette.intensity;
+            this.customPasses.vignette.uniforms['intensity'].value =
+                this.options.vignette.intensity;
             this.customPasses.vignette.uniforms['radius'].value = this.options.vignette.radius;
             this.customPasses.vignette.uniforms['feather'].value = this.options.vignette.feather;
             this.customPasses.vignette.uniforms['shape'].value = this.options.vignette.shape;
@@ -249,10 +353,13 @@ export class ECCPostProcessingManager {
         // 12. Film grain - analog texture
         if (this.options.filmGrain.enabled) {
             this.customPasses.filmGrain = new ShaderPass(FilmGrainShader);
-            this.customPasses.filmGrain.uniforms['intensity'].value = this.options.filmGrain.intensity;
+            this.customPasses.filmGrain.uniforms['intensity'].value =
+                this.options.filmGrain.intensity;
             this.customPasses.filmGrain.uniforms['size'].value = this.options.filmGrain.size;
-            this.customPasses.filmGrain.uniforms['grainType'].value = this.options.filmGrain.grainType;
-            this.customPasses.filmGrain.uniforms['temporalJitter'].value = this.options.filmGrain.temporalJitter;
+            this.customPasses.filmGrain.uniforms['grainType'].value =
+                this.options.filmGrain.grainType;
+            this.customPasses.filmGrain.uniforms['temporalJitter'].value =
+                this.options.filmGrain.temporalJitter;
             this.composer.addPass(this.customPasses.filmGrain);
         }
 
@@ -416,12 +523,22 @@ export class ECCPostProcessingManager {
     }
 
     dispose() {
-        if (this.composer) this.composer.dispose();
-        if (this.depthTexture) this.depthTexture.dispose();
-        if (this.normalTexture) this.normalTexture.dispose();
-        if (this.velocityTexture) this.velocityTexture.dispose();
+        if (this.composer) {
+            this.composer.dispose();
+        }
+        if (this.depthTexture) {
+            this.depthTexture.dispose();
+        }
+        if (this.normalTexture) {
+            this.normalTexture.dispose();
+        }
+        if (this.velocityTexture) {
+            this.velocityTexture.dispose();
+        }
         Object.values(this.customPasses).forEach(pass => {
-            if (pass.dispose) pass.dispose();
+            if (pass.dispose) {
+                pass.dispose();
+            }
         });
     }
 }

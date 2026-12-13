@@ -8,7 +8,7 @@ export class PuddleSystem {
         this.options = {
             maxPuddles: 50,
             puddleSize: 3,
-            ...options
+            ...options,
         };
 
         this.puddles = [];
@@ -33,7 +33,7 @@ export class PuddleSystem {
             metalness: 0.9,
             transparent: true,
             opacity: 0.6,
-            envMapIntensity: 2.0
+            envMapIntensity: 2.0,
         });
 
         // Place puddles randomly on track
@@ -57,7 +57,7 @@ export class PuddleSystem {
                 x: x,
                 z: z,
                 depth: 0.02 + Math.random() * 0.05,
-                ripples: 0
+                ripples: 0,
             });
         }
 
@@ -96,6 +96,8 @@ export class PuddleSystem {
     }
 
     dispose() {
-        if (this.puddleGroup) this.scene.remove(this.puddleGroup);
+        if (this.puddleGroup) {
+            this.scene.remove(this.puddleGroup);
+        }
     }
 }

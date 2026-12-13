@@ -32,7 +32,7 @@ export class VRSystem {
             // Performance
             maxFrameRate: 90,
             adaptiveQuality: true,
-            ...options
+            ...options,
         };
 
         this.renderer = game.renderer;
@@ -75,7 +75,7 @@ export class VRSystem {
             gpuTime: 0,
             cpuTime: 0,
             fps: 0,
-            reprojectionRate: 0
+            reprojectionRate: 0,
         };
 
         // Callbacks
@@ -85,7 +85,9 @@ export class VRSystem {
     }
 
     async init() {
-        if (!this.options.enabled) return false;
+        if (!this.options.enabled) {
+            return false;
+        }
 
         // Check WebXR support
         if (!navigator.xr) {
@@ -153,7 +155,7 @@ export class VRSystem {
                 intensity: { value: this.options.vignetteIntensity },
                 center: { value: new THREE.Vector2(0.5, 0.5) },
                 radius: { value: 0.8 },
-                feather: { value: 0.3 }
+                feather: { value: 0.3 },
             },
             vertexShader: `
                 varying vec2 vUv;
@@ -176,7 +178,7 @@ export class VRSystem {
             `,
             transparent: true,
             depthWrite: false,
-            depthTest: false
+            depthTest: false,
         });
 
         this.vignetteMesh = new THREE.Mesh(vignetteGeo, vignetteMaterial);
@@ -191,30 +193,34 @@ export class VRSystem {
 
         // Main menu panel
         this.createUIPanel('mainMenu', {
-            width: 1.2, height: 0.9,
+            width: 1.2,
+            height: 0.9,
             position: new THREE.Vector3(0, -0.2, -1.5),
-            rotation: new THREE.Euler(0.2, 0, 0)
+            rotation: new THREE.Euler(0.2, 0, 0),
         });
 
         // HUD panel (speed, rpm, gear)
         this.createUIPanel('hud', {
-            width: 0.8, height: 0.4,
+            width: 0.8,
+            height: 0.4,
             position: new THREE.Vector3(-0.5, -0.3, -0.8),
-            rotation: new THREE.Euler(0.3, 0, 0)
+            rotation: new THREE.Euler(0.3, 0, 0),
         });
 
         // Telemetry panel
         this.createUIPanel('telemetry', {
-            width: 1.0, height: 1.2,
+            width: 1.0,
+            height: 1.2,
             position: new THREE.Vector3(0.7, 0, -1.0),
-            rotation: new THREE.Euler(0, -0.3, 0)
+            rotation: new THREE.Euler(0, -0.3, 0),
         });
 
         // Settings panel
         this.createUIPanel('settings', {
-            width: 1.0, height: 1.0,
+            width: 1.0,
+            height: 1.0,
             position: new THREE.Vector3(0, 0, -1.5),
-            rotation: new THREE.Euler(0.1, 0, 0)
+            rotation: new THREE.Euler(0.1, 0, 0),
         });
 
         this.vrUI.visible = false;
@@ -235,7 +241,7 @@ export class VRSystem {
             metalness: 0.8,
             transparent: true,
             opacity: 0.9,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
         const bg = new THREE.Mesh(bgGeo, bgMat);
         panel.add(bg);
@@ -249,7 +255,7 @@ export class VRSystem {
         // Content canvas (for dynamic content)
         const canvas = document.createElement('canvas');
         canvas.width = 1024;
-        canvas.height = Math.round(1024 * height / width);
+        canvas.height = Math.round((1024 * height) / width);
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
 
@@ -257,7 +263,7 @@ export class VRSystem {
         const contentMat = new THREE.MeshBasicMaterial({
             map: texture,
             transparent: true,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
         const content = new THREE.Mesh(contentGeo, contentMat);
         content.position.z = 0.01;
@@ -270,11 +276,15 @@ export class VRSystem {
             contentMesh: content,
             width,
             height,
-            visible: false
+            visible: false,
         };
 
-        if (position) panel.position.copy(position);
-        if (rotation) panel.rotation.copy(rotation);
+        if (position) {
+            panel.position.copy(position);
+        }
+        if (rotation) {
+            panel.rotation.copy(rotation);
+        }
 
         this.vrUI.add(panel);
         this.uiPanels.set(id, panel);
@@ -284,7 +294,9 @@ export class VRSystem {
 
     updateUIPanel(id, drawFn) {
         const panel = this.uiPanels.get(id);
-        if (!panel) return;
+        if (!panel) {
+            return;
+        }
 
         const { context, texture, canvas } = panel.userData;
         if (drawFn) {
@@ -303,9 +315,9 @@ export class VRSystem {
 
     setupEventListeners() {
         // Renderer XR events
-        this.renderer.xr.addEventListener('sessionstart', (e) => this.onSessionStartHandler(e));
-        this.renderer.xr.addEventListener('sessionend', (e) => this.onSessionEndHandler(e));
-        this.renderer.xr.addEventListener('inputsourceschange', (e) => this.onInputSourcesChange(e));
+        this.renderer.xr.addEventListener('sessionstart', e => this.onSessionStartHandler(e));
+        this.renderer.xr.addEventListener('sessionend', e => this.onSessionEndHandler(e));
+        this.renderer.xr.addEventListener('inputsourceschange', e => this.onInputSourcesChange(e));
 
         // Window events
         window.addEventListener('vrdisplayactivate', () => this.onDisplayActivate());
@@ -313,13 +325,18 @@ export class VRSystem {
     }
 
     async startSession() {
-        if (!this.isSupported || this.isPresenting) return false;
+        if (!this.isSupported || this.isPresenting) {
+            return false;
+        }
 
         try {
             this.xrSession = await navigator.xr.requestSession('immersive-vr', {
                 requiredFeatures: ['local-floor', 'hand-tracking'],
                 optionalFeatures: ['bounded-floor', 'layers', 'depth-sensing', 'hit-test'],
-                depthSensing: { usagePreference: ['cpu-optimized'], dataFormatPreference: ['luminance-alpha'] }
+                depthSensing: {
+                    usagePreference: ['cpu-optimized'],
+                    dataFormatPreference: ['luminance-alpha'],
+                },
             });
 
             this.renderer.xr.setSession(this.xrSession);
@@ -341,7 +358,9 @@ export class VRSystem {
             this.vrUI.visible = true;
             this.showUIPanel('mainMenu', true);
 
-            if (this.onSessionStart) this.onSessionStart(this.xrSession);
+            if (this.onSessionStart) {
+                this.onSessionStart(this.xrSession);
+            }
 
             console.log('VR Session started');
             return true;
@@ -352,7 +371,9 @@ export class VRSystem {
     }
 
     async endSession() {
-        if (!this.isPresenting || !this.xrSession) return;
+        if (!this.isPresenting || !this.xrSession) {
+            return;
+        }
 
         try {
             await this.xrSession.end();
@@ -369,12 +390,14 @@ export class VRSystem {
 
             // Hide VR UI
             this.vrUI.visible = false;
-            this.uiPanels.forEach(panel => panel.visible = false);
+            this.uiPanels.forEach(panel => (panel.visible = false));
 
             // Cleanup controllers
             this.cleanupControllers();
 
-            if (this.onSessionEnd) this.onSessionEnd();
+            if (this.onSessionEnd) {
+                this.onSessionEnd();
+            }
 
             console.log('VR Session ended');
         } catch (error) {
@@ -389,12 +412,16 @@ export class VRSystem {
     }
 
     addController(inputSource) {
-        const controller = this.renderer.xr.getController(inputSource.gamepad ? 0 : this.controllers.length);
+        const controller = this.renderer.xr.getController(
+            inputSource.gamepad ? 0 : this.controllers.length
+        );
         controller.userData.inputSource = inputSource;
         controller.userData.handedness = inputSource.handedness; // 'left', 'right', 'none'
 
         // Add grip (for hand models)
-        const grip = this.renderer.xr.getControllerGrip(inputSource.gamepad ? 0 : this.controllerGrips.length);
+        const grip = this.renderer.xr.getControllerGrip(
+            inputSource.gamepad ? 0 : this.controllerGrips.length
+        );
         grip.userData.inputSource = inputSource;
 
         // Create controller model
@@ -403,17 +430,20 @@ export class VRSystem {
         }
 
         // Create steering wheel for right hand (or both)
-        if (this.options.steeringWheelModel && (inputSource.handedness === 'right' || inputSource.handedness === 'none')) {
+        if (
+            this.options.steeringWheelModel &&
+            (inputSource.handedness === 'right' || inputSource.handedness === 'none')
+        ) {
             this.createSteeringWheel(controller);
         }
 
         // Add event listeners
-        controller.addEventListener('selectstart', (e) => this.onSelectStart(e));
-        controller.addEventListener('selectend', (e) => this.onSelectEnd(e));
-        controller.addEventListener('squeezestart', (e) => this.onSqueezeStart(e));
-        controller.addEventListener('squeezeend', (e) => this.onSqueezeEnd(e));
-        controller.addEventListener('thumbstick', (e) => this.onThumbstick(e));
-        controller.addEventListener('touchpad', (e) => this.onTouchpad(e));
+        controller.addEventListener('selectstart', e => this.onSelectStart(e));
+        controller.addEventListener('selectend', e => this.onSelectEnd(e));
+        controller.addEventListener('squeezestart', e => this.onSqueezeStart(e));
+        controller.addEventListener('squeezeend', e => this.onSqueezeEnd(e));
+        controller.addEventListener('thumbstick', e => this.onThumbstick(e));
+        controller.addEventListener('touchpad', e => this.onTouchpad(e));
 
         this.scene.add(controller);
         this.scene.add(grip);
@@ -421,7 +451,9 @@ export class VRSystem {
         this.controllers.push(controller);
         this.controllerGrips.push(grip);
 
-        if (this.onInputSourceChange) this.onInputSourceChange('add', inputSource);
+        if (this.onInputSourceChange) {
+            this.onInputSourceChange('add', inputSource);
+        }
     }
 
     createControllerModel(controller, handedness) {
@@ -431,7 +463,11 @@ export class VRSystem {
 
         // Main body
         const bodyGeo = new THREE.BoxGeometry(0.04, 0.14, 0.06);
-        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.3, metalness: 0.7 });
+        const bodyMat = new THREE.MeshStandardMaterial({
+            color: 0x222222,
+            roughness: 0.3,
+            metalness: 0.7,
+        });
         const body = new THREE.Mesh(bodyGeo, bodyMat);
         body.position.set(0, -0.05, 0);
         model.add(body);
@@ -477,7 +513,7 @@ export class VRSystem {
             color: 0xff6b35,
             transparent: true,
             opacity: 0,
-            side: THREE.DoubleSide
+            side: THREE.DoubleSide,
         });
         const hapticRing = new THREE.Mesh(hapticRingGeo, hapticRingMat);
         hapticRing.position.set(0, -0.07, 0.031);
@@ -499,14 +535,18 @@ export class VRSystem {
         const rimMat = new THREE.MeshStandardMaterial({
             color: 0x111111,
             roughness: 0.4,
-            metalness: 0.6
+            metalness: 0.6,
         });
         const rim = new THREE.Mesh(rimGeo, rimMat);
         wheelGroup.add(rim);
 
         // Center hub
         const hubGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.03, 16);
-        const hubMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.3, metalness: 0.8 });
+        const hubMat = new THREE.MeshStandardMaterial({
+            color: 0x333333,
+            roughness: 0.3,
+            metalness: 0.8,
+        });
         const hub = new THREE.Mesh(hubGeo, hubMat);
         hub.rotation.x = Math.PI / 2;
         wheelGroup.add(hub);
@@ -516,13 +556,17 @@ export class VRSystem {
             const spokeGeo = new THREE.BoxGeometry(0.01, 0.14, 0.01);
             const spoke = new THREE.Mesh(spokeGeo, hubMat);
             spoke.position.set(0, 0, 0);
-            spoke.rotation.z = i * Math.PI * 2 / 3;
+            spoke.rotation.z = (i * Math.PI * 2) / 3;
             wheelGroup.add(spoke);
         }
 
         // Paddle shifters
         const paddleGeo = new THREE.BoxGeometry(0.05, 0.04, 0.008);
-        const paddleMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.2, metalness: 0.9 });
+        const paddleMat = new THREE.MeshStandardMaterial({
+            color: 0x222222,
+            roughness: 0.2,
+            metalness: 0.9,
+        });
         ['left', 'right'].forEach((side, i) => {
             const paddle = new THREE.Mesh(paddleGeo, paddleMat);
             paddle.position.set(side === 'left' ? -0.12 : 0.12, 0.16, 0);
@@ -612,7 +656,9 @@ export class VRSystem {
     }
 
     performSnapTurn() {
-        if (!this.vrCameraRig) return;
+        if (!this.vrCameraRig) {
+            return;
+        }
 
         const angle = THREE.MathUtils.degToRad(this.options.snapTurnAngle * this.snapTurnDirection);
         this.vrCameraRig.rotation.y += angle;
@@ -626,10 +672,12 @@ export class VRSystem {
 
         // Comfort vignette pulse
         if (this.vignetteMesh) {
-            this.vignetteMesh.material.uniforms.intensity.value = this.options.vignetteIntensity * 2;
+            this.vignetteMesh.material.uniforms.intensity.value =
+                this.options.vignetteIntensity * 2;
             setTimeout(() => {
                 if (this.vignetteMesh) {
-                    this.vignetteMesh.material.uniforms.intensity.value = this.options.vignetteIntensity;
+                    this.vignetteMesh.material.uniforms.intensity.value =
+                        this.options.vignetteIntensity;
                 }
             }, 100);
         }
@@ -656,7 +704,9 @@ export class VRSystem {
         raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
 
         this.uiPanels.forEach((panel, id) => {
-            if (!panel.visible) return;
+            if (!panel.visible) {
+                return;
+            }
             const intersects = raycaster.intersectObject(panel, true);
             if (intersects.length > 0) {
                 // Hit UI panel
@@ -675,7 +725,9 @@ export class VRSystem {
         // Update HUD panel with real-time data
         this.updateUIPanel('hud', (ctx, w, h) => {
             const vehicle = this.game.physics?.getVehicle?.();
-            if (!vehicle) return;
+            if (!vehicle) {
+                return;
+            }
 
             ctx.clearRect(0, 0, w, h);
             ctx.fillStyle = '#fff';
@@ -708,12 +760,18 @@ export class VRSystem {
             ctx.font = '16px Arial';
             ctx.fillText(`FPS: ${Math.round(this.vrTelemetry.fps)}`, 20, 60);
             ctx.fillText(`Frame: ${this.vrTelemetry.frameTime.toFixed(1)}ms`, 20, 85);
-            ctx.fillText(`Reproj: ${(this.vrTelemetry.reprojectionRate * 100).toFixed(1)}%`, 20, 110);
+            ctx.fillText(
+                `Reproj: ${(this.vrTelemetry.reprojectionRate * 100).toFixed(1)}%`,
+                20,
+                110
+            );
         });
     }
 
     update(delta) {
-        if (!this.isPresenting) return;
+        if (!this.isPresenting) {
+            return;
+        }
 
         // Update controllers
         this.updateControllers(delta);
@@ -734,7 +792,9 @@ export class VRSystem {
     updateControllers(delta) {
         this.controllers.forEach(controller => {
             const inputSource = controller.userData.inputSource;
-            if (!inputSource || !inputSource.gamepad) return;
+            if (!inputSource || !inputSource.gamepad) {
+                return;
+            }
 
             const gamepad = inputSource.gamepad;
 
@@ -781,10 +841,14 @@ export class VRSystem {
     }
 
     updateSteeringWheel() {
-        if (!this.steeringWheel) return;
+        if (!this.steeringWheel) {
+            return;
+        }
 
         const vehicle = this.game.physics?.getVehicle?.();
-        if (!vehicle) return;
+        if (!vehicle) {
+            return;
+        }
 
         // Rotate steering wheel based on vehicle steering
         const steerAngle = vehicle.steeringAngle || 0;
@@ -800,9 +864,14 @@ export class VRSystem {
                     // Animate paddle
                     const direction = gear > prevGear ? 1 : -1;
                     const paddleSide = obj.userData.paddleSide;
-                    if ((direction > 0 && paddleSide === 'right') || (direction < 0 && paddleSide === 'left')) {
+                    if (
+                        (direction > 0 && paddleSide === 'right') ||
+                        (direction < 0 && paddleSide === 'left')
+                    ) {
                         obj.rotation.x = -0.5; // Pulled
-                        setTimeout(() => { obj.rotation.x = -0.3; }, 100);
+                        setTimeout(() => {
+                            obj.rotation.x = -0.3;
+                        }, 100);
                     }
                 }
                 this.steeringWheel.userData.prevGear = gear;
@@ -811,10 +880,14 @@ export class VRSystem {
     }
 
     updateComfortVignette(delta) {
-        if (!this.vignetteMesh || !this.options.vignetteEnabled) return;
+        if (!this.vignetteMesh || !this.options.vignetteEnabled) {
+            return;
+        }
 
         const vehicle = this.game.physics?.getVehicle?.();
-        if (!vehicle) return;
+        if (!vehicle) {
+            return;
+        }
 
         const speed = vehicle.velocity?.length() || 0;
         const lateralAccel = Math.abs(vehicle.acceleration?.x || 0);
@@ -824,7 +897,8 @@ export class VRSystem {
         const speedFactor = THREE.MathUtils.clamp(speed / 50, 0, 0.5);
         const accelFactor = THREE.MathUtils.clamp(lateralAccel / 15, 0, 0.5);
 
-        this.vignetteMesh.material.uniforms.intensity.value = baseIntensity + speedFactor + accelFactor;
+        this.vignetteMesh.material.uniforms.intensity.value =
+            baseIntensity + speedFactor + accelFactor;
     }
 
     updateVRTelemetry(delta) {
@@ -911,8 +985,8 @@ export class VRSystem {
             foveation: this.options.foveation,
             comfort: {
                 vignette: this.options.vignetteEnabled,
-                snapTurn: this.options.snapTurnEnabled
-            }
+                snapTurn: this.options.snapTurnEnabled,
+            },
         };
     }
 

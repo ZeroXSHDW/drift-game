@@ -11,7 +11,7 @@ export const LAYER_TYPES = {
     STRIPE: 'stripe',
     NUMBER: 'number',
     TEXT: 'text',
-    PATTERN: 'pattern'
+    PATTERN: 'pattern',
 };
 
 export const PATTERN_PRESETS = [
@@ -22,7 +22,7 @@ export const PATTERN_PRESETS = [
     { id: 'chevron', name: 'Chevron' },
     { id: 'splatter', name: 'Splatter' },
     { id: 'flames', name: 'Flames' },
-    { id: 'geometric', name: 'Geometric' }
+    { id: 'geometric', name: 'Geometric' },
 ];
 
 const CANVAS_SIZE = 1024; // power-of-two for texture
@@ -48,7 +48,9 @@ export class LiveryEditor {
     }
 
     on(event, fn) {
-        if (this.listeners[event]) this.listeners[event].push(fn);
+        if (this.listeners[event]) {
+            this.listeners[event].push(fn);
+        }
     }
 
     emit(event) {
@@ -65,7 +67,7 @@ export class LiveryEditor {
             opacity: 1.0,
             blendMode: options.blendMode || 'source-over',
             color: options.color || '#1a1a2e',
-            ...options
+            ...options,
         };
         this.layers.push(layer);
         this.activeLayerIndex = this.layers.length - 1;
@@ -75,11 +77,22 @@ export class LiveryEditor {
     }
 
     defaultLayerName(type) {
-        return { paint: 'Base Paint', decal: 'Decal', stripe: 'Stripe', number: 'Race Number', text: 'Text', pattern: 'Pattern' }[type] || 'Layer';
+        return (
+            {
+                paint: 'Base Paint',
+                decal: 'Decal',
+                stripe: 'Stripe',
+                number: 'Race Number',
+                text: 'Text',
+                pattern: 'Pattern',
+            }[type] || 'Layer'
+        );
     }
 
     removeLayer(index) {
-        if (index < 0 || index >= this.layers.length) return;
+        if (index < 0 || index >= this.layers.length) {
+            return;
+        }
         this.layers.splice(index, 1);
         this.activeLayerIndex = Math.min(this.activeLayerIndex, this.layers.length - 1);
         this.render();
@@ -87,7 +100,9 @@ export class LiveryEditor {
     }
 
     moveLayer(from, to) {
-        if (from < 0 || from >= this.layers.length || to < 0 || to >= this.layers.length) return;
+        if (from < 0 || from >= this.layers.length || to < 0 || to >= this.layers.length) {
+            return;
+        }
         const [l] = this.layers.splice(from, 1);
         this.layers.splice(to, 0, l);
         this.activeLayerIndex = to;
@@ -102,7 +117,9 @@ export class LiveryEditor {
 
     updateLayer(index, props) {
         const layer = this.layers[index];
-        if (!layer) return;
+        if (!layer) {
+            return;
+        }
         Object.assign(layer, props);
         this.render();
         this.emit('change');
@@ -120,14 +137,19 @@ export class LiveryEditor {
         ctx.fillRect(0, 0, S, S);
 
         // UV guide zones (subtle, aids decal placement)
-        if (this.showGuides) this.drawGuides(ctx, S);
+        if (this.showGuides) {
+            this.drawGuides(ctx, S);
+        }
 
         // Composite layers bottom-up
         for (let i = 0; i < this.layers.length; i++) {
             const layer = this.layers[i];
-            if (!layer.visible) continue;
+            if (!layer.visible) {
+                continue;
+            }
             ctx.globalAlpha = layer.opacity;
-            ctx.globalCompositeOperation = layer.blendMode === 'erase' ? 'destination-out' : 'source-over';
+            ctx.globalCompositeOperation =
+                layer.blendMode === 'erase' ? 'destination-out' : 'source-over';
             this.drawLayer(ctx, layer, S);
         }
 
@@ -142,29 +164,43 @@ export class LiveryEditor {
         ctx.lineWidth = 2;
         for (let i = 1; i < 4; i++) {
             ctx.beginPath();
-            ctx.moveTo((S / 4) * i, 0); ctx.lineTo((S / 4) * i, S);
-            ctx.moveTo(0, (S / 4) * i); ctx.lineTo(S, (S / 4) * i);
+            ctx.moveTo((S / 4) * i, 0);
+            ctx.lineTo((S / 4) * i, S);
+            ctx.moveTo(0, (S / 4) * i);
+            ctx.lineTo(S, (S / 4) * i);
             ctx.stroke();
         }
         // UV atlas labels: doors / hood / roof / trunk quadrants
         ctx.fillStyle = 'rgba(0,0,0,0.10)';
         ctx.font = '28px monospace';
-        ctx.fillText('ROOF', S * 0.05, S * 0.10);
-        ctx.fillText('DOOR-L', S * 0.05, S * 0.60);
-        ctx.fillText('DOOR-R', S * 0.55, S * 0.60);
-        ctx.fillText('HOOD', S * 0.55, S * 0.10);
-        ctx.fillText('TRUNK', S * 0.30, S * 0.35);
+        ctx.fillText('ROOF', S * 0.05, S * 0.1);
+        ctx.fillText('DOOR-L', S * 0.05, S * 0.6);
+        ctx.fillText('DOOR-R', S * 0.55, S * 0.6);
+        ctx.fillText('HOOD', S * 0.55, S * 0.1);
+        ctx.fillText('TRUNK', S * 0.3, S * 0.35);
         ctx.restore();
     }
 
     drawLayer(ctx, layer, S) {
         switch (layer.type) {
-            case LAYER_TYPES.PAINT: this.drawPaintLayer(ctx, layer, S); break;
-            case LAYER_TYPES.DECAL: this.drawDecal(ctx, layer, S); break;
-            case LAYER_TYPES.STRIPE: this.drawStripe(ctx, layer, S); break;
-            case LAYER_TYPES.NUMBER: this.drawNumber(ctx, layer, S); break;
-            case LAYER_TYPES.TEXT: this.drawText(ctx, layer, S); break;
-            case LAYER_TYPES.PATTERN: this.drawPattern(ctx, layer, S); break;
+            case LAYER_TYPES.PAINT:
+                this.drawPaintLayer(ctx, layer, S);
+                break;
+            case LAYER_TYPES.DECAL:
+                this.drawDecal(ctx, layer, S);
+                break;
+            case LAYER_TYPES.STRIPE:
+                this.drawStripe(ctx, layer, S);
+                break;
+            case LAYER_TYPES.NUMBER:
+                this.drawNumber(ctx, layer, S);
+                break;
+            case LAYER_TYPES.TEXT:
+                this.drawText(ctx, layer, S);
+                break;
+            case LAYER_TYPES.PATTERN:
+                this.drawPattern(ctx, layer, S);
+                break;
         }
     }
 
@@ -174,14 +210,16 @@ export class LiveryEditor {
     }
 
     drawDecal(ctx, layer, S) {
-        if (!layer.image) return;
+        if (!layer.image) {
+            return;
+        }
         const x = (layer.x ?? 0.5) * S;
         const y = (layer.y ?? 0.5) * S;
         const w = (layer.scale ?? 0.2) * S;
         const h = w * (layer.image.height / layer.image.width || 1);
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate((layer.rotation ?? 0) * Math.PI / 180);
+        ctx.rotate(((layer.rotation ?? 0) * Math.PI) / 180);
         ctx.drawImage(layer.image, -w / 2, -h / 2, w, h);
         ctx.restore();
     }
@@ -190,7 +228,7 @@ export class LiveryEditor {
         const cx = (layer.x ?? 0.5) * S;
         const y = (layer.y ?? 0.5) * S;
         const w = (layer.width ?? 0.1) * S;
-        const rot = (layer.rotation ?? 0) * Math.PI / 180;
+        const rot = ((layer.rotation ?? 0) * Math.PI) / 180;
         ctx.save();
         ctx.translate(cx, y);
         ctx.rotate(rot);
@@ -210,7 +248,7 @@ export class LiveryEditor {
         const size = (layer.scale ?? 0.18) * S;
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate((layer.rotation ?? 0) * Math.PI / 180);
+        ctx.rotate(((layer.rotation ?? 0) * Math.PI) / 180);
         ctx.fillStyle = layer.color;
         ctx.font = `900 ${size}px "Arial Black", sans-serif`;
         ctx.textAlign = 'center';
@@ -230,7 +268,7 @@ export class LiveryEditor {
         const size = (layer.scale ?? 0.08) * S;
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate((layer.rotation ?? 0) * Math.PI / 180);
+        ctx.rotate(((layer.rotation ?? 0) * Math.PI) / 180);
         ctx.fillStyle = layer.color;
         ctx.font = `bold ${size}px ${layer.font || 'sans-serif'}`;
         ctx.textAlign = 'center';
@@ -246,7 +284,9 @@ export class LiveryEditor {
                 const n = layer.count ?? 3;
                 const w = S / (n * 3);
                 ctx.fillStyle = layer.color;
-                for (let i = 0; i < n; i++) ctx.fillRect(S * 0.15 + i * w * 2.2, 0, w, S);
+                for (let i = 0; i < n; i++) {
+                    ctx.fillRect(S * 0.15 + i * w * 2.2, 0, w, S);
+                }
                 break;
             }
             case 'dual_tone': {
@@ -254,23 +294,28 @@ export class LiveryEditor {
                 ctx.beginPath();
                 ctx.moveTo(0, S * 0.45);
                 ctx.quadraticCurveTo(S * 0.5, S * 0.35, S, S * 0.48);
-                ctx.lineTo(S, S); ctx.lineTo(0, S);
-                ctx.closePath(); ctx.fill();
+                ctx.lineTo(S, S);
+                ctx.lineTo(0, S);
+                ctx.closePath();
+                ctx.fill();
                 break;
             }
             case 'camo': {
                 ctx.fillStyle = layer.color;
                 for (let i = 0; i < 40; i++) {
-                    const x = seedFn() * S, y = seedFn() * S;
+                    const x = seedFn() * S,
+                        y = seedFn() * S;
                     const r = 40 + seedFn() * 120;
                     ctx.beginPath();
                     for (let a = 0; a < 7; a++) {
                         const ang = (a / 7) * Math.PI * 2;
                         const rr = r * (0.6 + seedFn() * 0.7);
-                        a === 0 ? ctx.moveTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr)
+                        a === 0
+                            ? ctx.moveTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr)
                             : ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr);
                     }
-                    ctx.closePath(); ctx.fill();
+                    ctx.closePath();
+                    ctx.fill();
                 }
                 break;
             }
@@ -286,14 +331,16 @@ export class LiveryEditor {
                     ctx.lineTo(S, r * h + h * 0.35);
                     ctx.lineTo(S * 0.5, r * h + h * 0.95);
                     ctx.lineTo(0, r * h + h * 0.35);
-                    ctx.closePath(); ctx.fill();
+                    ctx.closePath();
+                    ctx.fill();
                 }
                 break;
             }
             case 'splatter': {
                 ctx.fillStyle = layer.color;
                 for (let i = 0; i < 60; i++) {
-                    const x = seedFn() * S, y = seedFn() * S;
+                    const x = seedFn() * S,
+                        y = seedFn() * S;
                     const r = 8 + seedFn() * 45;
                     ctx.beginPath();
                     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -303,7 +350,13 @@ export class LiveryEditor {
                         const ang = seedFn() * Math.PI * 2;
                         const dist = r * (1.1 + seedFn());
                         ctx.beginPath();
-                        ctx.arc(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist, r * 0.15, 0, Math.PI * 2);
+                        ctx.arc(
+                            x + Math.cos(ang) * dist,
+                            y + Math.sin(ang) * dist,
+                            r * 0.15,
+                            0,
+                            Math.PI * 2
+                        );
                         ctx.fill();
                     }
                 }
@@ -318,7 +371,8 @@ export class LiveryEditor {
                     ctx.moveTo(bx - w * 0.3, S);
                     ctx.quadraticCurveTo(bx - w * 0.5, S * 0.6, bx, S * 0.1 + seedFn() * S * 0.15);
                     ctx.quadraticCurveTo(bx + w * 0.5, S * 0.6, bx + w * 0.3, S);
-                    ctx.closePath(); ctx.fill();
+                    ctx.closePath();
+                    ctx.fill();
                 }
                 break;
             }
@@ -326,7 +380,8 @@ export class LiveryEditor {
                 ctx.fillStyle = layer.color;
                 const n = layer.count ?? 12;
                 for (let i = 0; i < n; i++) {
-                    const x = seedFn() * S, y = seedFn() * S;
+                    const x = seedFn() * S,
+                        y = seedFn() * S;
                     const s = 30 + seedFn() * 100;
                     ctx.save();
                     ctx.translate(x, y);
@@ -365,9 +420,12 @@ export class LiveryEditor {
 
     addRaceNumber(text, options = {}) {
         return this.addLayer(LAYER_TYPES.NUMBER, {
-            text, x: options.x ?? 0.28, y: options.y ?? 0.55,
-            color: options.color ?? '#1a1a2e', outline: true,
-            ...options
+            text,
+            x: options.x ?? 0.28,
+            y: options.y ?? 0.55,
+            color: options.color ?? '#1a1a2e',
+            outline: true,
+            ...options,
         });
     }
 
@@ -381,7 +439,11 @@ export class LiveryEditor {
 
     addStripe(options = {}) {
         return this.addLayer(LAYER_TYPES.STRIPE, {
-            x: 0.5, y: 0.5, rotation: 0, twin: true, ...options
+            x: 0.5,
+            y: 0.5,
+            rotation: 0,
+            twin: true,
+            ...options,
         });
     }
 
@@ -390,20 +452,28 @@ export class LiveryEditor {
         const serializable = this.layers.map(l => {
             const out = { ...l };
             delete out.image; // runtime-only; decals reference src instead
-            if (l.type === LAYER_TYPES.DECAL) out.src = l.src || l.image?.src || null;
+            if (l.type === LAYER_TYPES.DECAL) {
+                out.src = l.src || l.image?.src || null;
+            }
             return out;
         });
-        return JSON.stringify({
-            version: 1,
-            baseColor: this.baseColor,
-            opacity: this.garage?.customization?.livery?.opacity ?? 1.0,
-            layers: serializable
-        }, null, 2);
+        return JSON.stringify(
+            {
+                version: 1,
+                baseColor: this.baseColor,
+                opacity: this.garage?.customization?.livery?.opacity ?? 1.0,
+                layers: serializable,
+            },
+            null,
+            2
+        );
     }
 
     async importLivery(json) {
         const data = typeof json === 'string' ? JSON.parse(json) : json;
-        if (!Array.isArray(data.layers)) throw new Error('Invalid livery data');
+        if (!Array.isArray(data.layers)) {
+            throw new Error('Invalid livery data');
+        }
         this.baseColor = data.baseColor || '#ff6b35';
         const loaded = [];
         for (const l of data.layers) {
@@ -412,7 +482,9 @@ export class LiveryEditor {
                     const image = await this.loadDecalImage(l.src);
                     loaded.push({ ...l, image, src: l.src });
                     continue;
-                } catch { /* skip missing decal */ }
+                } catch {
+                    /* skip missing decal */
+                }
             }
             loaded.push(l);
         }
@@ -425,9 +497,13 @@ export class LiveryEditor {
 
     // ---- Garage integration ----
     applyToGarage() {
-        if (!this.garage) return false;
+        if (!this.garage) {
+            return false;
+        }
         const g = this.garage.customization;
-        if (!g.livery) g.livery = { id: 'none', layers: [], opacity: 1.0 };
+        if (!g.livery) {
+            g.livery = { id: 'none', layers: [], opacity: 1.0 };
+        }
         g.livery.layers = this.layers.map(l => ({ ...l, image: undefined }));
         g.livery.id = this.layers.length ? 'custom' : 'none';
         if (typeof this.garage.applyCustomization === 'function') {
@@ -438,7 +514,9 @@ export class LiveryEditor {
     }
 
     applyToCar(car) {
-        if (!car || !car.mesh) return false;
+        if (!car || !car.mesh) {
+            return false;
+        }
         const bodyMaterials = [];
         car.mesh.traverse(obj => {
             if (obj.isMesh && obj.material) {
@@ -450,7 +528,9 @@ export class LiveryEditor {
                 });
             }
         });
-        if (!bodyMaterials.length) return false;
+        if (!bodyMaterials.length) {
+            return false;
+        }
         bodyMaterials.forEach(m => {
             if (!m.map || m.map !== this.texture) {
                 m.map = this.texture;
@@ -468,7 +548,9 @@ export class LiveryEditor {
 
     init(carId) {
         // Initialize with car livery data if available
-        if (carId) this.carId = carId;
+        if (carId) {
+            this.carId = carId;
+        }
         this.render();
         return this; // Return self for chaining
     }

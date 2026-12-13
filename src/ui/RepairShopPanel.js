@@ -33,9 +33,11 @@ export class RepairShopPanel {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         `;
         document.body.appendChild(this.panel);
-        
-        this.panel.addEventListener('click', (e) => {
-            if (e.target === this.panel) this.hide();
+
+        this.panel.addEventListener('click', e => {
+            if (e.target === this.panel) {
+                this.hide();
+            }
         });
     }
 
@@ -45,10 +47,14 @@ export class RepairShopPanel {
         this.activeTab = 'overview';
         this.panel.style.display = 'block';
         this.render();
-        
+
         // Focus trap
-        const focusable = this.panel.querySelectorAll('button, select, input, [tabindex]:not([tabindex="-1"])');
-        if (focusable.length) focusable[0].focus();
+        const focusable = this.panel.querySelectorAll(
+            'button, select, input, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length) {
+            focusable[0].focus();
+        }
     }
 
     hide() {
@@ -70,14 +76,16 @@ export class RepairShopPanel {
     }
 
     render() {
-        if (!this.wearSystem) return;
-        
+        if (!this.wearSystem) {
+            return;
+        }
+
         const report = this.wearSystem.getWearReport();
         const damageReport = this.damageSystem?.getDamageReport() || { totalDamage: 0, parts: {} };
-        
+
         const career = this.game.career;
         const money = career?.money || 0;
-        
+
         const tabs = [
             { id: 'overview', label: 'Overview', icon: '📊' },
             { id: 'tires', label: 'Tires', icon: '🛞' },
@@ -85,7 +93,7 @@ export class RepairShopPanel {
             { id: 'engine', label: 'Engine', icon: '🔧' },
             { id: 'suspension', label: 'Suspension', icon: '🔩' },
             { id: 'drivetrain', label: 'Drivetrain', icon: '⚙️' },
-            { id: 'body', label: 'Body', icon: '🚗' }
+            { id: 'body', label: 'Body', icon: '🚗' },
         ];
 
         let html = `
@@ -141,10 +149,12 @@ export class RepairShopPanel {
         this.panel.querySelectorAll('.repair-tab').forEach(btn => {
             btn.addEventListener('click', () => this.setTab(btn.dataset.tab));
         });
-        
+
         // Action buttons
         this.panel.querySelectorAll('.repair-action-btn').forEach(btn => {
-            btn.addEventListener('click', () => this.handleRepairAction(btn.dataset.action, btn.dataset.param, money));
+            btn.addEventListener('click', () =>
+                this.handleRepairAction(btn.dataset.action, btn.dataset.param, money)
+            );
         });
     }
 
@@ -171,8 +181,17 @@ export class RepairShopPanel {
 
     renderOverview(report, damageReport, money) {
         const perf = report.performanceImpact;
-        const overallHealth = Math.round((perf.power + perf.torque + perf.grip + perf.handling + perf.braking + perf.reliability) / 6 * 100);
-        
+        const overallHealth = Math.round(
+            ((perf.power +
+                perf.torque +
+                perf.grip +
+                perf.handling +
+                perf.braking +
+                perf.reliability) /
+                6) *
+                100
+        );
+
         let html = `
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 24px;">
                 <!-- Overall Health -->
@@ -216,13 +235,38 @@ export class RepairShopPanel {
         `;
 
         const maint = report.maintenanceNeeded;
-        if (maint.oil) html += this.renderAlert('Oil Change Required', 'Engine oil degraded - change immediately', '#ffaa00');
-        if (maint.brakes) html += this.renderAlert('Brake Service Required', 'Brake pads worn beyond safe limit', '#ff4400');
-        if (maint.tires) html += this.renderAlert('Tire Replacement Required', 'Tires below legal tread depth', '#ff4400');
-        if (maint.suspension) html += this.renderAlert('Suspension Service Due', 'Suspension components need inspection', '#ffaa00');
-        
+        if (maint.oil) {
+            html += this.renderAlert(
+                'Oil Change Required',
+                'Engine oil degraded - change immediately',
+                '#ffaa00'
+            );
+        }
+        if (maint.brakes) {
+            html += this.renderAlert(
+                'Brake Service Required',
+                'Brake pads worn beyond safe limit',
+                '#ff4400'
+            );
+        }
+        if (maint.tires) {
+            html += this.renderAlert(
+                'Tire Replacement Required',
+                'Tires below legal tread depth',
+                '#ff4400'
+            );
+        }
+        if (maint.suspension) {
+            html += this.renderAlert(
+                'Suspension Service Due',
+                'Suspension components need inspection',
+                '#ffaa00'
+            );
+        }
+
         if (!maint.oil && !maint.brakes && !maint.tires && !maint.suspension) {
-            html += '<div style="color: #44ff44; padding: 16px; text-align: center; width: 100%;">✓ All systems nominal - no maintenance required</div>';
+            html +=
+                '<div style="color: #44ff44; padding: 16px; text-align: center; width: 100%;">✓ All systems nominal - no maintenance required</div>';
         }
 
         html += '</div></div>';
@@ -285,10 +329,15 @@ export class RepairShopPanel {
 
         ['fl', 'fr', 'rl', 'rr'].forEach(key => {
             const tire = tires[key];
-            const label = { fl: 'Front Left', fr: 'Front Right', rl: 'Rear Left', rr: 'Rear Right' }[key];
+            const label = {
+                fl: 'Front Left',
+                fr: 'Front Right',
+                rl: 'Rear Left',
+                rr: 'Rear Right',
+            }[key];
             const health = Math.round((1 - tire.wear) * 100);
             const color = health > 80 ? '#44ff44' : health > 50 ? '#ffaa00' : '#ff4400';
-            
+
             html += `
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 20px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -520,7 +569,8 @@ export class RepairShopPanel {
         const damageHealth = Math.round((1 - damageReport.totalDamage) * 100);
         const rustHealth = Math.round((1 - body.rust) * 100);
         const flexHealth = Math.round((1 - body.chassisFlex) * 100);
-        const damageColor = damageHealth > 80 ? '#44ff44' : damageHealth > 50 ? '#ffaa00' : '#ff4400';
+        const damageColor =
+            damageHealth > 80 ? '#44ff44' : damageHealth > 50 ? '#ffaa00' : '#ff4400';
         const rustColor = rustHealth > 80 ? '#44ff44' : rustHealth > 50 ? '#ffaa00' : '#ff4400';
         const flexColor = flexHealth > 80 ? '#44ff44' : flexHealth > 50 ? '#ffaa00' : '#ff4400';
 
@@ -561,12 +611,12 @@ export class RepairShopPanel {
     // Cost calculation methods
     getTireCost(compound) {
         const baseCosts = {
-            'soft': 800,
-            'medium': 600,
-            'hard': 500,
-            'drift': 700,
-            'semiSlick': 1000,
-            'wet': 650
+            soft: 800,
+            medium: 600,
+            hard: 500,
+            drift: 700,
+            semiSlick: 1000,
+            wet: 650,
         };
         return Math.round((baseCosts[compound] || 600) * 4); // 4 tires
     }
@@ -576,31 +626,51 @@ export class RepairShopPanel {
         return costs[position] || 400;
     }
 
-    getOilCost() { return 150; }
-    getTopUpOilCost() { return 50; }
-    getEngineRebuildCost() { return 8000; }
+    getOilCost() {
+        return 150;
+    }
+    getTopUpOilCost() {
+        return 50;
+    }
+    getEngineRebuildCost() {
+        return 8000;
+    }
 
-    getSuspensionCost() { return 1500; }
-    getAlignmentCost() { return 200; }
+    getSuspensionCost() {
+        return 1500;
+    }
+    getAlignmentCost() {
+        return 200;
+    }
 
-    getDrivetrainCost() { return 3000; }
-    getClutchCost() { return 1200; }
-    getGearboxCost() { return 4000; }
+    getDrivetrainCost() {
+        return 3000;
+    }
+    getClutchCost() {
+        return 1200;
+    }
+    getGearboxCost() {
+        return 4000;
+    }
 
     getServiceCost(type) {
         const costs = {
-            'full': 5000,
-            'damage': 2000
+            full: 5000,
+            damage: 2000,
         };
         return costs[type] || 1000;
     }
 
-    getRustProofingCost() { return 800; }
-    getChassisStiffeningCost() { return 3000; }
+    getRustProofingCost() {
+        return 800;
+    }
+    getChassisStiffeningCost() {
+        return 3000;
+    }
 
     handleRepairAction(action, param, money) {
         const cost = this.getActionCost(action, param);
-        
+
         if (money < cost) {
             this.game.ui.showDriftMessage('Insufficient Funds!', 0, 'error');
             return;
@@ -622,7 +692,10 @@ export class RepairShopPanel {
                 this.game.ui.showDriftMessage('Oil changed', 0, 'success');
                 break;
             case 'topUpOil':
-                this.wearSystem.wear.engine.oilLevel = Math.min(1.0, this.wearSystem.wear.engine.oilLevel + 0.3);
+                this.wearSystem.wear.engine.oilLevel = Math.min(
+                    1.0,
+                    this.wearSystem.wear.engine.oilLevel + 0.3
+                );
                 this.wearSystem.saveWearData();
                 this.game.ui.showDriftMessage('Oil topped up', 0, 'success');
                 break;
@@ -667,7 +740,10 @@ export class RepairShopPanel {
                 this.game.ui.showDriftMessage('Rust proofing applied', 0, 'success');
                 break;
             case 'chassisStiffening':
-                this.wearSystem.wear.body.chassisFlex = Math.max(0, this.wearSystem.wear.body.chassisFlex - 0.3);
+                this.wearSystem.wear.body.chassisFlex = Math.max(
+                    0,
+                    this.wearSystem.wear.body.chassisFlex - 0.3
+                );
                 this.wearSystem.saveWearData();
                 this.game.ui.showDriftMessage('Chassis stiffened', 0, 'success');
                 break;
@@ -683,21 +759,36 @@ export class RepairShopPanel {
 
     getActionCost(action, param) {
         switch (action) {
-            case 'changeTires': return this.getTireCost(param);
-            case 'changeBrakePads': return this.getBrakeCost(param);
-            case 'changeOil': return this.getOilCost();
-            case 'topUpOil': return this.getTopUpOilCost();
-            case 'engineRebuild': return this.getEngineRebuildCost();
-            case 'serviceSuspension': return this.getSuspensionCost();
-            case 'alignWheels': return this.getAlignmentCost();
-            case 'serviceDrivetrain': return this.getDrivetrainCost();
-            case 'replaceClutch': return this.getClutchCost();
-            case 'rebuildGearbox': return this.getGearboxCost();
-            case 'repairDamage': return this.getServiceCost('damage');
-            case 'rustProofing': return this.getRustProofingCost();
-            case 'chassisStiffening': return this.getChassisStiffeningCost();
-            case 'fullService': return this.getServiceCost('full');
-            default: return 0;
+            case 'changeTires':
+                return this.getTireCost(param);
+            case 'changeBrakePads':
+                return this.getBrakeCost(param);
+            case 'changeOil':
+                return this.getOilCost();
+            case 'topUpOil':
+                return this.getTopUpOilCost();
+            case 'engineRebuild':
+                return this.getEngineRebuildCost();
+            case 'serviceSuspension':
+                return this.getSuspensionCost();
+            case 'alignWheels':
+                return this.getAlignmentCost();
+            case 'serviceDrivetrain':
+                return this.getDrivetrainCost();
+            case 'replaceClutch':
+                return this.getClutchCost();
+            case 'rebuildGearbox':
+                return this.getGearboxCost();
+            case 'repairDamage':
+                return this.getServiceCost('damage');
+            case 'rustProofing':
+                return this.getRustProofingCost();
+            case 'chassisStiffening':
+                return this.getChassisStiffeningCost();
+            case 'fullService':
+                return this.getServiceCost('full');
+            default:
+                return 0;
         }
     }
 

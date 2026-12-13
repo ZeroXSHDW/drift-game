@@ -21,7 +21,7 @@ export class TireCompoundManager {
                 coolingRate: 1.2, // cools faster
                 // Price/availability
                 cost: 800,
-                unlockLevel: 1
+                unlockLevel: 1,
             },
             medium: {
                 id: 'medium',
@@ -30,7 +30,7 @@ export class TireCompoundManager {
                 description: 'Balanced grip and longevity',
                 gripMultiplier: 1.0,
                 peakGripSlipAngle: 0.15,
-                peakGripSlipRatio: 0.10,
+                peakGripSlipRatio: 0.1,
                 wearRate: 1.0,
                 warmupRate: 1.0,
                 optimalTempMin: 75,
@@ -40,7 +40,7 @@ export class TireCompoundManager {
                 heatCapacity: 1.0,
                 coolingRate: 1.0,
                 cost: 500,
-                unlockLevel: 1
+                unlockLevel: 1,
             },
             hard: {
                 id: 'hard',
@@ -59,7 +59,7 @@ export class TireCompoundManager {
                 heatCapacity: 1.3,
                 coolingRate: 0.8,
                 cost: 300,
-                unlockLevel: 1
+                unlockLevel: 1,
             },
             // Special compounds
             wet: {
@@ -68,7 +68,7 @@ export class TireCompoundManager {
                 color: 0x0088ff,
                 description: 'Treaded for water displacement, low dry grip',
                 gripMultiplier: 0.85,
-                peakGripSlipAngle: 0.20,
+                peakGripSlipAngle: 0.2,
                 peakGripSlipRatio: 0.15,
                 wearRate: 0.8,
                 warmupRate: 0.7,
@@ -80,7 +80,7 @@ export class TireCompoundManager {
                 coolingRate: 1.3,
                 cost: 600,
                 unlockLevel: 3,
-                isWet: true
+                isWet: true,
             },
             drift: {
                 id: 'drift',
@@ -101,7 +101,7 @@ export class TireCompoundManager {
                 // Drift-specific: more linear grip curve past peak
                 driftGripRetention: 0.85, // % of peak grip maintained at high slip
                 cost: 700,
-                unlockLevel: 5
+                unlockLevel: 5,
             },
             semiSlick: {
                 id: 'semiSlick',
@@ -120,7 +120,7 @@ export class TireCompoundManager {
                 heatCapacity: 0.9,
                 coolingRate: 1.1,
                 cost: 900,
-                unlockLevel: 8
+                unlockLevel: 8,
             },
             sport: {
                 id: 'sport',
@@ -139,7 +139,7 @@ export class TireCompoundManager {
                 heatCapacity: 0.95,
                 coolingRate: 1.0,
                 cost: 650,
-                unlockLevel: 1
+                unlockLevel: 1,
             },
             rain: {
                 id: 'rain',
@@ -147,7 +147,7 @@ export class TireCompoundManager {
                 color: 0x0088ff,
                 description: 'All-weather rain compound',
                 gripMultiplier: 0.88,
-                peakGripSlipAngle: 0.20,
+                peakGripSlipAngle: 0.2,
                 peakGripSlipRatio: 0.15,
                 wearRate: 0.8,
                 warmupRate: 0.8,
@@ -159,8 +159,8 @@ export class TireCompoundManager {
                 coolingRate: 1.3,
                 cost: 600,
                 unlockLevel: 1,
-                isWet: true
-            }
+                isWet: true,
+            },
         };
 
         Object.values(this.compounds).forEach(c => {
@@ -174,7 +174,9 @@ export class TireCompoundManager {
     }
 
     getCompound(id) {
-        if (id && typeof id === 'object' && id.id) return id;
+        if (id && typeof id === 'object' && id.id) {
+            return id;
+        }
         return this.compounds[id] || this.compounds.medium;
     }
 
@@ -186,7 +188,7 @@ export class TireCompoundManager {
         return {
             ...this.compoundData,
             grip: this.compoundData.gripMultiplier,
-            wear: this.compoundData.wear || 0
+            wear: this.compoundData.wear || 0,
         };
     }
 
@@ -206,7 +208,10 @@ export class TireCompoundManager {
 
     updateWear(dtMs = 16) {
         if (this.compoundData) {
-            this.compoundData.wear = Math.min(1, (this.compoundData.wear || 0) + (dtMs * 0.00005 * (this.compoundData.wearRate || 1)));
+            this.compoundData.wear = Math.min(
+                1,
+                (this.compoundData.wear || 0) + dtMs * 0.00005 * (this.compoundData.wearRate || 1)
+            );
         }
         return this.compoundData?.wear || 0;
     }
@@ -229,11 +234,17 @@ export class TireCompoundManager {
             grip *= coldFactor;
         } else if (temperature > compound.overheatTemp) {
             // Overheated - significant grip loss
-            const overheatFactor = compound.gripFalloffOverheat * (1 - Math.min(0.5, (temperature - compound.overheatTemp) / 50));
+            const overheatFactor =
+                compound.gripFalloffOverheat *
+                (1 - Math.min(0.5, (temperature - compound.overheatTemp) / 50));
             grip *= overheatFactor;
         } else if (temperature > compound.optimalTempMax) {
             // Above optimal but not overheating
-            const hotFactor = 1 - (temperature - compound.optimalTempMax) / (compound.overheatTemp - compound.optimalTempMax) * 0.3;
+            const hotFactor =
+                1 -
+                ((temperature - compound.optimalTempMax) /
+                    (compound.overheatTemp - compound.optimalTempMax)) *
+                    0.3;
             grip *= hotFactor;
         }
         // In optimal range = 100% grip
@@ -252,16 +263,28 @@ export class TireCompoundManager {
         return grip;
     }
 
-    // Calculate tire temperature change rate
+    // Calculate tire temperature change rate (°C/s)
     calculateTempChange(compoundId, slipAngle, slipRatio, speed, ambientTemp, currentTemp) {
         const compound = this.compounds[compoundId] || this.compounds.medium;
 
-        // Heat generation from slip
-        const slipEnergy = (Math.abs(slipAngle) * 2 + Math.abs(slipRatio)) * speed * 0.001;
-        const heatGen = slipEnergy * compound.warmupRate * compound.heatCapacity;
+        // Heat generation from slip energy (physically realistic)
+        // slipEnergy ≈ (|slipAngle|×2 + |slipRatio|) × (speed/120kmh reference)
+        const slipMagnitude = Math.abs(slipAngle) * 2 + Math.abs(slipRatio);
+        const speedFactor = speed / 120; // reference = 120 km/h
+        const slipEnergy = slipMagnitude * speedFactor;
 
-        // Cooling
-        const cooling = (currentTemp - ambientTemp) * 0.01 * compound.coolingRate * (1 + speed * 0.05);
+        // Heat generation: small baseline rolling friction + slip-driven heat
+        // Coefficients tuned so: drifting warms tires to optimal range (~80-85°C),
+        // gentle driving maintains near-optimal temp (doesn't catastrophically cool)
+        const baseHeatGen = 0.03; // Rolling friction baseline
+        const slipHeatGen = 0.2 * slipEnergy; // Slip-driven heat
+
+        const heatGen = (baseHeatGen + slipHeatGen) * compound.warmupRate * compound.heatCapacity;
+
+        // Newton cooling: slower, realistic cooling rate
+        // Time constant ≈ 1/coolingK ≈ 250s, so tires warm/cool gradually
+        const coolingK = 0.004;
+        const cooling = coolingK * Math.max(0, currentTemp - ambientTemp) * compound.coolingRate;
 
         return heatGen - cooling;
     }
@@ -285,13 +308,25 @@ export class TireCompoundManager {
 
     // Get compound recommendation for conditions
     getRecommendation(trackTemp, isWet, sessionType) {
-        if (isWet) return this.compounds.wet;
+        if (isWet) {
+            return this.compounds.wet;
+        }
 
-        if (sessionType === 'drift') return this.compounds.drift;
-        if (sessionType === 'timeAttack' && trackTemp > 25) return this.compounds.semiSlick;
-        if (sessionType === 'endurance') return this.compounds.hard;
-        if (trackTemp > 30) return this.compounds.medium;
-        if (trackTemp < 15) return this.compounds.soft;
+        if (sessionType === 'drift') {
+            return this.compounds.drift;
+        }
+        if (sessionType === 'timeAttack' && trackTemp > 25) {
+            return this.compounds.semiSlick;
+        }
+        if (sessionType === 'endurance') {
+            return this.compounds.hard;
+        }
+        if (trackTemp > 30) {
+            return this.compounds.medium;
+        }
+        if (trackTemp < 15) {
+            return this.compounds.soft;
+        }
 
         return this.compounds.medium;
     }
@@ -304,7 +339,7 @@ export class TireCompoundManager {
 
     getTreadDepth(compoundId, wear) {
         const compound = this.compounds[compoundId] || this.compounds.medium;
-        const baseDepth = compound.isWet ? 8 : (compound.id === 'semiSlick' ? 1.5 : 3);
+        const baseDepth = compound.isWet ? 8 : compound.id === 'semiSlick' ? 1.5 : 3;
         return Math.max(0.5, baseDepth * (1 - wear));
     }
 }

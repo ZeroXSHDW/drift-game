@@ -13,7 +13,7 @@ export class CarWearSystem {
             drivetrainWearRate: 1.0,
             maintenanceInterval: 1000, // km between maintenance
             wearPersistKey: 'driftGame_wear',
-            ...options
+            ...options,
         };
 
         this.wear = {
@@ -23,13 +23,13 @@ export class CarWearSystem {
                 rl: { wear: 0, temperature: 20, pressure: 2.2, compound: 'medium' },
                 rr: { wear: 0, temperature: 20, pressure: 2.2, compound: 'medium' },
                 totalDistance: 0,
-                lastChange: 0
+                lastChange: 0,
             },
             brakes: {
                 front: { wear: 0, temperature: 20, fade: 0 },
                 rear: { wear: 0, temperature: 20, fade: 0 },
                 fluidLevel: 1.0,
-                lastChange: 0
+                lastChange: 0,
             },
             engine: {
                 wear: 0,
@@ -38,7 +38,7 @@ export class CarWearSystem {
                 oilTemp: 90,
                 coolantTemp: 90,
                 hours: 0,
-                lastService: 0
+                lastService: 0,
             },
             suspension: {
                 fl: { wear: 0, bumpStops: 0, bushingWear: 0 },
@@ -46,7 +46,7 @@ export class CarWearSystem {
                 rl: { wear: 0, bumpStops: 0, bushingWear: 0 },
                 rr: { wear: 0, bumpStops: 0, bushingWear: 0 },
                 alignment: { camber: 0, toe: 0, caster: 0 },
-                lastService: 0
+                lastService: 0,
             },
             drivetrain: {
                 clutch: { wear: 0, slip: 0 },
@@ -54,13 +54,13 @@ export class CarWearSystem {
                 differential: { wear: 0, preloadLoss: 0 },
                 driveshaft: { wear: 0, vibration: 0 },
                 fluidLevel: 1.0,
-                lastService: 0
+                lastService: 0,
             },
             body: {
                 rust: 0,
                 chassisFlex: 0,
-                aeroDamage: 0
-            }
+                aeroDamage: 0,
+            },
         };
 
         this.sessionDistance = 0;
@@ -72,7 +72,7 @@ export class CarWearSystem {
         this.carId = carId;
         this.specs = specs;
         this.loadWearData();
-        
+
         if (this.isNewSession) {
             this.sessionStartOdo = this.getTotalDistance();
             this.isNewSession = false;
@@ -88,7 +88,9 @@ export class CarWearSystem {
     }
 
     update(delta, vehicle, physics) {
-        if (!this.options.wearEnabled) return;
+        if (!this.options.wearEnabled) {
+            return;
+        }
 
         const speedKmh = vehicle.getSpeedKmh();
         const distanceKm = (speedKmh / 3600) * delta;
@@ -129,22 +131,24 @@ export class CarWearSystem {
     updateTireWear(vehicle, delta, distanceKm) {
         const slipThreshold = 0.05;
         const wheels = ['fl', 'fr', 'rl', 'rr'];
-        
+
         wheels.forEach(key => {
             const wheel = vehicle.wheels[key];
-            if (!wheel) return;
+            if (!wheel) {
+                return;
+            }
 
             const slipAngle = Math.abs(wheel.slipAngle || 0);
             const slipRatio = Math.abs(wheel.slipRatio || 0);
             const combinedSlip = Math.max(slipAngle, slipRatio);
-            
+
             const temp = this.wear.tires[key].temperature;
             const pressure = this.wear.tires[key].pressure;
             const compound = this.wear.tires[key].compound;
 
             // Base wear rate (mm per km)
             let wearRate = 0.0001; // Very slow base wear
-            
+
             // Slip multiplier - more slip = more wear
             if (combinedSlip > slipThreshold) {
                 wearRate *= 1 + (combinedSlip - slipThreshold) * 50;
@@ -178,18 +182,21 @@ export class CarWearSystem {
             this.wear.tires[key].wear = Math.min(1.0, this.wear.tires[key].wear + wearAmount);
 
             // Pressure loss over time (slow leak)
-            this.wear.tires[key].pressure = Math.max(1.0, this.wear.tires[key].pressure - delta * 0.0001);
+            this.wear.tires[key].pressure = Math.max(
+                1.0,
+                this.wear.tires[key].pressure - delta * 0.0001
+            );
         });
     }
 
     getCompoundWearMult(compound) {
         const rates = {
-            'soft': 2.0,
-            'medium': 1.0,
-            'hard': 0.5,
-            'wet': 1.2,
-            'drift': 1.5,
-            'semiSlick': 0.7
+            soft: 2.0,
+            medium: 1.0,
+            hard: 0.5,
+            wet: 1.2,
+            drift: 1.5,
+            semiSlick: 0.7,
         };
         return rates[compound] || 1.0;
     }
@@ -197,7 +204,7 @@ export class CarWearSystem {
     updateBrakeWear(vehicle, delta) {
         const brakePressure = vehicle.brake || 0;
         const speedKmh = vehicle.getSpeedKmh();
-        
+
         if (brakePressure > 0.1 && speedKmh > 10) {
             // Front brakes take 70% of braking force
             const frontWear = brakePressure * 0.00005 * delta * this.options.brakeWearRate;
@@ -207,21 +214,42 @@ export class CarWearSystem {
             this.wear.brakes.rear.wear = Math.min(1.0, this.wear.brakes.rear.wear + rearWear);
 
             // Brake temperature
-            this.wear.brakes.front.temperature = Math.min(600, this.wear.brakes.front.temperature + brakePressure * 50 * delta);
-            this.wear.brakes.rear.temperature = Math.min(500, this.wear.brakes.rear.temperature + brakePressure * 30 * delta);
+            this.wear.brakes.front.temperature = Math.min(
+                600,
+                this.wear.brakes.front.temperature + brakePressure * 50 * delta
+            );
+            this.wear.brakes.rear.temperature = Math.min(
+                500,
+                this.wear.brakes.rear.temperature + brakePressure * 30 * delta
+            );
         } else {
             // Cool down
-            this.wear.brakes.front.temperature = Math.max(20, this.wear.brakes.front.temperature - 30 * delta);
-            this.wear.brakes.rear.temperature = Math.max(20, this.wear.brakes.rear.temperature - 30 * delta);
+            this.wear.brakes.front.temperature = Math.max(
+                20,
+                this.wear.brakes.front.temperature - 30 * delta
+            );
+            this.wear.brakes.rear.temperature = Math.max(
+                20,
+                this.wear.brakes.rear.temperature - 30 * delta
+            );
         }
 
         // Brake fade at high temperatures
-        this.wear.brakes.front.fade = Math.min(1.0, Math.max(0, (this.wear.brakes.front.temperature - 300) / 300));
-        this.wear.brakes.rear.fade = Math.min(1.0, Math.max(0, (this.wear.brakes.rear.temperature - 250) / 250));
+        this.wear.brakes.front.fade = Math.min(
+            1.0,
+            Math.max(0, (this.wear.brakes.front.temperature - 300) / 300)
+        );
+        this.wear.brakes.rear.fade = Math.min(
+            1.0,
+            Math.max(0, (this.wear.brakes.rear.temperature - 250) / 250)
+        );
 
         // Brake fluid degradation
         if (this.wear.brakes.front.temperature > 200) {
-            this.wear.brakes.fluidLevel = Math.max(0, this.wear.brakes.fluidLevel - delta * 0.00001);
+            this.wear.brakes.fluidLevel = Math.max(
+                0,
+                this.wear.brakes.fluidLevel - delta * 0.00001
+            );
         }
     }
 
@@ -249,19 +277,30 @@ export class CarWearSystem {
         // Temperature wear
         const oilTemp = this.wear.engine.oilTemp;
         const coolantTemp = this.wear.engine.coolantTemp;
-        if (oilTemp > 120) wearMultiplier *= 2;
-        if (coolantTemp > 110) wearMultiplier *= 1.5;
+        if (oilTemp > 120) {
+            wearMultiplier *= 2;
+        }
+        if (coolantTemp > 110) {
+            wearMultiplier *= 1.5;
+        }
 
         // Oil quality degradation
         if (oilTemp > 100) {
-            this.wear.engine.oilQuality = Math.max(0, this.wear.engine.oilQuality - delta * 0.000001);
+            this.wear.engine.oilQuality = Math.max(
+                0,
+                this.wear.engine.oilQuality - delta * 0.000001
+            );
         }
         if (this.wear.engine.oilLevel < 0.5) {
             wearMultiplier *= 3; // Low oil = rapid wear
         }
 
         // Apply wear
-        this.wear.engine.wear = Math.min(1.0, this.wear.engine.wear + baseWearPerHour * wearMultiplier * delta / 3600 * this.options.engineWearRate);
+        this.wear.engine.wear = Math.min(
+            1.0,
+            this.wear.engine.wear +
+                ((baseWearPerHour * wearMultiplier * delta) / 3600) * this.options.engineWearRate
+        );
         this.wear.engine.hours += delta / 3600;
 
         // Update temps (simplified)
@@ -269,31 +308,47 @@ export class CarWearSystem {
         this.wear.engine.coolantTemp = Math.min(120, 90 + rpmRatio * 20 + throttle * 15);
 
         // Oil consumption
-        this.wear.engine.oilLevel = Math.max(0, this.wear.engine.oilLevel - delta * 0.0000005 * (1 + this.wear.engine.wear * 10));
+        this.wear.engine.oilLevel = Math.max(
+            0,
+            this.wear.engine.oilLevel - delta * 0.0000005 * (1 + this.wear.engine.wear * 10)
+        );
     }
 
     updateSuspensionWear(vehicle, physics, delta) {
         const wheels = ['fl', 'fr', 'rl', 'rr'];
-        
+
         wheels.forEach(key => {
             const wheel = vehicle.wheels[key];
-            if (!wheel) return;
+            if (!wheel) {
+                return;
+            }
 
             // Compression/extension cycles
             const compression = Math.abs(wheel.suspensionCompression || 0);
             const velocity = Math.abs(wheel.suspensionVelocity || 0);
-            
+
             // Bump stops hit
             if (compression > 0.9) {
-                this.wear.suspension[key].bumpStops = Math.min(1.0, this.wear.suspension[key].bumpStops + delta * 0.001);
+                this.wear.suspension[key].bumpStops = Math.min(
+                    1.0,
+                    this.wear.suspension[key].bumpStops + delta * 0.001
+                );
             }
 
             // Bushing wear from lateral forces
             const lateralForce = Math.abs(wheel.lateralForce || 0);
-            this.wear.suspension[key].bushingWear = Math.min(1.0, this.wear.suspension[key].bushingWear + lateralForce * 0.000001 * delta * this.options.suspensionWearRate);
+            this.wear.suspension[key].bushingWear = Math.min(
+                1.0,
+                this.wear.suspension[key].bushingWear +
+                    lateralForce * 0.000001 * delta * this.options.suspensionWearRate
+            );
 
             // General suspension wear
-            this.wear.suspension[key].wear = Math.min(1.0, this.wear.suspension[key].wear + (compression + velocity) * 0.000001 * delta * this.options.suspensionWearRate);
+            this.wear.suspension[key].wear = Math.min(
+                1.0,
+                this.wear.suspension[key].wear +
+                    (compression + velocity) * 0.000001 * delta * this.options.suspensionWearRate
+            );
         });
 
         // Alignment drift over time
@@ -306,32 +361,54 @@ export class CarWearSystem {
         const throttle = vehicle.throttle || 0;
         const gear = vehicle.getGear?.() || 1;
         const prevGear = this._prevGear || gear;
-        
+
         // Clutch wear from slipping
-        const clutchSlip = Math.max(0, (vehicle.clutchSlip || 0));
-        this.wear.drivetrain.clutch.wear = Math.min(1.0, this.wear.drivetrain.clutch.wear + clutchSlip * 0.0001 * delta * this.options.drivetrainWearRate);
+        const clutchSlip = Math.max(0, vehicle.clutchSlip || 0);
+        this.wear.drivetrain.clutch.wear = Math.min(
+            1.0,
+            this.wear.drivetrain.clutch.wear +
+                clutchSlip * 0.0001 * delta * this.options.drivetrainWearRate
+        );
         this.wear.drivetrain.clutch.slip = clutchSlip;
 
         // Gearbox wear from shifts
         if (gear !== prevGear && gear > 0) {
-            const shiftForce = throttle * rpm / 7000;
-            this.wear.drivetrain.gearbox.wear = Math.min(1.0, this.wear.drivetrain.gearbox.wear + shiftForce * 0.0001 * this.options.drivetrainWearRate);
-            this.wear.drivetrain.gearbox.synchroWear = Math.min(1.0, this.wear.drivetrain.gearbox.synchroWear + 0.00005);
+            const shiftForce = (throttle * rpm) / 7000;
+            this.wear.drivetrain.gearbox.wear = Math.min(
+                1.0,
+                this.wear.drivetrain.gearbox.wear +
+                    shiftForce * 0.0001 * this.options.drivetrainWearRate
+            );
+            this.wear.drivetrain.gearbox.synchroWear = Math.min(
+                1.0,
+                this.wear.drivetrain.gearbox.synchroWear + 0.00005
+            );
         }
         this._prevGear = gear;
 
         // Differential wear
         const diffLock = vehicle.differentialLock || 0;
-        this.wear.drivetrain.differential.wear = Math.min(1.0, this.wear.drivetrain.differential.wear + diffLock * throttle * 0.000001 * delta * this.options.drivetrainWearRate);
-        this.wear.drivetrain.differential.preloadLoss = this.wear.drivetrain.differential.wear * 0.5;
+        this.wear.drivetrain.differential.wear = Math.min(
+            1.0,
+            this.wear.drivetrain.differential.wear +
+                diffLock * throttle * 0.000001 * delta * this.options.drivetrainWearRate
+        );
+        this.wear.drivetrain.differential.preloadLoss =
+            this.wear.drivetrain.differential.wear * 0.5;
 
         // Driveshaft vibration from imbalance
         this.wear.drivetrain.driveshaft.vibration = this.wear.drivetrain.driveshaft.wear * 0.1;
-        this.wear.drivetrain.driveshaft.wear = Math.min(1.0, this.wear.drivetrain.driveshaft.wear + rpm * 0.00000001 * delta);
+        this.wear.drivetrain.driveshaft.wear = Math.min(
+            1.0,
+            this.wear.drivetrain.driveshaft.wear + rpm * 0.00000001 * delta
+        );
 
         // Fluid degradation
         if (this.wear.drivetrain.gearbox.wear > 0.5) {
-            this.wear.drivetrain.fluidLevel = Math.max(0, this.wear.drivetrain.fluidLevel - delta * 0.000001);
+            this.wear.drivetrain.fluidLevel = Math.max(
+                0,
+                this.wear.drivetrain.fluidLevel - delta * 0.000001
+            );
         }
     }
 
@@ -339,30 +416,35 @@ export class CarWearSystem {
         // Chassis flex increases with mileage
         const totalKm = this.wear.tires.totalDistance;
         this.wear.body.chassisFlex = Math.min(1.0, totalKm / 50000);
-        
+
         // Rust (very slow)
         this.wear.body.rust = Math.min(1.0, this.wear.body.rust + delta * 0.00000001);
     }
 
     checkMaintenance() {
         const totalKm = this.wear.tires.totalDistance;
-        
+
         // Oil change interval
         if (totalKm - this.wear.engine.lastService > 10000) {
             this.needsOilChange = true;
         }
-        
+
         // Brake service
         if (this.wear.brakes.front.wear > 0.7 || this.wear.brakes.rear.wear > 0.7) {
             this.needsBrakeService = true;
         }
-        
+
         // Tire change
-        const avgTireWear = (this.wear.tires.fl.wear + this.wear.tires.fr.wear + this.wear.tires.rl.wear + this.wear.tires.rr.wear) / 4;
+        const avgTireWear =
+            (this.wear.tires.fl.wear +
+                this.wear.tires.fr.wear +
+                this.wear.tires.rl.wear +
+                this.wear.tires.rr.wear) /
+            4;
         if (avgTireWear > 0.8) {
             this.needsTireChange = true;
         }
-        
+
         // Suspension service
         if (totalKm - this.wear.suspension.lastService > 50000) {
             this.needsSuspensionService = true;
@@ -371,39 +453,76 @@ export class CarWearSystem {
 
     getPerformanceImpact() {
         if (!this.options.wearEnabled) {
-            return { power: 1.0, torque: 1.0, grip: 1.0, handling: 1.0, braking: 1.0, reliability: 1.0 };
+            return {
+                power: 1.0,
+                torque: 1.0,
+                grip: 1.0,
+                handling: 1.0,
+                braking: 1.0,
+                reliability: 1.0,
+            };
         }
 
-        const tireWear = (this.wear.tires.fl.wear + this.wear.tires.fr.wear + this.wear.tires.rl.wear + this.wear.tires.rr.wear) / 4;
+        const tireWear =
+            (this.wear.tires.fl.wear +
+                this.wear.tires.fr.wear +
+                this.wear.tires.rl.wear +
+                this.wear.tires.rr.wear) /
+            4;
         const brakeWear = (this.wear.brakes.front.wear + this.wear.brakes.rear.wear) / 2;
         const engineWear = this.wear.engine.wear;
-        const suspensionWear = (this.wear.suspension.fl.wear + this.wear.suspension.fr.wear + this.wear.suspension.rl.wear + this.wear.suspension.rr.wear) / 4;
-        const drivetrainWear = (this.wear.drivetrain.clutch.wear + this.wear.drivetrain.gearbox.wear + this.wear.drivetrain.differential.wear) / 3;
+        const suspensionWear =
+            (this.wear.suspension.fl.wear +
+                this.wear.suspension.fr.wear +
+                this.wear.suspension.rl.wear +
+                this.wear.suspension.rr.wear) /
+            4;
+        const drivetrainWear =
+            (this.wear.drivetrain.clutch.wear +
+                this.wear.drivetrain.gearbox.wear +
+                this.wear.drivetrain.differential.wear) /
+            3;
 
         return {
             power: 1.0 - engineWear * 0.25 - (1 - this.wear.engine.oilQuality) * 0.15,
             torque: 1.0 - engineWear * 0.2 - drivetrainWear * 0.1,
             grip: 1.0 - tireWear * 0.4 - suspensionWear * 0.1,
-            handling: 1.0 - tireWear * 0.3 - suspensionWear * 0.3 - Math.abs(this.wear.suspension.alignment.toe) * 10,
-            braking: 1.0 - brakeWear * 0.5 - this.wear.brakes.front.fade * 0.3 - (1 - this.wear.brakes.fluidLevel) * 0.2,
-            reliability: 1.0 - engineWear * 0.5 - (1 - this.wear.engine.oilLevel) * 0.5
+            handling:
+                1.0 -
+                tireWear * 0.3 -
+                suspensionWear * 0.3 -
+                Math.abs(this.wear.suspension.alignment.toe) * 10,
+            braking:
+                1.0 -
+                brakeWear * 0.5 -
+                this.wear.brakes.front.fade * 0.3 -
+                (1 - this.wear.brakes.fluidLevel) * 0.2,
+            reliability: 1.0 - engineWear * 0.5 - (1 - this.wear.engine.oilLevel) * 0.5,
         };
     }
 
     getTireGripMultiplier(wheelKey) {
         const tire = this.wear.tires[wheelKey];
-        if (!tire) return 1.0;
-        
+        if (!tire) {
+            return 1.0;
+        }
+
         let mult = 1.0 - tire.wear * 0.5;
-        
+
         // Temperature window
-        if (tire.temperature < 40) mult *= 0.7;
-        else if (tire.temperature > 100) mult *= 0.8;
-        
+        if (tire.temperature < 40) {
+            mult *= 0.7;
+        } else if (tire.temperature > 100) {
+            mult *= 0.8;
+        }
+
         // Pressure window
-        if (tire.pressure < 1.8) mult *= 0.9;
-        else if (tire.pressure > 2.8) mult *= 0.95;
-        
+        if (tire.pressure < 1.8) {
+            mult *= 0.9;
+        } else if (tire.pressure > 2.8) {
+            mult *= 0.95;
+        }
+
         return Math.max(0.1, mult);
     }
 
@@ -411,7 +530,7 @@ export class CarWearSystem {
         const frontFade = this.wear.brakes.front.fade;
         const rearFade = this.wear.brakes.rear.fade;
         const fluidLevel = this.wear.brakes.fluidLevel;
-        
+
         return 1.0 - frontFade * 0.4 - rearFade * 0.2 - (1 - fluidLevel) * 0.3;
     }
 
@@ -421,15 +540,19 @@ export class CarWearSystem {
 
     applyToVehicle(vehicle) {
         const impact = this.getPerformanceImpact();
-        
+
         // Apply to vehicle without mutating baseline car specs cumulatively every frame
         if (vehicle.specs) {
-            if (vehicle._basePower === undefined) vehicle._basePower = vehicle.specs.power;
-            if (vehicle._baseTorque === undefined) vehicle._baseTorque = vehicle.specs.torque;
+            if (vehicle._basePower === undefined) {
+                vehicle._basePower = vehicle.specs.power;
+            }
+            if (vehicle._baseTorque === undefined) {
+                vehicle._baseTorque = vehicle.specs.torque;
+            }
             vehicle.maxPower = vehicle._basePower * impact.power;
             vehicle.maxTorque = vehicle._baseTorque * impact.torque;
         }
-        
+
         // Apply tire grip multipliers per wheel
         const wheels = ['fl', 'fr', 'rl', 'rr'];
         wheels.forEach(key => {
@@ -437,7 +560,7 @@ export class CarWearSystem {
                 vehicle.wheels[key].gripMultiplier = this.getTireGripMultiplier(key);
             }
         });
-        
+
         // Brake force
         if (vehicle.brakeForce) {
             vehicle.brakeForce *= this.getBrakeForceMultiplier();
@@ -516,10 +639,24 @@ export class CarWearSystem {
     }
 
     getWearReport() {
-        const tireWear = (this.wear.tires.fl.wear + this.wear.tires.fr.wear + this.wear.tires.rl.wear + this.wear.tires.rr.wear) / 4;
+        const tireWear =
+            (this.wear.tires.fl.wear +
+                this.wear.tires.fr.wear +
+                this.wear.tires.rl.wear +
+                this.wear.tires.rr.wear) /
+            4;
         const brakeWear = (this.wear.brakes.front.wear + this.wear.brakes.rear.wear) / 2;
-        const suspensionWear = (this.wear.suspension.fl.wear + this.wear.suspension.fr.wear + this.wear.suspension.rl.wear + this.wear.suspension.rr.wear) / 4;
-        const drivetrainWear = (this.wear.drivetrain.clutch.wear + this.wear.drivetrain.gearbox.wear + this.wear.drivetrain.differential.wear) / 3;
+        const suspensionWear =
+            (this.wear.suspension.fl.wear +
+                this.wear.suspension.fr.wear +
+                this.wear.suspension.rl.wear +
+                this.wear.suspension.rr.wear) /
+            4;
+        const drivetrainWear =
+            (this.wear.drivetrain.clutch.wear +
+                this.wear.drivetrain.gearbox.wear +
+                this.wear.drivetrain.differential.wear) /
+            3;
 
         return {
             tires: {
@@ -532,21 +669,21 @@ export class CarWearSystem {
                     fl: this.wear.tires.fl.temperature,
                     fr: this.wear.tires.fr.temperature,
                     rl: this.wear.tires.rl.temperature,
-                    rr: this.wear.tires.rr.temperature
+                    rr: this.wear.tires.rr.temperature,
                 },
                 pressures: {
                     fl: this.wear.tires.fl.pressure,
                     fr: this.wear.tires.fr.pressure,
                     rl: this.wear.tires.rl.pressure,
-                    rr: this.wear.tires.rr.pressure
+                    rr: this.wear.tires.rr.pressure,
                 },
                 compounds: {
                     fl: this.wear.tires.fl.compound,
                     fr: this.wear.tires.fr.compound,
                     rl: this.wear.tires.rl.compound,
-                    rr: this.wear.tires.rr.compound
+                    rr: this.wear.tires.rr.compound,
                 },
-                totalDistance: this.wear.tires.totalDistance
+                totalDistance: this.wear.tires.totalDistance,
             },
             brakes: {
                 front: this.wear.brakes.front.wear,
@@ -554,13 +691,13 @@ export class CarWearSystem {
                 average: brakeWear,
                 temps: {
                     front: this.wear.brakes.front.temperature,
-                    rear: this.wear.brakes.rear.temperature
+                    rear: this.wear.brakes.rear.temperature,
                 },
                 fade: {
                     front: this.wear.brakes.front.fade,
-                    rear: this.wear.brakes.rear.fade
+                    rear: this.wear.brakes.rear.fade,
                 },
-                fluidLevel: this.wear.brakes.fluidLevel
+                fluidLevel: this.wear.brakes.fluidLevel,
             },
             engine: {
                 wear: this.wear.engine.wear,
@@ -568,31 +705,31 @@ export class CarWearSystem {
                 oilQuality: this.wear.engine.oilQuality,
                 oilTemp: this.wear.engine.oilTemp,
                 coolantTemp: this.wear.engine.coolantTemp,
-                hours: this.wear.engine.hours
+                hours: this.wear.engine.hours,
             },
             suspension: {
                 average: suspensionWear,
-                alignment: this.wear.suspension.alignment
+                alignment: this.wear.suspension.alignment,
             },
             drivetrain: {
                 average: drivetrainWear,
                 clutch: this.wear.drivetrain.clutch.wear,
                 gearbox: this.wear.drivetrain.gearbox.wear,
                 differential: this.wear.drivetrain.differential.wear,
-                fluidLevel: this.wear.drivetrain.fluidLevel
+                fluidLevel: this.wear.drivetrain.fluidLevel,
             },
             body: {
                 rust: this.wear.body.rust,
-                chassisFlex: this.wear.body.chassisFlex
+                chassisFlex: this.wear.body.chassisFlex,
             },
             performanceImpact: this.getPerformanceImpact(),
             maintenanceNeeded: {
                 oil: this.needsOilChange,
                 brakes: this.needsBrakeService,
                 tires: this.needsTireChange,
-                suspension: this.needsSuspensionService
+                suspension: this.needsSuspensionService,
             },
-            sessionDistance: this.sessionDistance
+            sessionDistance: this.sessionDistance,
         };
     }
 
@@ -622,13 +759,13 @@ export class CarWearSystem {
                 rl: { wear: 0, temperature: 20, pressure: 2.2, compound: 'medium' },
                 rr: { wear: 0, temperature: 20, pressure: 2.2, compound: 'medium' },
                 totalDistance: 0,
-                lastChange: 0
+                lastChange: 0,
             },
             brakes: {
                 front: { wear: 0, temperature: 20, fade: 0 },
                 rear: { wear: 0, temperature: 20, fade: 0 },
                 fluidLevel: 1.0,
-                lastChange: 0
+                lastChange: 0,
             },
             engine: {
                 wear: 0,
@@ -637,7 +774,7 @@ export class CarWearSystem {
                 oilTemp: 90,
                 coolantTemp: 90,
                 hours: 0,
-                lastService: 0
+                lastService: 0,
             },
             suspension: {
                 fl: { wear: 0, bumpStops: 0, bushingWear: 0 },
@@ -645,7 +782,7 @@ export class CarWearSystem {
                 rl: { wear: 0, bumpStops: 0, bushingWear: 0 },
                 rr: { wear: 0, bumpStops: 0, bushingWear: 0 },
                 alignment: { camber: 0, toe: 0, caster: 0 },
-                lastService: 0
+                lastService: 0,
             },
             drivetrain: {
                 clutch: { wear: 0, slip: 0 },
@@ -653,13 +790,13 @@ export class CarWearSystem {
                 differential: { wear: 0, preloadLoss: 0 },
                 driveshaft: { wear: 0, vibration: 0 },
                 fluidLevel: 1.0,
-                lastService: 0
+                lastService: 0,
             },
             body: {
                 rust: 0,
                 chassisFlex: 0,
-                aeroDamage: 0
-            }
+                aeroDamage: 0,
+            },
         };
         this.sessionDistance = 0;
         this.isNewSession = true;

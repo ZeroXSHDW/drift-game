@@ -21,7 +21,7 @@ export class LensFlareManager {
             0xffdd99, // primary flare
             0xffaa66, // secondary flare
             0xff8844, // tertiary flare
-            0xffffff  // ghost flare
+            0xffffff, // ghost flare
         ];
 
         const flareSizes = [0.8, 0.4, 0.25, 0.15, 0.1];
@@ -31,7 +31,7 @@ export class LensFlareManager {
             color,
             size: flareSizes[i],
             opacity: flareOpacities[i],
-            mesh: null
+            mesh: null,
         }));
 
         this.flareData.forEach(data => {
@@ -41,7 +41,7 @@ export class LensFlareManager {
                 opacity: 0,
                 blending: THREE.AdditiveBlending,
                 depthTest: false,
-                depthWrite: false
+                depthWrite: false,
             });
             const sprite = new THREE.Sprite(spriteMat);
             sprite.scale.set(data.size * 20, data.size * 20, 1);
@@ -59,7 +59,7 @@ export class LensFlareManager {
             opacity: 0,
             blending: THREE.AdditiveBlending,
             depthTest: false,
-            depthWrite: false
+            depthWrite: false,
         });
         this.halo = new THREE.Sprite(this.haloMat);
         this.halo.scale.set(200, 200, 1);
@@ -68,7 +68,9 @@ export class LensFlareManager {
     }
 
     update(delta) {
-        if (!this.enabled || !this.sunLight) return;
+        if (!this.enabled || !this.sunLight) {
+            return;
+        }
 
         // Calculate sun position in screen space
         const sunScreenPos = this.getSunScreenPosition();
@@ -115,7 +117,9 @@ export class LensFlareManager {
     }
 
     getSunScreenPosition() {
-        if (!this.sunLight) return null;
+        if (!this.sunLight) {
+            return null;
+        }
 
         // Project sun position to screen space
         const sunPos = new THREE.Vector3().copy(this.sunLight.position);
@@ -150,10 +154,18 @@ export class LensFlareManager {
 
     dispose() {
         this.flareData.forEach(data => {
-            if (data.mesh) this.scene.remove(data.mesh);
-            if (data.material) data.material.dispose();
+            if (data.mesh) {
+                this.scene.remove(data.mesh);
+            }
+            if (data.material) {
+                data.material.dispose();
+            }
         });
-        if (this.halo) this.scene.remove(this.halo);
-        if (this.haloMat) this.haloMat.dispose();
+        if (this.halo) {
+            this.scene.remove(this.halo);
+        }
+        if (this.haloMat) {
+            this.haloMat.dispose();
+        }
     }
 }

@@ -8,11 +8,11 @@ export class ReplaySystem {
         this.playbackIndex = 0;
         this.playbackSpeed = 1.0;
         this.sessionData = null;
-        
+
         // Ghost cars for playback
         this.ghostMeshes = [];
         this.ghostData = [];
-        
+
         // Compression
         this.compressionInterval = options.compressionInterval || 1; // Record every N frames
         this.frameCounter = 0;
@@ -33,7 +33,7 @@ export class ReplaySystem {
             driftScore: 0,
             conesHit: 0,
             lapTimes: [],
-            bestLap: Infinity
+            bestLap: Infinity,
         };
     }
 
@@ -46,19 +46,32 @@ export class ReplaySystem {
     }
 
     recordFrame(vehicle, input, delta, gameState = {}) {
-        if (!this.isRecording) return;
-        
+        if (!this.isRecording) {
+            return;
+        }
+
         this.frameCounter++;
-        if (this.frameCounter % this.compressionInterval !== 0) return;
+        if (this.frameCounter % this.compressionInterval !== 0) {
+            return;
+        }
 
         const chassis = vehicle.chassisBody;
-        
+
         const frame = {
             t: this.frames.length / 60, // Time in seconds
             pos: [chassis.position.x, chassis.position.y, chassis.position.z],
-            rot: [chassis.quaternion.x, chassis.quaternion.y, chassis.quaternion.z, chassis.quaternion.w],
+            rot: [
+                chassis.quaternion.x,
+                chassis.quaternion.y,
+                chassis.quaternion.z,
+                chassis.quaternion.w,
+            ],
             vel: [chassis.velocity.x, chassis.velocity.y, chassis.velocity.z],
-            angVel: [chassis.angularVelocity.x, chassis.angularVelocity.y, chassis.angularVelocity.z],
+            angVel: [
+                chassis.angularVelocity.x,
+                chassis.angularVelocity.y,
+                chassis.angularVelocity.z,
+            ],
             rpm: vehicle.engineRPM,
             gear: vehicle.gear,
             speed: vehicle.getSpeedKmh(),
@@ -68,7 +81,9 @@ export class ReplaySystem {
             handbrake: input.handbrake,
             steering: input.steering,
             boostPressure: vehicle.boostPressure || 0,
-            tireTemps: vehicle.getTireTemperatures ? vehicle.getTireTemperatures() : { fl: 80, fr: 80, rl: 80, rr: 80 },
+            tireTemps: vehicle.getTireTemperatures
+                ? vehicle.getTireTemperatures()
+                : { fl: 80, fr: 80, rl: 80, rr: 80 },
             tireWear: vehicle.getTireWear ? vehicle.getTireWear() : { fl: 0, fr: 0, rl: 0, rr: 0 },
             tireCompound: vehicle.currentTireCompound || 'medium',
             // Game state
@@ -77,7 +92,7 @@ export class ReplaySystem {
             comboMultiplier: gameState.comboMultiplier || 1,
             conesHit: gameState.conesHit || 0,
             currentLap: gameState.currentLap || 0,
-            lapTime: gameState.lapTime || 0
+            lapTime: gameState.lapTime || 0,
         };
 
         this.frames.push(frame);
@@ -96,11 +111,13 @@ export class ReplaySystem {
     }
 
     startPlayback(ghostManager, carMeshes) {
-        if (this.frames.length === 0) return false;
-        
+        if (this.frames.length === 0) {
+            return false;
+        }
+
         this.isPlaying = true;
         this.playbackIndex = 0;
-        
+
         // Create ghost meshes
         this.ghostMeshes = carMeshes.map(mesh => {
             const ghost = mesh.clone(true);
@@ -118,56 +135,58 @@ export class ReplaySystem {
             ghost.name = 'replay_ghost';
             return ghost;
         });
-        
+
         // Add to scene via ghost manager
         if (ghostManager && ghostManager.scene) {
             this.ghostMeshes.forEach(g => ghostManager.scene.add(g));
         }
-        
+
         return true;
     }
 
     updatePlayback(delta, ghostManager) {
-        if (!this.isPlaying || this.frames.length === 0) return false;
-        
+        if (!this.isPlaying || this.frames.length === 0) {
+            return false;
+        }
+
         this.playbackIndex += delta * 60 * this.playbackSpeed; // 60 fps base
-        
+
         if (this.playbackIndex >= this.frames.length - 1) {
             this.playbackIndex = this.frames.length - 1;
             this.stopPlayback(ghostManager);
             return false;
         }
-        
+
         const frameIndex = Math.floor(this.playbackIndex);
         const nextIndex = Math.min(frameIndex + 1, this.frames.length - 1);
         const t = this.playbackIndex - frameIndex;
-        
+
         const frame = this.frames[frameIndex];
         const nextFrame = this.frames[nextIndex];
-        
+
         // Interpolate position and rotation
         this.ghostMeshes.forEach((ghost, i) => {
             // Position interpolation
-            const pos = new THREE.Vector3().fromArray(frame.pos).lerp(
-                new THREE.Vector3().fromArray(nextFrame.pos), t
-            );
-            
+            const pos = new THREE.Vector3()
+                .fromArray(frame.pos)
+                .lerp(new THREE.Vector3().fromArray(nextFrame.pos), t);
+
             // Rotation interpolation
-            const rot = new THREE.Quaternion().fromArray(frame.rot).slerp(
-                new THREE.Quaternion().fromArray(nextFrame.rot), t
-            );
-            
+            const rot = new THREE.Quaternion()
+                .fromArray(frame.rot)
+                .slerp(new THREE.Quaternion().fromArray(nextFrame.rot), t);
+
             ghost.position.copy(pos);
             ghost.quaternion.copy(rot);
         });
-        
+
         return true;
     }
 
     stopPlayback(ghostManager) {
         this.isPlaying = false;
         this.playbackIndex = 0;
-        
+
         // Remove ghost meshes
         if (ghostManager && ghostManager.scene) {
             this.ghostMeshes.forEach(g => {
@@ -192,12 +211,14 @@ export class ReplaySystem {
             session: this.sessionData,
             frames: this.frames,
             frameCount: this.frames.length,
-            duration: this.frames.length / 60
+            duration: this.frames.length / 60,
         };
     }
 
     loadReplayData(data) {
-        if (!data || !data.frames) return false;
+        if (!data || !data.frames) {
+            return false;
+        }
         this.frames = data.frames;
         this.sessionData = data.session || null;
         return true;
@@ -210,12 +231,30 @@ export class ReplaySystem {
             v: 1, // version
             s: data.session,
             f: data.frames.map(f => [
-                f.t, f.pos, f.rot, f.vel, f.angVel,
-                f.rpm, f.gear, f.speed, f.driftAngle,
-                f.throttle, f.brake, f.handbrake, f.steering,
-                f.boostPressure, f.tireTemps, f.tireWear, f.tireCompound,
-                f.score, f.driftScore, f.comboMultiplier, f.conesHit, f.currentLap, f.lapTime
-            ])
+                f.t,
+                f.pos,
+                f.rot,
+                f.vel,
+                f.angVel,
+                f.rpm,
+                f.gear,
+                f.speed,
+                f.driftAngle,
+                f.throttle,
+                f.brake,
+                f.handbrake,
+                f.steering,
+                f.boostPressure,
+                f.tireTemps,
+                f.tireWear,
+                f.tireCompound,
+                f.score,
+                f.driftScore,
+                f.comboMultiplier,
+                f.conesHit,
+                f.currentLap,
+                f.lapTime,
+            ]),
         };
         return JSON.stringify(compressed);
     }
@@ -225,11 +264,29 @@ export class ReplaySystem {
             const data = JSON.parse(jsonString);
             if (data.v === 1 && data.f) {
                 this.frames = data.f.map(f => ({
-                    t: f[0], pos: f[1], rot: f[2], vel: f[3], angVel: f[4],
-                    rpm: f[5], gear: f[6], speed: f[7], driftAngle: f[8],
-                    throttle: f[9], brake: f[10], handbrake: f[11], steering: f[12],
-                    boostPressure: f[13], tireTemps: f[14], tireWear: f[15], tireCompound: f[16],
-                    score: f[17], driftScore: f[18], comboMultiplier: f[19], conesHit: f[20], currentLap: f[21], lapTime: f[22]
+                    t: f[0],
+                    pos: f[1],
+                    rot: f[2],
+                    vel: f[3],
+                    angVel: f[4],
+                    rpm: f[5],
+                    gear: f[6],
+                    speed: f[7],
+                    driftAngle: f[8],
+                    throttle: f[9],
+                    brake: f[10],
+                    handbrake: f[11],
+                    steering: f[12],
+                    boostPressure: f[13],
+                    tireTemps: f[14],
+                    tireWear: f[15],
+                    tireCompound: f[16],
+                    score: f[17],
+                    driftScore: f[18],
+                    comboMultiplier: f[19],
+                    conesHit: f[20],
+                    currentLap: f[21],
+                    lapTime: f[22],
                 }));
                 this.sessionData = data.s;
                 return true;
@@ -254,7 +311,9 @@ export class ReplaySystem {
     loadFromLocalStorage(slot = 'last') {
         try {
             const data = localStorage.getItem(`driftGame_replay_${slot}`);
-            if (data) return this.importReplay(data);
+            if (data) {
+                return this.importReplay(data);
+            }
         } catch (e) {
             console.error('Failed to load replay:', e);
         }
@@ -279,7 +338,7 @@ export class ReplaySystem {
                             car: data.s.carId,
                             date: data.s.timestamp,
                             duration: data.f?.length / 60 || 0,
-                            score: data.s.score
+                            score: data.s.score,
                         });
                     }
                 } catch (e) {}
@@ -293,7 +352,7 @@ export class ReplaySystem {
         return {
             frames: replayData.frames,
             carId: replayData.session?.carId,
-            trackId: replayData.session?.trackId
+            trackId: replayData.session?.trackId,
         };
     }
 }

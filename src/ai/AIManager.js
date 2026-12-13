@@ -1,10 +1,13 @@
 // AI Opponents - Racing line learning, overtaking, tire strategy
 import * as THREE from 'three';
+import { createAIRecovery } from './AIRecovery.js';
 
 // Racing line generator - creates optimal racing line from track cones
 function generateRacingLine(track, resolution = 200) {
     const cones = track.cones || [];
-    if (cones.length < 4) return [];
+    if (cones.length < 4) {
+        return [];
+    }
 
     // Separate left and right cones
     const leftCones = cones.filter(c => c.type === 'left' || c.side === 'left');
@@ -20,7 +23,9 @@ function generateRacingLine(track, resolution = 200) {
             const cone1 = cones[idx];
             const cone2 = cones[nextIdx];
             if (cone1 && cone2) {
-                const pos = cone1.position.clone().lerp(cone2.position, t * (cones.length - 1) - idx);
+                const pos = cone1.position
+                    .clone()
+                    .lerp(cone2.position, t * (cones.length - 1) - idx);
                 line.push(pos);
             }
         }
@@ -37,7 +42,9 @@ function generateRacingLine(track, resolution = 200) {
         const r1 = rightCones[i % rightCones.length];
         const r2 = rightCones[(i + 1) % rightCones.length];
 
-        if (!l1 || !l2 || !r1 || !r2) continue;
+        if (!l1 || !l2 || !r1 || !r2) {
+            continue;
+        }
 
         const segments = 5;
         for (let s = 0; s < segments; s++) {
@@ -54,7 +61,9 @@ function generateRacingLine(track, resolution = 200) {
 }
 
 function smoothPath(path, iterations = 2) {
-    if (path.length < 3) return path;
+    if (path.length < 3) {
+        return path;
+    }
 
     for (let iter = 0; iter < iterations; iter++) {
         const smoothed = [path[0]];
@@ -139,8 +148,12 @@ export class AIOpponent {
         this.lookaheadBase = 15;
 
         // Driver personality
-        this.aggression = THREE.MathUtils.clamp(options.aggression || (0.5 + Math.random() * 0.5), 0, 1);
-        this.skill = THREE.MathUtils.clamp(options.skill || (0.5 + Math.random() * 0.5), 0, 1);
+        this.aggression = THREE.MathUtils.clamp(
+            options.aggression || 0.5 + Math.random() * 0.5,
+            0,
+            1
+        );
+        this.skill = THREE.MathUtils.clamp(options.skill || 0.5 + Math.random() * 0.5, 0, 1);
         this.reactionTime = 0.05 + (1 - this.skill) * 0.25;
         this.mistakeProbability = (1 - this.skill) * 0.05;
         this.consistency = 0.7 + this.skill * 0.3;
@@ -185,6 +198,17 @@ export class AIOpponent {
         // Visual mesh reference
         this.mesh = null;
 
+        // Off-track / stuck recovery (delegated to shared AIRecovery module)
+        this.recovery = createAIRecovery({
+            maxOffTrackDistance: 40,
+            stuckSpeedThreshold: 3,
+            stuckDistanceThreshold: 8,
+            farOffTrackGrace: 0.8,
+            stuckGrace: 2.0,
+            cooldown: 3,
+        });
+        this.overtakeApproachAge = 0; // seconds spent in 'approaching' state
+
         // Overtaking state
         this.overtakeTarget = null;
         this.overtakeState = 'none'; // none, approaching, committing, completing
@@ -201,7 +225,9 @@ export class AIOpponent {
     }
 
     generateSectorPoints() {
-        if (!this.track.cones || this.track.cones.length < 3) return [];
+        if (!this.track.cones || this.track.cones.length < 3) {
+            return [];
+        }
         const points = [];
         const coneCount = this.track.cones.length;
         for (let s = 1; s <= 3; s++) {
@@ -223,11 +249,14 @@ export class AIOpponent {
         this.updateTires(delta);
         this.updateMesh(delta);
         this.updateSectorTimes(delta);
+        this.recoverIfLost(delta);
         this.adaptToPlayer(delta, playerVehicle);
     }
 
     adaptToPlayer(delta, playerVehicle) {
-        if (!playerVehicle || this.targetLapTime <= 0) return;
+        if (!playerVehicle || this.targetLapTime <= 0) {
+            return;
+        }
 
         // Adjust skill based on player performance
         const playerSpeed = playerVehicle.getSpeedKmh?.() || 0;
@@ -235,10 +264,18 @@ export class AIOpponent {
 
         if (playerSpeed > mySpeed * 1.1) {
             // Player is faster - improve slightly
-            this.performanceDelta = THREE.MathUtils.clamp(this.performanceDelta + delta * this.adaptationRate, -0.2, 0.2);
+            this.performanceDelta = THREE.MathUtils.clamp(
+                this.performanceDelta + delta * this.adaptationRate,
+                -0.2,
+                0.2
+            );
         } else if (playerSpeed < mySpeed * 0.9) {
             // Player is slower - reduce performance
-            this.performanceDelta = THREE.MathUtils.clamp(this.performanceDelta - delta * this.adaptationRate, -0.2, 0.2);
+            this.performanceDelta = THREE.MathUtils.clamp(
+                this.performanceDelta - delta * this.adaptationRate,
+                -0.2,
+                0.2
+            );
         }
 
         // Apply adaptation
@@ -248,14 +285,16 @@ export class AIOpponent {
 
     updateAI(delta, playerVehicle, allOpponents) {
         // Get target from racing line
-        let targetPos = this.getRacingLineTarget();
+        const targetPos = this.getRacingLineTarget();
 
         // Check for nearby opponents and player (overtaking/defending)
         const avoidForce = new THREE.Vector3();
         const checkDist = 15;
 
-        const checkVehicle = (v) => {
-            if (!v || v === this) return;
+        const checkVehicle = v => {
+            if (!v || v === this) {
+                return;
+            }
             const dist = this.position.distanceTo(v.position);
             if (dist < checkDist) {
                 const dir = this.position.clone().sub(v.position).normalize();
@@ -264,7 +303,9 @@ export class AIOpponent {
             }
         };
 
-        if (playerVehicle) checkVehicle(playerVehicle);
+        if (playerVehicle) {
+            checkVehicle(playerVehicle);
+        }
         allOpponents.forEach(checkVehicle);
 
         // Overtaking logic
@@ -303,8 +344,11 @@ export class AIOpponent {
 
         // Adjust for overtaking
         let speedMod = 1.0;
-        if (this.overtakeState === 'committing') speedMod = 1.15;
-        else if (this.overtakeState === 'approaching') speedMod = 1.05;
+        if (this.overtakeState === 'committing') {
+            speedMod = 1.15;
+        } else if (this.overtakeState === 'approaching') {
+            speedMod = 1.05;
+        }
 
         const adaptedTargetSpeed = targetSpeed * speedMod * (1 + this.performanceDelta);
 
@@ -344,11 +388,15 @@ export class AIOpponent {
         this.isDrifting = Math.abs(cross) > 0.15 && speed > 25;
 
         // Overtake cooldown
-        if (this.overtakeCooldown > 0) this.overtakeCooldown -= delta;
+        if (this.overtakeCooldown > 0) {
+            this.overtakeCooldown -= delta;
+        }
     }
 
     calculateCurvature() {
-        if (this.racingLine.length < 3) return 0;
+        if (this.racingLine.length < 3) {
+            return 0;
+        }
         const idx = this.racingLineIndex;
         const nextIdx = Math.min(idx + 10, this.racingLine.length - 1);
         const prevIdx = Math.max(idx - 5, 0);
@@ -365,31 +413,46 @@ export class AIOpponent {
         let speed = THREE.MathUtils.lerp(180, 50, curvature);
 
         // Slow down for tight hairpins
-        if (curvature > 0.7) speed = 40;
-        else if (curvature > 0.5) speed = 60;
-        else if (curvature > 0.3) speed = 90;
-        else if (curvature > 0.15) speed = 120;
+        if (curvature > 0.7) {
+            speed = 40;
+        } else if (curvature > 0.5) {
+            speed = 60;
+        } else if (curvature > 0.3) {
+            speed = 90;
+        } else if (curvature > 0.15) {
+            speed = 120;
+        }
 
         // Adjust for skill
-        speed *= (0.85 + this.skill * 0.3);
+        speed *= 0.85 + this.skill * 0.3;
 
         // Adjust for tire temp (optimal ~90C)
-        const avgTemp = (this.tireTemp.fl + this.tireTemp.fr + this.tireTemp.rl + this.tireTemp.rr) / 4;
-        const tempFactor = 1 - Math.abs(avgTemp - 90) / 100 * 0.2;
+        const avgTemp =
+            (this.tireTemp.fl + this.tireTemp.fr + this.tireTemp.rl + this.tireTemp.rr) / 4;
+        const tempFactor = 1 - (Math.abs(avgTemp - 90) / 100) * 0.2;
         speed *= THREE.MathUtils.clamp(tempFactor, 0.8, 1.1);
 
         // Adjust for tire wear
-        const avgWear = (this.tireWear.fl + this.tireWear.fr + this.tireWear.rl + this.tireWear.rr) / 4;
-        speed *= (1 - avgWear * 0.3);
+        const avgWear =
+            (this.tireWear.fl + this.tireWear.fr + this.tireWear.rl + this.tireWear.rr) / 4;
+        speed *= 1 - avgWear * 0.3;
 
         return speed;
     }
 
     shouldInitiateDrift(curvature, speed) {
-        if (this.drivetrain !== 'rwd') return false;
-        if (speed < 45) return false;
-        if (curvature < 0.25) return false;
-        if (this.handbrake) return false;
+        if (this.drivetrain !== 'rwd') {
+            return false;
+        }
+        if (speed < 45) {
+            return false;
+        }
+        if (curvature < 0.25) {
+            return false;
+        }
+        if (this.handbrake) {
+            return false;
+        }
 
         // Higher skill = more controlled drifting
         const driftThreshold = 0.15 + (1 - this.skill) * 0.1;
@@ -397,14 +460,18 @@ export class AIOpponent {
     }
 
     updateOvertaking(delta, playerVehicle, allOpponents, targetPos) {
-        if (this.overtakeCooldown > 0) return;
+        if (this.overtakeCooldown > 0) {
+            return;
+        }
 
         // Check for overtaking opportunities
         const mySpeed = this.getSpeedKmh();
         const checkDist = 25;
 
-        const checkOvertake = (v) => {
-            if (!v || v === this) return;
+        const checkOvertake = v => {
+            if (!v || v === this) {
+                return;
+            }
             const dist = this.position.distanceTo(v.position);
             if (dist < checkDist) {
                 const theirSpeed = v.getSpeedKmh?.() || v.velocity.length() * 3.6;
@@ -413,14 +480,21 @@ export class AIOpponent {
                 const dot = forward.dot(toTarget);
 
                 // Overtake if they're slower and ahead
-                if (dot > 0.3 && theirSpeed < mySpeed * 0.95 && this.aggression > 0.5 && Math.random() < 0.02) {
+                if (
+                    dot > 0.3 &&
+                    theirSpeed < mySpeed * 0.95 &&
+                    this.aggression > 0.5 &&
+                    Math.random() < 0.02
+                ) {
                     this.overtakeTarget = v;
                     this.overtakeState = 'approaching';
                 }
             }
         };
 
-        if (playerVehicle) checkOvertake(playerVehicle);
+        if (playerVehicle) {
+            checkOvertake(playerVehicle);
+        }
         allOpponents.forEach(checkOvertake);
 
         // State machine for overtaking
@@ -452,7 +526,9 @@ export class AIOpponent {
     estimateRearSlip() {
         // Simplified rear slip estimation
         const speed = this.velocity.length();
-        if (speed < 5) return 0;
+        if (speed < 5) {
+            return 0;
+        }
         const latAccel = Math.abs(this.steering) * speed * 0.1;
         return Math.min(1, latAccel / (this.tireGrip * 20));
     }
@@ -465,7 +541,8 @@ export class AIOpponent {
         const wheelRadius = 0.33;
 
         const gearRatio = gearRatios[Math.max(0, this.gear - 1)];
-        this.engineRPM = (speed / 3.6) * gearRatio * finalDrive / (wheelRadius * 2 * Math.PI) * 60;
+        this.engineRPM =
+            (((speed / 3.6) * gearRatio * finalDrive) / (wheelRadius * 2 * Math.PI)) * 60;
 
         // Shift logic
         const shiftUpRPM = this.redline * 0.92;
@@ -494,52 +571,54 @@ export class AIOpponent {
         const rpmRatio = this.engineRPM / this.redline;
         const torqueCurve = Math.sin(rpmRatio * Math.PI * 0.8) * 0.8 + rpmRatio * 0.2;
         const engineForce = this.throttle * this.maxTorque * torqueCurve * this.gear * 4;
-        this.velocity.addScaledVector(forward, engineForce * delta / this.mass);
+        this.velocity.addScaledVector(forward, (engineForce * delta) / this.mass);
 
         // Brake force
         if (this.brake > 0) {
             const brakeForce = this.brake * 15000;
             const brakeDir = this.velocity.clone().normalize().negate();
-            this.velocity.addScaledVector(brakeDir, brakeForce * delta / this.mass);
+            this.velocity.addScaledVector(brakeDir, (brakeForce * delta) / this.mass);
         }
 
         // Handbrake - lock rear wheels
         if (this.handbrake && this.drivetrain === 'rwd') {
             const handbrakeForce = 8000;
             const brakeDir = this.velocity.clone().normalize().negate();
-            this.velocity.addScaledVector(brakeDir, handbrakeForce * delta / this.mass * 0.5);
+            this.velocity.addScaledVector(brakeDir, ((handbrakeForce * delta) / this.mass) * 0.5);
             // Induce rotation
             this.angularVelocity.y += this.steering * 3 * delta;
         }
 
         // Drag
         const dragForce = 0.5 * 1.225 * this.dragCoefficient * this.frontalArea * speed * speed;
-        this.velocity.addScaledVector(forward, -dragForce * delta / this.mass);
+        this.velocity.addScaledVector(forward, (-dragForce * delta) / this.mass);
 
         // Rolling resistance
         const rollingResistance = this.mass * 9.81 * 0.015;
-        this.velocity.addScaledVector(forward, -rollingResistance * delta / this.mass);
+        this.velocity.addScaledVector(forward, (-rollingResistance * delta) / this.mass);
 
         // Lateral forces (cornering)
-        const lateralForce = this.steering * speed * this.tireGrip * 100 * (1 - this.tireWear.rl * 0.5);
-        this.velocity.addScaledVector(right, -lateralForce * delta / this.mass);
+        const lateralForce =
+            this.steering * speed * this.tireGrip * 100 * (1 - this.tireWear.rl * 0.5);
+        this.velocity.addScaledVector(right, (-lateralForce * delta) / this.mass);
 
         // Steering rotation
         const turnRate = this.steering * 0.04 * (speed / 50 + 0.3);
-        this.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(
-            new THREE.Vector3(0, 1, 0),
-            turnRate * delta
-        ));
+        this.quaternion.multiply(
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turnRate * delta)
+        );
 
         // Angular velocity damping
         this.angularVelocity.multiplyScalar(0.95);
 
         // Apply angular velocity
         if (Math.abs(this.angularVelocity.y) > 0.001) {
-            this.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(
-                new THREE.Vector3(0, 1, 0),
-                this.angularVelocity.y * delta
-            ));
+            this.quaternion.multiply(
+                new THREE.Quaternion().setFromAxisAngle(
+                    new THREE.Vector3(0, 1, 0),
+                    this.angularVelocity.y * delta
+                )
+            );
         }
 
         this.quaternion.normalize();
@@ -585,7 +664,9 @@ export class AIOpponent {
     }
 
     updateSectorTimes(delta) {
-        if (this.sectorPoints.length === 0) return;
+        if (this.sectorPoints.length === 0) {
+            return;
+        }
 
         const currentPoint = this.sectorPoints[this.currentSector];
         if (currentPoint && this.position.distanceTo(currentPoint) < 10) {
@@ -602,6 +683,25 @@ export class AIOpponent {
                 }
                 this.lapTime = 0;
             }
+        }
+    }
+
+    // Self-rescue: recover if the AI wanders far off the racing line or gets stuck
+    recoverIfLost(delta) {
+        const result = this.recovery.update(
+            delta,
+            this.position,
+            this.velocity,
+            this.racingLine,
+            this.racingLineIndex
+        );
+        if (result) {
+            this.position.copy(result.position);
+            this.quaternion.copy(result.quaternion);
+            this.velocity.copy(result.velocity);
+            this.angularVelocity.copy(result.angularVelocity);
+            this.overtakeState = 'none';
+            this.overtakeTarget = null;
         }
     }
 
@@ -631,7 +731,9 @@ export class AIOpponent {
         this.lookaheadDistance = this.lookaheadBase + speed * 0.1;
 
         // Look ahead
-        const targetIndex = (this.racingLineIndex + Math.floor(this.lookaheadDistance / 4)) % this.racingLine.length;
+        const targetIndex =
+            (this.racingLineIndex + Math.floor(this.lookaheadDistance / 4)) %
+            this.racingLine.length;
         return this.racingLine[targetIndex].clone();
     }
 
@@ -661,7 +763,11 @@ export class AIOpponent {
                         const brakeHeat = this.brakeTemp[Object.keys(this.brakeTemp)[i]] || 0;
                         const glowIntensity = Math.min(1.0, brakeHeat / 800);
                         glow.material.opacity = glowIntensity * 0.7;
-                        glow.material.color.setHSL(0.6 - glowIntensity * 0.4, 1.0, 0.5 + glowIntensity * 0.5);
+                        glow.material.color.setHSL(
+                            0.6 - glowIntensity * 0.4,
+                            1.0,
+                            0.5 + glowIntensity * 0.5
+                        );
                     }
                 });
             }
@@ -696,7 +802,7 @@ export class AIOpponent {
             tireWear: { ...this.tireWear },
             isDrifting: this.isDrifting,
             driftAngle: this.driftAngle,
-            positionRank: this.positionRank
+            positionRank: this.positionRank,
         };
     }
 }
@@ -709,7 +815,7 @@ export class AIManager {
             opponentCount: options.opponentCount || 6,
             adaptiveDifficulty: options.adaptiveDifficulty !== false,
             targetLapTime: options.targetLapTime || 0,
-            ...options
+            ...options,
         };
     }
 
@@ -723,11 +829,7 @@ export class AIManager {
         const baseLapTime = this.estimateBaseLapTime(carSpecs, racingLine);
 
         for (let i = 0; i < this.options.opponentCount; i++) {
-            const offset = new THREE.Vector3(
-                (Math.random() - 0.5) * 6,
-                0,
-                -(i + 1) * 8
-            );
+            const offset = new THREE.Vector3((Math.random() - 0.5) * 6, 0, -(i + 1) * 8);
 
             // Vary personalities
             const personalities = [
@@ -736,7 +838,7 @@ export class AIManager {
                 { name: 'The Drifter', aggression: 0.7, skill: 0.7 },
                 { name: 'The Pro', aggression: 0.6, skill: 0.85 },
                 { name: 'The Veteran', aggression: 0.4, skill: 0.9 },
-                { name: 'The Alien', aggression: 0.8, skill: 0.95 }
+                { name: 'The Alien', aggression: 0.8, skill: 0.95 },
             ];
 
             const personality = personalities[i % personalities.length];
@@ -746,7 +848,7 @@ export class AIManager {
                 aggression: personality.aggression,
                 skill: personality.skill,
                 racingLine: racingLine,
-                targetLapTime: baseLapTime * (1.2 - personality.skill * 0.3)
+                targetLapTime: baseLapTime * (1.2 - personality.skill * 0.3),
             });
 
             opponent.position.copy(startPos).add(offset);
@@ -802,7 +904,9 @@ export class AIManager {
 
     setMeshes(meshes) {
         this.opponents.forEach((opp, i) => {
-            if (meshes[i]) opp.setMesh(meshes[i]);
+            if (meshes[i]) {
+                opp.setMesh(meshes[i]);
+            }
         });
     }
 
@@ -825,7 +929,7 @@ export class AIManager {
                 lap: opp.lap,
                 lapTime: opp.lapTime,
                 bestLapTime: opp.bestLapTime,
-                speed: opp.getSpeedKmh()
+                speed: opp.getSpeedKmh(),
             }))
             .sort((a, b) => a.position - b.position);
     }

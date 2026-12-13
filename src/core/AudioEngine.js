@@ -14,7 +14,7 @@ export class AudioEngine {
             dynamicRangeCompression: options.dynamicRangeCompression !== false,
             engineQuality: options.engineQuality || 'high', // low, medium, high
             sampleRate: options.sampleRate || 48000,
-            ...options
+            ...options,
         };
 
         this.audioContext = null;
@@ -35,7 +35,7 @@ export class AudioEngine {
         this.subGain = null;
         this.engineHarmonics = [];
         this.engineHarmonicGains = [];
-        
+
         // Transmission whine
         this.transmissionOscillator = null;
         this.transmissionGain = null;
@@ -112,8 +112,12 @@ export class AudioEngine {
     }
 
     init() {
-        if (!this.options.enabled) return;
-        if (this.initialized) return;
+        if (!this.options.enabled) {
+            return;
+        }
+        if (this.initialized) {
+            return;
+        }
 
         try {
             const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -124,7 +128,7 @@ export class AudioEngine {
 
             this.audioContext = new AudioContext({
                 sampleRate: this.options.sampleRate,
-                latencyHint: 'interactive'
+                latencyHint: 'interactive',
             });
             this.initialized = true;
 
@@ -156,7 +160,9 @@ export class AudioEngine {
     }
 
     initMasterChain() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         // Master gain
         this.masterGain = this.audioContext.createGain();
@@ -196,7 +202,9 @@ export class AudioEngine {
     }
 
     initEngineSound() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         // Main engine oscillator (fundamental)
         this.engineOscillator = this.audioContext.createOscillator();
@@ -227,7 +235,7 @@ export class AudioEngine {
             filter.type = 'lowpass';
             filter.frequency.value = 5000;
             filter.Q.value = 1;
-            
+
             osc.connect(filter);
             filter.connect(gain);
             if (this.options.spatialAudio && this.enginePanner) {
@@ -235,7 +243,7 @@ export class AudioEngine {
             } else {
                 gain.connect(this.masterGain);
             }
-            
+
             this.engineHarmonics.push({ osc, filter, gain, ratio });
             osc.start();
         });
@@ -243,7 +251,7 @@ export class AudioEngine {
         // Connect main chain
         this.engineOscillator.connect(this.engineFilter);
         this.engineFilter.connect(this.engineGain);
-        
+
         this.subOscillator.connect(this.subGain);
 
         if (this.options.spatialAudio && this.enginePanner) {
@@ -259,7 +267,9 @@ export class AudioEngine {
     }
 
     initTransmissionWhine() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         this.transmissionOscillator = this.audioContext.createOscillator();
         this.transmissionOscillator.type = 'sine';
@@ -274,7 +284,7 @@ export class AudioEngine {
 
         this.transmissionOscillator.connect(this.transmissionFilter);
         this.transmissionFilter.connect(this.transmissionGain);
-        
+
         if (this.options.spatialAudio && this.enginePanner) {
             this.transmissionGain.connect(this.enginePanner);
         } else {
@@ -285,7 +295,9 @@ export class AudioEngine {
     }
 
     initExhaust() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         // Exhaust rumble
         this.exhaustOscillator = this.audioContext.createOscillator();
@@ -301,7 +313,7 @@ export class AudioEngine {
 
         this.exhaustOscillator.connect(this.exhaustFilter);
         this.exhaustFilter.connect(this.exhaustGain);
-        
+
         if (this.options.spatialAudio && this.exhaustPanner) {
             this.exhaustGain.connect(this.exhaustPanner);
         } else {
@@ -312,7 +324,9 @@ export class AudioEngine {
     }
 
     initTireSounds() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         // High-pitched squeal
         this.squealOscillator = this.audioContext.createOscillator();
@@ -369,7 +383,9 @@ export class AudioEngine {
     }
 
     initWind() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         this.windOscillator = this.audioContext.createOscillator();
         this.windOscillator.type = 'sawtooth';
@@ -389,7 +405,9 @@ export class AudioEngine {
     }
 
     initTurbo() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         // Turbo whistle
         this.turboOscillator = this.audioContext.createOscillator();
@@ -422,7 +440,9 @@ export class AudioEngine {
     }
 
     initRain() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         this.rainOscillator = this.audioContext.createOscillator();
         this.rainOscillator.type = 'sawtooth';
@@ -442,7 +462,9 @@ export class AudioEngine {
     }
 
     initSpatialAudio() {
-        if (!this.audioContext || !this.options.spatialAudio) return;
+        if (!this.audioContext || !this.options.spatialAudio) {
+            return;
+        }
 
         // Engine panner (positioned at engine)
         this.enginePanner = this.audioContext.createPanner();
@@ -476,22 +498,34 @@ export class AudioEngine {
     }
 
     generateSampleBuffers() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         // Backfire buffer
         const backfireSize = this.audioContext.sampleRate * 0.4;
-        this.backfireBuffer = this.audioContext.createBuffer(1, backfireSize, this.audioContext.sampleRate);
+        this.backfireBuffer = this.audioContext.createBuffer(
+            1,
+            backfireSize,
+            this.audioContext.sampleRate
+        );
         const backfireData = this.backfireBuffer.getChannelData(0);
         for (let i = 0; i < backfireSize; i++) {
             const t = i / this.audioContext.sampleRate;
             // Sharp initial crack followed by low rumble
-            backfireData[i] = (Math.sin(200 * t * Math.PI * 2) * Math.exp(-t * 8) + 
-                              Math.sin(80 * t * Math.PI * 2) * Math.exp(-t * 3)) * 0.4;
+            backfireData[i] =
+                (Math.sin(200 * t * Math.PI * 2) * Math.exp(-t * 8) +
+                    Math.sin(80 * t * Math.PI * 2) * Math.exp(-t * 3)) *
+                0.4;
         }
 
         // Shift clunk buffer
         const shiftSize = this.audioContext.sampleRate * 0.08;
-        this.shiftClunkBuffer = this.audioContext.createBuffer(1, shiftSize, this.audioContext.sampleRate);
+        this.shiftClunkBuffer = this.audioContext.createBuffer(
+            1,
+            shiftSize,
+            this.audioContext.sampleRate
+        );
         const shiftData = this.shiftClunkBuffer.getChannelData(0);
         for (let i = 0; i < shiftSize; i++) {
             shiftData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (shiftSize * 0.05)) * 0.3;
@@ -500,22 +534,31 @@ export class AudioEngine {
         // Collision buffers (multiple variations)
         for (let v = 0; v < 3; v++) {
             const collSize = this.audioContext.sampleRate * 0.15;
-            const buffer = this.audioContext.createBuffer(1, collSize, this.audioContext.sampleRate);
+            const buffer = this.audioContext.createBuffer(
+                1,
+                collSize,
+                this.audioContext.sampleRate
+            );
             const data = buffer.getChannelData(0);
             for (let i = 0; i < collSize; i++) {
-                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (collSize * 0.1)) * (0.5 + v * 0.2);
+                data[i] =
+                    (Math.random() * 2 - 1) * Math.exp(-i / (collSize * 0.1)) * (0.5 + v * 0.2);
             }
             this.collisionBuffers.push(buffer);
         }
     }
 
     startUpdateLoop() {
-        if (this.updateInterval) clearInterval(this.updateInterval);
+        if (this.updateInterval) {
+            clearInterval(this.updateInterval);
+        }
         this.updateInterval = setInterval(() => this.updateAudioParams(), 16); // ~60Hz
     }
 
     updateAudioParams() {
-        if (!this.initialized || !this.audioContext) return;
+        if (!this.initialized || !this.audioContext) {
+            return;
+        }
 
         const now = this.audioContext.currentTime;
         const smoothTime = 0.05;
@@ -566,30 +609,39 @@ export class AudioEngine {
         // Harmonics
         this.engineHarmonics.forEach((h, i) => {
             const harmonicFreq = freq * h.ratio;
-            const harmonicGain = this.engineProfile.harmonicGains?.[i] || (1 / (h.ratio * 2));
-            
+            const harmonicGain = this.engineProfile.harmonicGains?.[i] || 1 / (h.ratio * 2);
+
             h.osc.frequency.setTargetAtTime(harmonicFreq, now, smoothTime);
             h.gain.gain.setTargetAtTime(
-                harmonicGain * this.throttle * this.options.engineVolume * 0.15, 
-                now, smoothTime
+                harmonicGain * this.throttle * this.options.engineVolume * 0.15,
+                now,
+                smoothTime
             );
             h.filter.frequency.setTargetAtTime(2000 + normRPM * 4000, now, 0.1);
         });
 
         // Main engine gain
-        const mainGain = this.throttle * (this.engineProfile.mainGain || 0.4) * this.options.engineVolume;
+        const mainGain =
+            this.throttle * (this.engineProfile.mainGain || 0.4) * this.options.engineVolume;
         this.engineGain.gain.setTargetAtTime(mainGain, now, smoothTime);
-        this.subGain.gain.setTargetAtTime(this.throttle * (this.engineProfile.subGain || 0.3) * this.options.engineVolume, now, smoothTime);
+        this.subGain.gain.setTargetAtTime(
+            this.throttle * (this.engineProfile.subGain || 0.3) * this.options.engineVolume,
+            now,
+            smoothTime
+        );
     }
 
     updateTransmissionWhine(now, smoothTime) {
-        if (!this.transmissionOscillator) return;
+        if (!this.transmissionOscillator) {
+            return;
+        }
 
         // Transmission whine based on speed and gear
         const speedFactor = this.speed / 250; // Normalize to ~250 km/h
         const gearFactor = this.gear / 6;
         const whineFreq = 400 + speedFactor * 1200 + gearFactor * 300;
-        const whineGain = Math.min(speedFactor * 0.15 * this.throttle, 0.12) * this.options.engineVolume;
+        const whineGain =
+            Math.min(speedFactor * 0.15 * this.throttle, 0.12) * this.options.engineVolume;
 
         this.transmissionOscillator.frequency.setTargetAtTime(whineFreq, now, smoothTime);
         this.transmissionFilter.frequency.setTargetAtTime(whineFreq, now, smoothTime);
@@ -597,7 +649,9 @@ export class AudioEngine {
     }
 
     updateExhaust(now, smoothTime) {
-        if (!this.exhaustOscillator) return;
+        if (!this.exhaustOscillator) {
+            return;
+        }
 
         const normRPM = this.currentRPM / this.maxRPM;
         const exhaustFreq = 30 + normRPM * 100;
@@ -609,7 +663,9 @@ export class AudioEngine {
     }
 
     updateTurbo(now, smoothTime) {
-        if (!this.turboOscillator || !this.hasTurbo) return;
+        if (!this.turboOscillator || !this.hasTurbo) {
+            return;
+        }
 
         const turboFreq = 800 + this.boostPressure * 1200;
         const turboGain = this.boostPressure * 0.15 * this.options.engineVolume;
@@ -622,7 +678,8 @@ export class AudioEngine {
     checkBackfire() {
         // Backfire on sudden throttle release at high RPM
         if (this.prevThrottle > 0.7 && this.throttle < 0.3 && this.currentRPM > this.maxRPM * 0.6) {
-            if (Math.random() < 0.7) { // 70% chance
+            if (Math.random() < 0.7) {
+                // 70% chance
                 this.playBackfire();
             }
         }
@@ -638,22 +695,30 @@ export class AudioEngine {
     }
 
     playWastegateFlutter() {
-        if (!this.initialized || !this.wastegateGain) return;
+        if (!this.initialized || !this.wastegateGain) {
+            return;
+        }
 
         const flutterCount = 3 + Math.floor(Math.random() * 3);
         for (let i = 0; i < flutterCount; i++) {
             setTimeout(() => {
-                if (!this.initialized) return;
-                
+                if (!this.initialized) {
+                    return;
+                }
+
                 const bufferSize = this.audioContext.sampleRate * 0.05;
-                const buffer = this.audioContext.createBuffer(1, bufferSize, this.audioContext.sampleRate);
+                const buffer = this.audioContext.createBuffer(
+                    1,
+                    bufferSize,
+                    this.audioContext.sampleRate
+                );
                 const data = buffer.getChannelData(0);
-                
+
                 for (let j = 0; j < bufferSize; j++) {
                     const t = j / this.audioContext.sampleRate;
                     data[j] = Math.sin(2000 * t * Math.PI * 2) * Math.exp(-t * 50) * 0.2;
                 }
-                
+
                 const source = this.audioContext.createBufferSource();
                 source.buffer = buffer;
                 const gainNode = this.audioContext.createGain();
@@ -666,8 +731,12 @@ export class AudioEngine {
     }
 
     updateSpatialPositions() {
-        if (!this.vehicle) return;
-        if (!this.vehicle.position || !this.vehicle.quaternion) return;
+        if (!this.vehicle) {
+            return;
+        }
+        if (!this.vehicle.position || !this.vehicle.quaternion) {
+            return;
+        }
 
         const pos = this.vehicle.position;
         const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.vehicle.quaternion);
@@ -675,7 +744,10 @@ export class AudioEngine {
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.vehicle.quaternion);
 
         // Engine position (front of car)
-        const enginePos = pos.clone().add(forward.clone().multiplyScalar(-1.5)).add(up.clone().multiplyScalar(0.3));
+        const enginePos = pos
+            .clone()
+            .add(forward.clone().multiplyScalar(-1.5))
+            .add(up.clone().multiplyScalar(0.3));
         this.enginePanner.positionX.setValueAtTime(enginePos.x, this.audioContext.currentTime);
         this.enginePanner.positionY.setValueAtTime(enginePos.y, this.audioContext.currentTime);
         this.enginePanner.positionZ.setValueAtTime(enginePos.z, this.audioContext.currentTime);
@@ -684,13 +756,19 @@ export class AudioEngine {
         this.enginePanner.orientationZ.setValueAtTime(forward.z, this.audioContext.currentTime);
 
         // Exhaust position (rear of car)
-        const exhaustPos = pos.clone().add(forward.clone().multiplyScalar(2.5)).add(up.clone().multiplyScalar(0.2));
+        const exhaustPos = pos
+            .clone()
+            .add(forward.clone().multiplyScalar(2.5))
+            .add(up.clone().multiplyScalar(0.2));
         this.exhaustPanner.positionX.setValueAtTime(exhaustPos.x, this.audioContext.currentTime);
         this.exhaustPanner.positionY.setValueAtTime(exhaustPos.y, this.audioContext.currentTime);
         this.exhaustPanner.positionZ.setValueAtTime(exhaustPos.z, this.audioContext.currentTime);
 
         // Tire position (rear wheels average)
-        const tirePos = pos.clone().add(forward.clone().multiplyScalar(1.5)).add(up.clone().multiplyScalar(0.1));
+        const tirePos = pos
+            .clone()
+            .add(forward.clone().multiplyScalar(1.5))
+            .add(up.clone().multiplyScalar(0.1));
         this.tirePanner.positionX.setValueAtTime(tirePos.x, this.audioContext.currentTime);
         this.tirePanner.positionY.setValueAtTime(tirePos.y, this.audioContext.currentTime);
         this.tirePanner.positionZ.setValueAtTime(tirePos.z, this.audioContext.currentTime);
@@ -701,9 +779,13 @@ export class AudioEngine {
             this.listener.positionX.setValueAtTime(camPos.x, this.audioContext.currentTime);
             this.listener.positionY.setValueAtTime(camPos.y, this.audioContext.currentTime);
             this.listener.positionZ.setValueAtTime(camPos.z, this.audioContext.currentTime);
-            
-            const camForward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.vehicle.camera.quaternion);
-            const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(this.vehicle.camera.quaternion);
+
+            const camForward = new THREE.Vector3(0, 0, -1).applyQuaternion(
+                this.vehicle.camera.quaternion
+            );
+            const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(
+                this.vehicle.camera.quaternion
+            );
             this.listener.forwardX.setValueAtTime(camForward.x, this.audioContext.currentTime);
             this.listener.forwardY.setValueAtTime(camForward.y, this.audioContext.currentTime);
             this.listener.forwardZ.setValueAtTime(camForward.z, this.audioContext.currentTime);
@@ -714,8 +796,10 @@ export class AudioEngine {
     }
 
     updateInteriorFilter() {
-        if (!this.interiorFilter) return;
-        
+        if (!this.interiorFilter) {
+            return;
+        }
+
         // Low-pass filter for interior sound
         const rpmFactor = this.currentRPM / this.maxRPM;
         const freq = 800 + rpmFactor * 2000;
@@ -724,7 +808,7 @@ export class AudioEngine {
 
     setVehicle(vehicle) {
         this.vehicle = vehicle;
-        
+
         // Set up interior filter if in cockpit view
         if (vehicle && vehicle.camera) {
             this.setupInteriorAudio();
@@ -732,7 +816,9 @@ export class AudioEngine {
     }
 
     setupInteriorAudio() {
-        if (!this.audioContext) return;
+        if (!this.audioContext) {
+            return;
+        }
 
         this.interiorFilter = this.audioContext.createBiquadFilter();
         this.interiorFilter.type = 'lowpass';
@@ -749,89 +835,116 @@ export class AudioEngine {
     setCarSoundProfile(profileName) {
         const profiles = {
             v8_natural: {
-                baseFreq: 35, maxFreq: 350,
-                mainGain: 0.5, subGain: 0.4,
+                baseFreq: 35,
+                maxFreq: 350,
+                mainGain: 0.5,
+                subGain: 0.4,
                 harmonicGains: [0.3, 0.25, 0.2, 0.15, 0.1, 0.08, 0.05],
-                cylinders: 8, firingOrder: 'crossplane'
+                cylinders: 8,
+                firingOrder: 'crossplane',
             },
             v8_flatplane: {
-                baseFreq: 40, maxFreq: 400,
-                mainGain: 0.5, subGain: 0.35,
+                baseFreq: 40,
+                maxFreq: 400,
+                mainGain: 0.5,
+                subGain: 0.35,
                 harmonicGains: [0.35, 0.3, 0.25, 0.2, 0.15, 0.1, 0.08],
-                cylinders: 8, firingOrder: 'flatplane'
+                cylinders: 8,
+                firingOrder: 'flatplane',
             },
             v6: {
-                baseFreq: 45, maxFreq: 380,
-                mainGain: 0.45, subGain: 0.3,
+                baseFreq: 45,
+                maxFreq: 380,
+                mainGain: 0.45,
+                subGain: 0.3,
                 harmonicGains: [0.25, 0.2, 0.15, 0.12, 0.1, 0.08, 0.05],
-                cylinders: 6
+                cylinders: 6,
             },
             inline4_natural: {
-                baseFreq: 50, maxFreq: 450,
-                mainGain: 0.4, subGain: 0.25,
+                baseFreq: 50,
+                maxFreq: 450,
+                mainGain: 0.4,
+                subGain: 0.25,
                 harmonicGains: [0.2, 0.18, 0.15, 0.12, 0.1, 0.08, 0.05],
-                cylinders: 4
+                cylinders: 4,
             },
             inline4_turbo: {
-                baseFreq: 55, maxFreq: 500,
-                mainGain: 0.4, subGain: 0.25,
+                baseFreq: 55,
+                maxFreq: 500,
+                mainGain: 0.4,
+                subGain: 0.25,
                 harmonicGains: [0.25, 0.22, 0.18, 0.15, 0.12, 0.1, 0.08],
                 cylinders: 4,
-                turboWhine: true
+                turboWhine: true,
             },
             boxer4: {
-                baseFreq: 48, maxFreq: 420,
-                mainGain: 0.45, subGain: 0.35,
+                baseFreq: 48,
+                maxFreq: 420,
+                mainGain: 0.45,
+                subGain: 0.35,
                 harmonicGains: [0.3, 0.25, 0.2, 0.15, 0.12, 0.1, 0.08],
                 cylinders: 4,
-                uniqueRumble: true
+                uniqueRumble: true,
             },
             rotary: {
-                baseFreq: 60, maxFreq: 600,
-                mainGain: 0.35, subGain: 0.2,
+                baseFreq: 60,
+                maxFreq: 600,
+                mainGain: 0.35,
+                subGain: 0.2,
                 harmonicGains: [0.4, 0.35, 0.3, 0.25, 0.2, 0.15, 0.1],
                 cylinders: 0, // Rotary has unique sound
-                smooth: true
+                smooth: true,
             },
             inline5: {
-                baseFreq: 42, maxFreq: 380,
-                mainGain: 0.45, subGain: 0.35,
+                baseFreq: 42,
+                maxFreq: 380,
+                mainGain: 0.45,
+                subGain: 0.35,
                 harmonicGains: [0.3, 0.25, 0.22, 0.18, 0.15, 0.12, 0.1],
-                cylinders: 5
+                cylinders: 5,
             },
             inline4_highrev: {
-                baseFreq: 55, maxFreq: 550,
-                mainGain: 0.4, subGain: 0.2,
+                baseFreq: 55,
+                maxFreq: 550,
+                mainGain: 0.4,
+                subGain: 0.2,
                 harmonicGains: [0.25, 0.22, 0.18, 0.15, 0.12, 0.1, 0.08],
                 cylinders: 4,
-                highRev: true
+                highRev: true,
             },
             rb26: {
-                baseFreq: 40, maxFreq: 480,
-                mainGain: 0.45, subGain: 0.35,
+                baseFreq: 40,
+                maxFreq: 480,
+                mainGain: 0.45,
+                subGain: 0.35,
                 harmonicGains: [0.35, 0.3, 0.25, 0.2, 0.15, 0.12, 0.08],
                 cylinders: 6,
-                turboWhine: true
+                turboWhine: true,
             },
             classic_inline4: {
-                baseFreq: 60, maxFreq: 400,
-                mainGain: 0.35, subGain: 0.25,
+                baseFreq: 60,
+                maxFreq: 400,
+                mainGain: 0.35,
+                subGain: 0.25,
                 harmonicGains: [0.2, 0.15, 0.12, 0.1, 0.08, 0.06, 0.04],
                 cylinders: 4,
-                vintage: true
+                vintage: true,
             },
             v10: {
-                baseFreq: 38, maxFreq: 360,
-                mainGain: 0.5, subGain: 0.4,
+                baseFreq: 38,
+                maxFreq: 360,
+                mainGain: 0.5,
+                subGain: 0.4,
                 harmonicGains: [0.35, 0.3, 0.25, 0.2, 0.15, 0.12, 0.1],
-                cylinders: 10
-            }
+                cylinders: 10,
+            },
         };
 
         this.engineProfile = profiles[profileName] || profiles.inline4_natural;
-        
+
         // Update oscillator types based on engine type
-        if (this.engineProfile.cylinders === 0) { // Rotary
+        if (this.engineProfile.cylinders === 0) {
+            // Rotary
             this.engineOscillator.type = 'sine';
             this.engineHarmonics.forEach((h, i) => {
                 h.osc.type = i < 2 ? 'sine' : 'triangle';
@@ -855,18 +968,24 @@ export class AudioEngine {
     }
 
     setRPM(rpm, maxRPM) {
-        if (!this.initialized) return;
+        if (!this.initialized) {
+            return;
+        }
         this.currentRPM = rpm;
         this.maxRPM = maxRPM || 7000;
     }
 
     setThrottle(throttle) {
-        if (!this.initialized) return;
+        if (!this.initialized) {
+            return;
+        }
         this.throttle = throttle;
     }
 
     setSlip(slipAmount, scrubAmount, speed) {
-        if (!this.initialized) return;
+        if (!this.initialized) {
+            return;
+        }
         this.slipAmount = slipAmount;
         this.scrubAmount = scrubAmount || 0;
         this.speed = speed;
@@ -891,15 +1010,19 @@ export class AudioEngine {
         this.scrubOscillator.frequency.setTargetAtTime(scrubFreq, now, smoothTime);
 
         // Low rumble (tire deformation)
-        const rumbleGain = Math.min((slipAmount + this.scrubAmount) * speed * 0.0005, 0.2) * this.options.tireVolume;
+        const rumbleGain =
+            Math.min((slipAmount + this.scrubAmount) * speed * 0.0005, 0.2) *
+            this.options.tireVolume;
         this.tireRumbleGain.gain.setTargetAtTime(rumbleGain, now, smoothTime);
-        
+
         const rumbleFreq = 40 + speed * 0.5;
         this.tireRumbleOscillator.frequency.setTargetAtTime(rumbleFreq, now, smoothTime);
     }
 
     setWind(speed) {
-        if (!this.initialized || !this.windGain) return;
+        if (!this.initialized || !this.windGain) {
+            return;
+        }
         const windIntensity = Math.min(speed * 0.02, 0.3) * this.options.ambientVolume;
         this.windGain.gain.setTargetAtTime(windIntensity, this.audioContext.currentTime, 0.5);
 
@@ -908,13 +1031,17 @@ export class AudioEngine {
     }
 
     setTurbo(hasTurbo, boostPressure) {
-        if (!this.initialized || !this.turboGain) return;
+        if (!this.initialized || !this.turboGain) {
+            return;
+        }
         this.hasTurbo = hasTurbo;
         this.boostPressure = boostPressure;
     }
 
     setRain(rainIntensity) {
-        if (!this.initialized || !this.rainGain) return;
+        if (!this.initialized || !this.rainGain) {
+            return;
+        }
         const rainGain = rainIntensity * 0.2 * this.options.ambientVolume;
         this.rainGain.gain.setTargetAtTime(rainGain, this.audioContext.currentTime, 0.5);
         const rainFreq = 4000 + rainIntensity * 2000;
@@ -927,7 +1054,9 @@ export class AudioEngine {
     }
 
     shiftGear(newGear) {
-        if (!this.initialized) return;
+        if (!this.initialized) {
+            return;
+        }
         if (newGear !== this.gear && newGear > 0) {
             // Play shift clunk
             const source = this.audioContext.createBufferSource();
@@ -946,14 +1075,16 @@ export class AudioEngine {
     }
 
     playBackfire() {
-        if (!this.initialized || !this.backfireBuffer) return;
-        
+        if (!this.initialized || !this.backfireBuffer) {
+            return;
+        }
+
         const source = this.audioContext.createBufferSource();
         source.buffer = this.backfireBuffer;
         const gainNode = this.audioContext.createGain();
         gainNode.gain.value = 0.35 * this.options.engineVolume;
         source.connect(gainNode);
-        
+
         if (this.options.spatialAudio && this.exhaustPanner) {
             gainNode.connect(this.exhaustPanner);
         } else {
@@ -963,9 +1094,12 @@ export class AudioEngine {
     }
 
     playCollision(impact) {
-        if (!this.initialized || this.collisionBuffers.length === 0) return;
-        
-        const buffer = this.collisionBuffers[Math.floor(Math.random() * this.collisionBuffers.length)];
+        if (!this.initialized || this.collisionBuffers.length === 0) {
+            return;
+        }
+
+        const buffer =
+            this.collisionBuffers[Math.floor(Math.random() * this.collisionBuffers.length)];
         const source = this.audioContext.createBufferSource();
         source.buffer = buffer;
         const gainNode = this.audioContext.createGain();
@@ -1000,7 +1134,9 @@ export class AudioEngine {
     }
 
     dispose() {
-        if (this.updateInterval) clearInterval(this.updateInterval);
+        if (this.updateInterval) {
+            clearInterval(this.updateInterval);
+        }
         if (this.audioContext) {
             this.audioContext.close();
         }

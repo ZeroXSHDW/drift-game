@@ -27,7 +27,10 @@ import { TireMarksRenderer } from './TireMarksRenderer.js';
 import { PerformanceQualityManager } from './PerformanceQualityManager.js';
 import { TrackEvolution } from '../track/TrackEvolution.js';
 import { CarSetupUI } from '../ui/CarSetupUI.js';
-import { TireDeformationManager, TireDeformationVisualizer } from '../cars/TireDeformationVisualizer.js';
+import {
+    TireDeformationManager,
+    TireDeformationVisualizer,
+} from '../cars/TireDeformationVisualizer.js';
 import { EnhancedWeatherSystem } from './EnhancedWeatherSystem.js';
 
 export class Game {
@@ -94,7 +97,7 @@ export class Game {
             maxSpeed: 0,
             totalDriftDistance: 0,
             driftDuration: 0,
-            lastDriftStart: 0
+            lastDriftStart: 0,
         };
 
         // Performance quality manager
@@ -109,10 +112,11 @@ export class Game {
             targetFPS: 60,
             minFPS: 45,
             autoAdjust: true,
-            onQualityChange: (preset, settings, oldPreset) => this.onQualityChange(preset, settings, oldPreset)
+            onQualityChange: (preset, settings, oldPreset) =>
+                this.onQualityChange(preset, settings, oldPreset),
         });
         this.currentQualityPreset = this.qualityManager.getCurrentPreset();
-        
+
         this.createRenderer();
         this.createScene();
         this.createCamera();
@@ -130,7 +134,7 @@ export class Game {
         // Cloud system (animated skybox clouds)
         this.clouds = new CloudSystem(this.scene);
 
-// Puddle system (wet track during rain) - weather created below
+        // Puddle system (wet track during rain) - weather created below
         this.puddles = new PuddleSystem(this.scene);
         this.physics = new PhysicsWorld();
         await this.physics.init();
@@ -145,29 +149,30 @@ export class Game {
 
         // ECC Post-processing (primary - hyper-realistic cinematic pipeline)
         this.eccPostProcessing = new ECCPostProcessingManager(
-            this.renderer, this.scene, this.camera,
-            ppSettings.eccEnabled ? {
-                bloom: ppSettings.bloom,
-                chromaticAberration: ppSettings.chromaticAberration,
-                motionBlur: ppSettings.motionBlur,
-                colorGrade: ppSettings.colorGrade,
-                vignette: ppSettings.vignette,
-                filmGrain: ppSettings.filmGrain,
-                depthOfField: ppSettings.depthOfField,
-                ssao: ppSettings.ssao
-            } : null
+            this.renderer,
+            this.scene,
+            this.camera,
+            ppSettings.eccEnabled
+                ? {
+                      bloom: ppSettings.bloom,
+                      chromaticAberration: ppSettings.chromaticAberration,
+                      motionBlur: ppSettings.motionBlur,
+                      colorGrade: ppSettings.colorGrade,
+                      vignette: ppSettings.vignette,
+                      filmGrain: ppSettings.filmGrain,
+                      depthOfField: ppSettings.depthOfField,
+                      ssao: ppSettings.ssao,
+                  }
+                : null
         );
 
         // Fallback post-processing
-        this.postProcessing = new PostProcessingManager(
-            this.renderer, this.scene, this.camera,
-            { 
-                bloomStrength: ppSettings.bloom.strength, 
-                bloomRadius: ppSettings.bloom.radius, 
-                bloomThreshold: ppSettings.bloom.threshold 
-            }
-        );
-        
+        this.postProcessing = new PostProcessingManager(this.renderer, this.scene, this.camera, {
+            bloomStrength: ppSettings.bloom.strength,
+            bloomRadius: ppSettings.bloom.radius,
+            bloomThreshold: ppSettings.bloom.threshold,
+        });
+
         // Advanced SSR with Temporal Accumulation (only when explicitly enabled on Ultra hardware GPU)
         if (!this.isSoftwareGL && ppSettings.ssr && ppSettings.ssr.enabled === true) {
             this.ssr = new SSRManager(this.renderer, this.scene, this.camera, {
@@ -188,29 +193,29 @@ export class Game {
                 temporalStability: 0.95,
                 historyRejectionThreshold: 0.1,
                 groundPlaneY: 0.0,
-                puddleMaskThreshold: 0.5
+                puddleMaskThreshold: 0.5,
             });
             this.ssr.setQuality(this.currentQualityPreset);
         }
 
         // Particle system (quality-adjusted)
-        this.particles = new ParticleSystem(this.scene, { 
+        this.particles = new ParticleSystem(this.scene, {
             maxParticles: qSettings.particles.maxParticles,
             camera: this.camera,
-            lodDistances: qSettings.carDetail.lodDistances
+            lodDistances: qSettings.carDetail.lodDistances,
         });
-        
+
         // GPU Instanced Smoke System (for hardware-GPU high-quality tire smoke plumes)
         if (!this.isSoftwareGL && qSettings.particles.maxParticles >= 1500) {
-            this.gpuSmoke = new GPUSmokeSystem(this.scene, { 
-                maxParticles: Math.min(10000, qSettings.particles.maxParticles * 3)
+            this.gpuSmoke = new GPUSmokeSystem(this.scene, {
+                maxParticles: Math.min(10000, qSettings.particles.maxParticles * 3),
             });
             this.gpuSmoke.setCamera(this.camera);
         }
 
         // Tire marks renderer
         this.tireMarksRenderer = new TireMarksRenderer(this.scene, { maxMarks: 800 });
-        
+
         // Dynamic Track Evolution (rubber buildup, marbles, groove)
         this.trackEvolution = new TrackEvolution(this.scene, this.ground, {
             trackWidth: 40,
@@ -220,25 +225,25 @@ export class Game {
             rubberDepositionRate: 0.002,
             rubberDegradationRate: 0.00002,
             maxGripBonus: 0.18,
-            useCompute: false
+            useCompute: false,
         });
-        
+
         // Connect track evolution to physics
         if (this.physics) {
             this.physics.setTrackEvolution(this.trackEvolution);
         }
-        
+
         // Car Setup UI with Live Physics Preview
         this.carSetupUI = new CarSetupUI(this.renderer, this.physics, {
             enabled: true,
-            visible: false
+            visible: false,
         });
 
         // Interactive 360° pointer-drag orbit & wheel zoom in Showroom / Garage [G]
         this.initShowroomOrbitControls();
-        
+
         // Keyboard shortcut for setup UI (F3)
-        document.addEventListener('keydown', (e) => {
+        document.addEventListener('keydown', e => {
             if (e.key === 'F3' && !e.ctrlKey && !e.altKey && !e.metaKey) {
                 e.preventDefault();
                 this.carSetupUI.toggle();
@@ -253,7 +258,7 @@ export class Game {
             timeOfDay: 'day',
             puddleEnabled: true,
             sprayEnabled: true,
-            aquaplaningEnabled: true
+            aquaplaningEnabled: true,
         });
         this.weather.setSunLight(this.sunLight);
         this.weather.setAmbientLight(this.ambientLight);
@@ -265,7 +270,7 @@ export class Game {
         // Environment map (reflections/PBR) - quality adjusted
         this.environment = new EnvironmentMap(this.scene, this.renderer, {
             resolution: qSettings.reflections.envMapResolution,
-            updateRate: qSettings.reflections.updateRate
+            updateRate: qSettings.reflections.updateRate,
         });
 
         // Wire environment map to wet surface reflections
@@ -273,14 +278,25 @@ export class Game {
 
         // Lens flare manager (sun glare) - quality gated
         if (ppSettings.lensFlare.enabled) {
-            this.lensFlare = new LensFlareManager(this.renderer, this.scene, this.camera, this.sunLight);
+            this.lensFlare = new LensFlareManager(
+                this.renderer,
+                this.scene,
+                this.camera,
+                this.sunLight
+            );
         }
 
         // Volumetric light manager (god rays) - quality gated
         if (ppSettings.volumetricLight.enabled) {
-            this.volumetricLight = new VolumetricLightManager(this.renderer, this.scene, this.camera, this.sunLight, {
-                samples: ppSettings.volumetricLight.samples
-            });
+            this.volumetricLight = new VolumetricLightManager(
+                this.renderer,
+                this.scene,
+                this.camera,
+                this.sunLight,
+                {
+                    samples: ppSettings.volumetricLight.samples,
+                }
+            );
         }
 
         // Rain on lens manager (water droplets on camera) - quality gated
@@ -300,7 +316,7 @@ export class Game {
         if (ppSettings.ssr.enabled) {
             this.ssr = new SSRManager(this.renderer, this.scene, this.camera, {
                 samples: ppSettings.ssr.samples,
-                thickness: ppSettings.ssr.thickness
+                thickness: ppSettings.ssr.thickness,
             });
         }
 
@@ -321,30 +337,40 @@ export class Game {
 
         // Telemetry
         this.telemetry = new TelemetrySystem({ maxFrames: 7200 });
-        
+
         // Advanced Telemetry HUD (hidden by default; toggle with F2 or HUD Telemetry button)
         this.advancedTelemetry = new AdvancedTelemetryHUD(this.renderer, {
             enabled: true,
             visible: false,
             bufferSize: 600,
             layout: 'compact',
-            activeCharts: ['speed', 'rpm', 'throttle', 'brake', 'slipAngle', 'driftScore', 'tireTemp', 'gForce', 'boost']
+            activeCharts: [
+                'speed',
+                'rpm',
+                'throttle',
+                'brake',
+                'slipAngle',
+                'driftScore',
+                'tireTemp',
+                'gForce',
+                'boost',
+            ],
         });
 
         // Render loop is now driven by main.js gameLoop() - single render loop
     }
 
     createRenderer() {
-        const qSettings = this.qualityManager?.getCurrentSettings() || { 
+        const qSettings = this.qualityManager?.getCurrentSettings() || {
             pixelRatio: Math.min(window.devicePixelRatio, 1.5),
-            shadowMapSize: { sun: 2048, track: 512 }
+            shadowMapSize: { sun: 2048, track: 512 },
         };
-        
+
         this.renderer = new THREE.WebGLRenderer({
             antialias: true,
             alpha: false,
             powerPreference: 'high-performance',
-            precision: 'highp'
+            precision: 'highp',
         });
         // Detect CPU software rasterizer (SwiftShader in headless CI) so software GL runs at 30-60 FPS,
         // while real hardware GPUs get full 2048x2048 PCFSoftShadowMap + ECC bloom/color-grade pipeline!
@@ -375,7 +401,7 @@ export class Game {
         // across all ECC pipeline passes.
         this.renderer.info.autoReset = false;
         document.getElementById('game-container').appendChild(this.renderer.domElement);
-        
+
         // Update quality manager with actual renderer
         if (this.qualityManager) {
             this.qualityManager.renderer = this.renderer;
@@ -401,11 +427,11 @@ export class Game {
     }
 
     createLights() {
-        const qSettings = this.qualityManager?.getCurrentSettings() || { 
-            shadowMapSize: { sun: 2048, track: 512 } 
+        const qSettings = this.qualityManager?.getCurrentSettings() || {
+            shadowMapSize: { sun: 2048, track: 512 },
         };
         const sunShadowSize = Math.min(qSettings.shadowMapSize.sun || 2048, 2048);
-        
+
         // Ambient light - rich cool shadow fill
         this.ambientLight = new THREE.AmbientLight(0x556688, 0.55);
         this.scene.add(this.ambientLight);
@@ -461,10 +487,13 @@ export class Game {
         // Stadium / Touge floodlight towers (4 key non-shadow SpotLights + emissive bloom heads)
         this.trackLights = [];
         const lightPositions = [
-            [-75, 28, -75], [75, 28, -75], [-75, 28, 75], [75, 28, 75]
+            [-75, 28, -75],
+            [75, 28, -75],
+            [-75, 28, 75],
+            [75, 28, 75],
         ];
 
-        lightPositions.forEach((pos) => {
+        lightPositions.forEach(pos => {
             const light = new THREE.SpotLight(0xfff4e0, 1.2, 220, Math.PI / 3.5, 0.65, 1.0);
             light.position.set(pos[0], pos[1], pos[2]);
             light.target.position.set(pos[0] * 0.45, 0, pos[2] * 0.45);
@@ -473,8 +502,15 @@ export class Game {
             this.scene.add(light.target);
 
             const towerGroup = new THREE.Group();
-            const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a2f3a, metalness: 0.7, roughness: 0.4 });
-            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, pos[1], 10), poleMat);
+            const poleMat = new THREE.MeshStandardMaterial({
+                color: 0x2a2f3a,
+                metalness: 0.7,
+                roughness: 0.4,
+            });
+            const pole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.28, 0.45, pos[1], 10),
+                poleMat
+            );
             pole.position.set(pos[0], pos[1] * 0.5, pos[2]);
             pole.castShadow = true;
             towerGroup.add(pole);
@@ -483,7 +519,7 @@ export class Game {
                 color: 0xffffff,
                 emissive: 0xffeed0,
                 emissiveIntensity: 2.2,
-                roughness: 0.2
+                roughness: 0.2,
             });
             const fixture = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 0.7), headMat);
             fixture.position.set(pos[0], pos[1], pos[2]);
@@ -548,13 +584,13 @@ export class Game {
                 offset: { value: 0.12 },
                 sunIntensity: { value: 0.85 },
                 starIntensity: { value: 0.0 },
-                time: { value: 0.0 }
+                time: { value: 0.0 },
             },
             vertexShader: skyVert,
             fragmentShader: skyFrag,
             side: THREE.BackSide,
             depthWrite: false,
-            fog: false
+            fog: false,
         });
 
         this.skySphere = new THREE.Mesh(skyGeo, skyMat);
@@ -582,14 +618,26 @@ export class Game {
         ctx.strokeStyle = 'rgba(10, 13, 19, 0.45)';
         ctx.lineWidth = 2;
         for (let g = 0; g < 1024; g += 256) {
-            ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 1024); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(1024, g); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(g, 0);
+            ctx.lineTo(g, 1024);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, g);
+            ctx.lineTo(1024, g);
+            ctx.stroke();
         }
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
         ctx.lineWidth = 1;
         for (let g = 2; g < 1024; g += 256) {
-            ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 1024); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(1024, g); ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(g, 0);
+            ctx.lineTo(g, 1024);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, g);
+            ctx.lineTo(1024, g);
+            ctx.stroke();
         }
 
         // Ultra-fine low-contrast micro-speckle (1px, subtle alpha so close-up tarmac looks smooth & natural)
@@ -612,7 +660,7 @@ export class Game {
             color: 0xffffff,
             roughness: 0.86,
             metalness: 0.06,
-            envMapIntensity: 0.45
+            envMapIntensity: 0.45,
         });
         const ground = new THREE.Mesh(groundGeo, groundMat);
         ground.rotation.x = -Math.PI / 2;
@@ -634,19 +682,19 @@ export class Game {
         const barrierMat = new THREE.MeshStandardMaterial({
             color: 0x222631,
             roughness: 0.82,
-            metalness: 0.25
+            metalness: 0.25,
         });
         const beaconMatOrange = new THREE.MeshStandardMaterial({
             color: 0xff6b2b,
             emissive: 0xff5500,
             emissiveIntensity: 1.6,
-            roughness: 0.3
+            roughness: 0.3,
         });
         const beaconMatWhite = new THREE.MeshStandardMaterial({
             color: 0xeef4ff,
             emissive: 0x88bbff,
             emissiveIntensity: 0.9,
-            roughness: 0.3
+            roughness: 0.3,
         });
         const stripGeo = new THREE.BoxGeometry(0.35, 0.22, 12.5);
 
@@ -685,10 +733,8 @@ export class Game {
             fctx.fillStyle = '#0f1724';
             fctx.fillRect(0, r * 10.5, 128, 2.2);
             for (let c = 0; c < 8; c++) {
-                const lit = ((r * 7 + c * 13) % 11) < 5;
-                fctx.fillStyle = lit
-                    ? (((r + c) % 4 === 0) ? '#bae6fd' : '#fde68a')
-                    : '#24344d';
+                const lit = (r * 7 + c * 13) % 11 < 5;
+                fctx.fillStyle = lit ? ((r + c) % 4 === 0 ? '#bae6fd' : '#fde68a') : '#24344d';
                 fctx.fillRect(4 + c * 15.5, r * 10.5 + 3, 12, 6.2);
             }
         }
@@ -700,13 +746,15 @@ export class Game {
             map: facadeTex,
             color: 0xdbeafe,
             roughness: 0.42,
-            metalness: 0.48
+            metalness: 0.48,
         });
         const roofBeaconMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
 
         for (let i = 0; i < 32; i++) {
             // Leave open scenic mountain valley gaps so horizon feels expansive and natural
-            if (i % 7 === 2 || i % 7 === 3) continue;
+            if (i % 7 === 2 || i % 7 === 3) {
+                continue;
+            }
             const angle = (i / 32) * Math.PI * 2;
             const dist = 510 + (i % 4) * 44;
             const h = 28 + ((i * 23) % 66);
@@ -716,7 +764,10 @@ export class Game {
             bld.rotation.y = -angle;
 
             // Rooftop crown parapet & aviation beacon
-            const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 2.6, w * 0.72), barrierMat);
+            const crown = new THREE.Mesh(
+                new THREE.BoxGeometry(w * 0.72, 2.6, w * 0.72),
+                barrierMat
+            );
             crown.position.y = h * 0.5 + 1.3;
             bld.add(crown);
             if (h > 62) {
@@ -736,21 +787,29 @@ export class Game {
     onQualityChange(preset, settings, oldPreset) {
         console.log(`[Quality] Changed from ${oldPreset} to ${preset}`);
         this.currentQualityPreset = preset;
-        
+
         // Update renderer pixel ratio
         if (this.renderer) {
             this.renderer.setPixelRatio(settings.pixelRatio);
             this.renderer.setSize(window.innerWidth, window.innerHeight);
         }
-        
+
         // Update post-processing settings
-        if (this.eccPostProcessing && settings.postProcessing.eccEnabled && typeof this.eccPostProcessing.updateSettings === 'function') {
+        if (
+            this.eccPostProcessing &&
+            settings.postProcessing.eccEnabled &&
+            typeof this.eccPostProcessing.updateSettings === 'function'
+        ) {
             this.eccPostProcessing.updateSettings(settings.postProcessing);
         }
         if (this.postProcessing && typeof this.postProcessing.setBloom === 'function') {
-            this.postProcessing.setBloom(settings.postProcessing.bloom.strength, settings.postProcessing.bloom.radius, settings.postProcessing.bloom.threshold);
+            this.postProcessing.setBloom(
+                settings.postProcessing.bloom.strength,
+                settings.postProcessing.bloom.radius,
+                settings.postProcessing.bloom.threshold
+            );
         }
-        
+
         // Update particle system max particles
         if (this.particles && typeof this.particles.setMaxParticles === 'function') {
             this.particles.setMaxParticles(settings.particles.maxParticles);
@@ -758,12 +817,12 @@ export class Game {
                 this.particles.lodDistances = settings.carDetail.lodDistances;
             }
         }
-        
+
         // Update physics sub-steps
         if (this.physics && this.physics.vehicle) {
             this.physics.vehicle.maxSubSteps = settings.physics.subSteps;
         }
-        
+
         // Update environment map resolution
         if (this.environment && typeof this.environment.setResolution === 'function') {
             this.environment.setResolution(settings.reflections.envMapResolution);
@@ -771,28 +830,39 @@ export class Game {
         if (this.environment && typeof this.environment.setUpdateRate === 'function') {
             this.environment.setUpdateRate(settings.reflections.updateRate);
         }
-        
+
         // Enable/disable optional effects
         const pp = settings.postProcessing;
-        
+
         // Lens flare
         if (pp.lensFlare.enabled && !this.lensFlare) {
-            this.lensFlare = new LensFlareManager(this.renderer, this.scene, this.camera, this.sunLight);
+            this.lensFlare = new LensFlareManager(
+                this.renderer,
+                this.scene,
+                this.camera,
+                this.sunLight
+            );
         } else if (!pp.lensFlare.enabled && this.lensFlare) {
             this.lensFlare.dispose();
             this.lensFlare = null;
         }
-        
+
         // Volumetric light
         if (pp.volumetricLight.enabled && !this.volumetricLight) {
-            this.volumetricLight = new VolumetricLightManager(this.renderer, this.scene, this.camera, this.sunLight, {
-                samples: pp.volumetricLight.samples
-            });
+            this.volumetricLight = new VolumetricLightManager(
+                this.renderer,
+                this.scene,
+                this.camera,
+                this.sunLight,
+                {
+                    samples: pp.volumetricLight.samples,
+                }
+            );
         } else if (!pp.volumetricLight.enabled && this.volumetricLight) {
             this.volumetricLight.dispose();
             this.volumetricLight = null;
         }
-        
+
         // Rain on lens
         if (pp.rainOnLens.enabled && !this.rainOnLens) {
             this.rainOnLens = new RainOnLensManager(this.scene, this.camera);
@@ -800,7 +870,7 @@ export class Game {
             this.rainOnLens.dispose();
             this.rainOnLens = null;
         }
-        
+
         // Auto exposure
         if (pp.autoExposure.enabled && !this.autoExposure) {
             this.autoExposure = new AutoExposureManager(this.renderer, this.scene, this.camera);
@@ -808,25 +878,27 @@ export class Game {
             this.autoExposure.dispose();
             this.autoExposure = null;
         }
-        
+
         // SSR
         if (pp.ssr.enabled && !this.ssr) {
             this.ssr = new SSRManager(this.renderer, this.scene, this.camera, {
                 samples: pp.ssr.samples,
-                thickness: pp.ssr.thickness
+                thickness: pp.ssr.thickness,
             });
         } else if (!pp.ssr.enabled && this.ssr) {
             this.ssr.dispose();
             this.ssr = null;
         }
-        
+
         // Recreate shadows if shadow map size changed
         this.recreateShadows(settings.shadowMapSize);
     }
 
     recreateShadows(shadowMapSize) {
-        if (!this.sunLight) return;
-        
+        if (!this.sunLight) {
+            return;
+        }
+
         // Update sun shadow
         this.sunLight.shadow.mapSize.width = shadowMapSize.sun;
         this.sunLight.shadow.mapSize.height = shadowMapSize.sun;
@@ -834,7 +906,7 @@ export class Game {
             this.sunLight.shadow.map.dispose();
             this.sunLight.shadow.map = null; // Will be recreated on next render
         }
-        
+
         // Update track light shadows
         this.trackLights.forEach(({ light }) => {
             light.shadow.mapSize.width = shadowMapSize.track;
@@ -847,7 +919,9 @@ export class Game {
     }
 
     updateSkybox(delta) {
-        if (!this.skySphere) return;
+        if (!this.skySphere) {
+            return;
+        }
 
         const timeOfDay = this.weather.getTimeOfDay();
         const skyMat = this.skySphere.material;
@@ -903,7 +977,7 @@ export class Game {
         });
 
         // Update environment prop lights
-        this.environmentProps.traverse((child) => {
+        this.environmentProps.traverse(child => {
             if (child.isPointLight) {
                 child.intensity = isNight ? 1.0 : 0.05;
             }
@@ -911,10 +985,14 @@ export class Game {
     }
 
     updateCarLights(vehicle) {
-        if (!vehicle) return;
+        if (!vehicle) {
+            return;
+        }
         const pos = vehicle.position;
         const quat = vehicle.quaternion;
-        if (!pos || !quat) return;
+        if (!pos || !quat) {
+            return;
+        }
 
         // Keep sun shadow frustum centered on the player vehicle for crisp under-car & wheel shadows
         if (this.sunLight && this.sunLightOffset) {
@@ -935,7 +1013,10 @@ export class Game {
         if (this.carBeamLight) {
             const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
             this.carBeamLight.intensity = isDark ? 4.5 : 0.0;
-            this.carBeamLight.position.copy(pos).addScaledVector(forward, 2.2).setY(pos.y + 0.55);
+            this.carBeamLight.position
+                .copy(pos)
+                .addScaledVector(forward, 2.2)
+                .setY(pos.y + 0.55);
             this.carBeamLight.target.position.copy(pos).addScaledVector(forward, 28).setY(0.1);
             this.carBeamLight.target.updateMatrixWorld();
         }
@@ -947,7 +1028,9 @@ export class Game {
      * This replaces the old animate() loop - now called from main.js single game loop
      */
     updateWorld(delta) {
-        if (!this.running) return;
+        if (!this.running) {
+            return;
+        }
 
         // Update quality manager for auto-scaling
         if (this.qualityManager) {
@@ -1006,9 +1089,9 @@ export class Game {
         if (this.puddles) {
             this.puddles.update(delta);
         }
-        
+
         // Track evolution is updated in main.js with opponent vehicles
-        
+
         // Update tire deformation visualizer
         if (this.tireDeformationManager) {
             const vehicle = this.physics.getVehicle();
@@ -1016,11 +1099,12 @@ export class Game {
                 this.tireDeformationManager.vehicle = vehicle;
             }
             this.tireDeformationManager.update(delta);
-            
+
             // Update tire deformation visualizer camera/light/time
             if (this.tireDeformationManager) {
                 this.tireDeformationManager.setCamera(this.camera);
-                const lightDir = (this.sunLight && this.sunLight.direction) || new THREE.Vector3(0, 0, -1);
+                const lightDir =
+                    (this.sunLight && this.sunLight.direction) || new THREE.Vector3(0, 0, -1);
                 this.tireDeformationManager.setLightDirection(lightDir);
                 this.tireDeformationManager.setTime(this.clock.getElapsedTime());
             }
@@ -1045,7 +1129,7 @@ export class Game {
         if (this.particles) {
             this.particles.setCamera(this.camera);
         }
-        
+
         // Update GPU smoke system
         if (this.gpuSmoke) {
             this.gpuSmoke.update(delta);
@@ -1059,7 +1143,9 @@ export class Game {
 
     update(delta) {
         const vehicle = this.physics.getVehicle();
-        if (!vehicle || !vehicle.position || !vehicle.velocity) return;
+        if (!vehicle || !vehicle.position || !vehicle.velocity) {
+            return;
+        }
 
         const rearWheels = ['rl', 'rr'];
 
@@ -1083,25 +1169,47 @@ export class Game {
             Math.abs(vehicle.wheels?.rl?.slipRatio || 0),
             Math.abs(vehicle.wheels?.rr?.slipRatio || 0)
         );
-        if ((vehicle.isDrifting && speedKmhNow > 18) || (driftDeg > 10 && speedKmhNow > 22) || (rearSpinSlip > 0.35 && vehicle.throttle > 0.45)) {
+        if (
+            (vehicle.isDrifting && speedKmhNow > 18) ||
+            (driftDeg > 10 && speedKmhNow > 22) ||
+            (rearSpinSlip > 0.35 && vehicle.throttle > 0.45)
+        ) {
             rearWheels.forEach(key => {
                 const wheel = vehicle.wheels[key];
                 if (wheel && wheel.contact) {
-                    if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
+                    if (
+                        !vehicle.wheelPositions?.[key] ||
+                        !vehicle.quaternion ||
+                        !vehicle.position
+                    ) {
+                        return;
+                    }
 
-                    const wheelPos = vehicle.wheelPositions[key].clone()
+                    const wheelPos = vehicle.wheelPositions[key]
+                        .clone()
                         .applyQuaternion(vehicle.quaternion)
                         .add(vehicle.position);
                     wheelPos.y = Math.max(0.08, wheelPos.y - 0.22);
 
-                    const wheelVel = vehicle.velocity.clone().add(
-                        new THREE.Vector3().crossVectors(
-                            vehicle.angularVelocity,
-                            vehicle.wheelPositions[key].clone().applyQuaternion(vehicle.quaternion)
+                    const wheelVel = vehicle.velocity
+                        .clone()
+                        .add(
+                            new THREE.Vector3().crossVectors(
+                                vehicle.angularVelocity,
+                                vehicle.wheelPositions[key]
+                                    .clone()
+                                    .applyQuaternion(vehicle.quaternion)
+                            )
+                        );
+
+                    const intensity = Math.min(
+                        2.5,
+                        Math.max(
+                            Math.abs(wheel.slipAngle) * 1.8,
+                            Math.abs(wheel.slipRatio) * 1.3,
+                            driftDeg / 28
                         )
                     );
-
-                    const intensity = Math.min(2.5, Math.max(Math.abs(wheel.slipAngle) * 1.8, Math.abs(wheel.slipRatio) * 1.3, driftDeg / 28));
                     const temps = vehicle.getTireTemperatures?.() || { rl: 90, rr: 90 };
                     const tireTemp = key === 'rl' ? temps.rl : temps.rr;
 
@@ -1132,19 +1240,23 @@ export class Game {
                 }
             });
         }
-            
-            // Donut/burnout detection - spinning rear wheels while stationary or low speed
+
+        // Donut/burnout detection - spinning rear wheels while stationary or low speed
         let avgRearSpin = 0;
         rearWheels.forEach(key => {
             const wheel = vehicle.wheels[key];
-            if (wheel) avgRearSpin += Math.abs(wheel.spin);
+            if (wheel) {
+                avgRearSpin += Math.abs(wheel.spin);
+            }
         });
         avgRearSpin /= 2;
-        
+
         const speedKmh = vehicle.getSpeedKmh();
         const isDonut = speedKmh < 15 && avgRearSpin > 50 && vehicle.throttle > 0.5;
         if (isDonut) {
-            if (!vehicle.position) return;
+            if (!vehicle.position) {
+                return;
+            }
             const rearPos = vehicle.position.clone();
             const compoundData = this.physics.getTireCompoundData?.();
             const compoundId = compoundData ? compoundData.id : 'medium';
@@ -1155,18 +1267,27 @@ export class Game {
         rearWheels.forEach(key => {
             const wheel = vehicle.wheels[key];
             if (wheel && wheel.contact) {
-                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) return;
-                
-                const wheelPos = vehicle.wheelPositions[key].clone()
+                if (!vehicle.wheelPositions?.[key] || !vehicle.quaternion || !vehicle.position) {
+                    return;
+                }
+
+                const wheelPos = vehicle.wheelPositions[key]
+                    .clone()
                     .applyQuaternion(vehicle.quaternion)
                     .add(vehicle.position);
-                
+
                 const surfaceProps = this.physics.getSurfaceProperties(wheelPos.x, wheelPos.z);
                 const dustMult = surfaceProps.dustMultiplier || 0;
-                
+
                 // Spawn dust if surface produces dust and wheel is slipping
-                if (dustMult > 0.5 && (Math.abs(wheel.slipAngle) > 0.1 || Math.abs(wheel.slipRatio) > 0.15)) {
-                    const intensity = Math.max(Math.abs(wheel.slipAngle), Math.abs(wheel.slipRatio));
+                if (
+                    dustMult > 0.5 &&
+                    (Math.abs(wheel.slipAngle) > 0.1 || Math.abs(wheel.slipRatio) > 0.15)
+                ) {
+                    const intensity = Math.max(
+                        Math.abs(wheel.slipAngle),
+                        Math.abs(wheel.slipRatio)
+                    );
                     const dustVel = new THREE.Vector3(
                         -vehicle.velocity.x * 0.2 + (Math.random() - 0.5) * 2,
                         0.5 + Math.random() * 1.5,
@@ -1177,28 +1298,32 @@ export class Game {
             }
         });
 
-            // Exhaust particles
-            if (vehicle.throttle > 0.5) {
-                const exhaustPos = new THREE.Vector3(
-                    vehicle.position.x + (Math.random() - 0.5) * 0.4,
-                    0.25,
-                    vehicle.position.z - 2.2
-                );
-                const exhaustVel = new THREE.Vector3(
-                    (Math.random() - 0.5) * 0.5,
-                    1.0,
-                    -vehicle.velocity.z * 0.5 + 2
-                );
-                this.particles.spawnExhaust(exhaustPos, exhaustVel, vehicle.throttle);
-            }
+        // Exhaust particles
+        if (vehicle.throttle > 0.5) {
+            const exhaustPos = new THREE.Vector3(
+                vehicle.position.x + (Math.random() - 0.5) * 0.4,
+                0.25,
+                vehicle.position.z - 2.2
+            );
+            const exhaustVel = new THREE.Vector3(
+                (Math.random() - 0.5) * 0.5,
+                1.0,
+                -vehicle.velocity.z * 0.5 + 2
+            );
+            this.particles.spawnExhaust(exhaustPos, exhaustVel, vehicle.throttle);
+        }
 
-            // Speed line particles at high speed
-            if (vehicle.getSpeedKmh() > 120) {
-                this.particles.spawnSpeedLines(vehicle.position, vehicle.velocity, vehicle.getSpeedKmh());
-            }
+        // Speed line particles at high speed
+        if (vehicle.getSpeedKmh() > 120) {
+            this.particles.spawnSpeedLines(
+                vehicle.position,
+                vehicle.velocity,
+                vehicle.getSpeedKmh()
+            );
+        }
 
-            // Update drift trail visual
-            this.updateDriftTrail(vehicle, delta);
+        // Update drift trail visual
+        this.updateDriftTrail(vehicle, delta);
 
         // Update particles
         this.particles.update(delta);
@@ -1230,7 +1355,7 @@ export class Game {
                 throttle: vehicle.throttle,
                 brake: vehicle.brake,
                 handbrake: vehicle.handbrake,
-                steering: vehicle.steeringAngle
+                steering: vehicle.steeringAngle,
             };
             this.telemetry.recordFrame(vehicle, input, delta);
         }
@@ -1260,14 +1385,18 @@ export class Game {
 
     updateCollisionDamage(delta) {
         const vehicle = this.physics.getVehicle();
-        if (!vehicle || !this.damageSystem) return;
-        if (!vehicle.position || !vehicle.velocity) return;
+        if (!vehicle || !this.damageSystem) {
+            return;
+        }
+        if (!vehicle.position || !vehicle.velocity) {
+            return;
+        }
 
         const speed = vehicle.getSpeedKmh();
         const pos = vehicle.position;
 
         // Soft rubber clipping cones: knock cone + emit scuff sparks without wrecking structural chassis
-        this.physics.coneBodies.forEach((cone) => {
+        this.physics.coneBodies.forEach(cone => {
             const dist = pos.distanceTo(cone.position);
             if (dist < 2.0 && speed > 10) {
                 cone.position.set(9999, 9999, 9999);
@@ -1281,10 +1410,15 @@ export class Game {
         if (distFromCenter > trackRadius - 10 && speed > 15) {
             const now = performance.now();
             const impactNormal = new THREE.Vector3(pos.x, 0, pos.z).normalize();
-            if (!this._lastBarrierHitTime || (now - this._lastBarrierHitTime) > 450) {
+            if (!this._lastBarrierHitTime || now - this._lastBarrierHitTime > 450) {
                 this._lastBarrierHitTime = now;
                 const impactPoint = pos.clone().addScaledVector(impactNormal, 2.2);
-                this.damageSystem.applyCollisionDamage(speed * 0.45, impactPoint, impactNormal, null);
+                this.damageSystem.applyCollisionDamage(
+                    speed * 0.45,
+                    impactPoint,
+                    impactNormal,
+                    null
+                );
             }
             // Bounce off barrier
             const reflect = vehicle.velocity.clone().reflect(impactNormal);
@@ -1300,64 +1434,101 @@ export class Game {
         let lastX = 0;
         let lastY = 0;
 
-        if (typeof document === 'undefined') return;
+        if (typeof document === 'undefined') {
+            return;
+        }
         const stage = document.getElementById('menu-car-preview');
-        if (!stage) return;
+        if (!stage) {
+            return;
+        }
 
-        stage.addEventListener('pointerdown', (e) => {
-            if (!this.showroomOrbitActive) return;
-            if (e.target && e.target.closest && e.target.closest('.showroom-car-specs')) return;
+        stage.addEventListener('pointerdown', e => {
+            if (!this.showroomOrbitActive) {
+                return;
+            }
+            if (e.target && e.target.closest && e.target.closest('.showroom-car-specs')) {
+                return;
+            }
             this._showroomDragging = true;
             this._showroomLastInteract = performance.now();
             lastX = e.clientX;
             lastY = e.clientY;
             stage.classList.add('is-dragging');
-            try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+            try {
+                stage.setPointerCapture(e.pointerId);
+            } catch (_) {}
         });
 
-        stage.addEventListener('pointermove', (e) => {
-            if (!this._showroomDragging || !this.showroomOrbitActive) return;
+        stage.addEventListener('pointermove', e => {
+            if (!this._showroomDragging || !this.showroomOrbitActive) {
+                return;
+            }
             const dx = e.clientX - lastX;
             const dy = e.clientY - lastY;
             lastX = e.clientX;
             lastY = e.clientY;
             this._showroomAngle = (this._showroomAngle || 0) - dx * 0.0075;
-            this._showroomPitch = THREE.MathUtils.clamp((this._showroomPitch || 0.28) + dy * 0.0045, 0.08, 0.65);
+            this._showroomPitch = THREE.MathUtils.clamp(
+                (this._showroomPitch || 0.28) + dy * 0.0045,
+                0.08,
+                0.65
+            );
             this._showroomLastInteract = performance.now();
         });
 
-        const endDrag = (e) => {
-            if (!this._showroomDragging) return;
+        const endDrag = e => {
+            if (!this._showroomDragging) {
+                return;
+            }
             this._showroomDragging = false;
             this._showroomLastInteract = performance.now();
             stage.classList.remove('is-dragging');
-            try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+            try {
+                stage.releasePointerCapture(e.pointerId);
+            } catch (_) {}
         };
         stage.addEventListener('pointerup', endDrag);
         stage.addEventListener('pointercancel', endDrag);
 
-        stage.addEventListener('wheel', (e) => {
-            if (!this.showroomOrbitActive) return;
-            e.preventDefault();
-            this._showroomZoom = THREE.MathUtils.clamp((this._showroomZoom || 6.8) + e.deltaY * 0.004, 4.4, 10.5);
-            this._showroomLastInteract = performance.now();
-        }, { passive: false });
+        stage.addEventListener(
+            'wheel',
+            e => {
+                if (!this.showroomOrbitActive) {
+                    return;
+                }
+                e.preventDefault();
+                this._showroomZoom = THREE.MathUtils.clamp(
+                    (this._showroomZoom || 6.8) + e.deltaY * 0.004,
+                    4.4,
+                    10.5
+                );
+                this._showroomLastInteract = performance.now();
+            },
+            { passive: false }
+        );
     }
 
     updateCamera(delta) {
         const vehicle = this.physics.getVehicle();
-        if (!vehicle || !vehicle.position || !vehicle.quaternion) return;
+        if (!vehicle || !vehicle.position || !vehicle.quaternion) {
+            return;
+        }
 
         // Showroom orbit camera when Garage / Menu overlay is open
         if (this.showroomOrbitActive) {
-            const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(vehicle.quaternion).normalize();
+            const forward = new THREE.Vector3(0, 0, 1)
+                .applyQuaternion(vehicle.quaternion)
+                .normalize();
             const baseYaw = Math.atan2(forward.x, forward.z);
             if (!this._wasInShowroom) {
                 this._showroomAngle = baseYaw + 0.68; // Start at dramatic 3/4 front-quarter angle
                 this._showroomPitch = 0.28;
                 this._showroomZoom = 6.8;
                 this._wasInShowroom = true;
-            } else if (!this._showroomDragging && (performance.now() - (this._showroomLastInteract || 0)) > 2400) {
+            } else if (
+                !this._showroomDragging &&
+                performance.now() - (this._showroomLastInteract || 0) > 2400
+            ) {
                 this._showroomAngle += delta * 0.32;
             }
             const radius = this._showroomZoom || 6.8;
@@ -1369,7 +1540,10 @@ export class Game {
                 vehicle.position.y + camY,
                 vehicle.position.z + Math.cos(this._showroomAngle) * horizR
             );
-            this.camera.position.lerp(targetPos, Math.min(1, delta * (this._showroomDragging ? 18 : 9)));
+            this.camera.position.lerp(
+                targetPos,
+                Math.min(1, delta * (this._showroomDragging ? 18 : 9))
+            );
             this.camera.lookAt(vehicle.position.x, vehicle.position.y + 0.42, vehicle.position.z);
             this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, 46, Math.min(1, delta * 7));
             this.camera.updateProjectionMatrix();
@@ -1401,17 +1575,59 @@ export class Game {
             }
         }
 
-        if (!this._smoothCamDir) this._smoothCamDir = forward.clone();
+        if (!this._smoothCamDir) {
+            this._smoothCamDir = forward.clone();
+        }
         const dirStiffness = 1 - Math.exp(-delta * 6.5);
         this._smoothCamDir.lerp(travelDir, dirStiffness).normalize();
 
         const cameraPresets = {
-            0: { name: 'Drift Chase', dist: 7.4, height: 2.55, lookAhead: 5.5, lookHeight: 0.75, baseFov: 62 },
-            1: { name: 'Action Low', dist: 5.6, height: 1.55, lookAhead: 7.0, lookHeight: 0.6, baseFov: 68 },
-            2: { name: 'Wide Chase', dist: 10.5, height: 3.8, lookAhead: 7.5, lookHeight: 0.85, baseFov: 60 },
-            3: { name: 'Hood Cam', localOffset: new THREE.Vector3(0, 1.12, 0.45), lookAhead: 24, lookHeight: 0.7, baseFov: 70 },
-            4: { name: 'Bumper Cam', localOffset: new THREE.Vector3(0, 0.58, 2.35), lookAhead: 28, lookHeight: 0.5, baseFov: 74 },
-            5: { name: 'Top-Down Touge', dist: 14, height: 36, lookAhead: 4.0, lookHeight: 0.0, baseFov: 52 }
+            0: {
+                name: 'Drift Chase',
+                dist: 7.4,
+                height: 2.55,
+                lookAhead: 5.5,
+                lookHeight: 0.75,
+                baseFov: 62,
+            },
+            1: {
+                name: 'Action Low',
+                dist: 5.6,
+                height: 1.55,
+                lookAhead: 7.0,
+                lookHeight: 0.6,
+                baseFov: 68,
+            },
+            2: {
+                name: 'Wide Chase',
+                dist: 10.5,
+                height: 3.8,
+                lookAhead: 7.5,
+                lookHeight: 0.85,
+                baseFov: 60,
+            },
+            3: {
+                name: 'Hood Cam',
+                localOffset: new THREE.Vector3(0, 1.12, 0.45),
+                lookAhead: 24,
+                lookHeight: 0.7,
+                baseFov: 70,
+            },
+            4: {
+                name: 'Bumper Cam',
+                localOffset: new THREE.Vector3(0, 0.58, 2.35),
+                lookAhead: 28,
+                lookHeight: 0.5,
+                baseFov: 74,
+            },
+            5: {
+                name: 'Top-Down Touge',
+                dist: 14,
+                height: 36,
+                lookAhead: 4.0,
+                lookHeight: 0.0,
+                baseFov: 52,
+            },
         };
 
         const modeIdx = this.cameraMode % Object.keys(cameraPresets).length;
@@ -1423,19 +1639,24 @@ export class Game {
         if (preset.localOffset) {
             const worldOffset = preset.localOffset.clone().applyQuaternion(quat);
             targetPos = pos.clone().add(worldOffset);
-            targetLook = pos.clone().addScaledVector(forward, preset.lookAhead).addScaledVector(up, preset.lookHeight);
+            targetLook = pos
+                .clone()
+                .addScaledVector(forward, preset.lookAhead)
+                .addScaledVector(up, preset.lookHeight);
             this.camera.position.copy(targetPos);
         } else {
             // Dynamic distance stretch under boost/throttle
             const speedStretch = Math.min(1.4, (speedKmh / 140) * 1.1);
-            targetPos = pos.clone()
+            targetPos = pos
+                .clone()
                 .addScaledVector(this._smoothCamDir, -(preset.dist + speedStretch))
                 .addScaledVector(up, preset.height);
 
             // Subtle lateral framing into the drift apex
             const driftRad = THREE.MathUtils.degToRad(vehicle.getDriftAngle());
             const driftSwing = THREE.MathUtils.clamp(driftRad, -0.85, 0.85);
-            targetLook = pos.clone()
+            targetLook = pos
+                .clone()
                 .addScaledVector(this._smoothCamDir, preset.lookAhead)
                 .addScaledVector(right, driftSwing * 1.1)
                 .addScaledVector(up, preset.lookHeight);
@@ -1457,11 +1678,17 @@ export class Game {
         // Speed + drift FOV kick
         const driftAbsDeg = Math.abs(vehicle.getDriftAngle());
         const targetFov = THREE.MathUtils.clamp(
-            preset.baseFov + Math.min(14, speedKmh * 0.085) + (driftAbsDeg > 12 ? Math.min(5, (driftAbsDeg - 12) * 0.12) : 0),
+            preset.baseFov +
+                Math.min(14, speedKmh * 0.085) +
+                (driftAbsDeg > 12 ? Math.min(5, (driftAbsDeg - 12) * 0.12) : 0),
             48,
             88
         );
-        this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, 1 - Math.exp(-delta * 5));
+        this.camera.fov = THREE.MathUtils.lerp(
+            this.camera.fov,
+            targetFov,
+            1 - Math.exp(-delta * 5)
+        );
         this.camera.updateProjectionMatrix();
 
         this.updateCameraEffects(delta, vehicle);
@@ -1470,13 +1697,13 @@ export class Game {
     updateCameraShake(delta, vehicle) {
         const driftAngle = Math.abs(vehicle.driftAngle || 0);
         const speed = vehicle.getSpeedKmh();
-        
+
         // Base shake from drifting
         let shakeIntensity = 0;
         if (driftAngle > 0.25) {
             shakeIntensity += driftAngle * 0.08;
         }
-        
+
         // High speed vibration
         if (speed > 150) {
             shakeIntensity += (speed - 150) / 1000;
@@ -1498,11 +1725,11 @@ export class Game {
             const shakeX = (Math.random() - 0.5) * shakeIntensity;
             const shakeY = (Math.random() - 0.5) * shakeIntensity * 0.7;
             const shakeZ = (Math.random() - 0.5) * shakeIntensity * 0.3;
-            
+
             this.camera.position.x += shakeX;
             this.camera.position.y += shakeY;
             this.camera.position.z += shakeZ;
-            
+
             // Rotational shake
             const rotX = (Math.random() - 0.5) * shakeIntensity * 0.02;
             const rotY = (Math.random() - 0.5) * shakeIntensity * 0.02;
@@ -1512,7 +1739,9 @@ export class Game {
     }
 
     getSurfaceRoughness(vehicle) {
-        if (!vehicle.wheels) return 0;
+        if (!vehicle.wheels) {
+            return 0;
+        }
         let maxRoughness = 0;
         Object.values(vehicle.wheels).forEach(wheel => {
             if (wheel.contact && wheel.surfaceRoughness !== undefined) {
@@ -1525,22 +1754,28 @@ export class Game {
     calculateTargetFOV(vehicle, preset) {
         const speed = vehicle.getSpeedKmh();
         const driftAngle = Math.abs(vehicle.driftAngle || 0);
-        
+
         let baseFov = 65;
-        
+
         // Speed-based FOV
         baseFov += Math.min(speed / 180, 20);
-        
+
         // Drift-based FOV (wider when drifting for better peripheral vision)
         if (driftAngle > 0.3) {
             baseFov += Math.min(driftAngle * 10, 15);
         }
-        
+
         // Preset-specific adjustments
-        if (preset.name === 'Cockpit') baseFov -= 5;
-        if (preset.name === 'Bumper') baseFov += 10;
-        if (preset.name === 'Helicopter') baseFov -= 10;
-        
+        if (preset.name === 'Cockpit') {
+            baseFov -= 5;
+        }
+        if (preset.name === 'Bumper') {
+            baseFov += 10;
+        }
+        if (preset.name === 'Helicopter') {
+            baseFov -= 10;
+        }
+
         return THREE.MathUtils.clamp(baseFov, 45, 110);
     }
 
@@ -1566,16 +1801,20 @@ export class Game {
 
     // Camera transition system
     setCameraMode(mode, duration = 1.0) {
-        if (mode === this.cameraMode) return;
-        
+        if (mode === this.cameraMode) {
+            return;
+        }
+
         this.cameraTransition = {
             from: this.cameraMode,
             to: mode,
             startTime: performance.now(),
             duration: duration * 1000,
             fromPos: this.camera.position.clone(),
-            fromTarget: new THREE.Vector3().copy(this.camera.getWorldDirection(new THREE.Vector3())).add(this.camera.position),
-            fromFov: this.camera.fov
+            fromTarget: new THREE.Vector3()
+                .copy(this.camera.getWorldDirection(new THREE.Vector3()))
+                .add(this.camera.position),
+            fromFov: this.camera.fov,
         };
         this.cameraMode = mode;
     }
@@ -1583,28 +1822,36 @@ export class Game {
     // Replay camera system
     getReplayCameraState() {
         const vehicle = this.physics.getVehicle();
-        if (!vehicle) return null;
+        if (!vehicle) {
+            return null;
+        }
 
         const chassis = vehicle.chassisBody;
-        if (!chassis) return null;
-        
+        if (!chassis) {
+            return null;
+        }
+
         const pos = new THREE.Vector3().copy(chassis.position);
         const quat = new THREE.Quaternion().copy(chassis.quaternion);
 
         return {
             position: this.camera.position.clone(),
-            target: new THREE.Vector3().copy(this.camera.getWorldDirection(new THREE.Vector3())).add(this.camera.position),
+            target: new THREE.Vector3()
+                .copy(this.camera.getWorldDirection(new THREE.Vector3()))
+                .add(this.camera.position),
             fov: this.camera.fov,
             vehiclePosition: pos.clone(),
             vehicleRotation: quat.clone(),
             vehicleSpeed: vehicle.getSpeedKmh(),
             vehicleDriftAngle: vehicle.driftAngle,
-            timestamp: performance.now()
+            timestamp: performance.now(),
         };
     }
 
     applyReplayCameraState(state) {
-        if (!state) return;
+        if (!state) {
+            return;
+        }
         this.camera.position.copy(state.position);
         this.camera.lookAt(state.target);
         this.camera.fov = state.fov;
@@ -1617,7 +1864,9 @@ export class Game {
     }
 
     updateCameraTransition(delta) {
-        if (!this.cameraTransition) return;
+        if (!this.cameraTransition) {
+            return;
+        }
 
         const elapsed = performance.now() - this.cameraTransition.startTime;
         const progress = Math.min(elapsed / this.cameraTransition.duration, 1.0);
@@ -1638,7 +1887,9 @@ export class Game {
 
     updateHUD() {
         const vehicle = this.physics.getVehicle();
-        if (!vehicle) return;
+        if (!vehicle) {
+            return;
+        }
 
         const speed = vehicle.getSpeedKmh();
         const rpm = vehicle.getRPM();
@@ -1651,34 +1902,55 @@ export class Game {
         const driftEl = document.getElementById('drift-angle');
         const scoreEl = document.getElementById('score-value');
 
-        if (speedEl) speedEl.innerHTML = Math.round(speed) + '<span class="hud-unit">km/h</span>';
-        if (rpmEl) rpmEl.innerHTML = (rpm / 1000).toFixed(1) + '<span class="hud-unit">k</span>';
-        if (gearEl) gearEl.textContent = gear === 0 ? 'N' : gear === -1 ? 'R' : gear;
+        if (speedEl) {
+            speedEl.innerHTML = Math.round(speed) + '<span class="hud-unit">km/h</span>';
+        }
+        if (rpmEl) {
+            rpmEl.innerHTML = (rpm / 1000).toFixed(1) + '<span class="hud-unit">k</span>';
+        }
+        if (gearEl) {
+            gearEl.textContent = gear === 0 ? 'N' : gear === -1 ? 'R' : gear;
+        }
         if (driftEl) {
             driftEl.textContent = Math.round(driftAngle) + '°';
             // Color-code drift angle by grade
             let driftColor = '#ff6b35';
-            if (driftAngle > 45) driftColor = '#ff00ff';
-            else if (driftAngle > 35) driftColor = '#ff4400';
-            else if (driftAngle > 25) driftColor = '#ffaa00';
-            else if (driftAngle > 15) driftColor = '#ffff00';
-            else if (driftAngle > 8) driftColor = '#00ff88';
-            else driftColor = '#888';
+            if (driftAngle > 45) {
+                driftColor = '#ff00ff';
+            } else if (driftAngle > 35) {
+                driftColor = '#ff4400';
+            } else if (driftAngle > 25) {
+                driftColor = '#ffaa00';
+            } else if (driftAngle > 15) {
+                driftColor = '#ffff00';
+            } else if (driftAngle > 8) {
+                driftColor = '#00ff88';
+            } else {
+                driftColor = '#888';
+            }
             driftEl.style.color = driftColor;
         }
-        if (scoreEl) scoreEl.textContent = this.score;
+        if (scoreEl) {
+            scoreEl.textContent = this.score;
+        }
 
         // Lap timer
         const lapEl = document.getElementById('lap-time');
-        if (lapEl) lapEl.textContent = (this.lapTime / 1000).toFixed(2) + 's';
+        if (lapEl) {
+            lapEl.textContent = (this.lapTime / 1000).toFixed(2) + 's';
+        }
 
         // Cone counter
         const coneEl = document.getElementById('cone-count');
-        if (coneEl) coneEl.textContent = this.conesHit;
+        if (coneEl) {
+            coneEl.textContent = this.conesHit;
+        }
 
         // Combo multiplier
         const comboEl = document.getElementById('combo-value');
-        if (comboEl) comboEl.textContent = this.comboMultiplier.toFixed(1) + 'x';
+        if (comboEl) {
+            comboEl.textContent = this.comboMultiplier.toFixed(1) + 'x';
+        }
 
         // Boost pressure gauge (turbo cars only)
         const boostPanel = document.getElementById('boost-panel');
@@ -1708,11 +1980,17 @@ export class Game {
         // Update drift grade
         if (this.ui && this.ui.updateDriftGrade) {
             let grade = 'E';
-            if (driftAngle > 45) grade = 'S';
-            else if (driftAngle > 35) grade = 'A';
-            else if (driftAngle > 25) grade = 'B';
-            else if (driftAngle > 15) grade = 'C';
-            else if (driftAngle > 8) grade = 'D';
+            if (driftAngle > 45) {
+                grade = 'S';
+            } else if (driftAngle > 35) {
+                grade = 'A';
+            } else if (driftAngle > 25) {
+                grade = 'B';
+            } else if (driftAngle > 15) {
+                grade = 'C';
+            } else if (driftAngle > 8) {
+                grade = 'D';
+            }
             this.ui.updateDriftGrade(grade, driftAngle);
         }
 
@@ -1760,44 +2038,53 @@ export class Game {
         if (!this.gBufferTargets) {
             this._createGBufferTargets();
         }
-        
+
         if (!this.gBufferMaterial) {
             this._createGBufferMaterial();
         }
-        
+
         // Render scene with G-Buffer material
         this.scene.overrideMaterial = this.gBufferMaterial;
         this.renderer.setRenderTarget(this.gBufferTargets.color);
         this.renderer.clear();
         this.renderer.render(this.scene, this.camera);
-        
+
         // Also render depth, normal, metalness, roughness to separate targets
         // For simplicity, we pack them in the G-Buffer material
         this.scene.overrideMaterial = null;
     }
-    
+
     _createGBufferTargets() {
         const width = this.renderer.domElement.width;
         const height = this.renderer.domElement.height;
-        
+
         const params = {
             minFilter: THREE.LinearFilter,
             magFilter: THREE.LinearFilter,
             format: THREE.RGBAFormat,
             type: THREE.HalfFloatType,
             depthBuffer: true,
-            stencilBuffer: false
+            stencilBuffer: false,
         };
-        
+
         this.gBufferTargets = {
             color: new THREE.WebGLRenderTarget(width, height, params),
-            depth: new THREE.WebGLRenderTarget(width, height, { ...params, format: THREE.DepthFormat }),
+            depth: new THREE.WebGLRenderTarget(width, height, {
+                ...params,
+                format: THREE.DepthFormat,
+            }),
             normal: new THREE.WebGLRenderTarget(width, height, params),
-            metalness: new THREE.WebGLRenderTarget(width, height, { ...params, format: THREE.RedFormat }),
-            roughness: new THREE.WebGLRenderTarget(width, height, { ...params, format: THREE.RedFormat })
+            metalness: new THREE.WebGLRenderTarget(width, height, {
+                ...params,
+                format: THREE.RedFormat,
+            }),
+            roughness: new THREE.WebGLRenderTarget(width, height, {
+                ...params,
+                format: THREE.RedFormat,
+            }),
         };
     }
-    
+
     _createGBufferMaterial() {
         this.gBufferMaterial = new THREE.ShaderMaterial({
             vertexShader: `
@@ -1839,19 +2126,21 @@ export class Game {
                 }
             `,
             uniforms: {
-                cameraPosition: { value: new THREE.Vector3() }
-            }
+                cameraPosition: { value: new THREE.Vector3() },
+            },
         });
     }
-    
+
     _renderSSR() {
-        if (!this.ssr) return;
-        
+        if (!this.ssr) {
+            return;
+        }
+
         // Update camera position for G-Buffer material
         if (this.gBufferMaterial) {
             this.gBufferMaterial.uniforms.cameraPosition.value.copy(this.camera.position);
         }
-        
+
         // For now, use a simplified approach - render SSR using the color buffer as input
         // Full G-Buffer implementation would require WebGL 2 MRT
         const gBuffer = {
@@ -1859,12 +2148,12 @@ export class Game {
             depth: null, // Would come from depth prepass
             normal: null,
             metalness: null,
-            roughness: null
+            roughness: null,
         };
-        
+
         // Render SSR
         this.ssr.render(gBuffer, null);
-        
+
         // Apply SSR result to scene (would need a combine pass)
         // For now, SSR is rendered but not composited - needs integration with post-processing
     }
@@ -1906,7 +2195,9 @@ export class Game {
     }
 
     updateRubberMarks() {
-        if (!this.tireMarksRenderer || !this.physics) return;
+        if (!this.tireMarksRenderer || !this.physics) {
+            return;
+        }
 
         const marks = this.physics.drainRubberMarks
             ? this.physics.drainRubberMarks()
@@ -1914,9 +2205,15 @@ export class Game {
 
         marks.forEach(mark => {
             this.tireMarksRenderer.addMark(
-                mark.x, mark.z, mark.angle || 0,
-                mark.intensity, mark.color, 0.18, mark.temp,
-                mark.prevX ?? null, mark.prevZ ?? null
+                mark.x,
+                mark.z,
+                mark.angle || 0,
+                mark.intensity,
+                mark.color,
+                0.18,
+                mark.temp,
+                mark.prevX ?? null,
+                mark.prevZ ?? null
             );
         });
 
@@ -1947,16 +2244,22 @@ export class Game {
             maxSpeed: 0,
             totalDriftDistance: 0,
             driftDuration: 0,
-            lastDriftStart: 0
+            lastDriftStart: 0,
         };
 
-        if (this.audio) this.audio.init();
-        if (this.telemetry) this.telemetry.start();
+        if (this.audio) {
+            this.audio.init();
+        }
+        if (this.telemetry) {
+            this.telemetry.start();
+        }
     }
 
     endSession() {
         this.sessionActive = false;
-        if (this.telemetry) this.telemetry.stop();
+        if (this.telemetry) {
+            this.telemetry.stop();
+        }
 
         if (this.career) {
             const driftDistance = this.physics.getVehicle()?.getSpeedKmh() * 0.1 || 0;
@@ -1972,7 +2275,9 @@ export class Game {
     }
 
     addDriftPoints(angle, speed, delta = 0.016) {
-        if (!Number.isFinite(angle) || !Number.isFinite(speed)) return;
+        if (!Number.isFinite(angle) || !Number.isFinite(speed)) {
+            return;
+        }
         const clampedAngle = Math.min(Math.max(angle, 0), 85);
         const clampedSpeed = Math.min(Math.max(speed, 0), 260);
         const dt = Math.min(Math.max(delta, 0.001), 0.1);
@@ -2010,20 +2315,50 @@ export class Game {
     }
 
     dispose() {
-        if (this.eccPostProcessing) this.eccPostProcessing.dispose();
-        if (this.postProcessing) this.postProcessing.dispose();
-        if (this.particles) this.particles.dispose();
-        if (this.weather) this.weather.dispose();
-        if (this.audio) this.audio.dispose();
-        if (this.renderer) this.renderer.dispose();
-        if (this.lensFlare) this.lensFlare.dispose();
-        if (this.volumetricLight) this.volumetricLight.dispose();
-        if (this.rainOnLens) this.rainOnLens.dispose();
-        if (this.autoExposure) this.autoExposure.dispose();
-        if (this.ssr) this.ssr.dispose();
-        if (this.snow) this.snow.dispose();
-        if (this.trackside) this.trackside.dispose();
-        if (this.puddles) this.puddles.dispose();
-        if (this.clouds) this.clouds.dispose();
+        if (this.eccPostProcessing) {
+            this.eccPostProcessing.dispose();
+        }
+        if (this.postProcessing) {
+            this.postProcessing.dispose();
+        }
+        if (this.particles) {
+            this.particles.dispose();
+        }
+        if (this.weather) {
+            this.weather.dispose();
+        }
+        if (this.audio) {
+            this.audio.dispose();
+        }
+        if (this.renderer) {
+            this.renderer.dispose();
+        }
+        if (this.lensFlare) {
+            this.lensFlare.dispose();
+        }
+        if (this.volumetricLight) {
+            this.volumetricLight.dispose();
+        }
+        if (this.rainOnLens) {
+            this.rainOnLens.dispose();
+        }
+        if (this.autoExposure) {
+            this.autoExposure.dispose();
+        }
+        if (this.ssr) {
+            this.ssr.dispose();
+        }
+        if (this.snow) {
+            this.snow.dispose();
+        }
+        if (this.trackside) {
+            this.trackside.dispose();
+        }
+        if (this.puddles) {
+            this.puddles.dispose();
+        }
+        if (this.clouds) {
+            this.clouds.dispose();
+        }
     }
 }

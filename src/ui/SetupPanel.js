@@ -29,7 +29,7 @@ export class SetupPanel {
             flex-direction: column;
             font-family: 'Courier New', monospace;
         `;
-        
+
         this.panel.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid rgba(255,107,53,0.3); background: rgba(10,10,15,0.95);">
                 <h2 style="color: #ff6b35; font-size: 1.5rem;">CAR SETUP</h2>
@@ -67,9 +67,9 @@ export class SetupPanel {
                 </div>
             </div>
         `;
-        
+
         document.body.appendChild(this.panel);
-        
+
         // Add styles
         const style = document.createElement('style');
         style.textContent = `
@@ -146,10 +146,18 @@ export class SetupPanel {
         this.panel.querySelector('#setup-close').addEventListener('click', () => this.hide());
         this.panel.querySelector('#setup-cancel').addEventListener('click', () => this.cancel());
         this.panel.querySelector('#setup-apply').addEventListener('click', () => this.apply());
-        this.panel.querySelector('#setup-reset').addEventListener('click', () => this.resetToDefault());
-        this.panel.querySelector('#setup-presets').addEventListener('click', () => this.showPresets());
-        this.panel.querySelector('#setup-export').addEventListener('click', () => this.exportSetup());
-        this.panel.querySelector('#setup-import').addEventListener('click', () => this.importSetup());
+        this.panel
+            .querySelector('#setup-reset')
+            .addEventListener('click', () => this.resetToDefault());
+        this.panel
+            .querySelector('#setup-presets')
+            .addEventListener('click', () => this.showPresets());
+        this.panel
+            .querySelector('#setup-export')
+            .addEventListener('click', () => this.exportSetup());
+        this.panel
+            .querySelector('#setup-import')
+            .addEventListener('click', () => this.importSetup());
     }
 
     show(carId) {
@@ -183,13 +191,13 @@ export class SetupPanel {
         this.originalSetup = JSON.parse(JSON.stringify(this.setup));
         this.changed = false;
         this.updateBalanceScore();
-        
+
         // Save to localStorage
         const car = this.game.cars.getCurrentCar();
         if (car) {
             localStorage.setItem(`driftGame_setup_${car.id}`, JSON.stringify(this.setup));
         }
-        
+
         this.hide();
         this.game.ui.showDriftMessage('Setup Applied!', 0, 'success');
     }
@@ -222,45 +230,56 @@ export class SetupPanel {
             gearbox: () => this.renderGearboxTab(),
             brakes: () => this.renderBrakesTab(),
             tires: () => this.renderTiresTab(),
-            advanced: () => this.renderAdvancedTab()
+            advanced: () => this.renderAdvancedTab(),
         };
-        
+
         content.innerHTML = renderers[this.currentTab] ? renderers[this.currentTab]() : '';
         this.bindFieldInputs();
     }
 
     bindFieldInputs() {
         this.panel.querySelectorAll('.setup-field input, .setup-field select').forEach(input => {
-            input.addEventListener('input', (e) => this.onFieldChange(e));
-            input.addEventListener('change', (e) => this.onFieldChange(e));
+            input.addEventListener('input', e => this.onFieldChange(e));
+            input.addEventListener('change', e => this.onFieldChange(e));
         });
     }
 
     onFieldChange(e) {
         const field = e.target.dataset.field;
         const section = e.target.dataset.section;
-        let value = e.target.type === 'checkbox' ? e.target.checked : 
-                    e.target.type === 'number' ? parseFloat(e.target.value) : e.target.value;
-        
-        if (isNaN(value)) return;
-        
+        const value =
+            e.target.type === 'checkbox'
+                ? e.target.checked
+                : e.target.type === 'number'
+                  ? parseFloat(e.target.value)
+                  : e.target.value;
+
+        if (isNaN(value)) {
+            return;
+        }
+
         this.setup[field] = value;
         this.changed = true;
         this.updateFieldDisplay(field, value);
         this.updateBalanceScore();
-        
+
         // Update paired field if dual
         const paired = e.target.dataset.paired;
         if (paired) {
             const pairedInput = this.panel.querySelector(`[data-field="${paired}"]`);
-            if (pairedInput) pairedInput.value = value;
+            if (pairedInput) {
+                pairedInput.value = value;
+            }
         }
     }
 
     updateFieldDisplay(field, value) {
         const display = this.panel.querySelector(`[data-display="${field}"]`);
         if (display) {
-            display.textContent = typeof value === 'number' ? value.toFixed(field.includes('Spring') || field.includes('Damper') ? 0 : 2) : value;
+            display.textContent =
+                typeof value === 'number'
+                    ? value.toFixed(field.includes('Spring') || field.includes('Damper') ? 0 : 2)
+                    : value;
         }
     }
 
@@ -279,15 +298,21 @@ export class SetupPanel {
         const scoreEl = this.panel.querySelector('#balance-score');
         if (scoreEl) {
             scoreEl.textContent = score;
-            if (score >= 80) scoreEl.style.color = '#00cc00';
-            else if (score >= 60) scoreEl.style.color = '#ffcc00';
-            else scoreEl.style.color = '#ff4444';
+            if (score >= 80) {
+                scoreEl.style.color = '#00cc00';
+            } else if (score >= 60) {
+                scoreEl.style.color = '#ffcc00';
+            } else {
+                scoreEl.style.color = '#ff4444';
+            }
         }
-        
+
         // Show changed indicator on apply button
         const applyBtn = this.panel.querySelector('#setup-apply');
         if (applyBtn) {
-            applyBtn.innerHTML = this.changed ? 'Apply & Save <span class="changed-indicator">● CHANGED</span>' : 'Apply & Save';
+            applyBtn.innerHTML = this.changed
+                ? 'Apply & Save <span class="changed-indicator">● CHANGED</span>'
+                : 'Apply & Save';
         }
     }
 
@@ -503,7 +528,7 @@ export class SetupPanel {
                 </div>
             `;
         });
-        
+
         return `
             <div class="setup-section">
                 <h3>Gear Ratios</h3>
@@ -550,8 +575,13 @@ export class SetupPanel {
     renderTiresTab() {
         const s = this.setup;
         const compounds = ['soft', 'medium', 'hard', 'wet', 'drift', 'semiSlick'];
-        let options = compounds.map(c => `<option value="${c}" ${s.tireCompound === c ? 'selected' : ''}>${c.charAt(0).toUpperCase() + c.slice(1)}</option>`).join('');
-        
+        const options = compounds
+            .map(
+                c =>
+                    `<option value="${c}" ${s.tireCompound === c ? 'selected' : ''}>${c.charAt(0).toUpperCase() + c.slice(1)}</option>`
+            )
+            .join('');
+
         return `
             <div class="setup-section">
                 <h3>Tire Compound & Pressure</h3>
@@ -677,17 +707,21 @@ export class SetupPanel {
             modal.id = 'preset-modal';
             modal.className = 'preset-modal';
             document.body.appendChild(modal);
-            
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) modal.style.display = 'none';
+
+            modal.addEventListener('click', e => {
+                if (e.target === modal) {
+                    modal.style.display = 'none';
+                }
             });
         }
-        
+
         const presets = this.setupManager.getPresets();
         modal.innerHTML = `
             <h3>Setup Presets</h3>
             <div class="preset-list">
-                ${presets.map(p => `
+                ${presets
+                    .map(
+                        p => `
                     <div class="preset-item" data-preset="${p.id}">
                         <div>
                             <div class="name">${p.name}</div>
@@ -695,10 +729,12 @@ export class SetupPanel {
                         </div>
                         <button class="setup-btn" style="padding: 6px 12px; font-size: 0.8rem;">Load</button>
                     </div>
-                `).join('')}
+                `
+                    )
+                    .join('')}
             </div>
         `;
-        
+
         modal.querySelectorAll('.preset-item').forEach(item => {
             item.addEventListener('click', () => {
                 this.setupManager.applyPreset(this.carId, item.dataset.preset);
@@ -709,7 +745,7 @@ export class SetupPanel {
                 modal.style.display = 'none';
             });
         });
-        
+
         modal.style.display = 'block';
     }
 

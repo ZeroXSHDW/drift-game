@@ -13,7 +13,7 @@ export class PerformanceManager {
             instancingEnabled: options.instancingEnabled !== false,
             maxCones: options.maxCones || 200,
             quality: options.quality || 'high', // low, medium, high, ultra
-            ...options
+            ...options,
         };
 
         this.lodObjects = [];
@@ -24,7 +24,9 @@ export class PerformanceManager {
     }
 
     registerLOD(object, levels) {
-        if (!this.options.lodEnabled) return;
+        if (!this.options.lodEnabled) {
+            return;
+        }
         const lod = new THREE.LOD();
         levels.forEach(({ mesh, distance }) => {
             lod.addLevel(mesh, distance);
@@ -36,7 +38,9 @@ export class PerformanceManager {
     }
 
     createInstancedCones(count, geometry, material, colors) {
-        if (!this.options.instancingEnabled) return null;
+        if (!this.options.instancingEnabled) {
+            return null;
+        }
         const instanced = new THREE.InstancedMesh(geometry, material, count);
         const dummy = new THREE.Object3D();
         const color = new THREE.Color();
@@ -44,11 +48,7 @@ export class PerformanceManager {
         for (let i = 0; i < count; i++) {
             const type = i % colors.length;
             color.setHex(colors[type]);
-            dummy.position.set(
-                (Math.random() - 0.5) * 200,
-                0.4,
-                (Math.random() - 0.5) * 200
-            );
+            dummy.position.set((Math.random() - 0.5) * 200, 0.4, (Math.random() - 0.5) * 200);
             dummy.rotation.y = Math.random() * Math.PI;
             dummy.scale.setScalar(0.8 + Math.random() * 0.4);
             dummy.updateMatrix();
@@ -64,12 +64,16 @@ export class PerformanceManager {
     }
 
     updateInstancedCones(cones, instancedMesh) {
-        if (!instancedMesh) return;
+        if (!instancedMesh) {
+            return;
+        }
         const dummy = new THREE.Object3D();
         const color = new THREE.Color();
 
         cones.forEach((cone, i) => {
-            if (i >= instancedMesh.count) return;
+            if (i >= instancedMesh.count) {
+                return;
+            }
             if (cone.hit) {
                 dummy.position.set(0, -1000, 0);
             } else {
@@ -79,8 +83,8 @@ export class PerformanceManager {
             dummy.updateMatrix();
             instancedMesh.setMatrixAt(i, dummy.matrix);
 
-            const typeColor = cone.type === 'apex' ? 0xffff00 :
-                             cone.type === 'transition' ? 0x00ff88 : 0xff6600;
+            const typeColor =
+                cone.type === 'apex' ? 0xffff00 : cone.type === 'transition' ? 0x00ff88 : 0xff6600;
             color.setHex(typeColor);
             instancedMesh.setColorAt(i, color);
         });
@@ -103,7 +107,9 @@ export class PerformanceManager {
     }
 
     adjustQuality() {
-        if (!this.autoQuality) return;
+        if (!this.autoQuality) {
+            return;
+        }
         const pixelRatio = this.renderer.getPixelRatio();
         let newRatio = pixelRatio;
 
@@ -123,22 +129,29 @@ export class PerformanceManager {
     }
 
     setQuality(quality) {
-        if (!this.renderer) return;
+        if (!this.renderer) {
+            return;
+        }
         this.options.quality = quality;
         this.autoQuality = false;
         const ratio = { low: 0.75, medium: 1, high: 1.5, ultra: 2 }[quality] || 1;
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio * ratio, 2));
         this.renderer.shadowMap.enabled = quality !== 'low';
-        this.renderer.shadowMap.type = quality === 'ultra' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+        this.renderer.shadowMap.type =
+            quality === 'ultra' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     }
 
     dispose() {
         this.lodObjects.forEach(lod => {
-            if (lod.parent) lod.parent.remove(lod);
+            if (lod.parent) {
+                lod.parent.remove(lod);
+            }
         });
         this.lodObjects = [];
         this.instancedMeshes.forEach(mesh => {
-            if (mesh.parent) mesh.parent.remove(mesh);
+            if (mesh.parent) {
+                mesh.parent.remove(mesh);
+            }
             mesh.geometry.dispose();
             mesh.material.dispose();
         });

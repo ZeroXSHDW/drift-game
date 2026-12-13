@@ -6,7 +6,7 @@ export const ChromaticAberrationShader = {
         tDiffuse: { value: null },
         offset: { value: 0.0015 },
         radialOffset: { value: 0.0008 },
-        aspect: { value: 1.0 }
+        aspect: { value: 1.0 },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -39,7 +39,7 @@ export const ChromaticAberrationShader = {
             
             gl_FragColor = vec4(r, g, b, 1.0);
         }
-    `
+    `,
 };
 
 // ECC Motion Blur Shader - velocity-based motion blur
@@ -50,7 +50,7 @@ export const MotionBlurShader = {
         intensity: { value: 0.5 },
         samples: { value: 16 },
         shutterAngle: { value: 180.0 },
-        cameraVelocity: { value: new THREE.Vector2(0.0, 0.0) }
+        cameraVelocity: { value: new THREE.Vector2(0.0, 0.0) },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -106,7 +106,7 @@ export const MotionBlurShader = {
             
             gl_FragColor = color;
         }
-    `
+    `,
 };
 
 // ECC Color Grade / LUT Shader - cinematic color grading
@@ -131,7 +131,7 @@ export const ColorGradeShader = {
         // Vignette
         vignetteAmount: { value: 0.0 },
         vignetteRadius: { value: 1.0 },
-        vignetteFeather: { value: 0.5 }
+        vignetteFeather: { value: 0.5 },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -252,7 +252,7 @@ export const ColorGradeShader = {
             // OutputPass applies renderer tone mapping & linear->sRGB encoding downstream
             gl_FragColor = vec4(max(color, vec3(0.0)), texel.a);
         }
-    `
+    `,
 };
 
 // ECC Bloom Composite Shader - combine bloom with scene
@@ -263,7 +263,7 @@ export const BloomCompositeShader = {
         bloomStrength: { value: 1.2 },
         bloomThreshold: { value: 0.85 },
         bloomKnee: { value: 0.1 },
-        bloomTint: { value: new THREE.Vector3(1.0, 0.95, 0.9) }
+        bloomTint: { value: new THREE.Vector3(1.0, 0.95, 0.9) },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -297,7 +297,7 @@ export const BloomCompositeShader = {
             
             gl_FragColor = vec4(result, scene.a);
         }
-    `
+    `,
 };
 
 // ECC Vignette Shader - dark corners for cinematic look
@@ -308,7 +308,7 @@ export const VignetteShader = {
         radius: { value: 1.2 },
         feather: { value: 1.0 },
         shape: { value: 1.0 }, // 0 = round, 1 = rectangular
-        color: { value: new THREE.Vector3(0.0, 0.0, 0.0) }
+        color: { value: new THREE.Vector3(0.0, 0.0, 0.0) },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -344,7 +344,7 @@ export const VignetteShader = {
             
             gl_FragColor = texColor;
         }
-    `
+    `,
 };
 
 // ECC Film Grain Shader - analog film texture
@@ -355,7 +355,7 @@ export const FilmGrainShader = {
         size: { value: 1.0 },
         time: { value: 0.0 },
         grainType: { value: 0 }, // 0 = simple, 1 = colored, 2 = halftone
-        temporalJitter: { value: 0.5 }
+        temporalJitter: { value: 0.5 },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -420,7 +420,7 @@ export const FilmGrainShader = {
             
             gl_FragColor = color;
         }
-    `
+    `,
 };
 
 // ECC Volumetric Fog Shader - atmospheric scattering and light rays
@@ -442,7 +442,7 @@ export const VolumetricFogShader = {
         sunDirection: { value: new THREE.Vector3(0.5, 0.7, 0.3) },
         sunIntensity: { value: 1.0 },
         mieScattering: { value: 0.005 },
-        rayleighScattering: { value: 0.003 }
+        rayleighScattering: { value: 0.003 },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -583,7 +583,7 @@ export const VolumetricFogShader = {
             
             gl_FragColor = vec4(finalColor, sceneColor.a);
         }
-    `
+    `,
 };
 
 // ECC Depth of Field Shader - selective focus
@@ -598,7 +598,7 @@ export const DepthOfFieldShader = {
         bokehShape: { value: 0.0 }, // 0 = circular, 1 = hexagonal
         maxBlur: { value: 0.02 },
         nearBlurMax: { value: 0.015 },
-        farBlurMax: { value: 0.02 }
+        farBlurMax: { value: 0.02 },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -695,7 +695,7 @@ export const DepthOfFieldShader = {
             
             gl_FragColor = color;
         }
-    `
+    `,
 };
 
 // ECC Lens Flare Shader - anamorphic lens flares for bright lights
@@ -710,7 +710,7 @@ export const LensFlareShader = {
         threshold: { value: 0.9 },
         ghostCount: { value: 8 },
         anamorphicRatio: { value: 2.39 },
-        flareTint: { value: new THREE.Vector3(1.0, 0.8, 0.5) }
+        flareTint: { value: new THREE.Vector3(1.0, 0.8, 0.5) },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -788,7 +788,7 @@ export const LensFlareShader = {
             vec3 finalColor = scene.rgb + flareColor;
             gl_FragColor = vec4(finalColor, scene.a);
         }
-    `
+    `,
 };
 
 // ECC Screen Space Reflections Shader
@@ -805,7 +805,7 @@ export const SSRShader = {
         thickness: { value: 0.5 },
         maxSteps: { value: 32 },
         fadeDistance: { value: 50.0 },
-        fresnel: { value: 0.025 }
+        fresnel: { value: 0.025 },
     },
     vertexShader: `
         varying vec2 vUv;
@@ -912,5 +912,5 @@ export const SSRShader = {
             
             gl_FragColor = vec4(finalColor, scene.a);
         }
-    `
+    `,
 };

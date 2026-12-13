@@ -1,15 +1,15 @@
 // Physics World with Advanced Vehicle Dynamics
 import * as THREE from 'three';
-import { 
-    PacejkaTireModel, 
+import {
+    PacejkaTireModel,
     EnhancedPacejkaTire,
-    SuspensionSystem, 
+    SuspensionSystem,
     Differential,
     AeroModel,
     ChassisFlexModel,
     DrivelineComplianceModel,
     BrakeSystem,
-    SteeringSystem
+    SteeringSystem,
 } from './AdvancedPhysics.js';
 import { TireCompoundManager, TirePressureModel } from './TireCompounds.js';
 import { TrackSurfaceManager } from '../tracks/TrackSurfaceManager.js';
@@ -32,12 +32,12 @@ export class PhysicsWorld {
         this.vehicle = null;
         this.groundBody = null;
         this.coneBodies = [];
-        this.timeStep = 1/60;
+        this.timeStep = 1 / 60;
         this.maxSubSteps = 3;
-        
+
         // Track surface manager
         this.trackSurfaceManager = new TrackSurfaceManager();
-        
+
         // Surface properties (legacy fallback)
         this.surfaceGrip = 1.0;
         this.surfaceType = 'asphalt';
@@ -52,17 +52,17 @@ export class PhysicsWorld {
         this.tireCompounds = new TireCompoundManager();
         this.tirePressureModel = new TirePressureModel();
     }
-    
+
     async init(trackId = 'drift_course_1') {
         this.trackSurfaceManager.init(trackId);
         this.setupWorld();
         this.createGround();
     }
-    
+
     setupWorld() {
         this.bodies = [];
         this.gravity = new THREE.Vector3(0, -9.81, 0);
-        
+
         // Surface definitions
         this.surfaces = {
             asphalt: { grip: 1.0, damping: 0.9, rollingResistance: 0.015 },
@@ -72,18 +72,18 @@ export class PhysicsWorld {
             grass: { grip: 0.25, damping: 0.5, rollingResistance: 0.08 },
             dirt: { grip: 0.35, damping: 0.6, rollingResistance: 0.06 },
             kerb: { grip: 0.8, damping: 0.6, rollingResistance: 0.03 },
-            ice: { grip: 0.08, damping: 0.99, rollingResistance: 0.005 }
+            ice: { grip: 0.08, damping: 0.99, rollingResistance: 0.005 },
         };
 
         // Surface map - variable grip across the track (racing line vs off-line)
         this.surfaceMap = new Map();
         this.racingLineWidth = 8;
-        
+
         // Rubber buildup on racing line (improves grip over time)
         this.rubberBuildup = 0;
         this.maxRubberBuildup = 0.3;
     }
-    
+
     createGround() {
         this.groundBody = {
             type: 'static',
@@ -91,10 +91,10 @@ export class PhysicsWorld {
             quaternion: new THREE.Quaternion(),
             mass: 0,
             friction: 0.8,
-            restitution: 0.1
+            restitution: 0.1,
         };
     }
-    
+
     createVehicle(carSpecs) {
         this.vehicle = new AdvancedVehiclePhysics(carSpecs, this, this.tireCompounds);
         if (this.trackEvolution) {
@@ -109,7 +109,7 @@ export class PhysicsWorld {
             this.vehicle.trackEvolution = trackEvolution;
         }
     }
-    
+
     update(rawDelta) {
         const delta = Math.min(Math.max(rawDelta || 0.016, 0.0005), 0.35);
         const subSteps = Math.max(1, Math.ceil(delta / 0.02));
@@ -120,12 +120,12 @@ export class PhysicsWorld {
             }
             this.depositRubberMarks(delta);
         }
-        
+
         this.coneBodies.forEach(cone => {
             if (cone.dynamic) {
                 cone.velocity.y += this.gravity.y * delta;
                 cone.position.addScaledVector(cone.velocity, delta);
-                
+
                 if (cone.position.y <= 0.5) {
                     cone.position.y = 0.5;
                     cone.velocity.y *= -0.3;
@@ -134,7 +134,7 @@ export class PhysicsWorld {
                 }
             }
         });
-        
+
         // Update track rubber buildup
         this.updateRubberBuildup(delta);
 
@@ -142,13 +142,14 @@ export class PhysicsWorld {
         const now = Date.now();
         this.rubberMarks = this.rubberMarks.filter(m => now - m.time < m.life * 1000);
     }
-    
+
     updateRubberBuildup(delta) {
         // Simulate rubber deposition on racing line
         if (this.vehicle) {
             const pos = this.vehicle.position;
             const speed = this.vehicle.velocity.length();
-            if (speed > 20) { // Only at speed
+            if (speed > 20) {
+                // Only at speed
                 this.rubberBuildup = Math.min(1.0, this.rubberBuildup + delta * 0.001);
             }
         }
@@ -156,7 +157,9 @@ export class PhysicsWorld {
 
     depositRubberMarks(delta) {
         const vehicle = this.vehicle;
-        if (!vehicle || !vehicle.position || !vehicle.quaternion) return;
+        if (!vehicle || !vehicle.position || !vehicle.quaternion) {
+            return;
+        }
 
         const speed = vehicle.getSpeedKmh();
         const driftAngle = Math.abs(vehicle.getDriftAngle());
@@ -164,7 +167,9 @@ export class PhysicsWorld {
             Math.abs(vehicle.wheels?.rl?.slipRatio || 0),
             Math.abs(vehicle.wheels?.rr?.slipRatio || 0)
         );
-        const shouldMark = (speed > 18 && (vehicle.isDrifting || driftAngle > 11 || vehicle.handbrake)) || (rearSpin > 0.42 && vehicle.throttle > 0.5);
+        const shouldMark =
+            (speed > 18 && (vehicle.isDrifting || driftAngle > 11 || vehicle.handbrake)) ||
+            (rearSpin > 0.42 && vehicle.throttle > 0.5);
 
         if (!this._prevWheelMark) {
             this._prevWheelMark = { rl: null, rr: null };
@@ -178,12 +183,15 @@ export class PhysicsWorld {
 
         const rearOffsets = {
             rl: new THREE.Vector3(-0.88, 0, -1.34),
-            rr: new THREE.Vector3(0.88, 0, -1.34)
+            rr: new THREE.Vector3(0.88, 0, -1.34),
         };
         const intensity = Math.min(1.0, Math.max(0.35, (driftAngle / 45) * 0.8 + rearSpin * 0.35));
 
         ['rl', 'rr'].forEach(key => {
-            const worldWheel = rearOffsets[key].clone().applyQuaternion(vehicle.quaternion).add(vehicle.position);
+            const worldWheel = rearOffsets[key]
+                .clone()
+                .applyQuaternion(vehicle.quaternion)
+                .add(vehicle.position);
             const prev = this._prevWheelMark[key];
             if (prev) {
                 const segDist = Math.hypot(worldWheel.x - prev.x, worldWheel.z - prev.z);
@@ -197,7 +205,7 @@ export class PhysicsWorld {
                         angle: Math.atan2(worldWheel.x - prev.x, worldWheel.z - prev.z),
                         intensity,
                         color: 0x090a0d,
-                        temp: wheelTemp
+                        temp: wheelTemp,
                     });
                     this._prevWheelMark[key] = { x: worldWheel.x, z: worldWheel.z };
                 } else if (segDist > 4.2) {
@@ -214,48 +222,52 @@ export class PhysicsWorld {
     }
 
     drainRubberMarks() {
-        if (this.rubberMarks.length === 0) return [];
+        if (this.rubberMarks.length === 0) {
+            return [];
+        }
         return this.rubberMarks.splice(0, this.rubberMarks.length);
     }
 
     getRubberMarks() {
         return this.rubberMarks;
     }
-    
+
     addCone(cone) {
         this.coneBodies.push(cone);
     }
-    
+
     removeCone(cone) {
         const index = this.coneBodies.indexOf(cone);
-        if (index > -1) this.coneBodies.splice(index, 1);
+        if (index > -1) {
+            this.coneBodies.splice(index, 1);
+        }
     }
-    
+
     getVehicle() {
         return this.vehicle;
     }
-    
+
     raycast(origin, direction, distance = 100) {
         if (direction.y < 0) {
             const t = -origin.y / direction.y;
             if (t > 0 && t < distance) {
                 const point = origin.clone().addScaledVector(direction, t);
-                
+
                 // Determine surface type at point
                 const surface = this.getSurfaceAt(point);
-                
+
                 return {
                     hit: true,
                     point: point,
                     normal: new THREE.Vector3(0, 1, 0),
                     distance: t,
-                    surface: surface
+                    surface: surface,
                 };
             }
         }
         return { hit: false };
     }
-    
+
     getSurfaceAt(point) {
         // Check surface map for variable grip (racing line vs off-line)
         const key = `${Math.round(point.x / 2)},${Math.round(point.z / 2)}`;
@@ -278,17 +290,23 @@ export class PhysicsWorld {
             const surface = this.trackSurfaceManager.getSurfaceAtPosition(x, z);
             const isWet = this.weather?.getWetness?.() > 0.3 || false;
             const ambientTemp = this.weather?.getAmbientTemp?.() || 20;
-            let surfaceGrip = this.trackSurfaceManager.getSurfaceGrip(surface.id, isWet, ambientTemp);
+            let surfaceGrip = this.trackSurfaceManager.getSurfaceGrip(
+                surface.id,
+                isWet,
+                ambientTemp
+            );
 
             // Gradient/hairpin modifiers (touge track augmentation)
             const gradient = surface.gradient || 0;
             const isHairpin = surface.isHairpin || false;
 
             // Hairpin apex: slightly reduced grip (marbles + tighter line)
-            if (isHairpin) surfaceGrip *= 0.92;
+            if (isHairpin) {
+                surfaceGrip *= 0.92;
+            }
 
             // Slope: uphill/downhill adds rolling resistance (subtle physical gradient effect)
-            let rollingResistance = 0.01 + surface.roughness * 0.05 + Math.abs(gradient) * 0.001;
+            const rollingResistance = 0.01 + surface.roughness * 0.05 + Math.abs(gradient) * 0.001;
 
             return {
                 grip: surfaceGrip,
@@ -300,10 +318,10 @@ export class PhysicsWorld {
                 dustMultiplier: surface.dustMultiplier || 0.1,
                 wearRate: surface.wearRate || 1.0,
                 gradient,
-                isHairpin
+                isHairpin,
             };
         }
-        
+
         // Fallback to legacy surfaces
         return this.surfaces[this.surfaceType] || this.surfaces.asphalt;
     }
@@ -344,8 +362,8 @@ export class AdvancedVehiclePhysics {
     constructor(specs, world, tireCompoundManager = null) {
         this.specs = specs;
         this.world = world;
-        this.tireCompoundManager = tireCompoundManager || (world?.tireCompounds) || null;
-        
+        this.tireCompoundManager = tireCompoundManager || world?.tireCompounds || null;
+
         // Chassis state
         this.position = new THREE.Vector3(0, 1, 0);
         this.velocity = new THREE.Vector3();
@@ -354,36 +372,84 @@ export class AdvancedVehiclePhysics {
         this.euler = new THREE.Euler();
         this.forces = new THREE.Vector3();
         this.torque = 0;
-        
+
         // Wheel positions (FL, FR, RL, RR) matched to realistic JDM coupe track/wheelbase
         this.wheelPositions = {
-            fl: new THREE.Vector3(-0.90, 0.35, 1.35),
-            fr: new THREE.Vector3(0.90, 0.35, 1.35),
-            rl: new THREE.Vector3(-0.90, 0.35, -1.35),
-            rr: new THREE.Vector3(0.90, 0.35, -1.35)
+            fl: new THREE.Vector3(-0.9, 0.35, 1.35),
+            fr: new THREE.Vector3(0.9, 0.35, 1.35),
+            rl: new THREE.Vector3(-0.9, 0.35, -1.35),
+            rr: new THREE.Vector3(0.9, 0.35, -1.35),
         };
-        
+
         this.wheels = {
-            fl: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 },
-            fr: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 },
-            rl: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 },
-            rr: { rotation: 0, steering: 0, spin: 0, contact: false, load: 0, slipRatio: 0, slipAngle: 0, camber: 0, temperature: 80, wear: 0, pressure: 2.2 }
+            fl: {
+                rotation: 0,
+                steering: 0,
+                spin: 0,
+                contact: false,
+                load: 0,
+                slipRatio: 0,
+                slipAngle: 0,
+                camber: 0,
+                temperature: 80,
+                wear: 0,
+                pressure: 2.2,
+            },
+            fr: {
+                rotation: 0,
+                steering: 0,
+                spin: 0,
+                contact: false,
+                load: 0,
+                slipRatio: 0,
+                slipAngle: 0,
+                camber: 0,
+                temperature: 80,
+                wear: 0,
+                pressure: 2.2,
+            },
+            rl: {
+                rotation: 0,
+                steering: 0,
+                spin: 0,
+                contact: false,
+                load: 0,
+                slipRatio: 0,
+                slipAngle: 0,
+                camber: 0,
+                temperature: 80,
+                wear: 0,
+                pressure: 2.2,
+            },
+            rr: {
+                rotation: 0,
+                steering: 0,
+                spin: 0,
+                contact: false,
+                load: 0,
+                slipRatio: 0,
+                slipAngle: 0,
+                camber: 0,
+                temperature: 80,
+                wear: 0,
+                pressure: 2.2,
+            },
         };
-        
+
         // Tire compound
         this.currentTireCompound = 'medium';
         this.frontTirePressure = 2.2;
         this.rearTirePressure = 2.2;
-        
+
         // Track evolution (rubber buildup, marbles, groove)
         this.trackEvolution = null;
-        
+
         // Tire models (different per axle if needed)
         this.tireModels = {
             front: new PacejkaTireModel(specs.frontTire || {}),
-            rear: new PacejkaTireModel(specs.rearTire || {})
+            rear: new PacejkaTireModel(specs.rearTire || {}),
         };
-        
+
         // Suspension system
         this.suspension = new SuspensionSystem({
             wheelbase: specs.wheelbase || 2.8,
@@ -399,33 +465,34 @@ export class AdvancedVehiclePhysics {
             rearARBRate: specs.rearARBRate || 20000,
             frontCamberGain: specs.frontCamberGain || -0.5,
             rearCamberGain: specs.rearCamberGain || -0.3,
-            casterAngle: specs.casterAngle || 7.5
+            casterAngle: specs.casterAngle || 7.5,
         });
-        
+
         // Differential
         this.differential = new Differential(specs.diffType || 'lsd', {
             preload: specs.diffPreload || 50,
             rampAngleAccel: specs.diffRampAccel || 45,
             rampAngleDecel: specs.diffRampDecel || 35,
             biasRatio: specs.diffBiasRatio || 3.5,
-            viscousCoeff: specs.diffViscous || 200
+            viscousCoeff: specs.diffViscous || 200,
         });
-        
+
         // Engine/transmission
         this.engineRPM = 800;
         this.gear = 1;
         this.gearRatios = specs.gearRatios || [3.5, 2.2, 1.5, 1.1, 0.8, 0.65];
         this.finalDrive = specs.finalDrive || 3.7;
-        
+
         // Gearbox efficiency losses (per gear + final drive)
         this.gearboxEfficiency = specs.gearboxEfficiency || {
             diffEfficiency: 0.98, // Differential efficiency
             shaftLoss: 0.01, // Power loss in drivetrain shaft
             clutchLoss: 0.02, // Clutch engagement loss
-            gearMeshLoss: 0.015 // Gear mesh losses
+            gearMeshLoss: 0.015, // Gear mesh losses
         };
-        this.idealGearboxEfficiency = 1 - Object.values(this.gearboxEfficiency).reduce((a, b) => a + b, 0);
-        
+        this.idealGearboxEfficiency =
+            1 - Object.values(this.gearboxEfficiency).reduce((a, b) => a + b, 0);
+
         // Driveshaft compliance model properties
         this.drivetrainCompliance = 0.02; // Torsional compliance (radians/Nm)
         this.drivetrainInertia = 0.5; // Rotational inertia (kg*m^2)
@@ -433,7 +500,7 @@ export class AdvancedVehiclePhysics {
         this.drivetrainAngle = 0; // Current shaft twist angle (radians)
         this.inputShaftTorque = 0; // Input torque from engine to driveshaft
         this.outputShaftTorque = 0; // Output torque to differential
-        
+
         // Clutch thermal model
         this.clutchTemperature = 80; // Initial temperature (Celsius)
         this.clutchFrictionMax = 0.9;
@@ -443,14 +510,14 @@ export class AdvancedVehiclePhysics {
         this.clutchMass = 2.0; // kg
         this.clutchThermalEfficiency = 0.85; // 15% of heat lost goes to clutch
         this.clutchCooldownRate = 0.02; // °C/s when not slipping
-        
+
         // Steering
         this.steeringAngle = 0;
         this.targetSteering = 0;
         this.maxSteerAngle = Math.PI / 4;
         this.steerSpeed = 3;
         this.steeringRatio = specs.steeringRatio || 14; // degrees steering wheel per degree wheel
-        
+
         // Speed-sensitive Wisefab drift angle steering kit (up to 47° lock at drift speeds!)
         this.steerSpeedMin = 6.0;
         this.steerSpeedMax = 11.5;
@@ -460,7 +527,7 @@ export class AdvancedVehiclePhysics {
         // Steering assist (natural self-aligning caster + counter-steer assist during slides)
         this.counterSteerAssist = specs.counterSteerAssist !== false;
         this.counterSteerStrength = specs.counterSteerStrength || 0.52;
-        
+
         // Drift state
         this.isDrifting = false;
         this.driftAngle = 0;
@@ -468,37 +535,39 @@ export class AdvancedVehiclePhysics {
         this.rearSlipAngle = 0;
         this.frontSlipAngle = 0;
         this.rearSlipRatio = 0;
-        
+
         // Handbrake
         this.handbrake = false;
         this.handbrakeStrength = 1.0;
         this.handbrakeDrag = 0.95; // velocity multiplier when handbrake active
-        
+
         // Vehicle properties
         this.wheelbase = specs.wheelbase || 2.8;
         this.trackWidth = specs.trackWidth || 1.6;
         this.mass = specs.mass || 1600;
         this.cgHeight = specs.cgHeight || 0.5;
-        this.inertia = this.mass * (this.wheelbase * this.wheelbase + this.trackWidth * this.trackWidth) / 12;
-        
+        this.inertia =
+            (this.mass * (this.wheelbase * this.wheelbase + this.trackWidth * this.trackWidth)) /
+            12;
+
         // Weight transfer
         this.weightTransferSensitivity = specs.weightTransferSensitivity || 1.0;
         this.brakeDiveFactor = specs.brakeDiveFactor || 1.0;
         this.accelSquatFactor = specs.accelSquatFactor || 1.0;
         this.lateralTransferFactor = specs.lateralTransferFactor || 1.0;
-        
+
         // Aero
         this.dragCoefficient = specs.dragCoefficient || 0.32;
         this.downforceCoefficient = specs.downforceCoefficient || 0.1;
         this.frontalArea = specs.frontalArea || 2.4;
         this.aeroBalance = specs.aeroBalance || 0.5; // Front aero distribution
-        
+
         // DRS - Drag Reduction System
         this.drsFlapState = 0; // 0 = closed, 1 = open
         this.drsActivationSpeed = specs.drsActivationSpeed || 80; // km/h
         this.drsActivationRpm = specs.drsActivationRpm || 8000;
         this.drsDragReduction = specs.drsDragReduction || 0.3; // 30% drag reduction when open
-        
+
         // Ground effect map parameters
         this.groundEffectScale = specs.groundEffectScale || 2.0;
         this.groundEffectMinRideHeight = specs.groundEffectMinRideHeight || 0.05;
@@ -508,14 +577,14 @@ export class AdvancedVehiclePhysics {
         this.chassisFlex = specs.chassisFlex || 1.0; // 1.0 = rigid, lower = more flex
         this.torsionalRigidity = specs.torsionalRigidity || 20000; // Nm/deg
         this.flexAngle = 0; // Current chassis twist angle
-        
+
         // Turbo/Boost
         this.hasTurbo = specs.hasTurbo || false;
         this.boostPressure = 0;
         this.maxBoost = specs.maxBoost || 1.5;
         this.turboRPM = 0;
         this.wastegateDuty = 0;
-        
+
         // Engine specs
         this.maxPower = specs.power || 300;
         this.maxTorque = specs.torque || 500;
@@ -523,7 +592,38 @@ export class AdvancedVehiclePhysics {
         this.maxTorqueRPM = specs.maxTorqueRPM || 3000;
         this.redline = specs.redline || 7000;
         this.idleRPM = 800;
-        
+
+        // Clutch initialization (requires maxTorque)
+        this.clutchMaxTorque = this.maxTorque * 1.5; // clutch max torque capacity (Nm)
+        this.clutchCapacity = this.clutchMaxTorque; // clutch capacity (Nm)
+        this.clutchEngagementRate = 15; // how fast pedal moves toward engaged (1/s)
+        this.clutchDisengagementRate = 30; // how fast pedal moves toward disengaged (1/s)
+
+        // Clutch pedal / engagement state
+        this.clutchPedal = 1.0; // 1.0 = fully engaged, 0 = fully disengaged
+        this.clutchLocked = true;
+        this.clutchTransmittedTorque = 0;
+        this.clutchSlipSpeed = 0; // rad/s difference between engine and gearbox
+
+        // Clutch thermal model
+        this.clutchTemperature = 80; // Initial temperature (Celsius)
+        this.clutchFrictionMax = 0.9;
+        this.clutchFriction = 0.9;
+        this.clutchSlipping = false;
+        this.clutchHeatCapacity = 500; // J/°C
+        this.clutchMass = 2.0; // kg
+        this.clutchThermalEfficiency = 0.85; // 15% of heat lost goes to clutch
+        this.clutchCooldownRate = 0.02; // °C/s when not slipping
+
+        // Clutch kick / kick detection
+        this._kickTimer = 0;
+        this._kickCooldown = 0;
+        this._kickCooldownDuration = 1.0; // seconds before another kick can trigger
+        this._kickWindowDuration = 0.3; // seconds the kick window stays open
+        this._kickMinSpeed = 30; // minimum speed (km/h) for kick to trigger
+        this._kickThrottleRate = 0.4; // throttle delta threshold for kick
+        this._prevThrottle = 0;
+
         // Aero Model (advanced)
         this.aeroModel = new AeroModel({
             liftCoeff: this.downforceCoefficient,
@@ -535,36 +635,36 @@ export class AdvancedVehiclePhysics {
             drsDownforceReduction: specs.drsDownforceReduction || 0.5,
             groundEffectEnabled: specs.groundEffectEnabled || false,
             groundEffectPeak: specs.groundEffectPeak || 0.15,
-            groundEffectRange: specs.groundEffectRange || 0.1
+            groundEffectRange: specs.groundEffectRange || 0.1,
         });
-        
+
         // Chassis Flex Model
         this.chassisFlexModel = new ChassisFlexModel({
             torsionalRigidity: this.torsionalRigidity,
             bendingRigidity: specs.bendingRigidity || 15000,
-            maxTwist: specs.maxChassisTwist || 2.0
+            maxTwist: specs.maxChassisTwist || 2.0,
         });
-        
+
         // Driveline Compliance Model
         this.drivelineCompliance = new DrivelineComplianceModel({
             stiffness: specs.drivelineStiffness || 5000,
             damping: specs.drivelineDamping || 50,
-            inertia: specs.drivelineInertia || 0.5
+            inertia: specs.drivelineInertia || 0.5,
         });
-        
+
         // Brake System (advanced)
         this.brakeSystem = new BrakeSystem({
             maxPressure: specs.brakeMaxPressure || 100,
             brakeBias: this.brakeBias,
             frontRotorDiameter: specs.frontRotorDiameter || 0.34,
-            rearRotorDiameter: specs.rearRotorDiameter || 0.30,
+            rearRotorDiameter: specs.rearRotorDiameter || 0.3,
             frontPadArea: specs.frontPadArea || 0.004,
             rearPadArea: specs.rearPadArea || 0.003,
             padFriction: specs.padFriction || 0.4,
             absEnabled: specs.absEnabled !== false,
-            absSlipThreshold: specs.absSlipThreshold || 0.15
+            absSlipThreshold: specs.absSlipThreshold || 0.15,
         });
-        
+
         // Steering System (advanced)
         this.steeringSystem = new SteeringSystem({
             maxAngle: this.maxSteerAngle,
@@ -578,24 +678,24 @@ export class AdvancedVehiclePhysics {
             ffbEnabled: specs.ffbEnabled !== false,
             ffbStrength: specs.ffbStrength || 1.0,
             ffbDamping: specs.ffbDamping || 0.1,
-            ffbFriction: specs.ffbFriction || 0.05
+            ffbFriction: specs.ffbFriction || 0.05,
         });
-        
+
         // Enhanced tire models with relaxation
         this.tireModels = {
             front: new EnhancedPacejkaTire(specs.frontTire || {}),
-            rear: new EnhancedPacejkaTire(specs.rearTire || {})
+            rear: new EnhancedPacejkaTire(specs.rearTire || {}),
         };
-        
+
         // Brake system (legacy - keep for compatibility)
         this.brakeBias = specs.brakeBias || 0.65;
         this.brakePressure = [0, 0, 0, 0];
         this.brakeTemp = [20, 20, 20, 20];
         this.absActive = false;
-        
+
         // Drivetrain type
         this.drivetrain = (specs.drivetrain || 'rwd').toLowerCase(); // rwd, fwd, awd
-        this.awdSplit = specs.awdSplit || 0.70; // Rear-biased AWD torque split for GT-R / R32 driftability!
+        this.awdSplit = specs.awdSplit || 0.7; // Rear-biased AWD torque split for GT-R / R32 driftability!
 
         // Traction control OFF by default in a drifting game so rear tires break loose on throttle!
         this.tractionControlEnabled = specs.tractionControlEnabled === true;
@@ -607,17 +707,20 @@ export class AdvancedVehiclePhysics {
             position: this.position,
             quaternion: this.quaternion,
             velocity: this.velocity,
-            angularVelocity: this.angularVelocity
+            angularVelocity: this.angularVelocity,
         };
     }
-    
+
     update(rawDelta) {
         const delta = Math.min(Math.max(rawDelta || 0.016, 0.0005), 0.05);
         // A single non-finite value (bad external state, degenerate frame)
         // used to poison the suspension integration permanently because the
         // force accumulator was never cleared. Recover instead of locking up.
-        if (!Number.isFinite(this.position.x) || !Number.isFinite(this.velocity.x) ||
-            !Number.isFinite(this.quaternion.w)) {
+        if (
+            !Number.isFinite(this.position.x) ||
+            !Number.isFinite(this.velocity.x) ||
+            !Number.isFinite(this.quaternion.w)
+        ) {
             this.reset();
             return;
         }
@@ -635,7 +738,7 @@ export class AdvancedVehiclePhysics {
         this.updateDrivetrain(delta);
         this.updateBrakes(delta);
     }
-    
+
     updateAdvancedPhysics(delta) {
         // Update Aero Model
         const aeroResult = this.aeroModel.update(
@@ -644,85 +747,137 @@ export class AdvancedVehiclePhysics {
             this.suspension.rideHeight ? this.suspension.rideHeight[2] : 0.15, // rear ride height
             false // drs zone - could be track-dependent
         );
-        
+
         // Store aero results for force calculation
         this.aeroDownforce = aeroResult.downforce;
         this.aeroDrag = aeroResult.drag;
         this.aeroFrontDownforce = aeroResult.frontDownforce;
         this.aeroRearDownforce = aeroResult.rearDownforce;
         this.drsActive = aeroResult.drsActive;
-        
+
         // Update Chassis Flex
         const engineTorque = this.getEngineTorque(this.engineRPM);
         const lateralAccel = this.forces.x / this.mass;
-        const flexResult = this.chassisFlexModel.update(engineTorque * this.throttle, lateralAccel, delta);
+        const flexResult = this.chassisFlexModel.update(
+            engineTorque * this.throttle,
+            lateralAccel,
+            delta
+        );
         this.chassisTwistAngle = flexResult.twistAngle;
         this.chassisBendDisplacement = flexResult.bendDisplacement;
-        
+
         // Update Driveline Compliance
         const inputShaftTorque = engineTorque * this.throttle * (1 + this.boostPressure * 0.4);
         const outputShaftTorque = this.outputShaftTorque || 0;
-        const drivelineResult = this.drivelineCompliance.update(inputShaftTorque, outputShaftTorque, delta);
+        const drivelineResult = this.drivelineCompliance.update(
+            inputShaftTorque,
+            outputShaftTorque,
+            delta
+        );
         this.drivetrainAngle = drivelineResult.twistAngle;
         this.outputShaftTorque = drivelineResult.transmittedTorque;
-        
+
         // Update Brake System
         const wheelSpeeds = [
             this.wheels.fl.spin * 0.35,
             this.wheels.fr.spin * 0.35,
             this.wheels.rl.spin * 0.35,
-            this.wheels.rr.spin * 0.35
+            this.wheels.rr.spin * 0.35,
         ];
         const vehicleSpeed = this.velocity.length();
-        const brakeTorques = this.brakeSystem.update(delta, this.throttle, this.brake, wheelSpeeds, vehicleSpeed);
+        const brakeTorques = this.brakeSystem.update(
+            delta,
+            this.throttle,
+            this.brake,
+            wheelSpeeds,
+            vehicleSpeed
+        );
         this.brakeTorques = brakeTorques;
-        
+
         // Update Steering FFB torque without clobbering full-lock wheel steeringAngle
-        const aligningTorque = (this.wheels.fl.aligningTorque || 0) + (this.wheels.fr.aligningTorque || 0);
-        const steeringResult = this.steeringSystem.update(delta, this.steeringAngle, vehicleSpeed, aligningTorque);
+        const aligningTorque =
+            (this.wheels.fl.aligningTorque || 0) + (this.wheels.fr.aligningTorque || 0);
+        const steeringResult = this.steeringSystem.update(
+            delta,
+            this.steeringAngle,
+            vehicleSpeed,
+            aligningTorque
+        );
         this.ffbTorque = steeringResult.ffbTorque;
     }
-    
+
     processInput(delta = 0) {
         const input = window.driftGame?.input;
-        if (!input) return;
-        
+        if (!input) {
+            return;
+        }
+
+        const prevThrottle = this._prevThrottle ?? 0;
         this.throttle = input.getThrottle();
         this.brake = input.getBrake();
         this.handbrake = input.isPressed('handbrake');
-        
+
+        // Clutch kick detection: rapid throttle stab triggers a kick window
+        const throttleDelta = this.throttle - prevThrottle;
+        const speedKmh =
+            typeof this.getSpeedKmh === 'function'
+                ? this.getSpeedKmh()
+                : this.velocity.length() * 3.6;
+        if (
+            this._kickCooldown <= 0 &&
+            speedKmh > this._kickMinSpeed &&
+            throttleDelta > this._kickThrottleRate * delta &&
+            this.throttle > 0.7 &&
+            !this.handbrake
+        ) {
+            this._kickTimer = this._kickWindowDuration;
+            this._kickCooldown = this._kickCooldownDuration;
+        }
+        this._prevThrottle = this.throttle;
+
         // Speed-sensitive steering ratio and angle
         const speed = this.velocity.length();
-        const speedKmh = speed * 3.6;
         const speedFactor = THREE.MathUtils.clamp(speedKmh / 200, 0, 1);
-        
+
         // Interpolate steer speed and max angle based on speed
         this.steerSpeed = THREE.MathUtils.lerp(this.steerSpeedMax, this.steerSpeedMin, speedFactor);
-        this.maxSteerAngle = THREE.MathUtils.lerp(this.steerAngleMax, this.steerAngleMin, speedFactor);
-        
+        this.maxSteerAngle = THREE.MathUtils.lerp(
+            this.steerAngleMax,
+            this.steerAngleMin,
+            speedFactor
+        );
+
         this.targetSteering = input.getSteerAxis() * this.maxSteerAngle;
-        
+
         // Boost/turbo (works on all cars as nitro/overboost kick when Shift is held!)
         if (input.isPressed('boost')) {
             this.wastegateDuty = Math.min(this.wastegateDuty + delta * 2.2, 1);
             if (!this.hasTurbo) {
-                this.boostPressure = THREE.MathUtils.lerp(this.boostPressure, 0.75, Math.min(1, delta * 5));
+                this.boostPressure = THREE.MathUtils.lerp(
+                    this.boostPressure,
+                    0.75,
+                    Math.min(1, delta * 5)
+                );
             }
         } else {
             this.wastegateDuty = Math.max(this.wastegateDuty - delta * 1.6, 0);
             if (!this.hasTurbo) {
-                this.boostPressure = THREE.MathUtils.lerp(this.boostPressure, 0, Math.min(1, delta * 4));
+                this.boostPressure = THREE.MathUtils.lerp(
+                    this.boostPressure,
+                    0,
+                    Math.min(1, delta * 4)
+                );
             }
         }
     }
-    
+
     updateSuspension(delta) {
         // Update suspension with current vehicle state
         this.suspension.update(delta, this);
-        
+
         // Get corner loads from suspension
         this.cornerLoads = this.suspension.calculateCornerLoads(this);
-        
+
         // Update wheel camber from suspension geometry
         if (this.wheelGeometry) {
             this.wheels.fl.camber = this.wheelGeometry[0]?.camber || 0;
@@ -731,94 +886,110 @@ export class AdvancedVehiclePhysics {
             this.wheels.rr.camber = this.wheelGeometry[3]?.camber || 0;
         }
     }
-    
+
     calculateForces(delta) {
         this.forces.set(0, 0, 0);
         this.torque = 0;
-        
+
         const forward = _scratchForward.set(0, 0, 1).applyQuaternion(this.quaternion);
         const right = _scratchRight.set(1, 0, 0).applyQuaternion(this.quaternion);
         const up = _scratchUp.set(0, 1, 0);
-        
+
         const speed = this.velocity.length();
         const speedKmh = speed * 3.6;
-        
+
         // Engine torque
         const engineTorque = this.getEngineTorque(this.engineRPM);
-        
+
         // Traction control: reduce throttle when rear wheels are spinning too much
         let throttle = this.throttle;
         if (this.tractionControlEnabled && this.rearSlipRatio > this.tractionControlSlipThreshold) {
-            const tcFactor = 1 - Math.min(1, (this.rearSlipRatio - this.tractionControlSlipThreshold) * 3) * (1 - this.tractionControlReduction);
+            const tcFactor =
+                1 -
+                Math.min(1, (this.rearSlipRatio - this.tractionControlSlipThreshold) * 3) *
+                    (1 - this.tractionControlReduction);
             throttle *= tcFactor;
         }
         const totalTorque = engineTorque * throttle * (1 + this.boostPressure * 0.4);
-        
+
         // Advanced Aerodynamic forces (from aero model updated in updateAdvancedPhysics)
         // Downforce
         if (this.aeroDownforce !== undefined) {
             this.forces.addScaledVector(up, this.aeroDownforce); // Negative = downforce
         }
-        
+
         // Drag
         if (this.aeroDrag) {
             this.forces.add(this.aeroDrag);
         }
-        
+
         // Rolling resistance
         const rollingResistance = this.mass * 9.81 * 0.015;
-        this.forces.addScaledVector(forward, -rollingResistance * Math.sign(this.velocity.dot(forward)));
-        
+        this.forces.addScaledVector(
+            forward,
+            -rollingResistance * Math.sign(this.velocity.dot(forward))
+        );
+
         // Weight transfer calculations for more realistic handling
         const accelLong = this.forces.z / this.mass; // Longitudinal acceleration
-        const accelLat = this.forces.x / this.mass;  // Lateral acceleration
-        
+        const accelLat = this.forces.x / this.mass; // Lateral acceleration
+
         // Longitudinal weight transfer (brake dive / accel squat)
-        const longTransfer = this.mass * accelLong * this.cgHeight / this.wheelbase * this.weightTransferSensitivity;
+        const longTransfer =
+            ((this.mass * accelLong * this.cgHeight) / this.wheelbase) *
+            this.weightTransferSensitivity;
         const frontLongTransfer = longTransfer * this.brakeDiveFactor;
         const rearLongTransfer = longTransfer * this.accelSquatFactor;
-        
+
         // Lateral weight transfer (body roll)
-        const latTransfer = this.mass * accelLat * this.cgHeight / this.trackWidth * this.weightTransferSensitivity * this.lateralTransferFactor;
-        
+        const latTransfer =
+            ((this.mass * accelLat * this.cgHeight) / this.trackWidth) *
+            this.weightTransferSensitivity *
+            this.lateralTransferFactor;
+
         // Chassis flex effect on weight distribution
         if (this.chassisTwistAngle) {
             // Torsional flex shifts load diagonally
             const flexTransfer = Math.abs(this.chassisTwistAngle) * this.mass * 9.81 * 0.1;
             // This is a simplified model - in reality would depend on corner stiffness
         }
-        
+
         // Process each wheel with Pacejka tire model
         const wheelKeys = ['fl', 'fr', 'rl', 'rr'];
-        
+
         wheelKeys.forEach((key, i) => {
             const wheel = this.wheels[key];
             const isFront = key.startsWith('f');
             const isLeft = key.endsWith('l');
             const tireModel = isFront ? this.tireModels.front : this.tireModels.rear;
-            
+
             // Wheel world position
-            const wheelPos = _scratchWheelPos.copy(this.wheelPositions[key]).applyQuaternion(this.quaternion).add(this.position);
-            
+            const wheelPos = _scratchWheelPos
+                .copy(this.wheelPositions[key])
+                .applyQuaternion(this.quaternion)
+                .add(this.position);
+
             // Guard against null world (e.g., during initialization/destruction)
             if (!this.world) {
                 wheel.contact = false;
                 return;
             }
-            
+
             // Raycast for ground contact. The chassis origin rides at ~0.5m
             // and wheel attachment points sit ~0.35m above it, so a 0.5m ray
             // can never reach the y=0 ground plane. Use a wheel-radius-scale
             // reach so tyres actually make contact and generate force.
             const raycast = this.world.raycast(wheelPos, _scratchDown, 2.0);
             wheel.contact = raycast.hit;
-            
+
             // Get surface properties from track surface manager (position-based)
             const surfaceProps = this.world.getSurfaceProperties(wheelPos.x, wheelPos.z);
-            
+
             if (wheel.contact) {
                 // Wheel velocity in world space: v_wheel = v_cm + omega x r_world
-                const rWorld = _scratchCross.copy(this.wheelPositions[key]).applyQuaternion(this.quaternion);
+                const rWorld = _scratchCross
+                    .copy(this.wheelPositions[key])
+                    .applyQuaternion(this.quaternion);
                 _scratchWheelVel.crossVectors(this.angularVelocity, rWorld).add(this.velocity);
 
                 // Steer angle (+steerAngle = steer RIGHT => -Y rotation in right-handed +Z-forward space)
@@ -834,30 +1005,52 @@ export class AdvancedVehiclePhysics {
                 const vRight = _scratchWheelVel.dot(wheelRight);
 
                 // Slip angle (>0 when sliding RIGHT, <0 when sliding LEFT) & longitudinal slip ratio
-                const lowSpeedFade = THREE.MathUtils.clamp(Math.hypot(vForward, vRight) / 2.2, 0, 1);
+                const lowSpeedFade = THREE.MathUtils.clamp(
+                    Math.hypot(vForward, vRight) / 2.2,
+                    0,
+                    1
+                );
                 const slipAngle = Math.atan2(vRight, Math.abs(vForward) + 0.65) * lowSpeedFade;
                 const denom = Math.max(Math.abs(vForward), 1.5);
-                const slipRatio = THREE.MathUtils.clamp((wheel.spin * 0.35 - vForward) / denom, -2.5, 2.5);
+                const slipRatio = THREE.MathUtils.clamp(
+                    (wheel.spin * 0.35 - vForward) / denom,
+                    -2.5,
+                    2.5
+                );
 
                 wheel.slipAngle = slipAngle;
                 wheel.slipRatio = slipRatio;
 
                 // Corner normal load with weight transfer
                 let normalLoad = this.cornerLoads[i];
-                if (isFront) normalLoad -= frontLongTransfer / 2;
-                else normalLoad += rearLongTransfer / 2;
-                if (isLeft) normalLoad += latTransfer / 2;
-                else normalLoad -= latTransfer / 2;
+                if (isFront) {
+                    normalLoad -= frontLongTransfer / 2;
+                } else {
+                    normalLoad += rearLongTransfer / 2;
+                }
+                if (isLeft) {
+                    normalLoad += latTransfer / 2;
+                } else {
+                    normalLoad -= latTransfer / 2;
+                }
                 normalLoad = Math.max(normalLoad, 250);
                 wheel.load = normalLoad;
 
                 // Compound & surface grip
-                const compound = this.tireCompoundManager ? this.tireCompoundManager.getCompound(this.currentTireCompound) : null;
+                const compound = this.tireCompoundManager
+                    ? this.tireCompoundManager.getCompound(this.currentTireCompound)
+                    : null;
                 const surfaceGrip = surfaceProps.grip;
                 const isWet = this.world?.weather?.getWetness?.() > 0.3 || surfaceProps.grip < 0.7;
-                const compoundGrip = compound ? this.tireCompoundManager.calculateEffectiveGrip(
-                    this.currentTireCompound, wheel.temperature, wheel.wear, surfaceGrip, isWet
-                ) : surfaceGrip;
+                const compoundGrip = compound
+                    ? this.tireCompoundManager.calculateEffectiveGrip(
+                          this.currentTireCompound,
+                          wheel.temperature,
+                          wheel.wear,
+                          surfaceGrip,
+                          isWet
+                      )
+                    : surfaceGrip;
 
                 let trackEvoGrip = 1.0;
                 if (this.trackEvolution) {
@@ -884,26 +1077,48 @@ export class AdvancedVehiclePhysics {
                 let longForce = tireForces.Fx * 0.35;
                 const wheelRadius = 0.35;
                 const isRearDriven = !isFront && this.drivetrain !== 'fwd';
-                const isFrontDriven = isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd');
+                const isFrontDriven =
+                    isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd');
                 if ((isRearDriven || isFrontDriven) && this.gear !== 0) {
                     const axleSplit = isRearDriven
-                        ? (this.drivetrain === 'awd' ? this.awdSplit : 1.0)
-                        : (this.drivetrain === 'awd' ? (1 - this.awdSplit) : 1.0);
-                    const gearIdx = Math.max(0, Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1));
-                    const gearMult = Math.min(9.5, this.gearRatios[gearIdx] * this.finalDrive * 0.58);
-                    const revLimiter = this.engineRPM > this.redline * 0.985
-                        ? Math.max(0.05, 1 - (this.engineRPM - this.redline * 0.985) / (this.redline * 0.025))
-                        : 1.0;
+                        ? this.drivetrain === 'awd'
+                            ? this.awdSplit
+                            : 1.0
+                        : this.drivetrain === 'awd'
+                          ? 1 - this.awdSplit
+                          : 1.0;
+                    const gearIdx = Math.max(
+                        0,
+                        Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1)
+                    );
+                    const gearMult = Math.min(
+                        9.5,
+                        this.gearRatios[gearIdx] * this.finalDrive * 0.58
+                    );
+                    const revLimiter =
+                        this.engineRPM > this.redline * 0.985
+                            ? Math.max(
+                                  0.05,
+                                  1 -
+                                      (this.engineRPM - this.redline * 0.985) /
+                                          (this.redline * 0.025)
+                              )
+                            : 1.0;
                     const dirSign = this.gear < 0 ? -1 : 1;
-                    longForce += dirSign * (totalTorque * revLimiter * gearMult / wheelRadius) * axleSplit * 0.5;
+                    longForce +=
+                        dirSign *
+                        ((totalTorque * revLimiter * gearMult) / wheelRadius) *
+                        axleSplit *
+                        0.5;
                 }
 
                 // Reverse / service braking
                 if (this.brake > 0) {
                     if (vForward > 0.6) {
-                        const brakeForce = (this.brakeTorques && this.brakeTorques[i] > 0)
-                            ? Math.min(7500, this.brakeTorques[i] / wheelRadius)
-                            : this.brake * 4200;
+                        const brakeForce =
+                            this.brakeTorques && this.brakeTorques[i] > 0
+                                ? Math.min(7500, this.brakeTorques[i] / wheelRadius)
+                                : this.brake * 4200;
                         longForce -= brakeForce;
                     } else if (this.throttle <= 0.05 && (isRearDriven || isFrontDriven)) {
                         // Smooth reverse drive when holding S / Down at rest
@@ -913,7 +1128,11 @@ export class AdvancedVehiclePhysics {
 
                 // Power-over lateral grip softening on rear driven tires (throttle steers the drift angle!)
                 if (!isFront && this.throttle > 0.35) {
-                    const powerSlideFactor = THREE.MathUtils.clamp(1.0 - (this.throttle - 0.35) * 0.42 - this.boostPressure * 0.14, 0.56, 1.0);
+                    const powerSlideFactor = THREE.MathUtils.clamp(
+                        1.0 - (this.throttle - 0.35) * 0.42 - this.boostPressure * 0.14,
+                        0.56,
+                        1.0
+                    );
                     tireForces.Fy *= powerSlideFactor;
                 }
 
@@ -926,16 +1145,18 @@ export class AdvancedVehiclePhysics {
                 }
 
                 // World force vector from wheel
-                const forceVec = wheelForward.clone().multiplyScalar(longForce)
+                const forceVec = wheelForward
+                    .clone()
+                    .multiplyScalar(longForce)
                     .addScaledVector(wheelRight, tireForces.Fy);
                 this.forces.add(forceVec);
 
                 // EXACT 3D right-handed vertical torque: (r x F)_y = r_z * F_x - r_x * F_z
                 this.torque += rWorld.z * forceVec.x - rWorld.x * forceVec.z;
-                
+
                 // Aligning torque (steering feedback)
                 wheel.aligningTorque = tireForces.Mz;
-                
+
                 // Update wheel temperature using tire compound model
                 if (this.tireCompoundManager) {
                     const ambientTemp = this.world?.weather?.getAmbientTemp?.() || 20;
@@ -948,8 +1169,12 @@ export class AdvancedVehiclePhysics {
                         wheel.temperature
                     );
                     wheel.temperature += tempChange * delta;
-                    wheel.temperature = THREE.MathUtils.clamp(wheel.temperature, ambientTemp - 10, 180);
-                    
+                    wheel.temperature = THREE.MathUtils.clamp(
+                        wheel.temperature,
+                        ambientTemp - 10,
+                        180
+                    );
+
                     // Update tire wear
                     const wearRate = this.tireCompoundManager.calculateWearRate(
                         this.currentTireCompound,
@@ -966,35 +1191,45 @@ export class AdvancedVehiclePhysics {
                     wheel.temperature = tireForces.temperature;
                     wheel.wear = tireForces.wear;
                 }
-                
+
                 // Update pressure based on temperature
                 if (this.world?.tirePressureModel) {
                     const coldPressure = isFront ? this.frontTirePressure : this.rearTirePressure;
-                    wheel.pressure = this.world.tirePressureModel.getEffectivePressure(coldPressure, wheel.temperature);
+                    wheel.pressure = this.world.tirePressureModel.getEffectivePressure(
+                        coldPressure,
+                        wheel.temperature
+                    );
                 } else if (this.tireCompoundManager?.getEffectivePressure) {
                     // Backwards-compatible fallback if the pressure model was
                     // ever folded into the compound manager.
                     const coldPressure = isFront ? this.frontTirePressure : this.rearTirePressure;
-                    wheel.pressure = this.tireCompoundManager.getEffectivePressure(coldPressure, wheel.temperature);
+                    wheel.pressure = this.tireCompoundManager.getEffectivePressure(
+                        coldPressure,
+                        wheel.temperature
+                    );
                 }
-                
+
                 // Wheel spin
                 // For driven wheels under throttle, target spin should be above road speed
                 // to create slip ratio and generate drive force via the tire model.
                 // This closes the drivetrain loop: engine torque → wheel spin → slip ratio → longitudinal force.
                 let targetSpin;
-                const isDriven = (!isFront && this.drivetrain !== 'fwd') || (isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd'));
+                const isDriven =
+                    (!isFront && this.drivetrain !== 'fwd') ||
+                    (isFront && (this.drivetrain === 'fwd' || this.drivetrain === 'awd'));
                 if (this.handbrake && !isFront) {
                     targetSpin = 0;
                 } else if (isDriven && this.throttle > 0) {
                     const torqueFactor = Math.min(1.4, this.throttle * 1.8);
-                    targetSpin = vForward / 0.35 + (totalTorque / Math.max(wheel.load, 250)) * 8.5 * torqueFactor;
+                    targetSpin =
+                        vForward / 0.35 +
+                        (totalTorque / Math.max(wheel.load, 250)) * 8.5 * torqueFactor;
                 } else {
                     targetSpin = vForward / 0.35;
                 }
                 wheel.spin += (targetSpin - wheel.spin) * Math.min(1, delta * 24);
                 wheel.rotation += wheel.spin * delta;
-                
+
                 // Track slip for drift detection
                 if (isFront) {
                     this.frontSlipAngle = slipAngle;
@@ -1003,19 +1238,20 @@ export class AdvancedVehiclePhysics {
                 }
             }
         });
-        
+
         // Save rear slip ratio for traction control next frame
         const rearSlipRatios = [this.wheels.rl.slipRatio, this.wheels.rr.slipRatio];
         this.rearSlipRatio = Math.max(Math.abs(rearSlipRatios[0]), Math.abs(rearSlipRatios[1]));
-        
+
         // Differential torque distribution
         this.applyDifferential();
-        
+
         // Handbrake flick yaw initiation boost when steering into a corner (tapers smoothly past ~35 deg)
         if (this.handbrake && speedKmh > 12 && Math.abs(this.targetSteering) > 0.05) {
             const angleTaper = Math.max(0, 1 - Math.abs(this.driftAngle) / 0.82);
             // Steering RIGHT (+targetSteering) kicks nose RIGHT (-Y torque)
-            this.torque -= Math.sign(this.targetSteering) * Math.min(3200, speedKmh * 48) * angleTaper;
+            this.torque -=
+                Math.sign(this.targetSteering) * Math.min(3200, speedKmh * 48) * angleTaper;
         }
 
         // True chassis body slip angle (angle between car heading and velocity vector)
@@ -1027,7 +1263,11 @@ export class AdvancedVehiclePhysics {
             // In car frame, -X is right, +X is left. If tail swings left (sliding +X while nose points right),
             // vRight_chassis = -chassisLocalVel.x < 0 => nose is pointed RIGHT of travel!
             const rawBeta = Math.atan2(chassisLocalVel.x, Math.max(0.5, chassisLocalVel.z));
-            this.driftAngle = THREE.MathUtils.lerp(this.driftAngle, rawBeta, Math.min(1, delta * 18));
+            this.driftAngle = THREE.MathUtils.lerp(
+                this.driftAngle,
+                rawBeta,
+                Math.min(1, delta * 18)
+            );
         } else {
             this.driftAngle = THREE.MathUtils.lerp(this.driftAngle, 0, Math.min(1, delta * 10));
         }
@@ -1036,12 +1276,12 @@ export class AdvancedVehiclePhysics {
         this.isDrifting = absBetaDeg > 11 && speedKmh > 18;
         this.driftIntensity = THREE.MathUtils.clamp((absBetaDeg / 35) * (speedKmh / 75), 0, 10);
     }
-    
+
     applyDifferential() {
         // Calculate wheel speed difference for LSD
         const rearDiff = this.wheels.rr.spin - this.wheels.rl.spin;
         const frontDiff = this.wheels.fr.spin - this.wheels.fl.spin;
-        
+
         // Get lock percentage from differential
         const rearLock = this.differential.calculateLock(
             this.getEngineTorque(this.engineRPM),
@@ -1049,13 +1289,13 @@ export class AdvancedVehiclePhysics {
             this.throttle,
             this.brake
         );
-        
+
         // Apply locking effect (simplified - redistributes torque)
         if (rearLock > 0 && this.drivetrain !== 'fwd') {
             // Locking effect applied via torque redistribution
         }
     }
-    
+
     calculateAeroForces(delta) {
         const speed = this.velocity.length();
         const speedKmh = speed * 3.6;
@@ -1067,7 +1307,8 @@ export class AdvancedVehiclePhysics {
         this.forces.addScaledVector(forward, -dragForce * Math.sign(this.velocity.dot(forward)));
 
         // Downforce (speed squared dependent)
-        const downforce = 0.5 * 1.225 * this.downforceCoefficient * this.frontalArea * speed * speed;
+        const downforce =
+            0.5 * 1.225 * this.downforceCoefficient * this.frontalArea * speed * speed;
         this.forces.addScaledVector(up, -downforce);
 
         // Aerodynamic weight transfer - downforce shifts to front/rear based on aero balance
@@ -1085,51 +1326,55 @@ export class AdvancedVehiclePhysics {
             const key = ['fl', 'fr', 'rl', 'rr'][i];
             const wheel = this.wheels[key];
             const isFront = i < 2;
-            
+
             // Heat generation
-            const brakeForce = this.brake * 10000 * (isFront ? this.brakeBias : (1 - this.brakeBias));
+            const brakeForce = this.brake * 10000 * (isFront ? this.brakeBias : 1 - this.brakeBias);
             const heatGen = brakeForce * Math.abs(wheel.spin * 0.35) * 0.0001;
-            
+
             // Cooling
             const cooling = (this.brakeTemp[i] - 20) * 0.02 * (1 + this.velocity.length() * 0.1);
-            
+
             this.brakeTemp[i] += heatGen - cooling;
             this.brakeTemp[i] = THREE.MathUtils.clamp(this.brakeTemp[i], 20, 800);
-            
+
             // Brake fade at high temp
             if (this.brakeTemp[i] > 400) {
                 // Brake effectiveness reduction would be applied here
             }
         }
     }
-    
+
     getEngineTorque(rpm) {
-        if (rpm < this.idleRPM) rpm = this.idleRPM;
-        if (rpm > this.redline) rpm = this.redline;
-        
+        if (rpm < this.idleRPM) {
+            rpm = this.idleRPM;
+        }
+        if (rpm > this.redline) {
+            rpm = this.redline;
+        }
+
         const normalizedRPM = rpm / this.redline;
         const torquePeakNorm = this.maxTorqueRPM / this.redline;
         const powerPeakNorm = this.maxPowerRPM / this.redline;
-        
+
         // Torque curve (parabolic around peak torque RPM)
         const torqueCurve = 1 - Math.pow(normalizedRPM - torquePeakNorm, 2) * 1.8;
-        
+
         let torque = this.maxTorque * Math.max(0.25, torqueCurve);
-        
+
         // Power limit
-        const power = torque * rpm / 9549; // kW
+        const power = (torque * rpm) / 9549; // kW
         if (power > this.maxPower) {
-            torque = this.maxPower * 9549 / rpm;
+            torque = (this.maxPower * 9549) / rpm;
         }
-        
+
         // Turbo boost effect
         if (this.hasTurbo && this.boostPressure > 0) {
-            torque *= (1 + this.boostPressure * 0.35);
+            torque *= 1 + this.boostPressure * 0.35;
         }
-        
+
         return torque;
     }
-    
+
     integrate(delta) {
         // Linear acceleration with realistic terminal speed ceiling (95 m/s = 342 km/h)
         const accel = this.forces.clone().divideScalar(this.mass);
@@ -1137,19 +1382,21 @@ export class AdvancedVehiclePhysics {
         if (this.velocity.lengthSq() > 95 * 95) {
             this.velocity.setLength(95);
         }
-        
+
         // Angular acceleration
         const angularAccel = this.torque / this.inertia;
         this.angularVelocity.y += angularAccel * delta;
-        
+
         // Chassis flex - torsional twist lags behind angular velocity
         const targetFlex = this.angularVelocity.y * 0.1;
-        this.flexAngle += (targetFlex - this.flexAngle) * Math.min(1, delta * this.torsionalRigidity / 10000);
+        this.flexAngle +=
+            (targetFlex - this.flexAngle) * Math.min(1, (delta * this.torsionalRigidity) / 10000);
         // Flex must scale with delta like any angular rate. Treating it as a
         // fixed per-frame angle made it exceed the real yaw (0.46 rad vs
         // ~0.02 rad at 60 Hz) and sent the car into an uncontrollable spin.
-        const flexEffectiveYaw = (this.angularVelocity.y - this.flexAngle * this.chassisFlex) * delta;
-        
+        const flexEffectiveYaw =
+            (this.angularVelocity.y - this.flexAngle * this.chassisFlex) * delta;
+
         // Frame-rate independent aerodynamic & tire scrub yaw damping (prevents uncontrollable ice-top spinout!)
         const yawDampRate = this.handbrake ? 1.45 : 2.65;
         this.angularVelocity.y *= Math.exp(-yawDampRate * delta);
@@ -1159,38 +1406,50 @@ export class AdvancedVehiclePhysics {
         if (this.throttle < 0.02 && this.velocity.lengthSq() < 1.5) {
             this.velocity.multiplyScalar(Math.exp(-3.0 * delta));
         }
-        
+
         // Update position
         this.position.addScaledVector(this.velocity, delta);
-        
+
         // Update rotation (include chassis flex effect)
         _scratchQuat.setFromAxisAngle(_scratchUp.set(0, 1, 0), flexEffectiveYaw);
         this.quaternion.multiply(_scratchQuat);
         this.quaternion.normalize();
-        
+
         // Update euler
         this.euler.setFromQuaternion(this.quaternion, 'YXZ');
-        
+
         // Keep on ground
         this.position.y = Math.max(this.position.y, 0.5);
         if (this.position.y <= 0.5) {
             this.velocity.y = 0;
         }
     }
-    
+
     updateWheels(delta) {
         // Natural self-aligning caster + drift counter-steer assist:
         // When chassis slip angle > 0 (car sliding left while nose points right),
         // front wheels naturally self-align left (-steer) to catch & hold the drift angle!
         let targetSteering = this.targetSteering;
-        if (this.counterSteerAssist && Math.abs(this.driftAngle) > 0.08 && this.velocity.lengthSq() > 9) {
+        if (
+            this.counterSteerAssist &&
+            Math.abs(this.driftAngle) > 0.08 &&
+            this.velocity.lengthSq() > 9
+        ) {
             const selfAlign = -this.driftAngle * this.counterSteerStrength;
-            targetSteering = THREE.MathUtils.clamp(targetSteering + selfAlign, -this.maxSteerAngle, this.maxSteerAngle);
+            targetSteering = THREE.MathUtils.clamp(
+                targetSteering + selfAlign,
+                -this.maxSteerAngle,
+                this.maxSteerAngle
+            );
         }
 
         const step = Math.min(1, delta * this.steerSpeed);
         this.steeringAngle += (targetSteering - this.steeringAngle) * step;
-        this.steeringAngle = THREE.MathUtils.clamp(this.steeringAngle, -this.maxSteerAngle, this.maxSteerAngle);
+        this.steeringAngle = THREE.MathUtils.clamp(
+            this.steeringAngle,
+            -this.maxSteerAngle,
+            this.maxSteerAngle
+        );
 
         this.wheels.fl.steering = this.steeringAngle;
         this.wheels.fr.steering = this.steeringAngle;
@@ -1201,87 +1460,236 @@ export class AdvancedVehiclePhysics {
             this.wheels.rr.spin *= hbDecay;
         }
     }
-    
+
     updateDrivetrain(delta) {
         // Wheel angular velocities (rad/s) for accurate engine RPM coupling
         const frontWheelSpin = (this.wheels.fl.spin + this.wheels.fr.spin) * 0.5;
         const rearWheelSpin = (this.wheels.rl.spin + this.wheels.rr.spin) * 0.5;
 
         let drivenWheelSpin;
-        if (this.drivetrain === 'fwd') drivenWheelSpin = frontWheelSpin;
-        else if (this.drivetrain === 'rwd') drivenWheelSpin = rearWheelSpin;
-        else drivenWheelSpin = (frontWheelSpin + rearWheelSpin) * 0.5;
-
-        if (this.gear !== 0 && !this.clutchSlipping) {
-            const gearIdx = Math.max(0, Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1));
-            const gearRatio = this.gearRatios[gearIdx] * this.finalDrive;
-            const wheelCoupledRPM = Math.abs(drivenWheelSpin) * gearRatio * 60 / (2 * Math.PI);
-            // Smooth clutch slip blend off the line so launches & handbrake kicks stay responsive
-            const launchSlipRPM = this.idleRPM + this.throttle * (this.redline * 0.52 - this.idleRPM);
-            this.engineRPM = THREE.MathUtils.clamp(Math.max(wheelCoupledRPM, launchSlipRPM * (this.handbrake ? 0.35 : 1.0)), this.idleRPM, this.redline);
+        if (this.drivetrain === 'fwd') {
+            drivenWheelSpin = frontWheelSpin;
+        } else if (this.drivetrain === 'rwd') {
+            drivenWheelSpin = rearWheelSpin;
         } else {
+            drivenWheelSpin = (frontWheelSpin + rearWheelSpin) * 0.5;
+        }
+
+        // Update kick/cooldown timers
+        if (this._kickTimer > 0) {
+            this._kickTimer -= delta;
+        }
+        if (this._kickCooldown > 0) {
+            this._kickCooldown -= delta;
+        }
+
+        // Determine clutch pedal target based on conditions
+        let targetClutchPedal = 1.0; // Fully engaged by default
+
+        // Auto clutch-in on handbrake (like a real drifter)
+        if (this.handbrake) {
+            targetClutchPedal = 0.0;
+        }
+
+        // Clutch kick: drop pedal during kick window
+        if (this._kickTimer > 0) {
+            targetClutchPedal = 0.0;
+        }
+
+        // Smooth clutch pedal engagement/disengagement
+        const rate =
+            targetClutchPedal > this.clutchPedal
+                ? this.clutchEngagementRate
+                : this.clutchDisengagementRate;
+        this.clutchPedal = THREE.MathUtils.clamp(
+            this.clutchPedal + (targetClutchPedal - this.clutchPedal) * rate * delta,
+            0,
+            1
+        );
+        // Clamp to exactly 0 when very close (for handbrake auto clutch-in)
+        if (this.clutchPedal < 0.001) {
+            this.clutchPedal = 0;
+        }
+
+        // Calculate clutch capacity (decreases with temperature)
+        const tempFactor = THREE.MathUtils.clamp(1 - (this.clutchTemperature - 80) * 0.005, 0.3, 1);
+        const clutchCapacity = this.clutchMaxTorque * tempFactor * this.clutchPedal;
+
+        if (this.gear !== 0) {
+            const gearIdx = Math.max(
+                0,
+                Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1)
+            );
+            const gearRatio = this.gearRatios[gearIdx] * this.finalDrive;
+            const wheelCoupledRPM = (Math.abs(drivenWheelSpin) * gearRatio * 60) / (2 * Math.PI);
+
+            // Engine torque at current RPM
+            const engineTorque = this.getEngineTorque(this.engineRPM) * this.throttle;
+
+            // Determine if clutch should lock
+            const rpmDiff = Math.abs(this.engineRPM - wheelCoupledRPM);
+            const lockThreshold = 200; // RPM difference threshold for locking
+
+            // Clutch locks when pedal is near full and RPMs are close
+            this.clutchLocked =
+                this.clutchPedal > 0.95 &&
+                rpmDiff < lockThreshold &&
+                !this.handbrake &&
+                this._kickTimer <= 0;
+
+            if (this.clutchLocked) {
+                // Locked: engine RPM follows wheels exactly
+                this.engineRPM = THREE.MathUtils.clamp(
+                    Math.max(wheelCoupledRPM, this.idleRPM),
+                    this.idleRPM,
+                    this.redline
+                );
+                this.clutchSlipping = false;
+                // Engine braking (compression braking): when throttle is very low/closed,
+                // engine internal friction creates drag torque even at matched RPM
+                if (this.throttle <= 0.05) {
+                    // Compression braking torque ~ 30% of max torque at low throttle
+                    const engineDragTorque = Math.abs(this.getEngineTorque(this.engineRPM)) * 0.3;
+                    this.clutchTransmittedTorque = -Math.min(
+                        this.maxTorque * 0.3,
+                        engineDragTorque * gearRatio
+                    );
+                } else {
+                    this.clutchTransmittedTorque = engineTorque * gearRatio;
+                }
+            } else {
+                // Slipping: engine RPM independent, clutch transmits limited torque
+                this.clutchSlipping = true;
+
+                // Clutch kick flare: during kick window, engine free-revs upward with minimal load
+                if (this._kickTimer > 0) {
+                    const kickFlareRPM = this.redline * 0.85;
+                    this.engineRPM += (kickFlareRPM - this.engineRPM) * delta * 12;
+                    this.engineRPM = THREE.MathUtils.clamp(
+                        this.engineRPM,
+                        this.idleRPM,
+                        this.redline * 1.1
+                    );
+                    // During flare: clutch transmits zero torque
+                    this.clutchTransmittedTorque = 0;
+                    this.clutchSlipping = true;
+                    this.clutchLocked = false;
+                } else if (
+                    this._kickCooldown > 0 &&
+                    this._kickCooldown < this._kickCooldownDuration * 0.5
+                ) {
+                    // Just after kick window: clutch slams at capacity -> capacity shock
+                    this.clutchPedal = 1.0; // slam
+                    // Engine flared above gearbox RPM -> mismatch positive -> clutch drives wheels at capacity
+                    this.clutchTransmittedTorque = Math.min(
+                        this.maxTorque * 1.2 * gearRatio,
+                        this.clutchCapacity * 1.5
+                    );
+                } else {
+                    // Normal slipping
+                    const targetRPM = this.idleRPM + this.throttle * (this.redline - this.idleRPM);
+                    this.engineRPM += (targetRPM - this.engineRPM) * delta * 8;
+                    this.engineRPM = THREE.MathUtils.clamp(
+                        this.engineRPM,
+                        this.idleRPM,
+                        this.redline
+                    );
+
+                    // Transmitted torque limited by clutch capacity
+                    this.clutchTransmittedTorque = Math.min(
+                        engineTorque * gearRatio,
+                        clutchCapacity
+                    );
+
+                    // Clutch heating from slip power
+                    const slipPower =
+                        (Math.abs(this.engineRPM - wheelCoupledRPM) / 60) *
+                        2 *
+                        Math.PI *
+                        this.clutchTransmittedTorque;
+                    const heatToClutch = slipPower * this.clutchThermalEfficiency * delta;
+                    this.clutchTemperature += heatToClutch / this.clutchHeatCapacity;
+                }
+            }
+        } else {
+            // Neutral: engine freewheels
             const targetRPM = this.idleRPM + this.throttle * (this.redline - this.idleRPM);
             this.engineRPM += (targetRPM - this.engineRPM) * delta * 8;
+            this.engineRPM = THREE.MathUtils.clamp(this.engineRPM, this.idleRPM, this.redline);
+            this.clutchTransmittedTorque = 0;
+            this.clutchSlipping = false;
+            this.clutchLocked = false;
         }
-        
+
+        // Clutch cooldown when not slipping
+        if (!this.clutchSlipping && this.clutchTemperature > 80) {
+            this.clutchTemperature -= this.clutchCooldownRate * delta;
+        }
+
         // Turbo dynamics
         if (this.hasTurbo) {
-            const exhaustEnergy = this.engineRPM / this.redline * this.throttle;
+            const exhaustEnergy = (this.engineRPM / this.redline) * this.throttle;
             const targetBoost = this.maxBoost * this.wastegateDuty * exhaustEnergy;
             this.boostPressure += (targetBoost - this.boostPressure) * delta * 3;
             this.boostPressure = THREE.MathUtils.clamp(this.boostPressure, 0, this.maxBoost);
         }
-        
+
         // Auto gear shifting (pauses briefly when player manually paddle-shifts with Q / E)
         if ((this.manualShiftHoldTimer || 0) > 0) {
             this.manualShiftHoldTimer = Math.max(0, this.manualShiftHoldTimer - delta);
-        } else if (this.gear > 0 && this.engineRPM > this.redline * 0.97 && this.gear < this.gearRatios.length) {
+        } else if (
+            this.gear > 0 &&
+            this.engineRPM > this.redline * 0.97 &&
+            this.gear < this.gearRatios.length
+        ) {
             this.gear++;
         } else if (this.gear > 1 && this.engineRPM < this.redline * 0.35) {
             this.gear--;
         }
-        
+
         // Reverse gear logic
         _scratchQuat.copy(this.quaternion);
-        const forwardVel = this.velocity.dot(_scratchForward.set(0, 0, 1).applyQuaternion(_scratchQuat));
+        const forwardVel = this.velocity.dot(
+            _scratchForward.set(0, 0, 1).applyQuaternion(_scratchQuat)
+        );
         if (this.gear === 1 && forwardVel < -2 && this.brake > 0.5) {
             this.gear = -1;
         } else if (this.gear === -1 && forwardVel > 1) {
             this.gear = 1;
         }
     }
-    
+
     getSpeedKmh() {
         return this.velocity.length() * 3.6;
     }
-    
+
     getRPM() {
         return this.engineRPM;
     }
-    
+
     getGear() {
         return this.gear;
     }
-    
+
     getDriftAngle() {
         return THREE.MathUtils.radToDeg(this.driftAngle);
     }
-    
+
     getDriftIntensity() {
         return this.driftIntensity;
     }
-    
+
     getWheelData(index) {
         const key = ['fl', 'fr', 'rl', 'rr'][index];
         return this.wheels[key];
     }
-    
+
     getTireTemperatures() {
         return {
             fl: this.wheels.fl.temperature,
             fr: this.wheels.fr.temperature,
             rl: this.wheels.rl.temperature,
-            rr: this.wheels.rr.temperature
+            rr: this.wheels.rr.temperature,
         };
     }
 
@@ -1290,7 +1698,7 @@ export class AdvancedVehiclePhysics {
             fl: this.wheels.fl.wear,
             fr: this.wheels.fr.wear,
             rl: this.wheels.rl.wear,
-            rr: this.wheels.rr.wear
+            rr: this.wheels.rr.wear,
         };
     }
 
@@ -1299,7 +1707,7 @@ export class AdvancedVehiclePhysics {
             fl: this.wheels.fl.pressure,
             fr: this.wheels.fr.pressure,
             rl: this.wheels.rl.pressure,
-            rr: this.wheels.rr.pressure
+            rr: this.wheels.rr.pressure,
         };
     }
 
@@ -1338,16 +1746,16 @@ export class AdvancedVehiclePhysics {
     getBrakeTemperatures() {
         return [...this.brakeTemp];
     }
-    
+
     getSuspensionTravel() {
         return {
             fl: this.suspension.frontTravel[0],
             fr: this.suspension.frontTravel[1],
             rl: this.suspension.rearTravel[0],
-            rr: this.suspension.rearTravel[1]
+            rr: this.suspension.rearTravel[1],
         };
     }
-    
+
     reset() {
         this.position.set(0, 1, 0);
         this.velocity.set(0, 0, 0);
@@ -1374,7 +1782,7 @@ export class AdvancedVehiclePhysics {
         this.cornerLoads = [0, 0, 0, 0];
         this.euler.set(0, 0, 0);
         this.angularVelocity.set(0, 0, 0);
-        
+
         // Reset wheels
         Object.keys(this.wheels).forEach(key => {
             this.wheels[key].rotation = 0;
@@ -1383,24 +1791,36 @@ export class AdvancedVehiclePhysics {
             this.wheels[key].contact = false;
             this.wheels[key].temperature = 80;
             this.wheels[key].wear = 0;
-            this.wheels[key].pressure = key.startsWith('f') ? this.frontTirePressure : this.rearTirePressure;
+            this.wheels[key].pressure = key.startsWith('f')
+                ? this.frontTirePressure
+                : this.rearTirePressure;
         });
-        
+
         // Reset suspension
         this.suspension.frontTravel = [0, 0];
         this.suspension.rearTravel = [0, 0];
         this.suspension.frontVelocity = [0, 0];
         this.suspension.rearVelocity = [0, 0];
         this.suspension.rideHeight = [0.15, 0.15, 0.15, 0.15];
-        
+
         // Reset differential
         this.differential.lockState = 0;
         this.differential.temperature = 80;
-        
+
         // Reset tire models
         this.tireModels.front.temperature = 80;
         this.tireModels.front.wear = 0;
         this.tireModels.rear.temperature = 80;
         this.tireModels.rear.wear = 0;
+
+        // Reset clutch state
+        this.clutchTemperature = 80;
+        this.clutchPedal = 1.0;
+        this.clutchLocked = true;
+        this.clutchTransmittedTorque = 0;
+        this.clutchSlipping = false;
+        this._kickTimer = 0;
+        this._kickCooldown = 0;
+        this._prevThrottle = 0;
     }
 }
