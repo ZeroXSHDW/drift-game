@@ -436,8 +436,8 @@ export class AdvancedVehiclePhysics {
             },
         };
 
-        // Tire compound
-        this.currentTireCompound = 'medium';
+        // Tire compound - default to drift spec for drift game
+        this.currentTireCompound = 'drift';
         this.frontTirePressure = 2.2;
         this.rearTirePressure = 2.2;
 
@@ -615,13 +615,13 @@ export class AdvancedVehiclePhysics {
         this.clutchThermalEfficiency = 0.85; // 15% of heat lost goes to clutch
         this.clutchCooldownRate = 0.02; // °C/s when not slipping
 
-        // Clutch kick / kick detection
+        // Clutch kick / kick detection - tuned for easier drift initiation
         this._kickTimer = 0;
         this._kickCooldown = 0;
-        this._kickCooldownDuration = 1.0; // seconds before another kick can trigger
-        this._kickWindowDuration = 0.3; // seconds the kick window stays open
-        this._kickMinSpeed = 30; // minimum speed (km/h) for kick to trigger
-        this._kickThrottleRate = 0.4; // throttle delta threshold for kick
+        this._kickCooldownDuration = 0.8; // seconds before another kick can trigger (was 1.0)
+        this._kickWindowDuration = 0.4; // seconds the kick window stays open (was 0.3)
+        this._kickMinSpeed = 25; // minimum speed (km/h) for kick to trigger (was 30)
+        this._kickThrottleRate = 0.3; // throttle delta threshold for kick (was 0.4 - more lenient)
         this._prevThrottle = 0;
 
         // Aero Model (advanced)
@@ -1272,6 +1272,18 @@ export class AdvancedVehiclePhysics {
             // Steering RIGHT (+targetSteering) kicks nose RIGHT (-Y torque)
             this.torque -=
                 Math.sign(this.targetSteering) * Math.min(3200, speedKmh * 48) * angleTaper;
+
+            // Flag for drift initiation feedback
+            this._driftInitiated = true;
+        } else {
+            this._driftInitiated = false;
+        }
+
+        // Power-over drift initiation: throttle + counter-steer at speed
+        if (!this.handbrake && this.throttle > 0.6 && speedKmh > 35 && Math.abs(this.targetSteering) > 0.08) {
+            this._powerOverInitiated = true;
+        } else {
+            this._powerOverInitiated = false;
         }
 
         // True chassis body slip angle (angle between car heading and velocity vector)

@@ -1541,6 +1541,22 @@ class DriftGame {
                 this._clutchKickFeedbackDone = false;
             }
 
+            // Handbrake drift initiation feedback
+            if (vehicle._driftInitiated && !this._driftInitFeedbackDone) {
+                this._driftInitFeedbackDone = true;
+                this.triggerDriftInitiationFeedback(vehicle, 'handbrake');
+            } else if (!vehicle._driftInitiated) {
+                this._driftInitFeedbackDone = false;
+            }
+
+            // Power-over drift initiation feedback
+            if (vehicle._powerOverInitiated && !this._powerOverFeedbackDone) {
+                this._powerOverFeedbackDone = true;
+                this.triggerDriftInitiationFeedback(vehicle, 'powerover');
+            } else if (!vehicle._powerOverInitiated) {
+                this._powerOverFeedbackDone = false;
+            }
+
             // Exhaust pop on lift-off at high RPM (anti-lag / backfire)
             if (vehicle.throttle <= 0.05 && vehicle.engineRPM > 4500 && vehicle.prevThrottle > 0.5) {
                 this.triggerExhaustPop(vehicle);
@@ -2135,6 +2151,62 @@ class DriftGame {
         setTimeout(() => {
             flash.style.opacity = '0';
         }, duration * 1000);
+    }
+
+    // Drift initiation feedback (handbrake or power-over)
+    triggerDriftInitiationFeedback(vehicle, type) {
+        const isHandbrake = type === 'handbrake';
+
+        // Visual message
+        if (isHandbrake) {
+            this.ui.showDriftMessage('DRIFT INITIATED!', 0, 'transition');
+        } else {
+            this.ui.showDriftMessage('POWER-OVER DRIFT!', 0, 'transition');
+        }
+
+        // Haptic: Strong directional pulse
+        if (this.forceFeedback) {
+            this.forceFeedback.triggerEvent('driftInit', {
+                strength: isHandbrake ? 1.0 : 0.7,
+                duration: 0.15,
+                direction: isHandbrake ? 'sharp' : 'sustained',
+            });
+        }
+
+        // Audio: Tire squeal layer
+        if (this.game.audio) {
+            if (isHandbrake && this.game.audio.triggerDriftInitiation) {
+                this.game.audio.triggerDriftInitiation('handbrake');
+            } else if (this.game.audio.triggerDriftInitiation) {
+                this.game.audio.triggerDriftInitiation('powerover');
+            }
+        }
+
+        // Visual: Screen edge flash
+        this.flashScreen(isHandbrake ? '#ff6600' : '#44ffff', 0.04);
+
+        // Particles: Extra smoke burst at rear tires
+        if (this.game.particles && vehicle.position && vehicle.quaternion) {
+            const back = new THREE.Vector3(0, 0, -1).applyQuaternion(vehicle.quaternion);
+            const up = new THREE.Vector3(0, 1, 0);
+            const left = new THREE.Vector3(-1, 0, 0).applyQuaternion(vehicle.quaternion);
+            const right = left.clone().negate();
+
+            // Spawn burst at both rear tires
+            [left, right].forEach(side => {
+                const tirePos = vehicle.position.clone()
+                    .addScaledVector(back, 1.35)
+                    .addScaledVector(side, 0.9)
+                    .addScaledVector(up, 0.15);
+
+                const burstVel = vehicle.velocity.clone()
+                    .multiplyScalar(0.1)
+                    .addScaledVector(side, isHandbrake ? 3.0 : 1.5)
+                    .addScaledVector(up, 2.0);
+
+                this.game.particles.spawnTireSmoke(tirePos, burstVel, isHandbrake ? 2.5 : 1.8, 100, vehicle.getTireCompound?.() || 'drift');
+            });
+        }
     }
 
     showDriftPointsPopup(points, driftAngle = 20) {
