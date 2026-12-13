@@ -1111,12 +1111,25 @@ export class AdvancedVehiclePhysics {
                               )
                             : 1.0;
                     const dirSign = this.gear < 0 ? -1 : 1;
+
+                    // Differential torque bias - applies LSD locking effect
+                    // When lock > 0, more torque goes to the slower wheel
+                    let diffBias = 1.0;
+                    if (isRearDriven) {
+                        // RL gets rearTorqueBiasRL, RR gets rearTorqueBiasRR
+                        diffBias = (key === 'rl') ? (this.rearTorqueBiasRL || 1.0) : (this.rearTorqueBiasRR || 1.0);
+                    } else if (isFrontDriven) {
+                        // FL gets frontTorqueBiasFL, FR gets frontTorqueBiasFR
+                        diffBias = (key === 'fl') ? (this.frontTorqueBiasFL || 1.0) : (this.frontTorqueBiasFR || 1.0);
+                    }
+
                     // Increased from 0.5 to 0.85 for stronger drive force application
                     longForce +=
                         dirSign *
                         ((totalTorque * revLimiter * gearMult) / wheelRadius) *
                         axleSplit *
-                        0.85;
+                        0.85 *
+                        diffBias;
                 }
 
                 // Reverse / service braking
@@ -1297,9 +1310,31 @@ export class AdvancedVehiclePhysics {
             this.brake
         );
 
-        // Apply locking effect (simplified - redistributes torque)
-        if (rearLock > 0 && this.drivetrain !== 'fwd') {
-            // Locking effect applied via torque redistribution
+        // Apply locking effect - bias torque to slower wheel
+        // Store for use in calculateForces
+        this.rearDiffLock = rearLock;
+        this.frontDiffLock = frontDiff > 0 ? this.differential.calculateLock(
+            this.getEngineTorque(this.engineRPM),
+            frontDiff,
+            this.throttle,
+            this.brake
+        ) : 0;
+
+        // Pre-calculate torque bias factors for driven wheels
+        // When lock > 0, torque is biased toward the slower wheel
+        // bias = 0.5 means 50/50 split (open diff)
+        // bias > 0.5 means more torque to slower wheel
+        if (this.drivetrain !== 'fwd') {
+            // Rear driven: if rr spins faster than rl, bias torque to rl
+            const rearBias = 0.5 + rearLock * 0.5; // 0.5 to 1.0
+            this.rearTorqueBiasRL = rearBias;     // Torque fraction to RL
+            this.rearTorqueBiasRR = 1.0 - rearBias; // Torque fraction to RR
+        }
+        if (this.drivetrain === 'fwd' || this.drivetrain === 'awd') {
+            // Front driven
+            const frontBias = 0.5 + this.frontDiffLock * 0.5;
+            this.frontTorqueBiasFL = frontBias;
+            this.frontTorqueBiasFR = 1.0 - frontBias;
         }
     }
 
@@ -1558,11 +1593,12 @@ export class AdvancedVehiclePhysics {
                 this.clutchSlipping = false;
                 // Engine braking (compression braking): when throttle is very low/closed,
                 // engine internal friction creates drag torque even at matched RPM
+                // REDUCED from 30% to 10% for drift cars - allows maintaining momentum through transitions
                 if (this.throttle <= 0.05) {
-                    // Compression braking torque ~ 30% of max torque at low throttle
-                    const engineDragTorque = Math.abs(this.getEngineTorque(this.engineRPM)) * 0.3;
+                    // Compression braking torque ~ 10% of max torque at low throttle
+                    const engineDragTorque = Math.abs(this.getEngineTorque(this.engineRPM)) * 0.1;
                     this.clutchTransmittedTorque = -Math.min(
-                        this.maxTorque * 0.3,
+                        this.maxTorque * 0.1,
                         engineDragTorque * gearRatio
                     );
                 } else {
@@ -1654,7 +1690,8 @@ export class AdvancedVehiclePhysics {
             this.gear < this.gearRatios.length
         ) {
             this.gear++;
-        } else if (this.gear > 1 && this.engineRPM < this.redline * 0.35) {
+        } else if (this.gear > 1 && this.engineRPM < this.redline * 0.25) {
+            // Downshift at 25% redline (was 35%) - less aggressive engine braking
             this.gear--;
         }
 
