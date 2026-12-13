@@ -641,6 +641,12 @@ class DriftGame {
             }
         }
 
+        // Drift setup preset toggle (D key - cycles through drift presets)
+        if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.cycleDriftPreset();
+        }
+
         // Photo mode (no modifier: Ctrl+P is the browser print dialog)
         if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
             this.game.photo.toggle();
@@ -1596,6 +1602,9 @@ class DriftGame {
                 this._offTrackTimer = 0;
             }
 
+            // Surface type feedback (haptic + audio + visual)
+            this.updateSurfaceFeedback(vehicle, surfaceProps, delta);
+
             // Race position tracking - calculate progress along track cones
             const track = this.tracks.getCurrentTrack();
             const cones = track?.cones || [];
@@ -1827,6 +1836,49 @@ class DriftGame {
         }
 
         this.ui.updateComboDisplay(this.game.comboMultiplier);
+
+        // Tire temperature & wear display
+        this.updateTireHUD(vehicle);
+    }
+
+    updateTireHUD(vehicle) {
+        if (!vehicle.getTireTemperatures || !vehicle.getTireWear) return;
+
+        const temps = vehicle.getTireTemperatures();
+        const wear = vehicle.getTireWear();
+
+        if (!temps || !wear) return;
+
+        // Update tire temp indicators if they exist
+        ['fl', 'fr', 'rl', 'rr'].forEach((corner, i) => {
+            const tempEl = document.getElementById(`tire-temp-${corner}`);
+            const wearEl = document.getElementById(`tire-wear-${corner}`);
+            const temp = temps[corner];
+            const w = wear[corner];
+
+            if (tempEl) {
+                const optimalMin = 85, optimalMax = 115;
+                tempEl.textContent = Math.round(temp) + '°C';
+                if (temp >= optimalMin && temp <= optimalMax) {
+                    tempEl.style.color = '#44ff44'; // Optimal
+                    tempEl.style.textShadow = '0 0 8px #44ff44';
+                } else if (temp < optimalMin) {
+                    tempEl.style.color = '#4488ff'; // Cold
+                    tempEl.style.textShadow = '0 0 8px #4488ff';
+                } else {
+                    tempEl.style.color = '#ff4400'; // Hot
+                    tempEl.style.textShadow = '0 0 8px #ff4400';
+                }
+            }
+            if (wearEl) {
+                const pct = Math.round(w * 100);
+                wearEl.textContent = pct + '%';
+                if (pct < 30) wearEl.style.color = '#44ff44';
+                else if (pct < 60) wearEl.style.color = '#ffaa00';
+                else if (pct < 90) wearEl.style.color = '#ff4400';
+                else wearEl.style.color = '#ff0000';
+            }
+        });
     }
 
     updateDamageHUD() {
@@ -2209,6 +2261,157 @@ class DriftGame {
         }
     }
 
+    // Surface type feedback - different surfaces feel different
+    updateSurfaceFeedback(vehicle, surfaceProps, delta) {
+        if (!surfaceProps || !surfaceProps.surfaceType) return;
+
+        const surfaceType = surfaceProps.surfaceType;
+        const speed = vehicle.getSpeedKmh();
+        const isDrifting = vehicle.isDrifting;
+        const slipAngle = Math.abs(vehicle.getDriftAngle());
+
+        // Track last surface for transition detection
+        if (!this._lastSurfaceType) this._lastSurfaceType = surfaceType;
+        if (this._lastSurfaceType !== surfaceType) {
+            this._surfaceTransitionTimer = 0.5; // Show transition for 0.5s
+            this._lastSurfaceType = surfaceType;
+        }
+        if (this._surfaceTransitionTimer > 0) {
+            this._surfaceTransitionTimer -= delta;
+        }
+
+        // Haptic feedback based on surface
+        if (this.forceFeedback && speed > 10) {
+            let vibrationFreq = 0;
+            let vibrationAmp = 0;
+            let constantForce = 0;
+
+            switch (surfaceType) {
+                case 'asphalt':
+                    // Smooth with subtle texture at high speed
+                    vibrationFreq = 50;
+                    vibrationAmp = 0.02 * Math.min(1, speed / 150);
+                    break;
+                case 'concrete':
+                    // Joint thump every few meters
+                    vibrationFreq = 30;
+                    vibrationAmp = 0.05 * Math.min(1, speed / 100);
+                    break;
+                case 'wet_asphalt':
+                    // Slippery, less vibration
+                    vibrationFreq = 20;
+                    vibrationAmp = 0.01 * Math.min(1, speed / 120);
+                    break;
+                case 'gravel':
+                    // Rough, constant vibration
+                    vibrationFreq = 80;
+                    vibrationAmp = 0.15 * Math.min(1, speed / 80);
+                    constantForce = 0.02; // Pulling sensation
+                    break;
+                case 'grass':
+                    // Soft but uneven
+                    vibrationFreq = 40;
+                    vibrationAmp = 0.08 * Math.min(1, speed / 60);
+                    constantForce = -0.01; // Drag
+                    break;
+                case 'dirt':
+                    // Loose, sliding
+                    vibrationFreq = 60;
+                    vibrationAmp = 0.12 * Math.min(1, speed / 70);
+                    constantForce = 0.01;
+                    break;
+                case 'kerb':
+                    // Hard impacts
+                    vibrationFreq = 120;
+                    vibrationAmp = 0.25;
+                    break;
+                case 'ice':
+                    // Almost no feedback
+                    vibrationFreq = 10;
+                    vibrationAmp = 0.005;
+                    break;
+            }
+
+            // Amplify when drifting
+            if (isDrifting && slipAngle > 15) {
+                vibrationAmp *= 1.5;
+                vibrationFreq *= 1.2;
+            }
+
+            if (vibrationAmp > 0) {
+                this.forceFeedback.triggerEvent('surface', {
+                    frequency: vibrationFreq,
+                    amplitude: vibrationAmp,
+                    constantForce: constantForce,
+                    duration: delta,
+                });
+            }
+        }
+
+        // Audio: surface-specific tire noise
+        if (this.game.audio && this.game.audio.setSurfaceType) {
+            this.game.audio.setSurfaceType(surfaceType, isDrifting);
+        }
+
+        // Visual: surface indicator
+        if (this._surfaceTransitionTimer > 0) {
+            this.showSurfaceIndicator(surfaceType, surfaceProps.grip);
+        }
+    }
+
+    showSurfaceIndicator(surfaceType, grip) {
+        let indicator = document.getElementById('surface-indicator');
+        if (!indicator) {
+            indicator = document.createElement('div');
+            indicator.id = 'surface-indicator';
+            indicator.style.cssText = `
+                position: fixed;
+                bottom: 120px;
+                left: 50%;
+                transform: translateX(-50%) translateY(20px);
+                background: rgba(10, 10, 15, 0.9);
+                color: #fff;
+                padding: 8px 16px;
+                border-radius: 20px;
+                font-size: 0.8rem;
+                font-weight: 600;
+                letter-spacing: 0.05em;
+                z-index: 1000;
+                opacity: 0;
+                transition: opacity 0.2s, transform 0.2s;
+                border: 1px solid rgba(255,107,53,0.3);
+            `;
+            document.body.appendChild(indicator);
+        }
+
+        const surfaceNames = {
+            asphalt: 'ASPHALT',
+            concrete: 'CONCRETE',
+            wet_asphalt: 'WET ASPHALT',
+            gravel: 'GRAVEL',
+            grass: 'GRASS',
+            dirt: 'DIRT',
+            kerb: 'KERB',
+            ice: 'ICE',
+        };
+
+        const gripPct = Math.round(grip * 100);
+        indicator.textContent = `${surfaceNames[surfaceType] || surfaceType.toUpperCase()} • Grip: ${gripPct}%`;
+        indicator.style.opacity = '1';
+        indicator.style.transform = 'translateX(-50%) translateY(0)';
+
+        // Color by grip
+        if (grip > 0.8) indicator.style.borderColor = '#44ff44';
+        else if (grip > 0.5) indicator.style.borderColor = '#ffaa00';
+        else indicator.style.borderColor = '#ff4400';
+
+        clearTimeout(this._surfaceIndicatorTimeout);
+        this._surfaceIndicatorTimeout = setTimeout(() => {
+            indicator.style.opacity = '0';
+            indicator.style.transform = 'translateX(-50%) translateY(20px)';
+        }, 1500);
+    }
+
     showDriftPointsPopup(points, driftAngle = 20) {
         if (!this._driftPopupTimer) {
             this._driftPopupTimer = 0;
@@ -2446,6 +2649,118 @@ class DriftGame {
                     this.currentHint = null;
                 }
             }
+        }
+    }
+
+    // Drift setup preset cycling (D key)
+    cycleDriftPreset() {
+        const presets = [
+            { name: 'STREET DRIFT', desc: 'Balanced for street tires', setup: 'streetDrift' },
+            { name: 'TRACK DRIFT', desc: 'Semi-slick optimized', setup: 'trackDrift' },
+            { name: 'COMPETITION', desc: 'Max angle, min grip', setup: 'competition' },
+            { name: 'TANDEM CHASE', desc: 'Stable for following', setup: 'tandemChase' },
+            { name: 'TANDEM LEAD', desc: 'Fast, consistent pace', setup: 'tandemLead' },
+            { name: 'GYMKHANA', desc: 'Quick transitions', setup: 'gymkhana' },
+        ];
+
+        this._driftPresetIndex = (this._driftPresetIndex || 0) + 1;
+        if (this._driftPresetIndex >= presets.length) this._driftPresetIndex = 0;
+
+        const preset = presets[this._driftPresetIndex];
+        this.applyDriftPreset(preset.setup);
+
+        this.ui.showDriftMessage(`PRESET: ${preset.name}`, 0, 'info');
+        this.showHint(preset.desc, 3);
+    }
+
+    applyDriftPreset(presetName) {
+        const vehicle = this.game.physics.getVehicle();
+        const setupManager = this.setupManager;
+        if (!vehicle || !setupManager) return;
+
+        const presets = {
+            streetDrift: {
+                frontSpringRate: 35000, rearSpringRate: 40000,
+                frontDamperRate: 3000, rearDamperRate: 3500,
+                frontARBRate: 20000, rearARBRate: 15000,
+                frontCamber: -2.5, rearCamber: -1.5,
+                frontToe: 0.05, rearToe: 0.15,
+                diffPreload: 40, diffRampAccel: 50, diffRampDecel: 40,
+                brakeBias: 0.58, frontTirePressure: 2.3, rearTirePressure: 2.1,
+                aeroBalance: 0.5, downforceCoefficient: 0.05,
+            },
+            trackDrift: {
+                frontSpringRate: 42000, rearSpringRate: 48000,
+                frontDamperRate: 3500, rearDamperRate: 4000,
+                frontARBRate: 25000, rearARBRate: 20000,
+                frontCamber: -3.5, rearCamber: -2.0,
+                frontToe: 0.1, rearToe: 0.2,
+                diffPreload: 60, diffRampAccel: 55, diffRampDecel: 45,
+                brakeBias: 0.6, frontTirePressure: 2.2, rearTirePressure: 2.0,
+                aeroBalance: 0.55, downforceCoefficient: 0.12,
+            },
+            competition: {
+                frontSpringRate: 50000, rearSpringRate: 55000,
+                frontDamperRate: 4000, rearDamperRate: 4500,
+                frontARBRate: 30000, rearARBRate: 25000,
+                frontCamber: -5.0, rearCamber: -3.0,
+                frontToe: 0.15, rearToe: 0.25,
+                diffPreload: 80, diffRampAccel: 60, diffRampDecel: 50,
+                brakeBias: 0.55, frontTirePressure: 2.1, rearTirePressure: 1.9,
+                aeroBalance: 0.6, downforceCoefficient: 0.15,
+            },
+            tandemChase: {
+                frontSpringRate: 40000, rearSpringRate: 45000,
+                frontDamperRate: 3200, rearDamperRate: 3800,
+                frontARBRate: 22000, rearARBRate: 18000,
+                frontCamber: -3.0, rearCamber: -1.8,
+                frontToe: 0.08, rearToe: 0.18,
+                diffPreload: 50, diffRampAccel: 50, diffRampDecel: 40,
+                brakeBias: 0.58, frontTirePressure: 2.2, rearTirePressure: 2.0,
+                aeroBalance: 0.5, downforceCoefficient: 0.1,
+            },
+            tandemLead: {
+                frontSpringRate: 45000, rearSpringRate: 50000,
+                frontDamperRate: 3800, rearDamperRate: 4200,
+                frontARBRate: 28000, rearARBRate: 22000,
+                frontCamber: -3.5, rearCamber: -2.2,
+                frontToe: 0.1, rearToe: 0.2,
+                diffPreload: 70, diffRampAccel: 55, diffRampDecel: 45,
+                brakeBias: 0.6, frontTirePressure: 2.2, rearTirePressure: 2.0,
+                aeroBalance: 0.5, downforceCoefficient: 0.1,
+            },
+            gymkhana: {
+                frontSpringRate: 38000, rearSpringRate: 42000,
+                frontDamperRate: 2800, rearDamperRate: 3200,
+                frontARBRate: 18000, rearARBRate: 14000,
+                frontCamber: -2.0, rearCamber: -1.2,
+                frontToe: 0.0, rearToe: 0.1,
+                diffPreload: 30, diffRampAccel: 45, diffRampDecel: 35,
+                brakeBias: 0.55, frontTirePressure: 2.4, rearTirePressure: 2.2,
+                aeroBalance: 0.45, downforceCoefficient: 0.05,
+            },
+        };
+
+        const preset = presets[presetName];
+        if (!preset) return;
+
+        // Apply to setup manager
+        Object.entries(preset).forEach(([key, value]) => {
+            if (setupManager.setup[key] !== undefined) {
+                setupManager.setup[key] = value;
+            }
+        });
+
+        // Apply to vehicle
+        setupManager.applyToVehicle(vehicle);
+
+        // Update tire compound for preset
+        if (presetName === 'competition' || presetName === 'trackDrift') {
+            vehicle.setTireCompound('drift');
+        } else if (presetName === 'gymkhana') {
+            vehicle.setTireCompound('semiSlick');
+        } else {
+            vehicle.setTireCompound('drift');
         }
     }
 
