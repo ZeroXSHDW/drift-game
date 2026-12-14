@@ -230,27 +230,30 @@
         <div class="hud-tach-cluster">
             <!-- Mini 4-Wheel Thermal & Brake Card -->
             <div class="mini-chassis-card">
-                <div class="chassis-title">TIRES °C</div>
+                <div class="chassis-title">TIRES & WEAR</div>
                 <div class="tire-mini-grid">
-                    <div class="tire-cell"><span class="t-pos">FL</span><span class="t-val" id="tire-fl-temp">80°</span><span class="b-val" id="brake-fl-temp" style="display:none;">20°</span></div>
-                    <div class="tire-cell"><span class="t-pos">FR</span><span class="t-val" id="tire-fr-temp">80°</span><span class="b-val" id="brake-fr-temp" style="display:none;">20°</span></div>
-                    <div class="tire-cell"><span class="t-pos">RL</span><span class="t-val" id="tire-rl-temp">80°</span><span class="b-val" id="brake-rl-temp" style="display:none;">20°</span></div>
-                    <div class="tire-cell"><span class="t-pos">RR</span><span class="t-val" id="tire-rr-temp">80°</span><span class="b-val" id="brake-rr-temp" style="display:none;">20°</span></div>
+                    <div class="tire-cell">
+                        <span class="t-pos">FL</span>
+                        <span class="t-val" id="tire-fl-temp">80°</span>
+                        <span class="w-val" id="tire-fl-wear" style="color:#44ff44;">0%</span>
+                    </div>
+                    <div class="tire-cell">
+                        <span class="t-pos">FR</span>
+                        <span class="t-val" id="tire-fr-temp">80°</span>
+                        <span class="w-val" id="tire-fr-wear" style="color:#44ff44;">0%</span>
+                    </div>
+                    <div class="tire-cell">
+                        <span class="t-pos">RL</span>
+                        <span class="t-val" id="tire-rl-temp">80°</span>
+                        <span class="w-val" id="tire-rl-wear" style="color:#44ff44;">0%</span>
+                    </div>
+                    <div class="tire-cell">
+                        <span class="t-pos">RR</span>
+                        <span class="t-val" id="tire-rr-temp">80°</span>
+                        <span class="w-val" id="tire-rr-wear" style="color:#44ff44;">0%</span>
+                    </div>
                 </div>
-                <div class="pedal-bars">
-                    <div class="pedal-col" title="Throttle">
-                        <div class="pedal-track"><div class="pedal-fill thr" id="pedal-thr-fill"></div></div>
-                        <span>THR</span>
-                    </div>
-                    <div class="pedal-col" title="Brake">
-                        <div class="pedal-track"><div class="pedal-fill brk" id="pedal-brk-fill"></div></div>
-                        <span>BRK</span>
-                    </div>
-                    <div class="pedal-col" title="E-Brake">
-                        <div class="pedal-track"><div class="pedal-fill hbk" id="pedal-hbk-fill"></div></div>
-                        <span>HBK</span>
-                    </div>
-                </div>
+                <div class="pedal-bars"></div>
             </div>
 
             <!-- Main Radial SVG Tachometer -->
