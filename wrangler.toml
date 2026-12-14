@@ -1,3 +1,16 @@
 name = "drift-game"
 compatibility_date = "2024-01-01"
 pages_build_output_dir = "dist"
+
+# Custom domain configuration
+# Note: Custom domains must be added via Cloudflare Dashboard first
+# Then they will be automatically associated with the Pages project
+# 
+# To add drift.muezli-server.com:
+# 1. Go to Cloudflare Dashboard > Pages > drift-game > Custom domains
+# 2. Click "Set up a custom domain"
+# 3. Enter: drift.muezli-server.com
+# 4. Follow DNS verification steps
+
+# Performance and security headers
+# These are applied via _headers file in dist/ or via Cloudflare Workers

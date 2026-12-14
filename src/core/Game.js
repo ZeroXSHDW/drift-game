@@ -1486,6 +1486,9 @@ export class Game {
                 this.driftAnalytics.lastDriftStart = Date.now();
             }
             this.driftAnalytics.driftDuration = Date.now() - this.driftAnalytics.lastDriftStart;
+
+            // Accumulate drift score points continuously while drifting
+            this.addDriftPoints(driftAngle, speed, delta);
         } else {
             this.driftAnalytics.lastDriftStart = 0;
         }
