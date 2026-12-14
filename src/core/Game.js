@@ -1298,19 +1298,25 @@ export class Game {
             }
         });
 
-        // Exhaust particles
-        if (vehicle.throttle > 0.5) {
+        // Exhaust particles - continuous streams with RPM variation
+        if (vehicle.throttle > 0.3) {
             const exhaustPos = new THREE.Vector3(
                 vehicle.position.x + (Math.random() - 0.5) * 0.4,
                 0.25,
                 vehicle.position.z - 2.2
             );
             const exhaustVel = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.5,
-                1.0,
-                -vehicle.velocity.z * 0.5 + 2
+                (Math.random() - 0.5) * 0.4,
+                0.8 + vehicle.engineRPM / 8000, // Higher speed at higher RPM
+                -vehicle.velocity.z * 0.4 + 2.5
             );
-            this.particles.spawnExhaust(exhaustPos, exhaustVel, vehicle.throttle);
+            this.particles.spawnExhaust(
+                exhaustPos,
+                exhaustVel,
+                vehicle.throttle,
+                vehicle.engineRPM,
+                vehicle.specs?.hasTurbo || false
+            );
         }
 
         // Speed line particles at high speed

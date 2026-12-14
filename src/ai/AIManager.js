@@ -469,29 +469,34 @@ export class AIOpponent {
         if (this.drivetrain !== 'rwd') {
             return false;
         }
-        if (speed < 45) {
+        if (speed < 40) {
             return false;
         }
-        if (curvature < 0.25) {
+        if (curvature < 0.2) {
             return false;
         }
         if (this.handbrake) {
             return false;
         }
 
-        // Higher skill = more controlled drifting
-        const driftThreshold = 0.15 + (1 - this.skill) * 0.1;
-        return Math.random() < driftThreshold;
+        // Higher skill = more controlled drifting, lower aggression = more natural drifts
+        const driftThreshold = 0.1 + (1 - this.skill) * 0.12 + this.aggression * 0.15;
+        
+        // In drift battle mode, be more aggressive
+        const battleModifier = this.battleMode ? 0.3 : 0;
+        
+        return Math.random() < driftThreshold + battleModifier;
     }
 
     updateOvertaking(delta, playerVehicle, allOpponents, targetPos) {
         if (this.overtakeCooldown > 0) {
+            this.overtakeCooldown -= delta;
             return;
         }
 
-        // Check for overtaking opportunities
+        // Check for overtaking opportunities - more responsive for gameplay
         const mySpeed = this.getSpeedKmh();
-        const checkDist = 25;
+        const checkDist = 20;
 
         const checkOvertake = v => {
             if (!v || v === this) {
@@ -504,13 +509,13 @@ export class AIOpponent {
                 const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
                 const dot = forward.dot(toTarget);
 
-                // Overtake if they're slower and ahead
-                if (
-                    dot > 0.3 &&
-                    theirSpeed < mySpeed * 0.95 &&
-                    this.aggression > 0.5 &&
-                    Math.random() < 0.02
-                ) {
+                // Overtake if they're slower and we can pass
+                // In drift battle, overtake more aggressively
+                const shouldOvertake = dot > 0.25 && theirSpeed < mySpeed * 0.9;
+                const aggressionCheck = this.battleMode || this.aggression > 0.3;
+                const randomCheck = Math.random() < (this.battleMode ? 0.05 : 0.02);
+                
+                if (shouldOvertake && aggressionCheck && randomCheck) {
                     this.overtakeTarget = v;
                     this.overtakeState = 'approaching';
                 }
@@ -522,28 +527,28 @@ export class AIOpponent {
         }
         allOpponents.forEach(checkOvertake);
 
-        // State machine for overtaking
+        // State machine for overtaking - improved timing
         if (this.overtakeTarget && this.overtakeState !== 'none') {
             const dist = this.position.distanceTo(this.overtakeTarget.position);
             const toTarget = this.overtakeTarget.position.clone().sub(this.position).normalize();
             const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
             const dot = forward.dot(toTarget);
 
-            if (this.overtakeState === 'approaching' && dist < 15 && dot > 0.5) {
+            if (this.overtakeState === 'approaching' && dist < 12 && dot > 0.4) {
                 this.overtakeState = 'committing';
             } else if (this.overtakeState === 'committing') {
-                // Move to side
-                const side = Math.random() > 0.5 ? 1 : -1;
-                const perp = new THREE.Vector3(-forward.z, 0, forward.x).multiplyScalar(side * 4);
+                // Move to side - more natural overtaking line
+                const side = dist < 8 ? 1 : this.aggression > 0.6 ? 1 : -1;
+                const perp = new THREE.Vector3(-forward.z, 0, forward.x).multiplyScalar(side * 3.5);
                 targetPos.add(perp);
 
-                if (dist > 20 || dot < 0) {
+                if (dist > 18 || dot < -0.2) {
                     this.overtakeState = 'completing';
                 }
             } else if (this.overtakeState === 'completing') {
                 this.overtakeState = 'none';
                 this.overtakeTarget = null;
-                this.overtakeCooldown = 5 + Math.random() * 5;
+                this.overtakeCooldown = 3 + Math.random() * 3;
             }
         }
     }
