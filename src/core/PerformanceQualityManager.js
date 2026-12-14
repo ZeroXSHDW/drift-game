@@ -335,7 +335,7 @@ export class PerformanceQualityManager {
             }
             this.texturePool.delete(id);
         }
-        console.log(`[Performance] Cleaned up ${removeCount} old textures`);
+        console.warn(`[Performance] Cleaned up ${removeCount} old textures`);
     }
 
     cleanupOldGeometries() {
@@ -352,7 +352,7 @@ export class PerformanceQualityManager {
             }
             this.geometryPool.delete(id);
         }
-        console.log(`[Performance] Cleaned up ${removeCount} old geometries`);
+        console.warn(`[Performance] Cleaned up ${removeCount} old geometries`);
     }
 
     getLODLevel(distance) {
@@ -375,7 +375,7 @@ export class PerformanceQualityManager {
         return distance <= maxDistance;
     }
 
-    update(delta) {
+    update(_delta) {
         // Calculate FPS
         const now = performance.now();
         this.frameTime = now - this.lastFrameTime;
@@ -479,7 +479,7 @@ export class PerformanceQualityManager {
         const currentIndex = presets.indexOf(this.currentPreset);
         if (currentIndex < presets.length - 1) {
             this.setPreset(presets[currentIndex + 1]);
-            console.log(
+            console.warn(
                 `[Performance] Lowered quality to ${presets[currentIndex + 1]} (avg FPS: ${this.getAverageFPS().toFixed(1)})`
             );
         }
@@ -490,7 +490,7 @@ export class PerformanceQualityManager {
         const currentIndex = presets.indexOf(this.currentPreset);
         if (currentIndex > 0) {
             this.setPreset(presets[currentIndex - 1]);
-            console.log(
+            console.warn(
                 `[Performance] Raised quality to ${presets[currentIndex - 1]} (avg FPS: ${this.getAverageFPS().toFixed(1)})`
             );
         }

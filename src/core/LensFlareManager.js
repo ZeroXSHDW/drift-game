@@ -67,7 +67,7 @@ export class LensFlareManager {
         this.scene.add(this.halo);
     }
 
-    update(delta) {
+    update(_delta) {
         if (!this.enabled || !this.sunLight) {
             return;
         }
@@ -101,7 +101,6 @@ export class LensFlareManager {
         const centerY = 0;
         const dirX = centerX - x;
         const dirY = centerY - y;
-        const dist = Math.sqrt(dirX * dirX + dirY * dirY);
 
         this.flareData.forEach((data, i) => {
             // Place flares between sun and screen center, with some offset

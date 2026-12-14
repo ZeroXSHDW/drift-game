@@ -581,7 +581,7 @@ export class GPUSmokeSystem {
         }
     }
 
-    updateInstanceMatrix(index) {
+    updateInstanceMatrix(_index) {
         // InstancedMesh uses instanceMatrix for transforms
         // But we're using custom vertex shader with instance attributes
         // So we just need to mark attributes as needing update

@@ -257,7 +257,7 @@ export class DynamicWeatherSystem {
         }, delay * 1000);
     }
 
-    updateForecast(delta) {
+    updateForecast(_delta) {
         // Forecast updates handled by scheduleNextTransition
     }
 

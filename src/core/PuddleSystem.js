@@ -64,7 +64,7 @@ export class PuddleSystem {
         this.scene.add(this.puddleGroup);
     }
 
-    update(delta) {
+    update(_delta) {
         const wetness = this.weather ? this.weather.getWetness() : 0;
         const visible = wetness > 0.2;
 

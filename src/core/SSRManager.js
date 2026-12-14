@@ -1,7 +1,7 @@
 // Advanced Screen Space Reflections with Temporal Accumulation
 // Optimized for wet track surfaces with puddle reflections
 import * as THREE from 'three';
-import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 
 const SSR_VERTEX_SHADER = `
     varying vec2 vUv;
@@ -706,7 +706,7 @@ export class SSRPass extends Pass {
         this.needsSwap = true;
     }
 
-    render(renderer, writeBuffer, readBuffer, deltaTime, maskActive) {
+    render(renderer, _writeBuffer, readBuffer, _deltaTime, _maskActive) {
         // This expects G-Buffer textures to be bound externally
         // For full integration, would need a G-Buffer pass first
         this.ssr.render(

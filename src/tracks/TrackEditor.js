@@ -73,7 +73,7 @@ export class TrackEditor {
         this.createGrid();
         this.createHelpers();
         this.isEditing = true;
-        console.log('TrackEditor initialized');
+        console.warn('TrackEditor initialized');
     }
 
     createGrid() {
@@ -831,7 +831,7 @@ export class TrackEditor {
 
     addTrackObjects(group) {
         // Add objects from point data
-        this.track.points.forEach((point, index) => {
+        this.track.points.forEach((point, _index) => {
             if (point.objects && point.objects.length > 0) {
                 point.objects.forEach(obj => {
                     const objMesh = this.createObjectMesh(obj);

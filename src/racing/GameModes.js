@@ -167,13 +167,13 @@ class BaseGameMode {
         };
     }
 
-    onEnter(state) {}
+    onEnter(_state) {}
 
     onExit() {}
 
-    update(delta, state) {}
+    update(_delta, _state) {}
 
-    onEvent(event, data, state) {}
+    onEvent(_event, _data, _state) {}
 }
 
 // Free Roam Mode
@@ -840,7 +840,7 @@ class GymkhanaMode extends BaseGameMode {
         this.game.ui.showDriftMessage('Objective: Figure 8 x3', 3000, 'info');
     }
 
-    setupCourse(track, state) {
+    setupCourse(track, _state) {
         // Create gymkhana markers/objectives
         if (!track.gymkhanaSetup) {
             track.gymkhanaSetup = true;
@@ -931,7 +931,7 @@ class GymkhanaMode extends BaseGameMode {
         if (distToCenter < zone.radius * 1.5) {
             // Check which loop we're in
             const x = vehicle.position.x - zone.center.x;
-            const z = vehicle.position.z - zone.center.z;
+            const _z = vehicle.position.z - zone.center.z;
             const currentLoop = x < 0 ? 'left' : 'right';
 
             if (state.figure8State.lastLoop !== currentLoop) {
@@ -1224,7 +1224,7 @@ class DriftTrainMode extends BaseGameMode {
     }
 
     spawnTrain(state) {
-        const track = this.game.tracks.getCurrentTrack();
+        const _track = this.game.tracks.getCurrentTrack();
         for (let i = 1; i < state.trainSize; i++) {
             const mesh = this.game.cars.carMeshes[this.game.cars.currentCarId]?.clone();
             if (mesh) {
@@ -1238,7 +1238,7 @@ class DriftTrainMode extends BaseGameMode {
         }
     }
 
-    update(delta, state) {
+    update(_delta, _state) {
         // Drift train logic - maintain gaps, sync angles
     }
 }

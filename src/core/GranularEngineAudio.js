@@ -1,6 +1,5 @@
 // Granular Engine Audio Synthesis System
 // Real-time engine sound with load/RPM layers, gear whine, turbo spool, backfire
-import * as THREE from 'three';
 
 // Car-specific engine profiles
 const CAR_ENGINE_PROFILES = {
@@ -470,7 +469,7 @@ export class GranularEngineAudio {
     }
 
     _initLayers() {
-        this.layers.forEach((layer, layerIndex) => {
+        this.layers.forEach((layer, _layerIndex) => {
             const layerGain = this.audioContext.createGain();
             layerGain.gain.value = 0;
             layerGain.connect(this.masterGain);
@@ -688,7 +687,6 @@ export class GranularEngineAudio {
         gain.connect(this.masterGain);
 
         // Add pitch variation
-        const pitch = this.audioContext.createGain();
         // Can't easily pitch shift buffer source without OfflineAudioContext
         // So we use playbackRate
         source.playbackRate.value = 0.8 + Math.random() * 0.4;
@@ -717,7 +715,7 @@ export class GranularEngineAudio {
         this.layers.forEach((layer, layerIndex) => {
             const [minRpm, maxRpm] = layer.rpmRange;
             const layerRpmRatio = (this.rpm - minRpm) / (maxRpm - minRpm);
-            const layerActive = Math.max(0, Math.min(1, layerRpmRatio));
+            const _layerActive = Math.max(0, Math.min(1, layerRpmRatio));
 
             // Crossfade between layers
             let layerVolume = 0;
@@ -813,17 +811,7 @@ export class GranularEngineAudio {
     }
 
     // Granular synthesis for more realistic engine texture
-    _playGranularLayer(layerName, rpm, load) {
-        const buffer = this.granularBuffers[layerName];
-        if (!buffer) {
-            return;
-        }
-
-        // Granular parameters
-        const grainSize = 0.05; // 50ms grains
-        const overlap = 0.5;
-        const density = 20; // grains per second
-
+    _playGranularLayer(_layerName, _rpm, _load) {
         // This would require a more complex implementation with multiple grain sources
         // For now, we use the oscillator-based approach above
     }
@@ -877,7 +865,7 @@ export class GranularEngineAudio {
             layer.forEach(osc => {
                 try {
                     osc.stop();
-                } catch (e) {}
+                } catch (_e) {}
             })
         );
 
@@ -1056,7 +1044,7 @@ export class AudioEngine {
         this.vehicle = vehicle;
     }
 
-    update(delta) {
+    update(_delta) {
         if (!this.enabled || !this.audioContext || !this.engineAudio || !this.vehicle) {
             return;
         }

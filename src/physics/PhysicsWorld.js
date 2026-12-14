@@ -146,7 +146,7 @@ export class PhysicsWorld {
     updateRubberBuildup(delta) {
         // Simulate rubber deposition on racing line
         if (this.vehicle) {
-            const pos = this.vehicle.position;
+            const _pos = this.vehicle.position;
             const speed = this.vehicle.velocity.length();
             if (speed > 20) {
                 // Only at speed
@@ -155,7 +155,7 @@ export class PhysicsWorld {
         }
     }
 
-    depositRubberMarks(delta) {
+    depositRubberMarks(_delta) {
         const vehicle = this.vehicle;
         if (!vehicle || !vehicle.position || !vehicle.quaternion) {
             return;
@@ -239,12 +239,14 @@ export class PhysicsWorld {
 
     // Get track surface properties for the given position
     getSurfaceProperties(x, z) {
-        return this.trackSurfaceManager?.getSurfaceProperties?.(x, z) || {
-            type: this.surfaceType,
-            grip: this.surfaceGrip,
-            drag: 0.01,
-            noise: 0.1,
-        };
+        return (
+            this.trackSurfaceManager?.getSurfaceProperties?.(x, z) || {
+                type: this.surfaceType,
+                grip: this.surfaceGrip,
+                drag: 0.01,
+                noise: 0.1,
+            }
+        );
     }
 
     addCone(cone) {
@@ -620,15 +622,11 @@ export class AdvancedVehiclePhysics {
         this.clutchTransmittedTorque = 0;
         this.clutchSlipSpeed = 0; // rad/s difference between engine and gearbox
 
-        // Clutch thermal model
-        this.clutchTemperature = 80; // Initial temperature (Celsius)
-        this.clutchFrictionMax = 0.9;
-        this.clutchFriction = 0.9;
-        this.clutchSlipping = false;
-        this.clutchHeatCapacity = 500; // J/°C
-        this.clutchMass = 2.0; // kg
-        this.clutchThermalEfficiency = 0.85; // 15% of heat lost goes to clutch
-        this.clutchCooldownRate = 0.02; // °C/s when not slipping
+        // Differential torque bias factors (for LSD torque distribution)
+        this.rearTorqueBiasRL = 1.0;
+        this.rearTorqueBiasRR = 1.0;
+        this.frontTorqueBiasFL = 1.0;
+        this.frontTorqueBiasFR = 1.0;
 
         // Clutch kick / kick detection - tuned for easier drift initiation
         this._kickTimer = 0;
@@ -637,7 +635,7 @@ export class AdvancedVehiclePhysics {
         this._kickWindowDuration = 0.4; // seconds the kick window stays open (was 0.3)
         this._kickMinSpeed = 25; // minimum speed (km/h) for kick to trigger (was 30)
         this._kickThrottleRate = 0.3; // throttle delta threshold for kick (was 0.4 - more lenient)
-        this._prevThrottle = 0;
+        this._prevThrottle = 0; // Initialize to prevent false clutch kick on first input
 
         // Aero Model (advanced)
         this.aeroModel = new AeroModel({
@@ -854,7 +852,7 @@ export class AdvancedVehiclePhysics {
         this._prevThrottle = this.throttle;
 
         // Speed-sensitive steering ratio and angle
-        const speed = this.velocity.length();
+        const _speed = this.velocity.length();
         const speedFactor = THREE.MathUtils.clamp(speedKmh / 200, 0, 1);
 
         // Interpolate steer speed and max angle based on speed
@@ -910,7 +908,7 @@ export class AdvancedVehiclePhysics {
         this.torque = 0;
 
         const forward = _scratchForward.set(0, 0, 1).applyQuaternion(this.quaternion);
-        const right = _scratchRight.set(1, 0, 0).applyQuaternion(this.quaternion);
+        const _right = _scratchRight.set(1, 0, 0).applyQuaternion(this.quaternion);
         const up = _scratchUp.set(0, 1, 0);
 
         const speed = this.velocity.length();
@@ -931,14 +929,16 @@ export class AdvancedVehiclePhysics {
         const totalTorque = engineTorque * throttle * (1 + this.boostPressure * 0.4);
 
         // Advanced Aerodynamic forces (from aero model updated in updateAdvancedPhysics)
+        // Apply aero multiplier from damage/wear
+        const aeroMult = this.aeroMultiplier !== undefined ? this.aeroMultiplier : 1.0;
         // Downforce
         if (this.aeroDownforce !== undefined) {
-            this.forces.addScaledVector(up, this.aeroDownforce); // Negative = downforce
+            this.forces.addScaledVector(up, this.aeroDownforce * aeroMult); // Negative = downforce
         }
 
         // Drag
         if (this.aeroDrag) {
-            this.forces.add(this.aeroDrag);
+            this.forces.add(this.aeroDrag.clone().multiplyScalar(aeroMult));
         }
 
         // Rolling resistance - reduced from 0.015 to 0.008 for drift cars (lower resistance for sustained slides)
@@ -968,7 +968,7 @@ export class AdvancedVehiclePhysics {
         // Chassis flex effect on weight distribution
         if (this.chassisTwistAngle) {
             // Torsional flex shifts load diagonally
-            const flexTransfer = Math.abs(this.chassisTwistAngle) * this.mass * 9.81 * 0.1;
+            const _flexTransfer = Math.abs(this.chassisTwistAngle) * this.mass * 9.81 * 0.1;
             // This is a simplified model - in reality would depend on corner stiffness
         }
 
@@ -1112,10 +1112,7 @@ export class AdvancedVehiclePhysics {
                     );
                     // Increased gear multiplication: removed 0.58 scaling, raised cap from 9.5 to 14
                     // This allows proper torque multiplication through the gearbox
-                    const gearMult = Math.min(
-                        14.0,
-                        this.gearRatios[gearIdx] * this.finalDrive
-                    );
+                    const gearMult = Math.min(14.0, this.gearRatios[gearIdx] * this.finalDrive);
                     const revLimiter =
                         this.engineRPM > this.redline * 0.985
                             ? Math.max(
@@ -1132,10 +1129,16 @@ export class AdvancedVehiclePhysics {
                     let diffBias = 1.0;
                     if (isRearDriven) {
                         // RL gets rearTorqueBiasRL, RR gets rearTorqueBiasRR
-                        diffBias = (key === 'rl') ? (this.rearTorqueBiasRL || 1.0) : (this.rearTorqueBiasRR || 1.0);
+                        diffBias =
+                            key === 'rl'
+                                ? this.rearTorqueBiasRL || 1.0
+                                : this.rearTorqueBiasRR || 1.0;
                     } else if (isFrontDriven) {
                         // FL gets frontTorqueBiasFL, FR gets frontTorqueBiasFR
-                        diffBias = (key === 'fl') ? (this.frontTorqueBiasFL || 1.0) : (this.frontTorqueBiasFR || 1.0);
+                        diffBias =
+                            key === 'fl'
+                                ? this.frontTorqueBiasFL || 1.0
+                                : this.frontTorqueBiasFR || 1.0;
                     }
 
                     // Increased from 0.5 to 0.85 for stronger drive force application
@@ -1154,10 +1157,15 @@ export class AdvancedVehiclePhysics {
                             this.brakeTorques && this.brakeTorques[i] > 0
                                 ? Math.min(7500, this.brakeTorques[i] / wheelRadius)
                                 : this.brake * 4200;
-                        longForce -= brakeForce;
+                        // Apply brake multiplier from damage/wear
+                        const brakeMult =
+                            this.brakeMultiplier !== undefined ? this.brakeMultiplier : 1.0;
+                        longForce -= brakeForce * brakeMult;
                     } else if (this.throttle <= 0.05 && (isRearDriven || isFrontDriven)) {
                         // Smooth reverse drive when holding S / Down at rest
-                        longForce -= this.brake * 3200;
+                        const brakeMult =
+                            this.brakeMultiplier !== undefined ? this.brakeMultiplier : 1.0;
+                        longForce -= this.brake * 3200 * brakeMult;
                     }
                 }
 
@@ -1295,7 +1303,12 @@ export class AdvancedVehiclePhysics {
         }
 
         // Power-over drift initiation: throttle + counter-steer at speed
-        if (!this.handbrake && this.throttle > 0.6 && speedKmh > 35 && Math.abs(this.targetSteering) > 0.08) {
+        if (
+            !this.handbrake &&
+            this.throttle > 0.6 &&
+            speedKmh > 35 &&
+            Math.abs(this.targetSteering) > 0.08
+        ) {
             this._powerOverInitiated = true;
         } else {
             this._powerOverInitiated = false;
@@ -1340,12 +1353,15 @@ export class AdvancedVehiclePhysics {
         // Apply locking effect - bias torque to slower wheel
         // Store for use in calculateForces
         this.rearDiffLock = rearLock;
-        this.frontDiffLock = frontDiff > 0 ? this.differential.calculateLock(
-            this.getEngineTorque(this.engineRPM),
-            frontDiff,
-            this.throttle,
-            this.brake
-        ) : 0;
+        this.frontDiffLock =
+            frontDiff > 0
+                ? this.differential.calculateLock(
+                      this.getEngineTorque(this.engineRPM),
+                      frontDiff,
+                      this.throttle,
+                      this.brake
+                  )
+                : 0;
 
         // Pre-calculate torque bias factors for driven wheels
         // When lock > 0, torque is biased toward the slower wheel
@@ -1354,7 +1370,7 @@ export class AdvancedVehiclePhysics {
         if (this.drivetrain !== 'fwd') {
             // Rear driven: if rr spins faster than rl, bias torque to rl
             const rearBias = 0.5 + rearLock * 0.5; // 0.5 to 1.0
-            this.rearTorqueBiasRL = rearBias;     // Torque fraction to RL
+            this.rearTorqueBiasRL = rearBias; // Torque fraction to RL
             this.rearTorqueBiasRR = 1.0 - rearBias; // Torque fraction to RR
         }
         if (this.drivetrain === 'fwd' || this.drivetrain === 'awd') {
@@ -1365,15 +1381,16 @@ export class AdvancedVehiclePhysics {
         }
     }
 
-    calculateAeroForces(delta) {
+    calculateAeroForces(_delta) {
         const speed = this.velocity.length();
-        const speedKmh = speed * 3.6;
+        const _speedKmh = speed * 3.6;
         const forward = _scratchForward.set(0, 0, 1).applyQuaternion(this.quaternion);
         const up = _scratchUp;
 
         // Drag force - reduced drag coefficient multiplier for more playable drift experience
         // Using 0.7x the calculated drag to prevent excessive top-speed limitation
-        const dragForce = 0.5 * 1.225 * this.dragCoefficient * this.frontalArea * speed * speed * 0.7;
+        const dragForce =
+            0.5 * 1.225 * this.dragCoefficient * this.frontalArea * speed * speed * 0.7;
         this.forces.addScaledVector(forward, -dragForce * Math.sign(this.velocity.dot(forward)));
 
         // Downforce (speed squared dependent)
@@ -1390,7 +1407,7 @@ export class AdvancedVehiclePhysics {
         this.aeroRearLoad = rearAero;
     }
 
-    updateBrakes(delta) {
+    updateBrakes(_delta) {
         // Brake temperature model
         for (let i = 0; i < 4; i++) {
             const key = ['fl', 'fr', 'rl', 'rr'][i];
@@ -1424,18 +1441,23 @@ export class AdvancedVehiclePhysics {
 
         const normalizedRPM = rpm / this.redline;
         const torquePeakNorm = this.maxTorqueRPM / this.redline;
-        const powerPeakNorm = this.maxPowerRPM / this.redline;
+        const _powerPeakNorm = this.maxPowerRPM / this.redline;
 
         // Torque curve (parabolic around peak torque RPM) - slightly flatter curve for broader powerband
         const torqueCurve = 1 - Math.pow(normalizedRPM - torquePeakNorm, 2) * 1.5;
 
         // Increased minimum torque from 0.25 to 0.35 for better low-end response
-        let torque = this.maxTorque * Math.max(0.35, torqueCurve);
+        // Apply power/torque multipliers from damage/wear systems (default 1.0)
+        const powerMult = this.powerMultiplier !== undefined ? this.powerMultiplier : 1.0;
+        const torqueMult = this.torqueMultiplier !== undefined ? this.torqueMultiplier : 1.0;
 
-        // Power limit
+        let torque = this.maxTorque * torqueMult * Math.max(0.35, torqueCurve);
+
+        // Power limit (with power multiplier)
         const power = (torque * rpm) / 9549; // kW
-        if (power > this.maxPower) {
-            torque = (this.maxPower * 9549) / rpm;
+        const effectiveMaxPower = this.maxPower * powerMult;
+        if (power > effectiveMaxPower) {
+            torque = (effectiveMaxPower * 9549) / rpm;
         }
 
         // Turbo boost effect
@@ -1622,10 +1644,10 @@ export class AdvancedVehiclePhysics {
                 // engine internal friction creates drag torque even at matched RPM
                 // REDUCED from 30% to 10% for drift cars - allows maintaining momentum through transitions
                 if (this.throttle <= 0.05) {
-                    // Compression braking torque ~ 10% of max torque at low throttle
-                    const engineDragTorque = Math.abs(this.getEngineTorque(this.engineRPM)) * 0.1;
+                    // Compression braking torque ~ 20% of max torque for drift cars - helps rotation on lift-off
+                    const engineDragTorque = Math.abs(this.getEngineTorque(this.engineRPM)) * 0.2;
                     this.clutchTransmittedTorque = -Math.min(
-                        this.maxTorque * 0.1,
+                        this.maxTorque * 0.2,
                         engineDragTorque * gearRatio
                     );
                 } else {

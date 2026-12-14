@@ -103,7 +103,7 @@ export class RacePositions {
      * Re-rank and assign position fields. Ranking key is
      * (lap - 1) + progress so crossing into a new lap always wins.
      */
-    rank(totalCones) {
+    rank(_totalCones) {
         const key = e => (e.lap || 1) + e.progress;
         const sorted = [...this.entries].sort((a, b) => key(b) - key(a));
         sorted.forEach((entry, rank) => {

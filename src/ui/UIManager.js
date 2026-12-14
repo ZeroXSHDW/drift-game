@@ -87,7 +87,7 @@ export class UIManager {
         }
         // Tire temperatures
         const temps = vehicle.getTireTemperatures?.() || { fl: 80, fr: 80, rl: 80, rr: 80 };
-        const wears = vehicle.getWheelData
+        const _wears = vehicle.getWheelData
             ? vehicle.getWheelData()
             : { fl: 0, fr: 0, rl: 0, rr: 0 };
         const brakeTemps = vehicle.getBrakeTemperatures?.() || [20, 20, 20, 20];
@@ -553,6 +553,10 @@ export class UIManager {
     }
 
     destroyPreviewCanvas() {
+        if (this.previewAnimationFrame !== null) {
+            cancelAnimationFrame(this.previewAnimationFrame);
+            this.previewAnimationFrame = null;
+        }
         if (this.game?.game) {
             this.game.game.showroomOrbitActive = false;
         }
@@ -1527,7 +1531,7 @@ export class UIManager {
         });
     }
 
-    setupSettingsInputs(settings) {
+    setupSettingsInputs(_settings) {
         // Range input value displays
         const rangeInputs = document.querySelectorAll('input[type="range"]');
         rangeInputs.forEach(input => {
@@ -1565,31 +1569,31 @@ export class UIManager {
         const settings = {
             // Graphics
             graphics: document.getElementById('setting-graphics')?.value,
-            renderScale: parseFloat(document.getElementById('setting-renderScale')?.value),
+            renderScale: this._parseNum('setting-renderScale'),
             shadows: document.getElementById('setting-shadows')?.value,
             aa: document.getElementById('setting-aa')?.value,
             postprocessing: document.getElementById('setting-postprocessing')?.value,
-            particles: parseFloat(document.getElementById('setting-particles')?.value),
+            particles: this._parseNum('setting-particles'),
             vsync: document.getElementById('setting-vsync')?.checked,
-            fpscap: parseInt(document.getElementById('setting-fpscap')?.value),
+            fpscap: this._parseNum('setting-fpscap', true),
 
             // Controls
-            steeringSensitivity: parseFloat(document.getElementById('setting-steering')?.value),
-            linearity: parseFloat(document.getElementById('setting-linearity')?.value),
-            countersteer: parseFloat(document.getElementById('setting-countersteer')?.value),
-            autoReturn: parseFloat(document.getElementById('setting-autoret')?.value),
-            throttleSensitivity: parseFloat(document.getElementById('setting-throttle')?.value),
-            brakeSensitivity: parseFloat(document.getElementById('setting-brake')?.value),
+            steeringSensitivity: this._parseNum('setting-steering'),
+            linearity: this._parseNum('setting-linearity'),
+            countersteer: this._parseNum('setting-countersteer'),
+            autoReturn: this._parseNum('setting-autoret'),
+            throttleSensitivity: this._parseNum('setting-throttle'),
+            brakeSensitivity: this._parseNum('setting-brake'),
             forceFeedback: document.getElementById('setting-ffb')?.checked,
-            ffbStrength: parseFloat(document.getElementById('setting-ffb-strength')?.value),
-            roadFeel: parseFloat(document.getElementById('setting-roadfeel')?.value),
-            slipVibration: parseFloat(document.getElementById('setting-slipvibe')?.value),
+            ffbStrength: this._parseNum('setting-ffb-strength'),
+            roadFeel: this._parseNum('setting-roadfeel'),
+            slipVibration: this._parseNum('setting-slipvibe'),
 
             // Accessibility
             colorblind: document.getElementById('setting-colorblind')?.value,
             highContrast: document.getElementById('setting-highcontrast')?.checked,
-            uiScale: parseFloat(document.getElementById('setting-uiscale')?.value),
-            textSize: parseFloat(document.getElementById('setting-textsize')?.value),
+            uiScale: this._parseNum('setting-uiscale'),
+            textSize: this._parseNum('setting-textsize'),
             reduceMotion: document.getElementById('setting-reducemotion')?.checked,
             noScreenShake: document.getElementById('setting-noshake')?.checked,
             noChromaticAberration: document.getElementById('setting-noca')?.checked,
@@ -1599,9 +1603,9 @@ export class UIManager {
 
             // Gameplay
             aiDifficulty: document.getElementById('setting-aidifficulty')?.value,
-            aiAggression: parseFloat(document.getElementById('setting-aiaggression')?.value),
-            tireWearRate: parseFloat(document.getElementById('setting-tirewear')?.value),
-            fuelRate: parseFloat(document.getElementById('setting-fuel')?.value),
+            aiAggression: this._parseNum('setting-aiaggression'),
+            tireWearRate: this._parseNum('setting-tirewear'),
+            fuelRate: this._parseNum('setting-fuel'),
             tractionControl: document.getElementById('setting-tc')?.checked,
             abs: document.getElementById('setting-abs')?.checked,
             stabilityControl: document.getElementById('setting-sc')?.checked,
@@ -1610,28 +1614,68 @@ export class UIManager {
             racingLine: document.getElementById('setting-racingline')?.checked,
 
             // Audio
-            masterVolume: parseFloat(document.getElementById('setting-mastervol')?.value),
-            engineVolume: parseFloat(document.getElementById('setting-enginevol')?.value),
-            tireVolume: parseFloat(document.getElementById('setting-tirevol')?.value),
-            ambientVolume: parseFloat(document.getElementById('setting-ambientvol')?.value),
-            uiVolume: parseFloat(document.getElementById('setting-uivol')?.value),
-            musicVolume: parseFloat(document.getElementById('setting-musicvol')?.value),
-            sampleRate: parseInt(document.getElementById('setting-samplerate')?.value),
+            masterVolume: this._parseNum('setting-mastervol'),
+            engineVolume: this._parseNum('setting-enginevol'),
+            tireVolume: this._parseNum('setting-tirevol'),
+            ambientVolume: this._parseNum('setting-ambientvol'),
+            uiVolume: this._parseNum('setting-uivol'),
+            musicVolume: this._parseNum('setting-musicvol'),
+            sampleRate: this._parseNum('setting-samplerate', true),
             spatialAudio: document.getElementById('setting-spatial')?.checked,
             dynamicRangeCompression: document.getElementById('setting-drc')?.checked,
             engineQuality: document.getElementById('setting-enginequality')?.value,
         };
 
+        // Drop keys whose value is undefined so stale DOM elements never
+        // overwrite previously saved settings with null after JSON round-trip.
+        for (const key of Object.keys(settings)) {
+            if (settings[key] === undefined) {
+                delete settings[key];
+            }
+        }
+
         localStorage.setItem('driftGameSettings', JSON.stringify(settings));
         this.applySettings(settings);
     }
 
+    /**
+     * Safely parse a numeric input by id. Returns undefined (never NaN) when
+     * the element is missing or its value is not a number, so missing UI never
+     * poisons saved settings with NaN/null after JSON.stringify round-trips.
+     */
+    _parseNum(id, asInt = false) {
+        const raw = document.getElementById(id)?.value;
+        if (raw === undefined || raw === null || raw === '') {
+            return undefined;
+        }
+        const value = asInt ? parseInt(raw, 10) : parseFloat(raw);
+        return Number.isFinite(value) ? value : undefined;
+    }
+
     loadSettings() {
         const saved = localStorage.getItem('driftGameSettings');
-        if (saved) {
-            const settings = JSON.parse(saved);
-            this.applySettings(settings);
+        if (!saved) {
+            return;
         }
+        let settings;
+        try {
+            settings = JSON.parse(saved);
+        } catch (e) {
+            // Corrupt settings JSON (manual edit, partial write) — fall back to
+            // defaults rather than throwing and breaking game startup.
+            console.warn('Failed to parse saved settings, using defaults:', e.message);
+            try {
+                localStorage.removeItem('driftGameSettings');
+            } catch (_e) {
+                // localStorage may be unavailable (private mode) — ignore
+            }
+            return;
+        }
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+            console.warn('Saved settings are not a valid object, ignoring');
+            return;
+        }
+        this.applySettings(settings);
     }
 
     applySettings(settings) {

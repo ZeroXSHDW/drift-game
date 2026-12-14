@@ -499,7 +499,7 @@ export class EnhancedAIOpponent {
 
     calculateOvertakeLine(target, baseTarget) {
         // Move to side for overtake
-        const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(target.quaternion);
+        const _forward = new THREE.Vector3(0, 0, 1).applyQuaternion(target.quaternion);
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(target.quaternion);
         const side = this.position.x > target.position.x ? 1 : -1;
         const overtakeOffset = right.clone().multiplyScalar(side * 4);
@@ -509,7 +509,7 @@ export class EnhancedAIOpponent {
 
     calculateDefensiveLine(baseTarget) {
         // Move to inside line
-        const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
+        const _forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.quaternion);
         const trackWidth = this.track.width || 12;
         const defendOffset = right
@@ -519,7 +519,7 @@ export class EnhancedAIOpponent {
         return baseTarget.clone().add(defendOffset);
     }
 
-    applySlipstream(targetPos) {
+    applySlipstream(_targetPos) {
         // Reduce drag when close behind another car
         this.throttle = Math.min(this.throttle * 1.1, 1.0);
     }
@@ -528,10 +528,10 @@ export class EnhancedAIOpponent {
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(this.quaternion);
         const toTarget = targetPos.clone().sub(this.position);
         toTarget.y = 0;
-        const distToTarget = toTarget.length();
+        const _distToTarget = toTarget.length();
         toTarget.normalize();
 
-        const dot = forward.dot(toTarget);
+        const _dot = forward.dot(toTarget);
         const cross = forward.cross(toTarget).y;
 
         let steerInput = cross * 2.5; // Base sensitivity
@@ -560,7 +560,7 @@ export class EnhancedAIOpponent {
         return THREE.MathUtils.lerp(this.steering, steerInput, smoothing);
     }
 
-    calculateSpeedControl(delta, targetPos) {
+    calculateSpeedControl(delta, _targetPos) {
         const speed = this.velocity.length();
         const speedKmh = speed * 3.6;
 
@@ -637,7 +637,7 @@ export class EnhancedAIOpponent {
         return totalAngle / checkPoints; // Average curvature
     }
 
-    calculateDriftInitiation(delta) {
+    calculateDriftInitiation(_delta) {
         // Only RWD/AWD cars can drift effectively
         if (this.drivetrain === 'fwd') {
             this.handbrake = false;
@@ -688,7 +688,7 @@ export class EnhancedAIOpponent {
         }, duration);
     }
 
-    calculateGearShift(delta) {
+    calculateGearShift(_delta) {
         // Optimal shift points based on power curve
         const shiftUpRPM = this.redline * 0.95;
         const shiftDownRPM = this.redline * 0.4;
@@ -842,7 +842,7 @@ export class EnhancedAIOpponent {
 
         const playerSpeed = playerVehicle.getSpeedKmh?.() || 0;
         const aiSpeed = this.getSpeedKmh();
-        const speedDiff = playerSpeed - aiSpeed;
+        const _speedDiff = playerSpeed - aiSpeed;
 
         // Adjust performance to maintain target gap
         const gap = this.gapAhead;
@@ -861,7 +861,7 @@ export class EnhancedAIOpponent {
         this.throttle *= this.performanceModifier;
     }
 
-    recordTelemetry(delta) {
+    recordTelemetry(_delta) {
         this.telemetry.push({
             t: this.lapTime,
             pos: this.position.clone(),
@@ -1050,7 +1050,7 @@ export class EnhancedAIManager {
             } else {
                 const skillBias = (settings.skillRange[0] + settings.skillRange[1]) / 2;
                 const personalitySkills = personalityPool.map(p => AI_PERSONALITIES[p].skill);
-                const avgSkill =
+                const _avgSkill =
                     personalitySkills.reduce((a, b) => a + b, 0) / personalitySkills.length;
                 // Weight towards personalities matching difficulty
                 const weights = personalityPool.map(

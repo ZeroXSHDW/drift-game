@@ -177,7 +177,7 @@ export class CarDamageSystem {
         }
     }
 
-    getUnderlyingPaintColor(point) {
+    getUnderlyingPaintColor(_point) {
         // Return a primer/metal color for paint chips
         return new THREE.Color(0x555555);
     }
@@ -349,7 +349,7 @@ export class CarDamageSystem {
 
         carMesh.traverse(child => {
             if (child.isMesh && child.geometry && this.originalGeometries[child.uuid]) {
-                const original = this.originalGeometries[child.uuid];
+                const _original = this.originalGeometries[child.uuid];
                 const positions = child.geometry.attributes.position;
                 const normals = child.geometry.attributes.normal;
 

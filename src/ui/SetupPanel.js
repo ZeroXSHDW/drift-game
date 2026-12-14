@@ -246,7 +246,7 @@ export class SetupPanel {
 
     onFieldChange(e) {
         const field = e.target.dataset.field;
-        const section = e.target.dataset.section;
+        const _section = e.target.dataset.section;
         const value =
             e.target.type === 'checkbox'
                 ? e.target.checked

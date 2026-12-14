@@ -7,12 +7,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 import {
     ChromaticAberrationShader,
     MotionBlurShader,
     ColorGradeShader,
-    BloomCompositeShader,
     VignetteShader,
     FilmGrainShader,
     DepthOfFieldShader,

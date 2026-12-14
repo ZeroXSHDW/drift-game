@@ -201,8 +201,8 @@ export class ParticleSystem {
     spawnTireSmokeContactPatch(
         position,
         wheelVel,
-        slipAngle = 0,
-        slipRatio = 0,
+        _slipAngle = 0,
+        _slipRatio = 0,
         intensity = 1,
         tireTemp = 90,
         compound = 'default'
@@ -254,8 +254,6 @@ export class ParticleSystem {
         const compoundColor = COMPOUND_SMOKE_COLORS[compound] || COMPOUND_SMOKE_COLORS.default;
         const baseColor = new THREE.Color(compoundColor.r, compoundColor.g, compoundColor.b);
 
-        // Velocity direction for streaking
-        const velDir = velocity.clone().normalize();
         const speed = velocity.length();
 
         for (let i = 0; i < count; i++) {
@@ -270,7 +268,7 @@ export class ParticleSystem {
             const spawnOffset = new THREE.Vector3(
                 (Math.random() - 0.5) * 0.6, // Wider
                 0.02 + Math.random() * 0.2,
-                (Math.random() - 0.5) * 0.6  // Wider
+                (Math.random() - 0.5) * 0.6 // Wider
             );
 
             // Velocity-aligned streaking: smoke follows wheel velocity
@@ -449,8 +447,8 @@ export class ParticleSystem {
         }
 
         // Exhaust pulse frequency based on RPM
-        const pulseFreq = rpm / 60; // pulses per second per cylinder
-        const pulsePhase = Math.random() * Math.PI * 2;
+        const _pulseFreq = rpm / 60; // pulses per second per cylinder
+        const _pulsePhase = Math.random() * Math.PI * 2;
 
         for (let i = 0; i < count; i++) {
             // Exhaust gas velocity (high speed backward) - stronger stream
@@ -490,11 +488,16 @@ export class ParticleSystem {
         }
     }
 
-    // Turbo flutter / compressor surge particles
-    spawnTurboFlutter(position, velocity, intensity = 1) {
+    // Turbo flutter / compressor surge particles (for lift-off with boost)
+    spawnTurboFlutter(position, velocity, boostPressure) {
         const lodMult = this.getLODMultiplier(position);
-        const count = Math.floor(4 * intensity * lodMult);
-        if (count <= 0) return;
+        if (boostPressure < 0.3) {
+            return;
+        }
+        const count = Math.floor(4 * boostPressure * lodMult);
+        if (count <= 0) {
+            return;
+        }
 
         for (let i = 0; i < count; i++) {
             const flutterVel = velocity
@@ -507,7 +510,7 @@ export class ParticleSystem {
                         (Math.random() - 0.5) * 1.5
                     )
                 )
-                .addScaledVector(velocity.clone().normalize().negate(), 3 + intensity * 2);
+                .addScaledVector(velocity.clone().normalize().negate(), 3 + boostPressure * 2);
 
             // Cool blue-white for compressor surge
             const color = new THREE.Color(
@@ -520,42 +523,8 @@ export class ParticleSystem {
                 position.clone(),
                 flutterVel,
                 color,
-                0.25 + intensity * 0.2,
+                0.25 + boostPressure * 0.2,
                 0.1 + Math.random() * 0.2
-            );
-        }
-    }
-
-    // Turbo flutter visualization
-    spawnTurboFlutter(position, velocity, boostPressure) {
-        const lodMult = this.getLODMultiplier(position);
-        if (boostPressure < 0.3) {
-            return;
-        }
-        const count = Math.floor(2 * boostPressure * lodMult);
-        if (count <= 0) {
-            return;
-        }
-
-        for (let i = 0; i < count; i++) {
-            const flutterVel = velocity
-                .clone()
-                .multiplyScalar(0.1)
-                .add(
-                    new THREE.Vector3(
-                        (Math.random() - 0.5) * 1.2,
-                        Math.random() * 0.8 + 0.2,
-                        (Math.random() - 0.5) * 1.2
-                    )
-                );
-
-            const color = new THREE.Color(0.6, 0.8, 1.0); // Cool blue-white
-            this.spawn(
-                position.clone(),
-                flutterVel,
-                color,
-                0.2 + boostPressure * 0.2,
-                0.1 + Math.random() * 0.15
             );
         }
     }
@@ -607,8 +576,6 @@ export class ParticleSystem {
             return;
         }
 
-        let activeCount = 0;
-
         for (let i = 0; i < this.count; i++) {
             const i3 = i * 3;
 
@@ -659,8 +626,6 @@ export class ParticleSystem {
             this.sizes[i] = base * (1.0 + ageRatio * 2.4);
             const fadeIn = Math.min(1.0, ageRatio * 7.0);
             this.alphas[i] = 0.48 * fadeIn * Math.pow(lifeRatio, 1.35);
-
-            activeCount++;
         }
 
         this.geometry.attributes.position.needsUpdate = true;

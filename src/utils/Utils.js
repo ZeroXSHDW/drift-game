@@ -27,6 +27,82 @@ export class MathUtils {
     static smootherStep(t) {
         return t * t * t * (t * (t * 6 - 15) + 10);
     }
+
+    // === Numerical safety helpers ===
+
+    /**
+     * Safe division that never returns NaN/Infinity.
+     * Falls back to `fallback` when the divisor is zero or the result is non-finite.
+     */
+    static safeDiv(numerator, denominator, fallback = 0) {
+        if (denominator === 0 || !Number.isFinite(denominator)) {
+            return fallback;
+        }
+        const result = numerator / denominator;
+        return Number.isFinite(result) ? result : fallback;
+    }
+
+    /**
+     * Returns `value` if finite, otherwise `fallback`. Guards against NaN/Infinity
+     * propagating through hot physics loops from bad external state.
+     */
+    static finiteOr(value, fallback = 0) {
+        return Number.isFinite(value) ? value : fallback;
+    }
+
+    /**
+     * Clamp that also handles non-finite input gracefully (returns min).
+     */
+    static safeClamp(value, min, max) {
+        if (!Number.isFinite(value)) {
+            return min;
+        }
+        return Math.max(min, Math.min(max, value));
+    }
+
+    /**
+     * Frame-rate independent exponential smoothing.
+     * Equivalent to lerp(current, target, 1 - exp(-k * dt)) — stable at any timestep.
+     */
+    static damp(current, target, lambda, delta) {
+        return target + (current - target) * Math.exp(-lambda * delta);
+    }
+
+    /**
+     * Wrap an angle in radians to the [-PI, PI] range.
+     * Useful for slip angles, drift angles, and yaw differences.
+     */
+    static wrapAngle(angle) {
+        if (!Number.isFinite(angle)) {
+            return 0;
+        }
+        let a = angle % (Math.PI * 2);
+        if (a > Math.PI) {
+            a -= Math.PI * 2;
+        }
+        if (a < -Math.PI) {
+            a += Math.PI * 2;
+        }
+        return a;
+    }
+
+    /**
+     * Move `current` toward `target` by at most `maxDelta` (no overshoot).
+     */
+    static moveToward(current, target, maxDelta) {
+        const diff = target - current;
+        if (Math.abs(diff) <= maxDelta) {
+            return target;
+        }
+        return current + Math.sign(diff) * maxDelta;
+    }
+
+    /**
+     * Normalise angle difference a-b into [-PI, PI] (shortest signed difference).
+     */
+    static angleDelta(a, b) {
+        return MathUtils.wrapAngle(a - b);
+    }
 }
 
 export class ColorUtils {
@@ -100,8 +176,8 @@ export class FormatUtils {
         return `${Math.round(kmh)} km/h`;
     }
 
-    static formatPower(kw, units = 'metric') {
-        if (units === 'imperial') {
+    static formatPower(kw, _units = 'metric') {
+        if (_units === 'imperial') {
             return `${Math.round(kw * 1.34102)} hp`;
         }
         return `${Math.round(kw)} kW`;
@@ -241,7 +317,7 @@ export class ParticleUtils {
 }
 
 export class AudioUtils {
-    static createEngineSound(audioContext, type = 'v8') {
+    static createEngineSound(audioContext, _type = 'v8') {
         // Create a simple engine sound using Web Audio API
         const oscillator = audioContext.createOscillator();
         const gainNode = audioContext.createGain();

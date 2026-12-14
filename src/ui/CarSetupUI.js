@@ -1,6 +1,6 @@
 // Car Setup Tuning UI with Live Physics Preview
 // Real-time suspension, diff, aero, tire pressure, brake bias adjustments
-import * as THREE from 'three';
+import * as _THREE from 'three';
 
 export class CarSetupUI {
     constructor(renderer, physics, options = {}) {
@@ -1256,7 +1256,7 @@ export class CarSetupUI {
                 this._onSetupChange(key, value);
             });
 
-            input.addEventListener('change', e => {
+            input.addEventListener('change', _e => {
                 this.hasUnsavedChanges = true;
                 this._updateSaveButton();
             });

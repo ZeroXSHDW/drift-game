@@ -80,7 +80,7 @@ export class DynamicTrackEvolution {
         this.createVisualMeshes(scene);
 
         this.isInitialized = true;
-        console.log(
+        console.warn(
             'DynamicTrackEvolution initialized:',
             this.gridWidth,
             'x',

@@ -346,7 +346,8 @@ export class TireCompoundManager {
 
 // Tire Pressure Model
 export class TirePressureModel {
-    constructor(basePressure = 32) {
+    constructor(basePressure = 2.2) {
+        // Default 2.2 bar (≈32 PSI) - use bar for consistency
         this.ambientPressure = 1.01325; // bar
         this.basePressure = basePressure;
         this.temperature = 20;
@@ -354,7 +355,7 @@ export class TirePressureModel {
     }
 
     calculatePressure(temperature = this.temperature) {
-        const base = this.basePressure || 32;
+        const base = this.basePressure || 2.2;
         const tempFactor = (temperature + 273.15) / 293.15;
         const wearPenalty = (this.wear / 100) * 0.55;
         return Math.max(0.5, base * tempFactor * (1 - wearPenalty));
@@ -385,14 +386,14 @@ export class TirePressureModel {
     // Calculate contact patch size based on pressure and load
     getContactPatchArea(pressure, load, compound) {
         // Simplified: area = load / pressure (with compound stiffness factor)
-        const stiffness = compound.gripMultiplier * 100000;
+        const stiffness = (compound?.gripMultiplier || 1.0) * 100000;
         return load / (pressure * 100000 + stiffness);
     }
 
     // Calculate optimal pressure for given conditions
-    getOptimalPressure(compoundId, expectedTemp, loadDistribution) {
-        const compound = this.compounds[compoundId] || this.compounds.medium;
-        const targetHotPressure = compound.optimalPressure || 2.3; // bar hot
+    // compound: compound object from TireCompoundManager (not ID string)
+    getOptimalPressure(compound, expectedTemp, _loadDistribution) {
+        const targetHotPressure = compound?.optimalPressure || 2.3; // bar hot
         const coldPressure = targetHotPressure * (293.15 / (expectedTemp + 273.15));
         return Math.max(1.5, Math.min(3.0, coldPressure));
     }

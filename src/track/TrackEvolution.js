@@ -227,7 +227,7 @@ export class TrackEvolution {
         this.gripTexture.needsUpdate = true;
     }
 
-    _spawnMarble(position, slipAmount) {
+    _spawnMarble(position, _slipAmount) {
         if (this.marbleFreeList.length === 0) {
             return;
         }
@@ -462,7 +462,7 @@ export class TrackEvolution {
         this.tempTexture.needsUpdate = true;
     }
 
-    _updateGroove(delta) {
+    _updateGroove(_delta) {
         // Racing line groove deepens with rubber buildup
         // Find the average racing line from history
         if (this.history.length > 100) {
@@ -484,7 +484,7 @@ export class TrackEvolution {
         }
     }
 
-    _recordHistory(vehicles, delta) {
+    _recordHistory(vehicles, _delta) {
         vehicles.forEach(vehicle => {
             if (vehicle.isPlayer) {
                 if (!vehicle.position || !vehicle.quaternion) {

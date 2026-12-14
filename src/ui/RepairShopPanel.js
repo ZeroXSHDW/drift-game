@@ -179,7 +179,7 @@ export class RepairShopPanel {
         }
     }
 
-    renderOverview(report, damageReport, money) {
+    renderOverview(report, damageReport, _money) {
         const perf = report.performanceImpact;
         const overallHealth = Math.round(
             ((perf.power +
@@ -383,7 +383,7 @@ export class RepairShopPanel {
         return html;
     }
 
-    renderBrakes(report, money) {
+    renderBrakes(report, _money) {
         const brakes = report.brakes;
         const frontHealth = Math.round((1 - brakes.front) * 100);
         const rearHealth = Math.round((1 - brakes.rear) * 100);
@@ -430,7 +430,7 @@ export class RepairShopPanel {
         `;
     }
 
-    renderEngine(report, money) {
+    renderEngine(report, _money) {
         const engine = report.engine;
         const health = Math.round((1 - engine.wear) * 100);
         const color = health > 80 ? '#44ff44' : health > 50 ? '#ffaa00' : '#ff4400';
@@ -469,7 +469,7 @@ export class RepairShopPanel {
         `;
     }
 
-    renderSuspension(report, money) {
+    renderSuspension(report, _money) {
         const susp = report.suspension;
         const avgHealth = Math.round((1 - susp.average) * 100);
         const color = avgHealth > 80 ? '#44ff44' : avgHealth > 50 ? '#ffaa00' : '#ff4400';
@@ -527,7 +527,7 @@ export class RepairShopPanel {
         return html;
     }
 
-    renderDrivetrain(report, money) {
+    renderDrivetrain(report, _money) {
         const dt = report.drivetrain;
         const avgHealth = Math.round((1 - dt.average) * 100);
         const color = avgHealth > 80 ? '#44ff44' : avgHealth > 50 ? '#ffaa00' : '#ff4400';
@@ -564,7 +564,7 @@ export class RepairShopPanel {
         `;
     }
 
-    renderBody(report, damageReport, money) {
+    renderBody(report, damageReport, _money) {
         const body = report.body;
         const damageHealth = Math.round((1 - damageReport.totalDamage) * 100);
         const rustHealth = Math.round((1 - body.rust) * 100);

@@ -81,7 +81,7 @@ export class LeaderboardSystem {
         try {
             const data = localStorage.getItem(key);
             return data ? JSON.parse(data) : [];
-        } catch (e) {
+        } catch (_e) {
             return [];
         }
     }

@@ -213,7 +213,7 @@ export class AdvancedTelemetryHUD {
     }
 
     _createCharts() {
-        this.activeCharts.forEach((chartKey, index) => {
+        this.activeCharts.forEach((chartKey, _index) => {
             const chartConfig = this.charts[chartKey];
             if (!chartConfig) {
                 return;

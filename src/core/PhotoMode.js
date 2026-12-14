@@ -69,7 +69,11 @@ export class PhotoMode {
         // Enable post-processing DOF if available
         if (this.game.postProcessing && this.game.postProcessing.enableDOF) {
             this.game.postProcessing.enableDOF(true);
-            this.game.postProcessing.setDOFParams(this.dofFocusDistance, this.dofAperture, this.dofFocalLength);
+            this.game.postProcessing.setDOFParams(
+                this.dofFocusDistance,
+                this.dofAperture,
+                this.dofFocalLength
+            );
         }
     }
 
@@ -134,7 +138,10 @@ export class PhotoMode {
             // Follow behind vehicle
             const back = new THREE.Vector3(0, 0, 1).applyQuaternion(vehicle.quaternion).negate();
             const up = new THREE.Vector3(0, 1, 0);
-            this.cameraPos.copy(vehicle.position).addScaledVector(back, this.orbitDistance).addScaledVector(up, this.orbitHeight);
+            this.cameraPos
+                .copy(vehicle.position)
+                .addScaledVector(back, this.orbitDistance)
+                .addScaledVector(up, this.orbitHeight);
             this.cameraTarget.copy(vehicle.position).addScaledVector(back.negate(), 5);
             this.dofFocusDistance = 5;
         } else if (this.cameraMode === 'dolly' && this.dollyPath.length > 0) {
@@ -162,7 +169,11 @@ export class PhotoMode {
 
         // Update depth of field
         if (this.game.postProcessing && this.game.postProcessing.setDOFParams) {
-            this.game.postProcessing.setDOFParams(this.dofFocusDistance, this.dofAperture, this.dofFocalLength);
+            this.game.postProcessing.setDOFParams(
+                this.dofFocusDistance,
+                this.dofAperture,
+                this.dofFocalLength
+            );
         }
 
         if (this.game.camera) {
@@ -200,7 +211,7 @@ export class PhotoMode {
         // Suspension compression/extension
         const suspensionTravel = this.poseSuspension; // -1 to 1
         if (mesh.userData?.wheels) {
-            mesh.userData.wheels.forEach((wheel, i) => {
+            mesh.userData.wheels.forEach(wheel => {
                 if (wheel) {
                     wheel.position.y += suspensionTravel * 0.05;
                 }

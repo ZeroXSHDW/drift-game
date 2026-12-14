@@ -1,4 +1,6 @@
 // Replay System - Records and plays back full drift sessions
+import * as THREE from 'three';
+
 export class ReplaySystem {
     constructor(options = {}) {
         this.maxFrames = options.maxFrames || 36000; // 10 minutes at 60fps
@@ -165,7 +167,7 @@ export class ReplaySystem {
         const nextFrame = this.frames[nextIndex];
 
         // Interpolate position and rotation
-        this.ghostMeshes.forEach((ghost, i) => {
+        this.ghostMeshes.forEach((ghost, _i) => {
             // Position interpolation
             const pos = new THREE.Vector3()
                 .fromArray(frame.pos)
@@ -341,7 +343,7 @@ export class ReplaySystem {
                             score: data.s.score,
                         });
                     }
-                } catch (e) {}
+                } catch (_e) {}
             }
         }
         return replays.sort((a, b) => b.date - a.date);
@@ -356,6 +358,3 @@ export class ReplaySystem {
         };
     }
 }
-
-// Need THREE for MathUtils
-import * as THREE from 'three';

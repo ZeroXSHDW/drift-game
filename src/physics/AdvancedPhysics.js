@@ -66,7 +66,6 @@ export class PacejkaTireModel {
             qCz1: coefficients.qCz1 || 1.3,
 
             // Camber
-            pKy3: coefficients.pKy3 || -0.3,
             pKy4: coefficients.pKy4 || 2,
             pKy5: coefficients.pKy5 || 0.5,
             pKy6: coefficients.pKy6 || -0.2,
@@ -90,21 +89,41 @@ export class PacejkaTireModel {
 
         // Compound modifiers
         this.compoundModifiers = {
-            soft: { 
-                grip: 1.15, wearRate: 1.5, tempOptimal: 85, stiffness: 1.0,
-                warmupRate: 3.0, heatCapacity: 0.8, coolingRate: 1.2,
+            soft: {
+                grip: 1.15,
+                wearRate: 1.5,
+                tempOptimal: 85,
+                stiffness: 1.0,
+                warmupRate: 3.0,
+                heatCapacity: 0.8,
+                coolingRate: 1.2,
             },
-            medium: { 
-                grip: 1.0, wearRate: 1.0, tempOptimal: 90, stiffness: 1.05,
-                warmupRate: 1.0, heatCapacity: 1.0, coolingRate: 1.0,
+            medium: {
+                grip: 1.0,
+                wearRate: 1.0,
+                tempOptimal: 90,
+                stiffness: 1.05,
+                warmupRate: 1.0,
+                heatCapacity: 1.0,
+                coolingRate: 1.0,
             },
-            hard: { 
-                grip: 0.88, wearRate: 0.6, tempOptimal: 95, stiffness: 1.15,
-                warmupRate: 0.5, heatCapacity: 1.3, coolingRate: 0.8,
+            hard: {
+                grip: 0.88,
+                wearRate: 0.6,
+                tempOptimal: 95,
+                stiffness: 1.15,
+                warmupRate: 0.5,
+                heatCapacity: 1.3,
+                coolingRate: 0.8,
             },
-            drift: { 
-                grip: 0.95, wearRate: 1.8, tempOptimal: 90, stiffness: 1.0,
-                warmupRate: 2.0, heatCapacity: 0.9, coolingRate: 1.1,
+            drift: {
+                grip: 0.95,
+                wearRate: 1.8,
+                tempOptimal: 90,
+                stiffness: 1.0,
+                warmupRate: 2.0,
+                heatCapacity: 0.9,
+                coolingRate: 1.1,
                 driftGripRetention: 0.85, // % of peak grip maintained at high slip
             },
         };
@@ -115,7 +134,15 @@ export class PacejkaTireModel {
         this.slipRatioHistory = 0;
     }
 
-    calculateForces(slipRatio, slipAngle, camberAngle, normalLoad, wheelSpeed, isDriven, deltaTime = 1/60) {
+    calculateForces(
+        slipRatio,
+        slipAngle,
+        camberAngle,
+        normalLoad,
+        wheelSpeed,
+        isDriven,
+        deltaTime = 1 / 60
+    ) {
         const mod = this.compoundModifiers[this.compound];
         const tempFactor =
             1 -
@@ -154,7 +181,7 @@ export class PacejkaTireModel {
         };
     }
 
-    calculateLongitudinal(kappa, Fz, dfz, isDriven) {
+    calculateLongitudinal(kappa, Fz, dfz, _isDriven) {
         const c = this.coeff;
         const mod = this.compoundModifiers[this.compound];
 
@@ -179,7 +206,7 @@ export class PacejkaTireModel {
         const Bx = Kx / (Cx * Dx + 1e-6);
 
         // Magic formula
-        const E = Ex;
+        const _E = Ex;
         const Bk = Bx * kappax;
         const ark = Math.atan(Bk);
 
@@ -233,8 +260,8 @@ export class PacejkaTireModel {
 
         return Mz;
     }
-    combineSlip(kappa, alpha, Fx0, Fy0, Fz, dfz) {
-        const c = this.coeff;
+    combineSlip(kappa, alpha, Fx0, Fy0, Fz, _dfz) {
+        const _c = this.coeff;
 
         // Slip magnitude
         const sigma = Math.sqrt(kappa * kappa + alpha * alpha);
@@ -265,7 +292,7 @@ export class PacejkaTireModel {
         return { Fx: Fx_combined, Fy: Fy_combined };
     }
 
-    updateWear(slipRatio, slipAngle, Fz, wheelSpeed, deltaTime = 1/60) {
+    updateWear(slipRatio, slipAngle, Fz, wheelSpeed, deltaTime = 1 / 60) {
         const mod = this.compoundModifiers[this.compound];
         // Normalized slip energy (matches TireCompoundManager)
         const slipMagnitude = Math.abs(slipRatio) * 2 + Math.abs(slipAngle);
@@ -275,7 +302,7 @@ export class PacejkaTireModel {
         this.wear = Math.min(1, this.wear + wearRate);
     }
 
-    updateTemperature(slipRatio, slipAngle, Fz, wheelSpeed, deltaTime = 1/60) {
+    updateTemperature(slipRatio, slipAngle, Fz, wheelSpeed, deltaTime = 1 / 60) {
         const mod = this.compoundModifiers[this.compound];
 
         // Normalized slip energy — matches TireCompoundManager approach
@@ -286,7 +313,7 @@ export class PacejkaTireModel {
         // Heat generation: balanced so equilibrium temp ≈ compound optimal temp during drifting
         // soft (optimal 85°C): base 0.12 + slip 0.40*energy → equilibrium ~85°C at hard drift
         const baseHeatGen = 0.12;
-        const slipHeatGen = 0.40 * slipEnergy;
+        const slipHeatGen = 0.4 * slipEnergy;
         const heatGen = (baseHeatGen + slipHeatGen) * mod.warmupRate * mod.heatCapacity;
 
         // Newton cooling: slower, realistic cooling
@@ -419,14 +446,18 @@ export class SuspensionSystem {
         this.rideHeight = [0.15, 0.15, 0.15, 0.15]; // FL, FR, RL, RR
         this.staticRideHeight = 0.15;
 
+        // Roll stiffness (used in calculateCornerLoads for anti-roll bar effect)
+        this.front.rollStiffness = specs.frontRollStiffness || 40000; // Nm/deg
+        this.rear.rollStiffness = specs.rearRollStiffness || 30000; // Nm/deg
+
         // Dynamic spring rates (progressive)
         this.useProgressiveSprings = specs.progressiveSprings !== false;
     }
 
     update(delta, vehicle) {
-        const { position, velocity, quaternion, angularVelocity } = vehicle;
+        const { _position, _velocity, _quaternion, _angularVelocity } = vehicle;
         const mass = vehicle.mass;
-        const g = 9.81;
+        const _g = 9.81;
 
         // Calculate load on each corner
         const loads = this.calculateCornerLoads(vehicle);
@@ -536,7 +567,7 @@ export class SuspensionSystem {
         const totalRollStiffness = rollStiffnessFront + rollStiffnessRear;
 
         // Roll moment
-        const rollMoment = mass * accelLat * this.cgHeight;
+        const _rollMoment = mass * accelLat * this.cgHeight;
 
         // Front/rear roll distribution (with anti-roll bars)
         const frontRollDist = rollStiffnessFront / totalRollStiffness;
@@ -669,7 +700,7 @@ export class Differential {
         }
     }
 
-    clutchLSD(engineTorque, wheelSpeedDiff, throttle, brake) {
+    clutchLSD(engineTorque, wheelSpeedDiff, throttle, _brake) {
         const s = this.specs;
 
         // Ramp angles in radians
@@ -745,8 +776,8 @@ export class TirePressureThermalModel {
 
         this.temperature += (slipHeat + lateralHeat) * deltaTime * 0.01;
 
-        // Pressure drop from temperature (ideal gas law approximation)
-        const pressureChange = -(this.temperature - 30) * 0.002;
+        // Pressure increase from temperature (ideal gas law approximation: P ∝ T)
+        const pressureChange = (this.temperature - 30) * 0.002;
         this.pressure = Math.max(1.8, 2.2 + pressureChange);
 
         // Wear accumulation
@@ -849,7 +880,7 @@ export class AeroModel {
         this.lift = new THREE.Vector3();
     }
 
-    update(velocity, angleOfAttack = 0, rideHeight = 0.15, drsZone = false) {
+    update(velocity, _angleOfAttack = 0, rideHeight = 0.15, drsZone = false) {
         const v = velocity.length();
         const vSq = v * v;
         const rho = 1.225; // Air density

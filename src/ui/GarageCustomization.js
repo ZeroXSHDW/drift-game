@@ -609,7 +609,7 @@ export class GarageCustomization {
     updateBodyKit() {
         // Body kit visual update would require swapping mesh parts
         // This is a placeholder - actual implementation would swap GLTF nodes
-        console.log('Body kit updated:', this.customization.bodyKit);
+        console.warn('Body kit updated:', this.customization.bodyKit);
     }
 
     // Exhaust methods

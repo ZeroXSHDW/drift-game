@@ -93,7 +93,7 @@ export class PerformanceManager {
         instancedMesh.instanceColor.needsUpdate = true;
     }
 
-    update(delta) {
+    update(_delta) {
         // Update FPS
         const now = performance.now();
         if (now - this.lastFpsCheck >= 1000) {

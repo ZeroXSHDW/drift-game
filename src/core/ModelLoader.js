@@ -1,5 +1,4 @@
 // Model Loader - GLTF car and track model loading with fallback to procedural meshes
-import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
@@ -75,7 +74,7 @@ export class ModelLoader {
         for (const url of candidates) {
             try {
                 return await this.load(url);
-            } catch (e) {
+            } catch (_e) {
                 // Try next candidate
             }
         }

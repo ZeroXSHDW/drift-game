@@ -5,8 +5,7 @@ import { ECCPostProcessingManager } from './ECCPostProcessingManager.js';
 import { PostProcessingManager } from './PostProcessingManager.js';
 import { ParticleSystem } from './ParticleSystem.js';
 import { GPUSmokeSystem } from './GPUSmokeSystem.js';
-import { WeatherSystem } from './WeatherSystem.js';
-import { AudioEngine, GranularEngineAudio } from './GranularEngineAudio.js';
+import { AudioEngine } from './GranularEngineAudio.js';
 import { TelemetrySystem } from '../telemetry/TelemetrySystem.js';
 import { AdvancedTelemetryHUD } from '../telemetry/AdvancedTelemetryHUD.js';
 import { EnvironmentMap } from './EnvironmentMap.js';
@@ -27,11 +26,101 @@ import { TireMarksRenderer } from './TireMarksRenderer.js';
 import { PerformanceQualityManager } from './PerformanceQualityManager.js';
 import { TrackEvolution } from '../track/TrackEvolution.js';
 import { CarSetupUI } from '../ui/CarSetupUI.js';
-import {
-    TireDeformationManager,
-    TireDeformationVisualizer,
-} from '../cars/TireDeformationVisualizer.js';
 import { EnhancedWeatherSystem } from './EnhancedWeatherSystem.js';
+
+// Camera presets - defined once as module constant to avoid GC pressure from frame recreation
+const CAMERA_PRESETS = {
+    0: {
+        name: 'Drift Chase',
+        dist: 7.4,
+        height: 2.55,
+        lookAhead: 5.5,
+        lookHeight: 0.75,
+        baseFov: 62,
+    },
+    1: {
+        name: 'Action Low',
+        dist: 5.6,
+        height: 1.55,
+        lookAhead: 7.0,
+        lookHeight: 0.6,
+        baseFov: 68,
+    },
+    2: {
+        name: 'Wide Chase',
+        dist: 10.5,
+        height: 3.8,
+        lookAhead: 7.5,
+        lookHeight: 0.85,
+        baseFov: 60,
+    },
+    3: {
+        name: 'Hood Cam',
+        localOffset: new THREE.Vector3(0, 1.12, 0.45),
+        lookAhead: 24,
+        lookHeight: 0.7,
+        baseFov: 70,
+    },
+    4: {
+        name: 'Bumper Cam',
+        localOffset: new THREE.Vector3(0, 0.58, 2.35),
+        lookAhead: 28,
+        lookHeight: 0.5,
+        baseFov: 74,
+    },
+    5: {
+        name: 'Top-Down Touge',
+        dist: 14,
+        height: 36,
+        lookAhead: 4.0,
+        lookHeight: 0.0,
+        baseFov: 52,
+    },
+    6: {
+        name: 'Drift Angle Lock',
+        dist: 8.0,
+        height: 2.2,
+        lookAhead: 0,
+        lookHeight: 0.5,
+        baseFov: 65,
+        lockToDriftVector: true,
+    },
+    7: {
+        name: 'Tandem Chase',
+        dist: 12.0,
+        height: 3.5,
+        lookAhead: 8.0,
+        lookHeight: 1.0,
+        baseFov: 58,
+        tandemOffset: 3.0,
+    },
+    8: {
+        name: 'Cockpit Dashboard',
+        localOffset: new THREE.Vector3(0, 1.15, 0.35),
+        lookAhead: 30,
+        lookHeight: 0.6,
+        baseFov: 75,
+        showSteeringWheel: true,
+        showDials: true,
+    },
+    9: {
+        name: 'Helicopter / Broadcast',
+        dist: 25,
+        height: 20,
+        lookAhead: 15,
+        lookHeight: 0,
+        baseFov: 45,
+        autoTrackLead: true,
+    },
+    10: {
+        name: 'Tire Cam',
+        localOffset: new THREE.Vector3(1.2, 0.4, -1.5),
+        lookAhead: 0,
+        lookHeight: -0.2,
+        baseFov: 85,
+        fixedToChassis: true,
+    },
+};
 
 export class Game {
     constructor() {
@@ -103,6 +192,16 @@ export class Game {
         // Performance quality manager
         this.qualityManager = null;
         this.currentQualityPreset = 'high';
+
+        // Showroom orbit controls
+        this.showroomOrbitActive = false;
+        this._showroomHandlers = null;
+        this._showroomDragging = false;
+        this._showroomAngle = 0;
+        this._showroomPitch = 0.28;
+        this._showroomZoom = 6.8;
+        this._showroomLastInteract = 0;
+        this._wasInShowroom = false;
     }
 
     async init() {
@@ -785,7 +884,7 @@ export class Game {
     }
 
     onQualityChange(preset, settings, oldPreset) {
-        console.log(`[Quality] Changed from ${oldPreset} to ${preset}`);
+        console.warn(`[Quality] Changed from ${oldPreset} to ${preset}`);
         this.currentQualityPreset = preset;
 
         // Update renderer pixel ratio
@@ -1392,7 +1491,7 @@ export class Game {
         }
     }
 
-    updateCollisionDamage(delta) {
+    updateCollisionDamage(_delta) {
         const vehicle = this.physics.getVehicle();
         if (!vehicle || !this.damageSystem) {
             return;
@@ -1436,10 +1535,6 @@ export class Game {
     }
 
     initShowroomOrbitControls() {
-        this._showroomPitch = 0.28;
-        this._showroomZoom = 6.8;
-        this._showroomLastInteract = 0;
-        this._showroomDragging = false;
         let lastX = 0;
         let lastY = 0;
 
@@ -1451,57 +1546,52 @@ export class Game {
             return;
         }
 
-        stage.addEventListener('pointerdown', e => {
-            if (!this.showroomOrbitActive) {
-                return;
-            }
-            if (e.target && e.target.closest && e.target.closest('.showroom-car-specs')) {
-                return;
-            }
-            this._showroomDragging = true;
-            this._showroomLastInteract = performance.now();
-            lastX = e.clientX;
-            lastY = e.clientY;
-            stage.classList.add('is-dragging');
-            try {
-                stage.setPointerCapture(e.pointerId);
-            } catch (_) {}
-        });
-
-        stage.addEventListener('pointermove', e => {
-            if (!this._showroomDragging || !this.showroomOrbitActive) {
-                return;
-            }
-            const dx = e.clientX - lastX;
-            const dy = e.clientY - lastY;
-            lastX = e.clientX;
-            lastY = e.clientY;
-            this._showroomAngle = (this._showroomAngle || 0) - dx * 0.0075;
-            this._showroomPitch = THREE.MathUtils.clamp(
-                (this._showroomPitch || 0.28) + dy * 0.0045,
-                0.08,
-                0.65
-            );
-            this._showroomLastInteract = performance.now();
-        });
-
-        const endDrag = e => {
-            if (!this._showroomDragging) {
-                return;
-            }
-            this._showroomDragging = false;
-            this._showroomLastInteract = performance.now();
-            stage.classList.remove('is-dragging');
-            try {
-                stage.releasePointerCapture(e.pointerId);
-            } catch (_) {}
-        };
-        stage.addEventListener('pointerup', endDrag);
-        stage.addEventListener('pointercancel', endDrag);
-
-        stage.addEventListener(
-            'wheel',
-            e => {
+        // Store handlers for cleanup
+        this._showroomHandlers = {
+            onPointerDown: e => {
+                if (!this.showroomOrbitActive) {
+                    return;
+                }
+                if (e.target && e.target.closest && e.target.closest('.showroom-car-specs')) {
+                    return;
+                }
+                this._showroomDragging = true;
+                this._showroomLastInteract = performance.now();
+                lastX = e.clientX;
+                lastY = e.clientY;
+                stage.classList.add('is-dragging');
+                try {
+                    stage.setPointerCapture(e.pointerId);
+                } catch (_) {}
+            },
+            onPointerMove: e => {
+                if (!this._showroomDragging || !this.showroomOrbitActive) {
+                    return;
+                }
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                this._showroomAngle = (this._showroomAngle || 0) - dx * 0.0075;
+                this._showroomPitch = THREE.MathUtils.clamp(
+                    (this._showroomPitch || 0.28) + dy * 0.0045,
+                    0.08,
+                    0.65
+                );
+                this._showroomLastInteract = performance.now();
+            },
+            onPointerUp: e => {
+                if (!this._showroomDragging) {
+                    return;
+                }
+                this._showroomDragging = false;
+                this._showroomLastInteract = performance.now();
+                stage.classList.remove('is-dragging');
+                try {
+                    stage.releasePointerCapture(e.pointerId);
+                } catch (_) {}
+            },
+            onWheel: e => {
                 if (!this.showroomOrbitActive) {
                     return;
                 }
@@ -1513,8 +1603,37 @@ export class Game {
                 );
                 this._showroomLastInteract = performance.now();
             },
-            { passive: false }
-        );
+        };
+
+        stage.addEventListener('pointerdown', this._showroomHandlers.onPointerDown);
+        stage.addEventListener('pointermove', this._showroomHandlers.onPointerMove);
+        stage.addEventListener('pointerup', this._showroomHandlers.onPointerUp);
+        stage.addEventListener('pointercancel', this._showroomHandlers.onPointerUp);
+        stage.addEventListener('wheel', this._showroomHandlers.onWheel, { passive: false });
+    }
+
+    destroyShowroomOrbitControls() {
+        const stage = document.getElementById('menu-car-preview');
+        if (!stage || !this._showroomHandlers) {
+            return;
+        }
+        stage.removeEventListener('pointerdown', this._showroomHandlers.onPointerDown);
+        stage.removeEventListener('pointermove', this._showroomHandlers.onPointerMove);
+        stage.removeEventListener('pointerup', this._showroomHandlers.onPointerUp);
+        stage.removeEventListener('pointercancel', this._showroomHandlers.onPointerUp);
+        stage.removeEventListener('wheel', this._showroomHandlers.onWheel);
+        this._showroomHandlers = null;
+    }
+
+    setShowroomOrbitActive(active) {
+        if (active && !this.showroomOrbitActive) {
+            this.showroomOrbitActive = true;
+            this.initShowroomOrbitControls();
+        } else if (!active && this.showroomOrbitActive) {
+            this.showroomOrbitActive = false;
+            this.destroyShowroomOrbitControls();
+            this._wasInShowroom = false;
+        }
     }
 
     updateCamera(delta) {
@@ -1590,98 +1709,7 @@ export class Game {
         const dirStiffness = 1 - Math.exp(-delta * 6.5);
         this._smoothCamDir.lerp(travelDir, dirStiffness).normalize();
 
-        const cameraPresets = {
-            0: {
-                name: 'Drift Chase',
-                dist: 7.4,
-                height: 2.55,
-                lookAhead: 5.5,
-                lookHeight: 0.75,
-                baseFov: 62,
-            },
-            1: {
-                name: 'Action Low',
-                dist: 5.6,
-                height: 1.55,
-                lookAhead: 7.0,
-                lookHeight: 0.6,
-                baseFov: 68,
-            },
-            2: {
-                name: 'Wide Chase',
-                dist: 10.5,
-                height: 3.8,
-                lookAhead: 7.5,
-                lookHeight: 0.85,
-                baseFov: 60,
-            },
-            3: {
-                name: 'Hood Cam',
-                localOffset: new THREE.Vector3(0, 1.12, 0.45),
-                lookAhead: 24,
-                lookHeight: 0.7,
-                baseFov: 70,
-            },
-            4: {
-                name: 'Bumper Cam',
-                localOffset: new THREE.Vector3(0, 0.58, 2.35),
-                lookAhead: 28,
-                lookHeight: 0.5,
-                baseFov: 74,
-            },
-            5: {
-                name: 'Top-Down Touge',
-                dist: 14,
-                height: 36,
-                lookAhead: 4.0,
-                lookHeight: 0.0,
-                baseFov: 52,
-            },
-            6: {
-                name: 'Drift Angle Lock',
-                dist: 8.0,
-                height: 2.2,
-                lookAhead: 0,
-                lookHeight: 0.5,
-                baseFov: 65,
-                lockToDriftVector: true,
-            },
-            7: {
-                name: 'Tandem Chase',
-                dist: 12.0,
-                height: 3.5,
-                lookAhead: 8.0,
-                lookHeight: 1.0,
-                baseFov: 58,
-                tandemOffset: 3.0,
-            },
-            8: {
-                name: 'Cockpit Dashboard',
-                localOffset: new THREE.Vector3(0, 1.15, 0.35),
-                lookAhead: 30,
-                lookHeight: 0.6,
-                baseFov: 75,
-                showSteeringWheel: true,
-                showDials: true,
-            },
-            9: {
-                name: 'Helicopter / Broadcast',
-                dist: 25,
-                height: 20,
-                lookAhead: 15,
-                lookHeight: 0,
-                baseFov: 45,
-                autoTrackLead: true,
-            },
-            10: {
-                name: 'Tire Cam',
-                localOffset: new THREE.Vector3(1.2, 0.4, -1.5),
-                lookAhead: 0,
-                lookHeight: -0.2,
-                baseFov: 85,
-                fixedToChassis: true,
-            },
-        };
+        const cameraPresets = CAMERA_PRESETS;
 
         const modeIdx = this.cameraMode % Object.keys(cameraPresets).length;
         const preset = cameraPresets[modeIdx] || cameraPresets[0];
@@ -1699,7 +1727,10 @@ export class Game {
         if (preset.lockToDriftVector && vehicle && isDrifting && driftAngleDeg > 8) {
             // Build a yaw-only quaternion and rotate the forward vector (0,0,1) into world space
             const driftYaw = vehicle.euler.y + driftAngleRad;
-            const driftQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), driftYaw);
+            const driftQuat = new THREE.Quaternion().setFromAxisAngle(
+                new THREE.Vector3(0, 1, 0),
+                driftYaw
+            );
             const driftDir = new THREE.Vector3(0, 0, 1).applyQuaternion(driftQuat);
             if (driftDir.lengthSq() < 1e-6) {
                 driftDir.set(0, 0, 1);
@@ -1727,10 +1758,13 @@ export class Game {
             }
         }
         // Tandem Chase (mode 7): Offset to see both cars in tandem
-        else if (preset.tandemOffset && this.driftGame?.tandemLead?.enabled && this.driftGame.tandemLead.position) {
+        else if (
+            preset.tandemOffset &&
+            this.driftGame?.tandemLead?.enabled &&
+            this.driftGame.tandemLead.position
+        ) {
             const leadPos = this.driftGame.tandemLead.position;
             const midPoint = new THREE.Vector3().addVectors(pos, leadPos).multiplyScalar(0.5);
-            const toLead = leadPos.clone().sub(pos).normalize();
 
             targetPos = midPoint
                 .clone()
@@ -1884,13 +1918,23 @@ export class Game {
     }
 
     getSurfaceRoughness(vehicle) {
-        if (!vehicle.wheels) {
+        if (!vehicle.wheels || !this.physics || !vehicle.wheelPositions) {
             return 0;
         }
         let maxRoughness = 0;
-        Object.values(vehicle.wheels).forEach(wheel => {
-            if (wheel.contact && wheel.surfaceRoughness !== undefined) {
-                maxRoughness = Math.max(maxRoughness, wheel.surfaceRoughness);
+        Object.entries(vehicle.wheels).forEach(([key, wheel]) => {
+            if (wheel.contact && this.physics.getSurfaceProperties) {
+                const wheelPos = vehicle.wheelPositions[key];
+                if (wheelPos) {
+                    const worldPos = wheelPos
+                        .clone()
+                        .applyQuaternion(vehicle.quaternion)
+                        .add(vehicle.position);
+                    const surfaceProps = this.physics.getSurfaceProperties(worldPos.x, worldPos.z);
+                    if (surfaceProps && surfaceProps.roughness !== undefined) {
+                        maxRoughness = Math.max(maxRoughness, surfaceProps.roughness);
+                    }
+                }
             }
         });
         return maxRoughness;
@@ -1924,7 +1968,7 @@ export class Game {
         return THREE.MathUtils.clamp(baseFov, 45, 110);
     }
 
-    updateCameraEffects(delta, vehicle) {
+    updateCameraEffects(_delta, vehicle) {
         // Chromatic aberration intensity based on speed
         if (this.eccPostProcessing && this.eccPostProcessing.uniforms) {
             const speed = vehicle.getSpeedKmh();
@@ -2008,7 +2052,7 @@ export class Game {
         this.lastImpactForce = force;
     }
 
-    updateCameraTransition(delta) {
+    updateCameraTransition(_delta) {
         if (!this.cameraTransition) {
             return;
         }
@@ -2017,7 +2061,7 @@ export class Game {
         const progress = Math.min(elapsed / this.cameraTransition.duration, 1.0);
 
         // Smooth easing
-        const eased = this.easeInOutCubic(progress);
+        const _eased = this.easeInOutCubic(progress);
 
         // For now, just complete the transition instantly since we're already using lerp in updateCamera
         // This could be expanded for more complex transitions
@@ -2386,7 +2430,7 @@ export class Game {
         );
 
         // Only deposit rubber when drifting or spinning rear tires at speed
-        const isDepositing = (speedKmh > 25 && (driftAngle > 12 || rearSpin > 0.3));
+        const isDepositing = speedKmh > 25 && (driftAngle > 12 || rearSpin > 0.3);
         if (!isDepositing) {
             return;
         }
@@ -2412,10 +2456,7 @@ export class Game {
         }
 
         // Intensity based on drift angle and wheel spin
-        const depositIntensity = Math.min(1.0,
-            (driftAngle / 45) * 0.6 +
-            (rearSpin / 1.0) * 0.4
-        );
+        const depositIntensity = Math.min(1.0, (driftAngle / 45) * 0.6 + (rearSpin / 1.0) * 0.4);
 
         // Accumulate rubber on racing line texture
         this.accumulateRacingLineRubber(nearestIdx, depositIntensity * delta);
@@ -2495,6 +2536,16 @@ export class Game {
             lastDriftStart: 0,
         };
 
+        // Validate session start - ensure physics is ready
+        if (this.physics && this.physics.getVehicle) {
+            const vehicle = this.physics.getVehicle();
+            if (vehicle && !Number.isFinite(vehicle.position?.x)) {
+                console.error('Invalid vehicle position at session start');
+                this.sessionActive = false;
+                return;
+            }
+        }
+
         if (this.audio) {
             this.audio.init();
         }
@@ -2509,14 +2560,17 @@ export class Game {
             this.telemetry.stop();
         }
 
-        if (this.career) {
-            const driftDistance = this.physics.getVehicle()?.getSpeedKmh() * 0.1 || 0;
+        if (this.career && this.physics) {
+            const vehicle = this.physics.getVehicle();
+            const driftDistance =
+                vehicle && Number.isFinite(vehicle.getSpeedKmh())
+                    ? vehicle.getSpeedKmh() * 0.1 || 0
+                    : 0;
             this.career.recordSession(
                 this.score,
                 driftDistance,
                 this.conesHit,
                 this.lapTime,
-                Date.now() - this.lastDriftTime,
                 this.driftAnalytics
             );
         }

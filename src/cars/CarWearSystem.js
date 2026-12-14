@@ -1,5 +1,4 @@
 // Car Wear System - Mechanical wear simulation (tires, brakes, engine, suspension, drivetrain)
-import * as THREE from 'three';
 
 export class CarWearSystem {
     constructor(carManager, options = {}) {

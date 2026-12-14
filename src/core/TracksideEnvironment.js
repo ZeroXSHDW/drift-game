@@ -345,7 +345,7 @@ export class TracksideEnvironment {
         return banner;
     }
 
-    update(delta) {
+    update(_delta) {
         // Animate banners in wind
         this.banners.forEach((banner, i) => {
             const wind = Math.sin(Date.now() * 0.002 + i) * 0.1;

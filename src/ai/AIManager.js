@@ -83,7 +83,7 @@ function smoothPath(path, iterations = 2) {
     return path;
 }
 
-function optimizeRacingLine(centerLine, leftCones, rightCones) {
+function optimizeRacingLine(centerLine, _leftCones, _rightCones) {
     const optimized = [];
     const cornerThreshold = 0.3; // radians
 
@@ -319,7 +319,7 @@ export class AIOpponent {
         const distToTarget = toTarget.length();
         toTarget.normalize();
 
-        const dot = forward.dot(toTarget);
+        const _dot = forward.dot(toTarget);
         const cross = forward.cross(toTarget).y;
 
         let steerInput = cross * 2.5; // More responsive steering
@@ -433,7 +433,7 @@ export class AIOpponent {
         return Math.min(1, angle / 0.5);
     }
 
-    calculateTargetSpeed(curvature, distToTarget) {
+    calculateTargetSpeed(curvature, _distToTarget) {
         // Base speed from curvature
         let speed = THREE.MathUtils.lerp(180, 50, curvature);
 
@@ -481,10 +481,10 @@ export class AIOpponent {
 
         // Higher skill = more controlled drifting, lower aggression = more natural drifts
         const driftThreshold = 0.1 + (1 - this.skill) * 0.12 + this.aggression * 0.15;
-        
+
         // In drift battle mode, be more aggressive
         const battleModifier = this.battleMode ? 0.3 : 0;
-        
+
         return Math.random() < driftThreshold + battleModifier;
     }
 
@@ -514,7 +514,7 @@ export class AIOpponent {
                 const shouldOvertake = dot > 0.25 && theirSpeed < mySpeed * 0.9;
                 const aggressionCheck = this.battleMode || this.aggression > 0.3;
                 const randomCheck = Math.random() < (this.battleMode ? 0.05 : 0.02);
-                
+
                 if (shouldOvertake && aggressionCheck && randomCheck) {
                     this.overtakeTarget = v;
                     this.overtakeState = 'approaching';
@@ -564,11 +564,11 @@ export class AIOpponent {
     }
 
     updateGearShifting() {
-        // RPM calculation based on speed and gear
+        // RPM calculation based on speed and gear - use car specs
         const speed = this.velocity.length() * 3.6;
-        const gearRatios = [3.5, 2.2, 1.5, 1.1, 0.9, 0.75];
-        const finalDrive = 3.5;
-        const wheelRadius = 0.33;
+        const gearRatios = this.carSpecs.gearRatios || [3.5, 2.2, 1.5, 1.1, 0.9, 0.75];
+        const finalDrive = this.carSpecs.finalDrive || 3.5;
+        const wheelRadius = 0.33; // Standard tire radius
 
         const gearRatio = gearRatios[Math.max(0, this.gear - 1)];
         this.engineRPM =
@@ -578,7 +578,7 @@ export class AIOpponent {
         const shiftUpRPM = this.redline * 0.92;
         const shiftDownRPM = this.redline * 0.45;
 
-        if (this.engineRPM > shiftUpRPM && this.gear < 6) {
+        if (this.engineRPM > shiftUpRPM && this.gear < gearRatios.length) {
             this.gear++;
         } else if (this.engineRPM < shiftDownRPM && this.gear > 1) {
             this.gear--;
@@ -586,7 +586,7 @@ export class AIOpponent {
 
         // Turbo spool simulation
         if (this.hasTurbo) {
-            const targetBoost = this.throttle * this.maxBoost;
+            const _targetBoost = this.throttle * this.maxBoost;
             // Simplified - would need actual turbo physics
         }
     }
@@ -610,13 +610,17 @@ export class AIOpponent {
             this.velocity.addScaledVector(brakeDir, (brakeForce * delta) / this.mass);
         }
 
+        // Convert normalized steering (-1 to 1) to radians once per frame
+        const maxSteerRad = this.maxSteerAngle || Math.PI / 5;
+        const steerRad = this.steering * maxSteerRad;
+
         // Handbrake - lock rear wheels
         if (this.handbrake && this.drivetrain === 'rwd') {
             const handbrakeForce = 8000;
             const brakeDir = this.velocity.clone().normalize().negate();
             this.velocity.addScaledVector(brakeDir, ((handbrakeForce * delta) / this.mass) * 0.5);
-            // Induce rotation
-            this.angularVelocity.y += this.steering * 3 * delta;
+            // Induce rotation - convert normalized steering to radians
+            this.angularVelocity.y += steerRad * 3 * delta;
         }
 
         // Drag
@@ -627,13 +631,12 @@ export class AIOpponent {
         const rollingResistance = this.mass * 9.81 * 0.015;
         this.velocity.addScaledVector(forward, (-rollingResistance * delta) / this.mass);
 
-        // Lateral forces (cornering)
-        const lateralForce =
-            this.steering * speed * this.tireGrip * 100 * (1 - this.tireWear.rl * 0.5);
+        // Lateral forces (cornering) - use radians for steering
+        const lateralForce = steerRad * speed * this.tireGrip * 100 * (1 - this.tireWear.rl * 0.5);
         this.velocity.addScaledVector(right, (-lateralForce * delta) / this.mass);
 
-        // Steering rotation
-        const turnRate = this.steering * 0.04 * (speed / 50 + 0.3);
+        // Steering rotation - convert normalized steering (-1 to 1) to radians
+        const turnRate = steerRad * 0.8 * (speed / 50 + 0.3);
         this.quaternion.multiply(
             new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turnRate * delta)
         );
@@ -693,7 +696,7 @@ export class AIOpponent {
         });
     }
 
-    updateSectorTimes(delta) {
+    updateSectorTimes(_delta) {
         if (this.sectorPoints.length === 0) {
             return;
         }
@@ -849,7 +852,7 @@ export class AIManager {
         };
     }
 
-    spawnOpponents(carSpecs, mode = 'race') {
+    spawnOpponents(carSpecs, _mode = 'race') {
         this.opponents = [];
         const startPos = this.track.startPosition;
         const startRot = this.track.startRotation;

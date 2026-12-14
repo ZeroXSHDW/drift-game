@@ -112,7 +112,7 @@ export class DriftScoreUI {
     }
 
     _render() {
-        const { status, run, total, best, time, angle } = this.els;
+        const { status, run, total, best, time, _angle } = this.els;
         if (!status) {
             return;
         }

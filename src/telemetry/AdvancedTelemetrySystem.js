@@ -187,7 +187,7 @@ export class AdvancedTelemetrySystem {
         this.samples = [];
         this.laps = [];
         this.currentLap = this.createLapData();
-        console.log('Telemetry recording started:', this.sessionId);
+        console.warn('Telemetry recording started:', this.sessionId);
     }
 
     stop() {
@@ -196,7 +196,7 @@ export class AdvancedTelemetrySystem {
         }
         this.isRecording = false;
         this.finalizeLap();
-        console.log('Telemetry recording stopped. Samples:', this.samples.length);
+        console.warn('Telemetry recording stopped. Samples:', this.samples.length);
     }
 
     createLapData() {
@@ -220,7 +220,7 @@ export class AdvancedTelemetrySystem {
         };
     }
 
-    update(delta) {
+    update(_delta) {
         if (!this.isRecording || !this.vehicle) {
             return;
         }
@@ -287,7 +287,7 @@ export class AdvancedTelemetrySystem {
         add('angVelZ', v.angularVelocity?.z || 0);
 
         // Wheel data
-        ['fl', 'fr', 'rl', 'rr'].forEach((key, i) => {
+        ['fl', 'fr', 'rl', 'rr'].forEach((key, _i) => {
             const wheel = v.wheels[key];
             if (wheel) {
                 add(`wheelSpeed${key.toUpperCase()}`, wheel.spin * 0.35 * 3.6); // km/h
@@ -414,7 +414,7 @@ export class AdvancedTelemetrySystem {
         }
     }
 
-    getDistanceAlongTrack(position) {
+    getDistanceAlongTrack(_position) {
         // Simplified - would use track spline in real implementation
         return 0;
     }
@@ -510,7 +510,7 @@ export class AdvancedTelemetrySystem {
         this.sectorTriggers.forEach(t => (t.crossed = false));
     }
 
-    updateCurrentLap(elapsed) {
+    updateCurrentLap(_elapsed) {
         if (!this.currentLap) {
             return;
         }

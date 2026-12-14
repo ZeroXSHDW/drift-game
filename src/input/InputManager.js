@@ -1,4 +1,6 @@
 // Input Manager - Handles keyboard, gamepad, and touch input
+import * as THREE from 'three';
+
 export class InputManager {
     constructor() {
         this.keys = new Map();
@@ -22,6 +24,10 @@ export class InputManager {
         this.pedalDecay = 8; // pedal ramp-down speed per second (was 6)
         this.gamepadIndex = null;
         this.gamepad = null;
+
+        // Bind event handlers for proper cleanup
+        this._onKeyDown = this.onKeyDown.bind(this);
+        this._onKeyUp = this.onKeyUp.bind(this);
 
         // Key mappings
         this.keyMap = {
@@ -221,7 +227,7 @@ export class InputManager {
                 if (gamepads[i]) {
                     this.gamepadIndex = i;
                     this.gamepad = gamepads[i];
-                    console.log('Gamepad connected:', this.gamepad.id);
+                    console.warn('Gamepad connected:', this.gamepad.id);
                     break;
                 }
             }
@@ -230,7 +236,7 @@ export class InputManager {
             if (!this.gamepad) {
                 this.gamepadIndex = null;
                 this.gamepad = null;
-                console.log('Gamepad disconnected');
+                console.warn('Gamepad disconnected');
             }
         }
     }
@@ -462,7 +468,7 @@ export class InputManager {
     updateTouchSteer(touch, center) {
         const dx = touch.clientX - center.x;
         const dy = touch.clientY - center.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
+        const _dist = Math.sqrt(dx * dx + dy * dy);
         const maxDist = 60;
 
         const normalizedX = THREE.MathUtils.clamp(dx / maxDist, -1, 1);
@@ -471,8 +477,8 @@ export class InputManager {
 
     // Cleanup
     destroy() {
-        window.removeEventListener('keydown', this.onKeyDown);
-        window.removeEventListener('keyup', this.onKeyUp);
+        window.removeEventListener('keydown', this._onKeyDown);
+        window.removeEventListener('keyup', this._onKeyUp);
 
         const mobileControls = document.getElementById('mobile-controls');
         if (mobileControls) {
@@ -480,6 +486,3 @@ export class InputManager {
         }
     }
 }
-
-// Need THREE for MathUtils
-import * as THREE from 'three';

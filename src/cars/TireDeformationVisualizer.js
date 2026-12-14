@@ -351,7 +351,7 @@ export class TireDeformationVisualizer {
             return;
         }
 
-        const { sidewallBulge, load, pressure } = this.deformation;
+        const { sidewallBulge } = this.deformation;
 
         if (sidewallBulge > 0.001) {
             this.sidewallBulgeMesh.visible = true;
@@ -372,7 +372,7 @@ export class TireDeformationVisualizer {
     static calculateDeformation(wheel, vehicle, tirePressure, load) {
         const radius = 0.35;
         const width = 0.22;
-        const sidewallHeight = 0.1;
+        const _sidewallHeight = 0.1;
 
         // Vertical deflection (flattening)
         // Approximate: deflection = load / (spring_rate * pressure_factor)
@@ -440,14 +440,12 @@ export class TireDeformationVisualizer {
         }
 
         const positions = this.wheelMesh.geometry.attributes.position.array;
-        const center = new THREE.Vector3(0, 0, 0); // Local center
 
         for (let i = 0; i < positions.length; i += 3) {
             const x = this.originalPositions[i];
             const y = this.originalPositions[i + 1];
             const z = this.originalPositions[i + 2];
 
-            const localPos = new THREE.Vector3(x, y, z).sub(center);
             const radius = Math.sqrt(x * x + z * z);
             const angle = Math.atan2(x, z);
             const widthPos = Math.abs(y) / (this.wheelWidth * 0.5);
@@ -562,7 +560,7 @@ export class TireDeformationManager {
         };
     }
 
-    update(delta) {
+    update(_delta) {
         if (!this.vehicle || !this.vehicle.wheels) {
             return;
         }

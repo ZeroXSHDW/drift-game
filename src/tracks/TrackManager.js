@@ -1,6 +1,5 @@
 // Track Manager - Handles tracks, cones, and track-specific logic
 import * as THREE from 'three';
-import { MountainTrackGenerator } from './MountainTrackGenerator.js';
 
 export class TrackManager {
     constructor() {
@@ -340,7 +339,7 @@ export class TrackManager {
 
     async createTrackMeshes() {
         // Create track meshes for each layout
-        for (const [id, track] of Object.entries(this.tracks)) {
+        for (const [_id, track] of Object.entries(this.tracks)) {
             track.mesh = this.createTrackMesh(track.layout);
             track.mesh.visible = false;
         }
@@ -452,7 +451,7 @@ export class TrackManager {
             flatPts.pop();
         }
         const curve = new THREE.CatmullRomCurve3(flatPts, true, 'centripetal', 0.5);
-        const totalLength = curve.getLength();
+        const _totalLength = curve.getLength();
 
         const positions = new Float32Array((segments + 1) * 2 * 3);
         const normals = new Float32Array((segments + 1) * 2 * 3);
@@ -627,7 +626,7 @@ export class TrackManager {
         if (!startSample) {
             return;
         }
-        const { pt, tan, right } = startSample;
+        const { pt, tan, _right } = startSample;
         const yaw = Math.atan2(tan.x, tan.z);
 
         const gantry = new THREE.Group();
@@ -712,7 +711,7 @@ export class TrackManager {
         group.add(gantry);
     }
 
-    buildSectorArchway(group, sample, roadWidth, style) {
+    buildSectorArchway(group, sample, roadWidth, _style) {
         const { pt, tan } = sample;
         const yaw = Math.atan2(tan.x, tan.z);
         const arch = new THREE.Group();
@@ -886,7 +885,11 @@ export class TrackManager {
 
                 // Determine min drift angle based on corner sharpness
                 const cornerAngle = Math.abs(crossY);
-                const minAngle = THREE.MathUtils.lerp(25, 45, THREE.MathUtils.clamp((cornerAngle - 0.26) / 0.4, 0, 1));
+                const minAngle = THREE.MathUtils.lerp(
+                    25,
+                    45,
+                    THREE.MathUtils.clamp((cornerAngle - 0.26) / 0.4, 0, 1)
+                );
 
                 zones.push({
                     id: `clip_${zones.length}`,
@@ -2046,7 +2049,7 @@ export class TrackManager {
         group.add(thresh2);
     }
 
-    addTrackLighting(group, type) {
+    addTrackLighting(group, _type) {
         // Ambient track lighting
         const light = new THREE.HemisphereLight(0xffffff, 0x444466, 0.5);
         group.add(light);

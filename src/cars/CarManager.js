@@ -1669,6 +1669,7 @@ export class CarManager {
             rollAngle: 0,
             pitchAngle: 0,
             lastGear: 1,
+            prevThrottle: 0, // Initialize to prevent false backfire on first frame
         };
         return group;
     }
@@ -2003,7 +2004,7 @@ export class CarManager {
     }
 
     createTireTexture() {
-        // Create a simple tire tread texture as a data URI for a realistic rubber appearance
+        // Create a simple tire tread texture using CanvasTexture (synchronous, no load race)
         const canvas = document.createElement('canvas');
         canvas.width = 256;
         canvas.height = 256;
@@ -2025,15 +2026,13 @@ export class CarManager {
         ctx.lineWidth = 2;
         for (let i = 0; i < 20; i++) {
             const x = Math.random() * 256;
-            const y = Math.random() * 256;
             ctx.beginPath();
             ctx.moveTo(x, 0);
             ctx.lineTo(x, 256);
             ctx.stroke();
         }
-        const dataURL = canvas.toDataURL('image/png');
-        const texture = new THREE.Texture(document.createElement('img'));
-        texture.image.src = dataURL;
+        // Use CanvasTexture directly - no async image load needed
+        const texture = new THREE.CanvasTexture(canvas);
         texture.needsUpdate = true;
         return texture;
     }

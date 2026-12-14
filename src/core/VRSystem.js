@@ -120,7 +120,7 @@ export class VRSystem {
             // Event listeners
             this.setupEventListeners();
 
-            console.log('VRSystem initialized successfully');
+            console.warn('VRSystem initialized successfully');
             return true;
         } catch (error) {
             console.error('VRSystem initialization failed:', error);
@@ -362,7 +362,7 @@ export class VRSystem {
                 this.onSessionStart(this.xrSession);
             }
 
-            console.log('VR Session started');
+            console.warn('VR Session started');
             return true;
         } catch (error) {
             console.error('Failed to start VR session:', error);
@@ -399,7 +399,7 @@ export class VRSystem {
                 this.onSessionEnd();
             }
 
-            console.log('VR Session ended');
+            console.warn('VR Session ended');
         } catch (error) {
             console.error('Failed to end VR session:', error);
         }
@@ -567,7 +567,7 @@ export class VRSystem {
             roughness: 0.2,
             metalness: 0.9,
         });
-        ['left', 'right'].forEach((side, i) => {
+        ['left', 'right'].forEach((side, _i) => {
             const paddle = new THREE.Mesh(paddleGeo, paddleMat);
             paddle.position.set(side === 'left' ? -0.12 : 0.12, 0.16, 0);
             paddle.rotation.x = -0.3;
@@ -598,7 +598,7 @@ export class VRSystem {
 
     onSelectStart(event) {
         const controller = event.target;
-        const handedness = controller.userData.handedness;
+        const _handedness = controller.userData.handedness;
 
         // Trigger haptic
         if (this.options.hapticFeedback && controller.gamepad) {
@@ -610,7 +610,7 @@ export class VRSystem {
         this.checkUIInteraction(controller);
     }
 
-    onSelectEnd(event) {
+    onSelectEnd(_event) {
         // Release
     }
 
@@ -695,7 +695,7 @@ export class VRSystem {
         });
     }
 
-    checkUIInteraction(controller, touchpad = null) {
+    checkUIInteraction(controller, _touchpad = null) {
         // Raycast from controller to UI panels
         const tempMatrix = new THREE.Matrix4();
         tempMatrix.identity().extractRotation(controller.matrixWorld);
@@ -716,12 +716,12 @@ export class VRSystem {
         });
     }
 
-    handleUIInteraction(panelId, uv, controller, target) {
+    handleUIInteraction(panelId, uv, _controller, _target) {
         // Handle UI button presses, sliders, etc.
-        console.log(`UI Interaction: ${panelId}`, uv);
+        console.warn(`UI Interaction: ${panelId}`, uv);
     }
 
-    updateUIPanels(delta) {
+    updateUIPanels(_delta) {
         // Update HUD panel with real-time data
         this.updateUIPanel('hud', (ctx, w, h) => {
             const vehicle = this.game.physics?.getVehicle?.();
@@ -789,7 +789,7 @@ export class VRSystem {
         this.updateVRTelemetry(delta);
     }
 
-    updateControllers(delta) {
+    updateControllers(_delta) {
         this.controllers.forEach(controller => {
             const inputSource = controller.userData.inputSource;
             if (!inputSource || !inputSource.gamepad) {
@@ -879,7 +879,7 @@ export class VRSystem {
         });
     }
 
-    updateComfortVignette(delta) {
+    updateComfortVignette(_delta) {
         if (!this.vignetteMesh || !this.options.vignetteEnabled) {
             return;
         }
@@ -912,12 +912,12 @@ export class VRSystem {
     }
 
     // Event handlers
-    onSessionStartHandler(event) {
-        console.log('XR Session started');
+    onSessionStartHandler(_event) {
+        console.warn('XR Session started');
     }
 
-    onSessionEndHandler(event) {
-        console.log('XR Session ended');
+    onSessionEndHandler(_event) {
+        console.warn('XR Session ended');
         this.isPresenting = false;
         this.xrSession = null;
         this.cleanupControllers();

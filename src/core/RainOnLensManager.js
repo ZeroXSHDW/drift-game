@@ -96,7 +96,6 @@ export class RainOnLensManager {
         this.dropletMaterial.uniforms['rainIntensity'].value = rainIntensity;
 
         const positions = this.dropletMesh.geometry.attributes.position.array;
-        const sizes = this.dropletMesh.geometry.attributes.size.array;
         const opacities = this.dropletMesh.geometry.attributes.opacity.array;
         const count = this.options.maxDroplets;
 

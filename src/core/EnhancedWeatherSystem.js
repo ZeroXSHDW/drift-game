@@ -1,7 +1,6 @@
 // Enhanced Weather System - Puddles, Aquaplaning, Tire Spray, Dynamic Wet Surfaces
 import * as THREE from 'three';
 import { PuddleSystem } from './PuddleSystem.js';
-import { ParticleSystem } from './ParticleSystem.js';
 
 export class EnhancedWeatherSystem {
     constructor(scene, particleSystem, options = {}) {
@@ -460,7 +459,7 @@ export class EnhancedWeatherSystem {
         this.rainSplashGeometry.attributes.lifetime.needsUpdate = true;
     }
 
-    _updateRainSplashes(delta, camera) {
+    _updateRainSplashes(delta, _camera) {
         if (!this.rainSplashMesh) {
             return;
         }
@@ -601,7 +600,7 @@ export class EnhancedWeatherSystem {
                 lifetimes[i] -= delta;
 
                 // Fade out
-                const lifeRatio = lifetimes[i] / (0.5 + 1.0);
+                const _lifeRatio = lifetimes[i] / (0.5 + 1.0);
                 colors[i * 3] *= 0.99;
                 colors[i * 3 + 1] *= 0.99;
                 colors[i * 3 + 2] *= 0.99;

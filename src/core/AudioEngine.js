@@ -741,7 +741,7 @@ export class AudioEngine {
         const pos = this.vehicle.position;
         const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(this.vehicle.quaternion);
         const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.vehicle.quaternion);
-        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.vehicle.quaternion);
+        const _right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.vehicle.quaternion);
 
         // Engine position (front of car)
         const enginePos = pos
@@ -1121,7 +1121,9 @@ export class AudioEngine {
 
     // Rev match blip sound
     triggerRevMatchBlip() {
-        if (!this.initialized || !this.backfireBuffer) return;
+        if (!this.initialized || !this.backfireBuffer) {
+            return;
+        }
         const source = this.audioContext.createBufferSource();
         source.buffer = this.backfireBuffer;
         const gainNode = this.audioContext.createGain();

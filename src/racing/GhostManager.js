@@ -66,7 +66,7 @@ export class GhostCar {
             [-1.2, 0.35, -1.5],
             [1.2, 0.35, -1.5],
         ];
-        wheelPositions.forEach((pos, i) => {
+        wheelPositions.forEach((pos, _i) => {
             const wheel = new THREE.Mesh(wheelGeo, wheelMat);
             wheel.position.set(pos[0], pos[1], pos[2]);
             wheel.castShadow = true;
@@ -102,15 +102,9 @@ export class GhostCar {
         this.position.z = frame.position.z + (nextFrame.position.z - frame.position.z) * t;
 
         if (frame.quaternion && nextFrame.quaternion) {
-            this.quaternion.x =
-                frame.quaternion.x + (nextFrame.quaternion.x - frame.quaternion.x) * t;
-            this.quaternion.y =
-                frame.quaternion.y + (nextFrame.quaternion.y - frame.quaternion.y) * t;
-            this.quaternion.z =
-                frame.quaternion.z + (nextFrame.quaternion.z - frame.quaternion.z) * t;
-            this.quaternion.w =
-                frame.quaternion.w + (nextFrame.quaternion.w - frame.quaternion.w) * t;
-            this.quaternion.normalize();
+            const q1 = new THREE.Quaternion().fromArray(frame.quaternion);
+            const q2 = new THREE.Quaternion().fromArray(nextFrame.quaternion);
+            this.quaternion.copy(q1).slerp(q2, t);
         }
 
         this.speed = frame.speed + (nextFrame.speed - frame.speed) * t;

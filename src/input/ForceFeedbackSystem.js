@@ -147,7 +147,7 @@ export class ForceFeedbackSystem {
                     }
                 });
             } catch (e) {
-                console.log('HID access not available:', e.message);
+                console.warn('HID access not available:', e.message);
             }
         }
     }
@@ -181,7 +181,7 @@ export class ForceFeedbackSystem {
             if (this.onDeviceConnect) {
                 this.onDeviceConnect(this.deviceInfo);
             }
-            console.log('Connected to HID wheel:', device.productName);
+            console.warn('Connected to HID wheel:', device.productName);
         } catch (e) {
             console.error('Failed to connect HID device:', e);
         }
@@ -212,7 +212,7 @@ export class ForceFeedbackSystem {
         if (this.onDeviceConnect) {
             this.onDeviceConnect(this.deviceInfo);
         }
-        console.log(
+        console.warn(
             'Steering wheel connected:',
             gp.id,
             `(${this.hapticActuators.length} haptic actuators)`
@@ -222,7 +222,7 @@ export class ForceFeedbackSystem {
     configureGamepad(gamepad) {
         // Set up haptic actuators if available
         if (gamepad.hapticActuators) {
-            gamepad.hapticActuators.forEach((actuator, i) => {
+            gamepad.hapticActuators.forEach((_actuator, _i) => {
                 // Actuator 0 typically = steering force feedback
                 // Actuator 1+ = additional effects (rumble, etc.)
             });
@@ -238,7 +238,7 @@ export class ForceFeedbackSystem {
                 this.onDeviceDisconnect(this.deviceInfo);
             }
             this.deviceInfo = null;
-            console.log('Steering wheel disconnected');
+            console.warn('Steering wheel disconnected');
         }
     }
 
@@ -305,7 +305,6 @@ export class ForceFeedbackSystem {
     calculateAlignTorque(vehicle, speedKmh) {
         // Self-aligning torque from Pacejka model
         let totalAlignTorque = 0;
-        let frontWeight = 0;
 
         ['fl', 'fr'].forEach(key => {
             const wheel = vehicle.wheels[key];
@@ -313,7 +312,6 @@ export class ForceFeedbackSystem {
                 // Align torque ~ slipAngle * load * pneumatic trail
                 const alignTorque = wheel.slipAngle * wheel.load * 0.0008; // Nm per deg per N
                 totalAlignTorque += alignTorque * (key === 'fl' ? -1 : 1); // Opposite sides
-                frontWeight += wheel.load;
             }
         });
 
@@ -425,7 +423,7 @@ export class ForceFeedbackSystem {
         }
     }
 
-    calculateEngineVibration(vehicle, speedKmh) {
+    calculateEngineVibration(vehicle, _speedKmh) {
         // Engine vibration based on RPM and load
         const rpm = vehicle.engineRPM || 800;
         const throttle = vehicle.throttle || 0;
@@ -521,7 +519,7 @@ export class ForceFeedbackSystem {
         this.state.inertiaForce = -vehicle.steeringAcceleration * this.options.inertia * 100;
     }
 
-    combineEffects(delta) {
+    combineEffects(_delta) {
         // Combine torque effects
         let totalTorque = this.state.alignTorque;
         totalTorque += this.state.springForce;
@@ -576,7 +574,7 @@ export class ForceFeedbackSystem {
         }
     }
 
-    outputToDevice(delta) {
+    outputToDevice(_delta) {
         if (!this.isConnected) {
             return;
         }
@@ -614,7 +612,7 @@ export class ForceFeedbackSystem {
             if (i === 0 && actuator.type === 'force-feedback') {
                 // Force feedback actuator - not widely supported yet
                 // Convert torque to normalized value [-1, 1]
-                const normalizedTorque = this.outputTorque / this.options.maxTorque;
+                const _normalizedTorque = this.outputTorque / this.options.maxTorque;
                 // Note: Gamepad haptic API currently only supports vibration, not force feedback
                 // This is prepared for future WebHID/Gamepad API extensions
             } else {
@@ -690,7 +688,14 @@ export class ForceFeedbackSystem {
 
     // Generic event trigger for gameplay events
     triggerEvent(eventName, params = {}) {
-        const { strength = 0.5, duration = 0.2, direction = 0, frequency = 80, amplitude = 0.5, constantForce = 0 } = params;
+        const {
+            strength = 0.5,
+            duration = 0.2,
+            direction = 0,
+            frequency = 80,
+            amplitude = 0.5,
+            constantForce = 0,
+        } = params;
 
         switch (eventName) {
             case 'clutchKick':
@@ -698,7 +703,7 @@ export class ForceFeedbackSystem {
             case 'driftInit':
             case 'backfire': {
                 // Sharp torque pulse + collision-style vibration
-                const sign = direction === 'down' ? -1 : (direction === 'up' ? 1 : 0);
+                const sign = direction === 'down' ? -1 : direction === 'up' ? 1 : 0;
                 if (sign !== 0) {
                     this.state.alignTorque += sign * strength * this.options.maxTorque * 0.8;
                 }

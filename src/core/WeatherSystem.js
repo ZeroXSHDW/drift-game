@@ -136,7 +136,7 @@ export class WeatherSystem {
 
     calculateWindDirection() {
         // Get angle from time of day (wind patterns change based on conditions)
-        const tod = this.getTimeOfDay();
+        const tod = this.options.timeOfDay || 'day';
         let baseAngle = 0;
 
         switch (tod) {
@@ -210,7 +210,7 @@ export class WeatherSystem {
             const length =
                 this.rainStreaks.minLength +
                 Math.random() * (this.rainStreaks.maxLength - this.rainStreaks.minLength);
-            const width =
+            const _width =
                 this.rainStreaks.minWidth +
                 Math.random() * (this.rainStreaks.maxWidth - this.rainStreaks.minWidth);
 
@@ -242,43 +242,16 @@ export class WeatherSystem {
         this.rainStreakGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
         this.rainStreakGeometry.setAttribute('alpha', new THREE.BufferAttribute(alphas, 1));
 
-        const streakMaterial = new THREE.ShaderMaterial({
+        // Use LineSegments for proper line rendering instead of Points
+        const streakMaterial = new THREE.LineBasicMaterial({
             transparent: true,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             vertexColors: true,
-            uniforms: {
-                time: { value: 0 },
-                rainIntensity: { value: this.options.rainIntensity },
-            },
-            vertexShader: `
-                attribute float alpha;
-                varying float vAlpha;
-                varying vec3 vColor;
-                
-                void main() {
-                    vAlpha = alpha;
-                    vColor = color;
-                    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                    gl_PointSize = width * 8.0;
-                    gl_Position = projectionMatrix * mvPosition;
-                }
-            `,
-            fragmentShader: `
-                varying float vAlpha;
-                varying vec3 vColor;
-                
-                void main() {
-                    float dist = distance(gl_PointCoord, vec2(0.5));
-                    if (dist > 0.5) discard;
-                    
-                    vec3 color = vColor * (1.0 - dist);
-                    gl_FragColor = vec4(color, vAlpha * 0.6);
-                }
-            `,
+            opacity: this.rainStreaks.opacity * this.options.rainIntensity,
         });
 
-        this.rainStreakParticles = new THREE.Points(this.rainStreakGeometry, streakMaterial);
+        this.rainStreakParticles = new THREE.LineSegments(this.rainStreakGeometry, streakMaterial);
         this.rainStreakParticles.visible = this.options.rainIntensity > 0;
         this.scene.add(this.rainStreakParticles);
     }
@@ -336,8 +309,8 @@ export class WeatherSystem {
 
         // Update material opacity based on intensity
         if (this.rainStreakParticles.material) {
-            this.rainStreakParticles.material.uniforms.rainIntensity.value =
-                this.options.rainIntensity;
+            this.rainStreakParticles.material.opacity =
+                this.rainStreaks.opacity * this.options.rainIntensity;
         }
     }
 

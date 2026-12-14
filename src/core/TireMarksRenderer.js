@@ -106,9 +106,9 @@ export class TireMarksRenderer {
         z,
         angle,
         intensity = 1.0,
-        color = 0x090a0d,
+        _color = 0x090a0d,
         width = 0.16,
-        temp = 90,
+        _temp = 90,
         prevX = null,
         prevZ = null
     ) {
