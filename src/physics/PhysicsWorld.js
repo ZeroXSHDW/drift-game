@@ -232,6 +232,21 @@ export class PhysicsWorld {
         return this.rubberMarks;
     }
 
+    // Get current surface type for feedback
+    getSurfaceType() {
+        return this.surfaceType || 'asphalt';
+    }
+
+    // Get track surface properties for the given position
+    getSurfaceProperties(x, z) {
+        return this.trackSurfaceManager?.getSurfaceProperties?.(x, z) || {
+            type: this.surfaceType,
+            grip: this.surfaceGrip,
+            drag: 0.01,
+            noise: 0.1,
+        };
+    }
+
     addCone(cone) {
         this.coneBodies.push(cone);
     }
