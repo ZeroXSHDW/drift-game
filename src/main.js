@@ -647,6 +647,12 @@ class DriftGame {
             this.cycleDriftPreset();
         }
 
+        // Track cycling (T key - cycles through available tracks in current mode)
+        if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.cycleTrack();
+        }
+
         // Photo mode (no modifier: Ctrl+P is the browser print dialog)
         if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) {
             this.game.photo.toggle();
@@ -1855,6 +1861,7 @@ class DriftGame {
         this.updateTireHUD(vehicle);
     }
 
+    // Update tire temperature display with smooth transitions
     updateTireHUD(vehicle) {
         if (!vehicle.getTireTemperatures || !vehicle.getTireWear) return;
 
@@ -1864,7 +1871,7 @@ class DriftGame {
         if (!temps || !wear) return;
 
         // Update tire temp indicators if they exist
-        ['fl', 'fr', 'rl', 'rr'].forEach((corner, i) => {
+        ['fl', 'fr', 'rl', 'rr'].forEach((corner) => {
             const tempEl = document.getElementById(`tire-temp-${corner}`);
             const wearEl = document.getElementById(`tire-wear-${corner}`);
             const temp = temps[corner];
@@ -1873,6 +1880,8 @@ class DriftGame {
             if (tempEl) {
                 const optimalMin = 85, optimalMax = 115;
                 tempEl.textContent = Math.round(temp) + '°C';
+                
+                // Smooth color transition based on temperature
                 if (temp >= optimalMin && temp <= optimalMax) {
                     tempEl.style.color = '#44ff44'; // Optimal
                     tempEl.style.textShadow = '0 0 8px #44ff44';
@@ -1887,9 +1896,12 @@ class DriftGame {
             if (wearEl) {
                 const pct = Math.round(w * 100);
                 wearEl.textContent = pct + '%';
-                if (pct < 30) wearEl.style.color = '#44ff44';
-                else if (pct < 60) wearEl.style.color = '#ffaa00';
-                else if (pct < 90) wearEl.style.color = '#ff4400';
+                
+                // Smooth gradient color based on wear
+                if (pct < 25) wearEl.style.color = '#44ff44';
+                else if (pct < 50) wearEl.style.color = '#88ff88';
+                else if (pct < 70) wearEl.style.color = '#ffaa00';
+                else if (pct < 90) wearEl.style.color = '#ff6600';
                 else wearEl.style.color = '#ff0000';
             }
         });
@@ -4046,6 +4058,44 @@ class DriftGame {
         } else {
             bar.style.background = 'linear-gradient(to top, #00ff00, #44ff44)';
         }
+    }
+
+    // Track cycling (T key) - cycle through available tracks
+    cycleTrack() {
+        const trackIds = [
+            'drift_course_1', 'drift_course_2', 'drift_course_3',
+            'drift_course_4', 'drift_course_5', 'figure8',
+            'desert_canyon', 'forest_run', 'coastal_cliffs',
+            'nightclub', 'snow_mountain', 'canyon_drift', 'old_school'
+        ];
+        
+        const currentTrack = this.tracks.getCurrentTrack();
+        const currentId = currentTrack?.id || 'drift_course_1';
+        const currentIndex = trackIds.indexOf(currentId);
+        const nextIndex = (currentIndex + 1) % trackIds.length;
+        const nextTrackId = trackIds[nextIndex];
+        
+        this.changeTrack(nextTrackId);
+        
+        const track = this.tracks.getCurrentTrack();
+        const trackNames = {
+            drift_course_1: 'Harbor',
+            drift_course_2: 'Mountain',
+            drift_course_3: 'Industrial',
+            drift_course_4: 'Airport',
+            drift_course_5: 'City',
+            figure8: 'Figure-8',
+            desert_canyon: 'Desert',
+            forest_run: 'Forest',
+            coastal_cliffs: 'Cliffs',
+            nightclub: 'Nightclub',
+            snow_mountain: 'Snowy Mtn',
+            canyon_drift: 'Canyon',
+            old_school: 'Old School'
+        };
+        
+        const name = trackNames[nextTrackId] || nextTrackId;
+        this.ui.showDriftMessage(`TRACK: ${name}`, 0, 'info');
     }
 
     toggleTandemLead(forceState = null) {
