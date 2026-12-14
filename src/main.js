@@ -3643,20 +3643,73 @@ class DriftGame {
             <div style="text-align: center;">
                 <h1 style="color: #fff; font-size: 3rem; margin-bottom: 8px; text-shadow: 0 0 40px rgba(255,107,53,0.4);">PAUSED</h1>
                 <button id="btn-resume" class="menu-btn primary" style="min-width: 200px; margin: 12px;">Resume</button>
-                <button id="btn-restart" class="menu-btn" style="min-width: 200px; margin: 12px;">Restart Race</button>
+                <button id="btn-reset" class="menu-btn" style="min-width: 200px; margin: 12px;">Reset Session</button>
                 <button id="btn-menu" class="menu-btn" style="min-width: 200px; margin: 12px;">Return to Menu</button>
+                <div style="color: #888; margin-top: 20px; font-size: 0.9rem;">
+                    R - Quick Reset | ESC - Menu
+                </div>
             </div>
         `;
         panel.style.display = 'flex';
         document.getElementById('btn-resume')?.addEventListener('click', () => this.togglePause());
-        document.getElementById('btn-restart')?.addEventListener('click', () => {
+        document.getElementById('btn-reset')?.addEventListener('click', () => {
             this.hidePauseMenu();
-            this.startGame();
+            this.resetSession();
         });
         document.getElementById('btn-menu')?.addEventListener('click', () => {
             this.hidePauseMenu();
             this.returnToMenu();
         });
+    }
+
+    // Quick session reset - clears score, resets car, but stays on same track
+    resetSession() {
+        // Reset score and combo
+        this.game.score = 0;
+        this.currentDriftRunScore = 0;
+        this.game.comboMultiplier = 1;
+        this.driftComboTimer = 0;
+        this._wallTapCooldown = 0;
+        this._tandemBonusTimer = 0;
+        
+        // Reset rubber marks
+        if (this.physics) {
+            this.physics.rubberMarks = [];
+            this.physics.rubberBuildup = 0;
+        }
+        
+        // Reset vehicle position and state
+        const vehicle = this.game.physics.getVehicle();
+        if (vehicle) {
+            const track = this.tracks.getCurrentTrack();
+            if (track) {
+                // Teleport to start position
+                if (track.startPosition) {
+                    vehicle.position.copy(track.startPosition);
+                    if (track.startRotation) {
+                        vehicle.quaternion.copy(track.startRotation);
+                    }
+                }
+                // Reset velocities
+                vehicle.velocity.set(0, 0, 0);
+                vehicle.angularVelocity.set(0, 0, 0);
+            }
+            // Reset car damage
+            if (this.game.damageSystem) {
+                this.game.damageSystem.resetDamage?.();
+            }
+            // Reset tire temps and wear
+            if (vehicle.resetTires) {
+                vehicle.resetTires();
+            }
+        }
+        
+        // Reset drift school if active
+        if (this._driftSchoolLessonState) {
+            this._driftSchoolLessonState = null;
+        }
+        
+        this.ui.showDriftMessage('SESSION RESET', 0, 'info');
     }
 
     hidePauseMenu() {
