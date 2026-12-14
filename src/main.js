@@ -2312,7 +2312,7 @@ class DriftGame {
                 pointer-events: none;
                 z-index: 9999;
                 opacity: 0;
-                transition: opacity 0.03s ease-out;
+                transition: opacity 0.05s ease-out;
             `;
             document.body.appendChild(flash);
         }
@@ -2321,6 +2321,25 @@ class DriftGame {
         setTimeout(() => {
             flash.style.opacity = '0';
         }, duration * 1000);
+    }
+
+    // Spawn clutch kick particles when clutch is engaged violently
+    spawnClutchKickParticles(vehicle) {
+        if (!this.game.particles || !vehicle) return;
+
+        const position = vehicle.position.clone();
+        const velocity = vehicle.velocity.clone().multiplyScalar(-0.5);
+        
+        // Small burst of orange sparks
+        this.game.particles.spawnExhaustPop(position, velocity, 0.8);
+
+        // Visual flash
+        this.flashScreen('#ff6600', 0.08);
+
+        // Audio feedback
+        if (this.game.audio) {
+            this.game.audio.triggerShiftClunk?.(true);
+        }
     }
 
     // Drift initiation feedback (handbrake or power-over)
@@ -3961,20 +3980,38 @@ class DriftGame {
         }
     }
 
-    // Shift light flash effect
+    // Shift light flash effect with RPM bar visualization
     flashShiftLights(isDownshift) {
         const shiftLight = document.getElementById('shift-light-indicator');
         if (shiftLight) {
             shiftLight.style.background = isDownshift ? '#ff4400' : '#44ff44';
             shiftLight.style.boxShadow = `0 0 20px ${isDownshift ? '#ff4400' : '#44ff44'}`;
             shiftLight.style.opacity = '1';
+            
+            // Animate RPM bar filling for upshifts
+            if (!isDownshift && this.game?.physics?.getVehicle()) {
+                const rpm = this.game.physics.getVehicle().engineRPM || 0;
+                const maxRpm = this.game.physics.getVehicle().specs?.redline || 7000;
+                const rpmPercent = Math.min(100, (rpm / maxRpm) * 100);
+                
+                // Update shift light color based on RPM
+                if (rpmPercent > 90) {
+                    shiftLight.style.background = '#ff0000'; // Red for high RPM
+                    shiftLight.style.boxShadow = '0 0 30px #ff0000';
+                } else if (rpmPercent > 75) {
+                    shiftLight.style.background = '#ff6600'; // Orange
+                } else if (rpmPercent > 60) {
+                    shiftLight.style.background = '#44ff44'; // Green
+                }
+            }
+            
             setTimeout(() => {
                 shiftLight.style.opacity = '0.3';
                 shiftLight.style.boxShadow = 'none';
             }, 120);
         }
 
-        // Also flash the gear indicator
+        // Also animate the gear indicator
         const gearEl = document.getElementById('gear-value');
         if (gearEl) {
             gearEl.style.transform = 'scale(1.3)';
@@ -3985,6 +4022,29 @@ class DriftGame {
                 gearEl.style.color = '';
                 gearEl.style.textShadow = 'none';
             }, 150);
+        }
+
+        // Update shift light bar for RPM visualization
+        this.updateShiftLightBar();
+    }
+
+    updateShiftLightBar() {
+        const bar = document.getElementById('shift-light-bar');
+        if (!bar || !this.game?.physics?.getVehicle()) return;
+        
+        const rpm = this.game.physics.getVehicle().engineRPM || 0;
+        const maxRpm = this.game.physics.getVehicle().specs?.redline || 7000;
+        const rpmPercent = Math.min(100, (rpm / maxRpm) * 100);
+        
+        bar.style.height = `${rpmPercent}%`;
+        
+        // Color the bar based on RPM
+        if (rpmPercent > 85) {
+            bar.style.background = 'linear-gradient(to top, #ff0000, #ff4400)';
+        } else if (rpmPercent > 70) {
+            bar.style.background = 'linear-gradient(to top, #ff6600, #ffaa00)';
+        } else {
+            bar.style.background = 'linear-gradient(to top, #00ff00, #44ff44)';
         }
     }
 
