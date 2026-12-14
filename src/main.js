@@ -1862,6 +1862,7 @@ class DriftGame {
     }
 
     // Update tire temperature display with smooth transitions
+    // Update tire HUD with improved color coding for wear
     updateTireHUD(vehicle) {
         if (!vehicle.getTireTemperatures || !vehicle.getTireWear) return;
 
@@ -1897,14 +1898,55 @@ class DriftGame {
                 const pct = Math.round(w * 100);
                 wearEl.textContent = pct + '%';
                 
-                // Smooth gradient color based on wear
-                if (pct < 25) wearEl.style.color = '#44ff44';
-                else if (pct < 50) wearEl.style.color = '#88ff88';
-                else if (pct < 70) wearEl.style.color = '#ffaa00';
-                else if (pct < 90) wearEl.style.color = '#ff6600';
-                else wearEl.style.color = '#ff0000';
+                // Smooth gradient color based on wear - more granular
+                if (pct < 20) wearEl.style.color = '#44ff44'; // Excellent
+                else if (pct < 40) wearEl.style.color = '#55ff55'; // Good
+                else if (pct < 60) wearEl.style.color = '#88ff88'; // Fair
+                else if (pct < 80) wearEl.style.color = '#ffaa00'; // Poor
+                else if (pct < 95) wearEl.style.color = '#ff6600'; // Critical
+                else wearEl.style.color = '#ff0000'; // Destroyed
             }
         });
+    }
+
+    // Surface type feedback system - audio and visual cues for different surfaces
+    handleSurfaceFeedback(vehicle, prevSurface, currentSurface) {
+        if (!this.game.audio || !this.game.particles) return;
+        
+        if (prevSurface !== currentSurface) {
+            // Surface change - play appropriate sound and show feedback
+            const surfaceSounds = {
+                asphalt: { sound: 'asphalt', intensity: 0.3 },
+                concrete: { sound: 'concrete', intensity: 0.4 },
+                grass: { sound: 'grass', intensity: 0.5 },
+                gravel: { sound: 'gravel', intensity: 0.6 },
+                dirt: { sound: 'dirt', intensity: 0.5 },
+                snow: { sound: 'snow', intensity: 0.4 },
+                water: { sound: 'water', intensity: 0.3 },
+            };
+            
+            const sound = surfaceSounds[currentSurface];
+            if (sound) {
+                // Subtle audio cue for surface change
+                if (this.game.audio.setSurfaceType) {
+                    this.game.audio.setSurfaceType(currentSurface, vehicle.isDrifting);
+                }
+                
+                // Visual feedback - brief flash
+                if (this.surfaceFlashTimeout) clearTimeout(this.surfaceFlashTimeout);
+                const flash = document.getElementById('surface-flash');
+                if (flash) {
+                    flash.style.background = currentSurface === 'grass' || currentSurface === 'dirt' || currentSurface === 'gravel' 
+                        ? '#88aa44' 
+                        : '#555555';
+                    flash.style.opacity = '0.6';
+                    setTimeout(() => {
+                        const flashEl = document.getElementById('surface-flash');
+                        if (flashEl) flashEl.style.opacity = '0';
+                    }, 800);
+                }
+            }
+        }
     }
 
     updateDamageHUD() {

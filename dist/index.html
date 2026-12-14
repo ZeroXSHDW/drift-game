@@ -11,7 +11,7 @@
     <title>APEX DRIFT — JDM & Motorsport Drifting</title>
     <link rel="canonical" href="https://drift.muezli-server.com/">
     <meta property="og:url" content="https://drift.muezli-server.com/">
-  <script type="module" crossorigin src="/assets/index-DUKkyY9A.js"></script>
+  <script type="module" crossorigin src="/assets/index-BJ_j_W_Z.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/three-1W1Fzutm.js">
   <link rel="modulepreload" crossorigin href="/assets/ui-DOEKIQrT.js">
   <link rel="modulepreload" crossorigin href="/assets/tracks-CSXPG0RC.js">
@@ -199,18 +199,18 @@
                 </div>
             </div>
 
-            <!-- Tire Temperature & Wear HUD -->
-            <div id="tire-hud" style="position:fixed;bottom:160px;left:20px;pointer-events:none;z-index:100;display:flex;flex-direction:column;gap:4px;font-family:monospace;font-size:0.7rem;color:#aaa;">
-                <div id="tire-temp-fl" style="color:#4488ff;">FL: --°C 0%</div>
-                <div id="tire-temp-fr" style="color:#4488ff;">FR: --°C 0%</div>
-                <div id="tire-temp-rl" style="color:#4488ff;">RL: --°C 0%</div>
-                <div id="tire-temp-rr" style="color:#4488ff;">RR: --°C 0%</div>
-            </div>
-        </div>
-
-        <!-- Center Dynamic Callouts -->
+            <!-- Center Dynamic Callouts -->
         <div id="drift-score-popup"></div>
         <div id="handbrake-flash">E-BRAKE LOCK</div>
+        <div id="surface-flash" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:50;opacity:0;background:radial-gradient(circle, #555555, transparent);transition:opacity 0.2s;"></div>
+
+        <div id="tire-hud" style="position:fixed;bottom:160px;left:20px;pointer-events:none;z-index:100;display:flex;flex-direction:column;gap:4px;font-family:monospace;font-size:0.7rem;color:#aaa;">
+            <div id="tire-temp-fl" style="color:#4488ff;">FL: --°C 0%</div>
+            <div id="tire-temp-fr" style="color:#4488ff;">FR: --°C 0%</div>
+            <div id="tire-temp-rl" style="color:#4488ff;">RL: --°C 0%</div>
+            <div id="tire-temp-rr" style="color:#4488ff;">RR: --°C 0%</div>
+        </div>
+    </div>
 
         <!-- Collapsible Controls Cheat-Sheet Card (Bottom-Left above Minimap, toggle with H) -->
         <div class="controls-help" id="controls-drawer">
