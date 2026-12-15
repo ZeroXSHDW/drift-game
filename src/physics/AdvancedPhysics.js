@@ -232,7 +232,8 @@ export class PacejkaTireModel {
         const Dy = Math.max(100, (c.pDy1 + 0.18 + c.pDy2 * dfz * 0.5) * Fz * mod.grip);
 
         // Cornering stiffness scaled properly by normal load Fz (fixes missing * Fz bug!)
-        const Ky = Fz * Math.max(6.0, Math.abs(c.pKy1) * 0.55);
+        // Reduced stiffness for more forgiving, progressive breakaway
+        const Ky = Fz * Math.max(5.0, Math.abs(c.pKy1) * 0.45);
         const By = Ky / (Cy * Dy + 1e-6);
 
         const Ey = 0.25;

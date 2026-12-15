@@ -539,6 +539,7 @@ export class Game {
         this.sunLightOffset = new THREE.Vector3(75, 130, 55);
         this.sunLight = new THREE.DirectionalLight(0xfff0dd, 2.6);
         this.sunLight.position.copy(this.sunLightOffset);
+        this._lastSunShadowPos = { x: this.sunLight.position.x, z: this.sunLight.position.z };
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.width = sunShadowSize;
         this.sunLight.shadow.mapSize.height = sunShadowSize;
@@ -1095,8 +1096,10 @@ export class Game {
 
         // Keep sun shadow frustum centered on the player vehicle for crisp under-car & wheel shadows
         if (this.sunLight && this.sunLightOffset) {
-            const snapX = Math.round(pos.x);
-            const snapZ = Math.round(pos.z);
+            // Use smaller snap increment (0.1m) instead of 1m to prevent visible jumping
+            const snapX = THREE.MathUtils.lerp(this._lastSunShadowPos?.x ?? pos.x, pos.x, 0.1);
+            const snapZ = THREE.MathUtils.lerp(this._lastSunShadowPos?.z ?? pos.z, pos.z, 0.1);
+            this._lastSunShadowPos = { x: snapX, z: snapZ };
             this.sunLight.target.position.set(snapX, 0, snapZ);
             this.sunLight.position.set(
                 snapX + this.sunLightOffset.x,
@@ -1483,9 +1486,9 @@ export class Game {
         if (driftAngle > 15 && speed > 30) {
             this.driftAnalytics.totalDriftDistance += speed * delta * 0.001;
             if (this.driftAnalytics.lastDriftStart === 0) {
-                this.driftAnalytics.lastDriftStart = Date.now();
+                this.driftAnalytics.lastDriftStart = this.envTime || performance.now();
             }
-            this.driftAnalytics.driftDuration = Date.now() - this.driftAnalytics.lastDriftStart;
+            this.driftAnalytics.driftDuration = (this.envTime || performance.now()) - this.driftAnalytics.lastDriftStart;
 
             // Accumulate drift score points continuously while drifting
             this.addDriftPoints(driftAngle, speed, delta);
@@ -1510,10 +1513,21 @@ export class Game {
         this.physics.coneBodies.forEach(cone => {
             const dist = pos.distanceTo(cone.position);
             if (dist < 2.0 && speed > 10) {
-                cone.position.set(9999, 9999, 9999);
+                // Properly remove cone from physics rather than using magic number position
+                const idx = this.physics.coneBodies.indexOf(cone);
+                if (idx > -1) {
+                    if (!cone.userData) {
+                        cone.userData = {};
+                    }
+                    cone.userData.markedForRemoval = true;
+                    this.physics.coneBodies.splice(idx, 1);
+                }
                 this.particles.spawnSparks(pos.clone().setY(0.18), new THREE.Vector3(0, 1, 0), 3);
             }
         });
+
+        // Remove marked cones
+        this.physics.coneBodies = this.physics.coneBodies.filter(c => !c.userData?.markedForRemoval);
 
         // Barrier/wall collisions matched to 340m arena wall (with 450ms cooldown to prevent multi-frame spike)
         const trackRadius = 336;
@@ -1606,12 +1620,28 @@ export class Game {
                 );
                 this._showroomLastInteract = performance.now();
             },
+            onPointerLeave: e => {
+                if (this._showroomDragging) {
+                    this._showroomDragging = false;
+                    stage.classList.remove('is-dragging');
+                }
+            },
+            onPointerOut: e => {
+                if (this._showroomDragging) {
+                    this._showroomDragging = false;
+                    stage.classList.remove('is-dragging');
+                }
+            },
         };
 
         stage.addEventListener('pointerdown', this._showroomHandlers.onPointerDown);
         stage.addEventListener('pointermove', this._showroomHandlers.onPointerMove);
         stage.addEventListener('pointerup', this._showroomHandlers.onPointerUp);
         stage.addEventListener('pointercancel', this._showroomHandlers.onPointerUp);
+        // Also add pointerleave/pointerout to ensure dragging state is reset
+        // even if pointer leaves the stage element
+        stage.addEventListener('pointerleave', this._showroomHandlers.onPointerLeave);
+        stage.addEventListener('pointerout', this._showroomHandlers.onPointerOut);
         stage.addEventListener('wheel', this._showroomHandlers.onWheel, { passive: false });
     }
 
@@ -1625,6 +1655,8 @@ export class Game {
         stage.removeEventListener('pointerup', this._showroomHandlers.onPointerUp);
         stage.removeEventListener('pointercancel', this._showroomHandlers.onPointerUp);
         stage.removeEventListener('wheel', this._showroomHandlers.onWheel);
+        stage.removeEventListener('pointerleave', this._showroomHandlers.onPointerLeave);
+        stage.removeEventListener('pointerout', this._showroomHandlers.onPointerOut);
         this._showroomHandlers = null;
     }
 
@@ -1857,15 +1889,8 @@ export class Game {
         // Subtle high-frequency road/drift vibration without disorienting random teleports
         this.updateCameraShake(delta, vehicle);
 
-        // Speed + drift FOV kick
-        const driftAbsDeg = Math.abs(vehicle.getDriftAngle());
-        const targetFov = THREE.MathUtils.clamp(
-            preset.baseFov +
-                Math.min(14, speedKmh * 0.085) +
-                (driftAbsDeg > 12 ? Math.min(5, (driftAbsDeg - 12) * 0.12) : 0),
-            48,
-            88
-        );
+        // Speed + drift FOV kick - use consolidated calculateTargetFOV method
+        const targetFov = this.calculateTargetFOV(vehicle, preset);
         this.camera.fov = THREE.MathUtils.lerp(
             this.camera.fov,
             targetFov,
@@ -1947,7 +1972,7 @@ export class Game {
         const speed = vehicle.getSpeedKmh();
         const driftAngle = Math.abs(vehicle.driftAngle || 0);
 
-        let baseFov = 65;
+        let baseFov = preset.baseFov || 65;
 
         // Speed-based FOV
         baseFov += Math.min(speed / 180, 20);

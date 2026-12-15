@@ -267,6 +267,10 @@ export class TrackSurfaceManager {
         this.currentTrackId = null;
         this.currentLayout = null;
 
+        // Optional track geometry provider: set by TrackManager.selectTrack
+        // so getSurfaceAtPosition() can compute off-track surface types.
+        this.trackGeometryProvider = null;
+
         // Gradient/hairpin point data (set by TrackManager for mountain tracks)
         this.gradientData = null;
     }
@@ -317,8 +321,8 @@ export class TrackSurfaceManager {
             return this.getSurface('asphalt_worn');
         }
 
+        // Check zones first (these cover the entire map layout)
         let surface;
-        // Check zones
         if (this.currentLayout.zones) {
             let matched = false;
             for (const zone of this.currentLayout.zones) {
@@ -334,7 +338,26 @@ export class TrackSurfaceManager {
             }
         }
 
-        // Check shoulder
+        // If we have a track geometry provider (ribbon-aware track), use it
+        // to determine if we're off the racing line and what surface type to use.
+        if (!surface && this.trackGeometryProvider) {
+            const geo = this.trackGeometryProvider();
+            if (geo && geo.sampledPoints && geo.roadHalfWidth) {
+                const result = this.isPointOnRibbon(x, z, geo.sampledPoints, geo.roadHalfWidth);
+                if (result.onRibbon) {
+                    // We're on the ribbon — use the zone/default surface
+                    // (zones already checked above, fall through to default)
+                    if (!surface) {
+                        surface = this.getSurface(this.currentLayout.default);
+                    }
+                } else {
+                    // Off the ribbon — return an off-track surface
+                    surface = this.getOffTrackSurface(result.surfaceId, result.lateralDist);
+                }
+            }
+        }
+
+        // Check shoulder (simple fallback)
         if (!surface && this.currentLayout.shoulder) {
             // Simple shoulder detection - could be improved with track bounds
             surface = this.getSurface(this.currentLayout.shoulder);
@@ -355,6 +378,100 @@ export class TrackSurfaceManager {
         }
 
         return surface;
+    }
+
+    /**
+     * Determine if a point is on the track ribbon and what surface type to return.
+     * @param {number} x - World x coordinate
+     * @param {number} z - World z coordinate
+     * @param {Array} sampledPoints - Track ribbon sampled points [{pt, tan, right, u}]
+     * @param {number} roadHalfWidth - Half-width of the road from center
+     * @returns {{onRibbon: boolean, lateralDist: number, surfaceId: string}}
+     */
+    isPointOnRibbon(x, z, sampledPoints, roadHalfWidth) {
+        if (!sampledPoints || sampledPoints.length === 0) {
+            return { onRibbon: false, lateralDist: Infinity, surfaceId: 'asphalt_worn' };
+        }
+
+        // Use a quick nearest-point check (same algorithm as TrackManager.isNearRoad but with lateral offset)
+        let nearestDistSq = Infinity;
+        let lateralDist = 0;
+        let closestSample = null;
+
+        for (let i = 0; i < sampledPoints.length; i++) {
+            const s = sampledPoints[i];
+            if (!s || !s.pt) continue;
+
+            const dx = x - s.pt.x;
+            const dz = z - s.pt.z;
+            const distSq = dx * dx + dz * dz;
+
+            // Compute lateral offset relative to the track's right vector
+            const lat = Math.abs(dx * s.right.x + dz * s.right.z);
+
+            if (distSq < nearestDistSq) {
+                nearestDistSq = distSq;
+                lateralDist = lat;
+                closestSample = s;
+            }
+        }
+
+        if (!closestSample) {
+            return { onRibbon: false, lateralDist: Infinity, surfaceId: 'asphalt_worn' };
+        }
+
+        // If within the road half-width, we're on the ribbon
+        const onRibbon = lateralDist <= roadHalfWidth;
+
+        // Determine the "native" surface id: if we're off the ribbon, we'll replace it
+        // If on the ribbon, use the default surface that would apply (handled by zones/default below)
+        const surfaceId = onRibbon ? 'asphalt_worn' : 'grass';
+
+        return {
+            onRibbon,
+            lateralDist: lateralDist - roadHalfWidth, // negative = inside/on-track, positive = outside/off-track
+            surfaceId,
+        };
+    }
+
+    /**
+     * Get an off-track surface based on the track's default surface style.
+     * When the car goes off the racing line, it transitions to appropriate low-grip surfaces
+     * (grass, gravel, sand, dirt, ice) depending on the track's theme, so the car actually
+     * feels slippery and is more likely to trigger off-track resets.
+     * @param {string} surfaceId - The default surface id for this track
+     * @param {number} lateralDist - How far off the ribbon (positive = outside)
+     * @returns {{surfaceId: string}} Object with the surface id to use
+     */
+    getOffTrackSurface(surfaceId, lateralDist) {
+        // Define off-track surface mappings per track style
+        // lateralDist > 0 means we're outside the road
+        const offTrackMap = {
+            // harbor: mostly asphalt_worn zones, off-track = grass
+            asphalt_worn: 'grass',
+            // mountain: asphalt_worn with gravel shoulders
+            asphalt_worn: 'gravel',
+            // concrete variants
+            concrete_smooth: 'grass',
+            concrete_rough: 'gravel',
+            concrete_polished: 'grass',
+            // dirt/gravel variants
+            dirt_packed: 'dirt_loose',
+            dirt_loose: 'sand',
+            gravel: 'sand',
+            // special surfaces
+            grass: 'grass',
+            sand: 'sand',
+            ice: 'ice',
+            // fallback
+        };
+
+        // If lateralDist is very small (just barely off), still use a low-grip variant
+        // If lateralDist is large, use the off-track surface
+        const mappedSurface = offTrackMap[surfaceId] || 'grass';
+
+        // For tracks with no specific mapping, default to grass
+        return { surfaceId: mappedSurface };
     }
 
     getSurface(surfaceId) {

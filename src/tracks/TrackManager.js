@@ -1086,6 +1086,142 @@ export class TrackManager {
         return false;
     }
 
+    /**
+     * Get the nearest track ribbon sample to the given (x, z) position.
+     * Uses a cached start index for performance (car moves continuously).
+     * Returns {sample: THREE.Vector3, index: number, lateralOffset: number}
+     * where lateralOffset is distance from the sample's road center (positive = right side).
+     */
+    getNearestTrackSample(x, z, cachedIndex = null) {
+        const track = this.currentTrack;
+        // Guard: need track and valid sampled points array
+        if (!track || !Array.isArray(track.sampledPoints) || track.sampledPoints.length === 0) {
+            return null;
+        }
+
+        // Use cached index as starting point if provided and valid
+        let startIndex;
+        if (cachedIndex !== null && typeof cachedIndex === 'number' && cachedIndex >= 0 && cachedIndex < track.sampledPoints.length) {
+            startIndex = cachedIndex;
+        } else {
+            startIndex = 0;
+        }
+
+        // Search locally around cached index first (±60 samples)
+        // then fall back to full scan
+        const searchRadius = 60;
+        // Store signed lateral offset: positive = right of center, negative = left of center
+        const nearest = { sample: null, index: -1, lateralOffset: 0, distSq: Infinity };
+        const n = track.sampledPoints.length;
+
+        // Helper: safely compute lateral offset for a sampled point
+        const computeLateralOffset = (s) => {
+            if (!s || !s.pt || !s.right) return null;
+            // Ensure right vector has valid components (not NaN/Infinity)
+            const rx = Number.isFinite(s.right.x) ? s.right.x : 1;
+            const rz = Number.isFinite(s.right.z) ? s.right.z : 0;
+            const dx = x - s.pt.x;
+            const dz = z - s.pt.z;
+            return dx * rx + dz * rz;
+        };
+
+        // Determine search range
+        let searchStart, searchEnd, step;
+        if (startIndex >= 0) {
+            searchStart = Math.max(0, startIndex - searchRadius);
+            searchEnd = Math.min(n, startIndex + searchRadius + 1);
+            step = 1;
+        } else {
+            searchStart = 0;
+            searchEnd = n;
+            step = 1;
+        }
+
+        for (let i = searchStart; i < searchEnd; i += step) {
+            const s = track.sampledPoints[i];
+            if (!s) continue;
+
+            const lateralOffset = computeLateralOffset(s);
+            if (lateralOffset === null) continue; // skip invalid samples
+
+            const dx = x - s.pt.x;
+            const dz = z - s.pt.z;
+            const distSq = dx * dx + dz * dz;
+
+            // Use absolute lateral offset for tie-breaking, but keep sign for final result
+            const shouldUpdate = distSq < nearest.distSq || (distSq === nearest.distSq && Math.abs(lateralOffset) < Math.abs(nearest.lateralOffset));
+            if (shouldUpdate) {
+                nearest.sample = s;
+                nearest.index = i;
+                nearest.lateralOffset = lateralOffset;
+                nearest.distSq = distSq;
+            }
+        }
+
+        // If not found in local search, do a full scan (rare)
+        if (nearest.index === -1) {
+            for (let i = 0; i < n; i++) {
+                const s = track.sampledPoints[i];
+                if (!s) continue;
+
+                const lateralOffset = computeLateralOffset(s);
+                if (lateralOffset === null) continue; // skip invalid samples
+
+                const dx = x - s.pt.x;
+                const dz = z - s.pt.z;
+                const distSq = dx * dx + dz * dz;
+
+                const shouldUpdate = distSq < nearest.distSq || (distSq === nearest.distSq && Math.abs(lateralOffset) < Math.abs(nearest.lateralOffset));
+                if (shouldUpdate) {
+                    nearest.sample = s;
+                    nearest.index = i;
+                    nearest.lateralOffset = lateralOffset;
+                    nearest.distSq = distSq;
+                }
+            }
+        }
+
+        // Only return if we actually found a valid sample
+        if (!nearest.sample) return null;
+
+        return nearest;
+    }
+
+    /**
+     * Check if a position (x, z) is on the current track's ribbon.
+     * @param {number} x - World x coordinate
+     * @param {number} z - World z coordinate
+     * @param {number} [margin=0] - Additional margin beyond roadHalfWidth (default 0).
+     *   Positive margin checks "beyond the curb" (useful for off-track detection).
+     * @returns {{onTrack: boolean, lateralDist: number, nearestSample: Object|null}}
+     *   - onTrack: true if within roadHalfWidth + margin from the ribbon center
+     *   - lateralDist: absolute lateral distance from ribbon center (negative = left/outside, positive = right/outside)
+     *   - nearestSample: the closest ribbon sample, if found
+     */
+    isOnTrack(x, z, margin = 0) {
+        const sample = this.getNearestTrackSample(x, z);
+        if (!sample) {
+            return { onTrack: false, lateralDist: Infinity, nearestSample: null };
+        }
+
+        // sample.lateralOffset is SIGNED: positive = right of center, negative = left of center
+        // roadHalfWidth is how far the curb extends from center
+        // total edge = roadHalfWidth + margin
+        const totalEdge = (this.currentTrack?.roadHalfWidth || 8.0) + margin;
+        const lateralDistAbs = Math.abs(sample.lateralOffset); // absolute distance from center
+
+        const isWithin = lateralDistAbs <= totalEdge;
+
+        // Return signed lateralDist: negative = inside (on track), positive = outside (off track)
+        const lateralDist = sample.lateralOffset - totalEdge;
+
+        return {
+            onTrack: isWithin,
+            lateralDist, // signed: negative = on track, positive = off track
+            nearestSample: sample,
+        };
+    }
+
     alignTrackToRibbon(track, ribbon) {
         if (!track || !ribbon || !ribbon.sampled || !ribbon.sampled.length) {
             return;
@@ -2092,6 +2228,85 @@ export class TrackManager {
         return cones;
     }
 
+    generateSampledPoints(cones) {
+        // Generate ribbon sampled points from track cones
+        // Each point has: pt (position), tan (tangent), right (right vector), u (progress)
+        const sampledPoints = [];
+        if (!cones || cones.length < 3) {
+            return sampledPoints;
+        }
+
+        // Sort cones by their general order along the track
+        // Cones are already roughly in order from the generation methods
+
+        // Calculate total track length and normalize cone positions
+        let totalLength = 0;
+        const conePoses = cones.map(c => c.position.clone());
+
+        for (let i = 1; i < conePoses.length; i++) {
+            const dx = conePoses[i].x - conePoses[i - 1].x;
+            const dz = conePoses[i].z - conePoses[i - 1].z;
+            totalLength += Math.sqrt(dx * dx + dz * dz);
+        }
+
+        // Determine number of samples based on track length
+        const numSamples = Math.max(20, Math.floor(totalLength / 10));
+
+        // Generate evenly spaced samples along the center line
+        for (let i = 0; i < numSamples; i++) {
+            const t = i / (numSamples - 1); // 0 to 1
+
+            // Find the segment this point falls on
+            let remaining = t * totalLength;
+            let segmentIdx = 0;
+            let segmentLen = 0;
+
+            for (let j = 1; j < conePoses.length; j++) {
+                const dx = conePoses[j].x - conePoses[j - 1].x;
+                const dz = conePoses[j].z - conePoses[j - 1].z;
+                segmentLen = Math.sqrt(dx * dx + dz * dz);
+                if (remaining <= segmentLen) {
+                    segmentIdx = j - 1;
+                    break;
+                }
+                remaining -= segmentLen;
+            }
+
+            // Interpolate within the segment
+            const prevPos = conePoses[segmentIdx];
+            const nextPos = conePoses[segmentIdx + 1] || prevPos;
+            const segmentTotal = segmentLen || 0.1;
+            const segmentT = remaining / Math.max(segmentTotal, 0.1);
+
+            const pt = new THREE.Vector3()
+                .copy(prevPos)
+                .lerp(nextPos, segmentT);
+
+            // Calculate tangent (direction) from segment
+            const tan = new THREE.Vector3()
+                .copy(nextPos)
+                .sub(prevPos)
+                .normalize();
+
+            // Calculate right vector (perpendicular to tangent in XZ plane)
+            // Use a safe 90-degree rotation: (x, z) -> (-z, x)
+            let right = new THREE.Vector3(-tan.z, 0, tan.x);
+            // If the tangent is near-zero, use a fallback right vector
+            if (tan.lengthSq() < 0.0001) {
+                right = new THREE.Vector3(1, 0, 0); // Default: X axis
+            } else {
+                right.normalize();
+            }
+
+            // Progress along track
+            const u = t;
+
+            sampledPoints.push({ pt, tan, right, u });
+        }
+
+        return sampledPoints;
+    }
+
     generateMountainCones() {
         const cones = [];
         // Mountain touge cones - tighter, more technical
@@ -2674,6 +2889,17 @@ export class TrackManager {
 
         // Create cones
         this.createCones();
+
+        // Generate sampled points from cones for track ribbon detection
+        this.currentTrack.sampledPoints = this.generateSampledPoints(this.currentTrack.cones);
+
+        // Wire track geometry to TrackSurfaceManager so it can detect off-ribbon surfaces
+        if (this.game && this.game.physics && this.game.physics.trackSurfaceManager) {
+            this.game.physics.trackSurfaceManager.trackGeometryProvider = () => ({
+                sampledPoints: this.currentTrack?.sampledPoints || [],
+                roadHalfWidth: this.currentTrack?.roadHalfWidth || 8.0,
+            });
+        }
 
         // Update environment
         this.updateEnvironment();

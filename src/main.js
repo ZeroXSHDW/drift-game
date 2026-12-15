@@ -19,8 +19,9 @@ import { RepairShopPanel } from './ui/RepairShopPanel.js';
 import { ForceFeedbackSystem } from './input/ForceFeedbackSystem.js';
 
 // Heavy optional systems (AdvancedTelemetrySystem, DynamicTrackEvolution,
-// LiveryEditor, EnhancedAIManager, TrackEditor, VRSystem) are lazy-loaded on
+// LiveryEditor, TrackEditor, VRSystem) are lazy-loaded on
 // demand via dynamic import() to keep the initial bundle small.
+// EnhancedAIManager is now the default AI system for superior driving behavior.
 
 class DriftGame {
     constructor() {
@@ -32,6 +33,7 @@ class DriftGame {
         this.telemetry = new TelemetrySystem({ maxFrames: 7200 });
         this.career = new CareerMode();
         this.ai = null;
+        this.enhancedAI = null;
 
         // New systems
         this.setupManager = new CarSetupManager();
@@ -101,6 +103,14 @@ class DriftGame {
 
         // Score popup system (floating point text near car during drift)
         this.scorePopups = []; // {text, x, y, z, life, color, size}
+
+        // Off-track detection state (auto-reset when off racing line too long)
+        // Timer and thresholds are configurable for tuning per track or preference
+        this._offTrackTimer = 0;
+        this.offTrackResetAfterS = 1.5; // Seconds off-ribbon before auto-reset (primary ribbon check)
+        this.offTrackGripFallbackS = 2.0; // Seconds of low grip before auto-reset (fallback check)
+        this.offTrackGripThreshold = 0.45; // Grip below which surface is considered "off-track"
+        this._wasOffTrackLastFrame = false; // Detect off→on transitions for clean timer resets
 
         // Throttle/brake smoothing for keyboard (analog feel)
         this.throttleInput = 0;
@@ -1625,13 +1635,15 @@ class DriftGame {
                 this.checkDriftSchoolObjectives(delta);
             }
 
-            // Auto-start drift school lesson if queued
-            if (this._driftSchoolAutoStart && !this._driftSchoolLessonState) {
+            // Auto-start drift school lesson if queued - use atomic flag check to prevent race conditions
+            if (this._driftSchoolAutoStart && !this._driftSchoolLessonState && !this._startingLesson) {
                 this._driftSchoolAutoStart = false;
+                this._startingLesson = true;
                 const lessons = this._getDriftSchoolLessons();
                 if (this._driftSchoolProgress < lessons.length) {
                     this.startDriftSchoolLesson(lessons[this._driftSchoolProgress].id);
                 }
+                this._startingLesson = false;
             }
 
             this.tracks.update(delta, vehicle);
@@ -1642,22 +1654,48 @@ class DriftGame {
 
             this.updateHUD();
 
-            // Off-track detection: auto-reset if on grass/gravel too long
+            // Off-track detection: auto-reset if off the racing line too long
+            // Uses track ribbon detection (primary) + surface grip fallback (secondary)
+            const onTrack = this.tracks.isOnTrack(
+                vehicle.position.x,
+                vehicle.position.z
+            );
             const surfaceProps = this.game.physics.getSurfaceProperties?.(
                 vehicle.position.x,
                 vehicle.position.z
             );
-            if (surfaceProps && surfaceProps.grip < 0.45) {
+
+            // Track whether we just transitioned from off-track to on-track
+            const justCameOnTrack = !onTrack.onTrack && this._wasOffTrackLastFrame;
+            this._wasOffTrackLastFrame = !onTrack.onTrack;
+
+            // Primary: check if car is off the racing line ribbon
+            if (!onTrack.onTrack) {
+                // Car is off the ribbon — surface feedback will now show low-grip surfaces
+                // (grass/gravel/sand/ice) thanks to the ribbon-aware surface system
                 if (!this._offTrackTimer) {
                     this._offTrackTimer = 0;
+                    this.showHint('Off-track! Get back on the racing line.', 1);
                 }
                 this._offTrackTimer += delta;
-                if (this._offTrackTimer > 2.0) {
+                if (this._offTrackTimer > this.offTrackResetAfterS) {
                     this.resetCarToTrack();
                     this._offTrackTimer = 0;
                     this.showHint('Off-track! Reset to racing line.', 3);
                 }
-            } else {
+            }
+            // Fallback: surface grip check (e.g. very edge of track, or no ribbon data)
+            // Only trigger if grip is low AND timer isn't already running from off-ribbon detection
+            // Also don't trigger if we just came off-track to on-track (transition handled above)
+            else if (surfaceProps && surfaceProps.grip < this.offTrackGripThreshold && !this._offTrackTimer && !justCameOnTrack) {
+                this._offTrackTimer += delta;
+                if (this._offTrackTimer > this.offTrackGripFallbackS) {
+                    this.resetCarToTrack();
+                    this._offTrackTimer = 0;
+                    this.showHint('Off-track! Reset to racing line.', 3);
+                }
+            }
+            else {
                 this._offTrackTimer = 0;
             }
 
@@ -1759,6 +1797,7 @@ class DriftGame {
             if (hb && vehicle.handbrake) {
                 hb.style.display = 'block';
                 hb.style.opacity = '1';
+                // Clear any pending timeout to prevent stale hide actions
                 clearTimeout(this._handbrakeTimeout);
                 this._handbrakeTimeout = setTimeout(() => {
                     hb.style.opacity = '0';
@@ -1766,6 +1805,16 @@ class DriftGame {
                         hb.style.display = 'none';
                     }, 300);
                 }, 150);
+            } else {
+                // Handbrake released: cancel any pending hide timeout
+                // so the flash stays visible while handbrake is active
+                clearTimeout(this._handbrakeTimeout);
+                this._handbrakeTimeout = null;
+                // Immediately show the flash while handbrake is active
+                if (hb) {
+                    hb.style.opacity = '1';
+                    hb.style.display = 'block';
+                }
             }
 
             // Apply damage performance impact (use multipliers instead of mutating base specs)
@@ -2810,28 +2859,78 @@ class DriftGame {
 
             // Only spawn AI opponents on track in competitive AI modes (keep Free Roam & Time Trial Start/Finish clear!)
             const activeMode = this.gameModes?.getCurrentMode?.() || 'free_roam';
-            const shouldSpawnAI =
-                activeMode === 'drift_battle' || activeMode === 'race' || activeMode === 'tandem';
+            const shouldSpawnAI = activeMode !== 'free_roam';
             const car = this.cars.getCurrentCar();
             if (car && shouldSpawnAI) {
-                this.ai = new AIManager(track, { opponentCount: 3 });
-                this.ai.spawnOpponents(car.specs);
-                const opponentMeshes = [];
-                const baseMesh = this.cars.carMeshes[this.cars.currentCarId];
-                if (baseMesh) {
-                    for (let i = 0; i < this.ai.opponents.length; i++) {
-                        const mesh = baseMesh.clone();
-                        mesh.visible = true;
-                        mesh.userData = mesh.userData || {};
-                        mesh.userData.wheels = ['wheel_0', 'wheel_1', 'wheel_2', 'wheel_3']
-                            .map(name => mesh.getObjectByName(name))
-                            .filter(Boolean);
-                        mesh.userData.isAI = true;
-                        opponentMeshes.push(mesh);
-                        this.game.scene.add(mesh);
+                // Use EnhancedAIManager by default for superior driving behavior (racing line, drift, overtaking, formation)
+                // Fall back to legacy AIManager if EnhancedAIManager fails to load
+                try {
+                    const { EnhancedAIManager } = await import('./ai/EnhancedAIManager.js');
+                    this.enhancedAI = new EnhancedAIManager(track, {
+                        opponentCount: 8,
+                        difficulty: 'adaptive',
+                    });
+                    this.enhancedAI.spawnOpponents(car.specs, 'race');
+                    this.ai = this.enhancedAI;
+                    // Ensure racePositions has entries for all opponents
+                    if (this.racePositions.length < this.totalRacers) {
+                        this.racePositions = [];
+                        this.racePositions.push({
+                            id: 'player',
+                            name: 'Player',
+                            progress: 0,
+                            lap: 1,
+                            position: 1,
+                        });
                     }
+                    const opponentMeshes = [];
+                    const baseMesh = this.cars.carMeshes[this.cars.currentCarId];
+                    if (baseMesh) {
+                        for (let i = 0; i < this.ai.opponents.length; i++) {
+                            const mesh = baseMesh.clone();
+                            mesh.visible = true;
+                            mesh.userData = mesh.userData || {};
+                            mesh.userData.wheels = ['wheel_0', 'wheel_1', 'wheel_2', 'wheel_3']
+                                .map(name => mesh.getObjectByName(name))
+                                .filter(Boolean);
+                            mesh.userData.isAI = true;
+                            opponentMeshes.push(mesh);
+                            this.game.scene.add(mesh);
+                        }
+                    }
+                    this.ai.setMeshes(opponentMeshes);
+                } catch (e) {
+                    console.error('Failed to load EnhancedAIManager, falling back to AIManager:', e);
+                    this.ai = new AIManager(track, { opponentCount: 3 });
+                    this.ai.spawnOpponents(car.specs);
+                    // Ensure racePositions has entries for all opponents
+                    if (this.racePositions.length < this.totalRacers) {
+                        this.racePositions = [];
+                        this.racePositions.push({
+                            id: 'player',
+                            name: 'Player',
+                            progress: 0,
+                            lap: 1,
+                            position: 1,
+                        });
+                    }
+                    const opponentMeshes = [];
+                    const baseMesh = this.cars.carMeshes[this.cars.currentCarId];
+                    if (baseMesh) {
+                        for (let i = 0; i < this.ai.opponents.length; i++) {
+                            const mesh = baseMesh.clone();
+                            mesh.visible = true;
+                            mesh.userData = mesh.userData || {};
+                            mesh.userData.wheels = ['wheel_0', 'wheel_1', 'wheel_2', 'wheel_3']
+                                .map(name => mesh.getObjectByName(name))
+                                .filter(Boolean);
+                            mesh.userData.isAI = true;
+                            opponentMeshes.push(mesh);
+                            this.game.scene.add(mesh);
+                        }
+                    }
+                    this.ai.setMeshes(opponentMeshes);
                 }
-                this.ai.setMeshes(opponentMeshes);
             } else {
                 this.ai = null;
             }
@@ -4073,6 +4172,11 @@ class DriftGame {
     }
 
     resetCarToTrack() {
+        // Clear error log for fresh track session
+        if (window.__dgErrs) {
+            window.__dgErrs.length = 0;
+        }
+
         // Reposition car to track start without resetting race progress
         const vehicle = this.game.physics.getVehicle();
         const track = this.tracks.getCurrentTrack();
@@ -4081,8 +4185,58 @@ class DriftGame {
                 return;
             }
 
-            // Full physics reset first so a spin-out or corrupted frame can't
-            // leave stale suspension/force state behind the reposition.
+            // If we have sampled points (ribbon), reset to the nearest point on track
+            // rather than always going to the start line. This is less punishing
+            // and returns the car to the racing line near where it went off.
+            if (track.sampledPoints && track.sampledPoints.length > 0) {
+                const nearest = this.tracks.getNearestTrackSample(
+                    vehicle.position.x,
+                    vehicle.position.z,
+                    vehicle._trackProgressCache?.index
+                );
+                if (nearest && nearest.sample) {
+                    // Position car at the nearest sample point, slightly offset toward
+                    // the track center (opposite the lateral direction) so the car
+                    // starts on the asphalt rather than at the very edge.
+                    const offsetFactor = 0.6; // 60% toward center from the edge
+                    const centerOffset = nearest.sample.right.clone().multiplyScalar(
+                        -nearest.lateralOffset * offsetFactor
+                    );
+                    const pos = nearest.sample.pt.clone().add(centerOffset);
+
+                    vehicle.position.copy(pos);
+                    // Orient car forward along the track tangent at this point
+                    const forward = nearest.sample.tan.clone();
+                    forward.y = 0;
+                    if (forward.lengthSq() > 0) {
+                        forward.normalize();
+                        // Build a quaternion looking along the track direction
+                        // up is (0,1,0), forward is the track tangent
+                        const up = new THREE.Vector3(0, 1, 0);
+                        const quat = new THREE.Quaternion();
+                        quat.setFromUnitVectors(new THREE.Vector3(0, 0, 1), forward.clone().cross(up));
+                        // Fallback if cross product is degenerate
+                        if (!quat || isNaN(quat.x)) {
+                            quat.setFromEuler(track.startRotation);
+                        }
+                        vehicle.quaternion.copy(quat);
+                    } else {
+                        vehicle.quaternion.setFromEuler(track.startRotation);
+                    }
+
+                    vehicle.velocity.set(0, 0, 0);
+                    vehicle.angularVelocity.set(0, 0, 0);
+                    vehicle.engineRPM = vehicle.idleRPM;
+                    vehicle.gear = 1;
+                    vehicle.throttle = 0;
+                    vehicle.brake = 0;
+                    // Show hint that we reset to the racing line
+                    this.showHint('Reset to racing line.', 2);
+                    return;
+                }
+            }
+
+            // Fallback: reset to start position (original behavior)
             if (typeof vehicle.reset === 'function') {
                 vehicle.reset();
             }

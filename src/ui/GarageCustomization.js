@@ -468,6 +468,7 @@ export class GarageCustomization {
                 }
                 if (child.material.envMap) {
                     material.envMap = child.material.envMap;
+                    material.envMapIntensity = child.material.envMapIntensity;
                 }
 
                 material.needsUpdate = true;

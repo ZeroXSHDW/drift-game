@@ -634,16 +634,13 @@ export class AdvancedVehiclePhysics {
         this._kickCooldown = 0;
         this._kickCooldownDuration = 0.8; // seconds before another kick can trigger (was 1.0)
         this._kickWindowDuration = 0.4; // seconds the kick window stays open (was 0.3)
-        this._kickMinSpeed = 25; // minimum speed (km/h) for kick to trigger (was 30)
+        this._kickMinSpeed = 16; // minimum speed (km/h) for kick to trigger (was 25 - easier clutch kick initiation)
         this._kickThrottleRate = 0.3; // throttle delta threshold for kick (was 0.4 - more lenient)
         this._prevThrottle = 0; // Initialize to prevent false clutch kick on first input
 
         // Feedback-system state (used by main.js exhaust pop / turbo flutter detection)
         this.prevThrottle = 0;
         this.prevBoostPressure = 0;
-
-        // Engine braking torque coefficient (20% for better drift transitions)
-        this.engineBrakingCoeff = 0.2;
 
         // Engine braking torque coefficient (20% for better drift transitions)
         this.engineBrakingCoeff = 0.2;
@@ -877,6 +874,13 @@ export class AdvancedVehiclePhysics {
         );
 
         this.targetSteering = input.getSteerAxis() * this.maxSteerAngle;
+        // Response curve: fine precision around center, full lock authority at the extremes
+        const rawSteer = this.targetSteering;
+        if (rawSteer !== 0) {
+            this.targetSteering =
+                Math.sign(rawSteer) * Math.pow(Math.abs(rawSteer) / this.maxSteerAngle, 0.8) *
+                this.maxSteerAngle;
+        }
 
         // Boost/turbo (works on all cars as nitro/overboost kick when Shift is held!)
         if (input.isPressed('boost')) {
@@ -1042,7 +1046,7 @@ export class AdvancedVehiclePhysics {
 
                 // Slip angle (>0 when sliding RIGHT, <0 when sliding LEFT) & longitudinal slip ratio
                 const lowSpeedFade = THREE.MathUtils.clamp(
-                    Math.hypot(vForward, vRight) / 2.2,
+                    Math.hypot(vForward, vRight) / 1.6,
                     0,
                     1
                 );
@@ -1281,10 +1285,10 @@ export class AdvancedVehiclePhysics {
                 if (this.handbrake && !isFront) {
                     targetSpin = 0;
                 } else if (isDriven && this.throttle > 0) {
-                    const torqueFactor = Math.min(1.8, this.throttle * 2.2); // Increased from 1.4/1.8 to 1.8/2.2
+                    const torqueFactor = Math.min(2.0, this.throttle * 2.5); // Increased for easier burnout/initiation
                     targetSpin =
                         vForward / 0.35 +
-                        (totalTorque / Math.max(wheel.load, 250)) * 10.5 * torqueFactor; // Increased from 8.5 to 10.5
+                        (totalTorque / Math.max(wheel.load, 250)) * 12.0 * torqueFactor; // Increased for more wheelspin authority
                 } else {
                     targetSpin = vForward / 0.35;
                 }
@@ -1309,10 +1313,10 @@ export class AdvancedVehiclePhysics {
 
         // Handbrake flick yaw initiation boost when steering into a corner (tapers smoothly past ~35 deg)
         if (this.handbrake && speedKmh > 12 && Math.abs(this.targetSteering) > 0.05) {
-            const angleTaper = Math.max(0, 1 - Math.abs(this.driftAngle) / 0.82);
+            const angleTaper = Math.max(0, 1 - Math.abs(this.driftAngle) / 0.92);
             // Steering RIGHT (+targetSteering) kicks nose RIGHT (-Y torque)
             this.torque -=
-                Math.sign(this.targetSteering) * Math.min(3200, speedKmh * 48) * angleTaper;
+                Math.sign(this.targetSteering) * Math.min(4200, speedKmh * 62) * angleTaper;
 
             // Flag for drift initiation feedback
             this._driftInitiated = true;
@@ -1323,9 +1327,9 @@ export class AdvancedVehiclePhysics {
         // Power-over drift initiation: throttle + counter-steer at speed
         if (
             !this.handbrake &&
-            this.throttle > 0.6 &&
-            speedKmh > 35 &&
-            Math.abs(this.targetSteering) > 0.08
+            this.throttle > 0.45 &&
+            speedKmh > 20 &&
+            Math.abs(this.targetSteering) > 0.05
         ) {
             this._powerOverInitiated = true;
         } else {
@@ -1351,7 +1355,7 @@ export class AdvancedVehiclePhysics {
         }
 
         const absBetaDeg = THREE.MathUtils.radToDeg(Math.abs(this.driftAngle));
-        this.isDrifting = absBetaDeg > 11 && speedKmh > 18;
+        this.isDrifting = absBetaDeg > 8 && speedKmh > 12; // Lowered thresholds so drift assist engages earlier
         this.driftIntensity = THREE.MathUtils.clamp((absBetaDeg / 35) * (speedKmh / 75), 0, 10);
     }
 
@@ -1498,6 +1502,17 @@ export class AdvancedVehiclePhysics {
         const angularAccel = this.torque / this.inertia;
         this.angularVelocity.y += angularAccel * delta;
 
+        // Auto spin-recovery assist: beyond ~65° of slip, gently pull the nose
+        // back toward the travel direction so the car won't accidentally 360.
+        if (this.counterSteerAssist && this.velocity.length() > 4) {
+            const excessDeg = THREE.MathUtils.radToDeg(Math.abs(this.driftAngle));
+            if (excessDeg > 65) {
+                const excess = Math.min(1, (excessDeg - 65) / 30);
+                this.torque += Math.sign(this.driftAngle) * excess * this.mass * 9.81 * 0.45;
+                this.angularVelocity.y *= Math.exp(-excess * 1.5 * delta);
+            }
+        }
+
         // Chassis flex - torsional twist lags behind angular velocity
         const targetFlex = this.angularVelocity.y * 0.1;
         this.flexAngle +=
@@ -1509,8 +1524,12 @@ export class AdvancedVehiclePhysics {
             (this.angularVelocity.y - this.flexAngle * this.chassisFlex) * delta;
 
         // Frame-rate independent aerodynamic & tire scrub yaw damping (prevents uncontrollable ice-top spinout!)
-        // Reduced from 2.65 to 1.8 for more controllable drift transitions
-        const yawDampRate = this.handbrake ? 1.0 : 1.8;
+        // Drift-hold stabilization: extra yaw damping while sliding (not on handbrake)
+        // so the car settles into a steady, controllable angle instead of penduluming.
+        let yawDampRate = this.handbrake ? 1.0 : 1.5;
+        if (this.isDrifting && !this.handbrake) {
+            yawDampRate += Math.min(1.2, Math.abs(this.driftAngle) * 0.8);
+        }
         this.angularVelocity.y *= Math.exp(-yawDampRate * delta);
         this.angularVelocity.y = THREE.MathUtils.clamp(this.angularVelocity.y, -4.0, 4.0);
 
@@ -1542,13 +1561,16 @@ export class AdvancedVehiclePhysics {
         // Natural self-aligning caster + drift counter-steer assist:
         // When chassis slip angle > 0 (car sliding left while nose points right),
         // front wheels naturally self-align left (-steer) to catch & hold the drift angle!
+        // Progressive: gentle at small slides, firmer at big angles so big drifts hold without spinning.
         let targetSteering = this.targetSteering;
         if (
             this.counterSteerAssist &&
-            Math.abs(this.driftAngle) > 0.08 &&
-            this.velocity.lengthSq() > 9
+            Math.abs(this.driftAngle) > 0.05 &&
+            this.velocity.lengthSq() > 4
         ) {
-            const selfAlign = -this.driftAngle * this.counterSteerStrength;
+            const driftProgress = THREE.MathUtils.clamp(Math.abs(this.driftAngle) / 0.75, 0, 1);
+            const assist = this.counterSteerStrength * (0.55 + 0.65 * driftProgress);
+            const selfAlign = -this.driftAngle * assist;
             targetSteering = THREE.MathUtils.clamp(
                 targetSteering + selfAlign,
                 -this.maxSteerAngle,
