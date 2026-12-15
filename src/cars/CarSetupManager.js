@@ -267,7 +267,7 @@ export class CarSetupManager {
     }
 
     getSetup(carId) {
-        return this.setups.get(carId) || this.currentSetup;
+        return this.setups.get(carId) || this.currentSetup || this.createDefaultSetup({});
     }
 
     updateSetup(carId, updates) {
@@ -296,45 +296,82 @@ export class CarSetupManager {
         // Suspension
         const susp = vehicle.suspension || vehicle.suspensionSystem;
         if (susp) {
-            susp.frontSpringRate = s.frontSpringRate;
-            susp.rearSpringRate = s.rearSpringRate;
-            susp.frontDamperRate = s.frontDamperRate;
-            susp.rearDamperRate = s.rearDamperRate;
-            susp.frontDamperRateRebound = s.frontDamperRebound;
-            susp.rearDamperRateRebound = s.rearDamperRebound;
-            susp.frontARBRate = s.frontARBRate;
-            susp.rearARBRate = s.rearARBRate;
+            if (s.frontSpringRate !== null) {
+                susp.frontSpringRate = s.frontSpringRate;
+            }
+            if (s.rearSpringRate !== null) {
+                susp.rearSpringRate = s.rearSpringRate;
+            }
+            if (s.frontDamperRate !== null) {
+                susp.frontDamperRate = s.frontDamperRate;
+            }
+            if (s.rearDamperRate !== null) {
+                susp.rearDamperRate = s.rearDamperRate;
+            }
+            if (s.frontDamperRebound !== null) {
+                susp.frontDamperRateRebound = s.frontDamperRebound;
+            }
+            if (s.rearDamperRebound !== null) {
+                susp.rearDamperRateRebound = s.rearDamperRebound;
+            }
+            if (s.frontARBRate !== null) {
+                susp.frontARBRate = s.frontARBRate;
+            }
+            if (s.rearARBRate !== null) {
+                susp.rearARBRate = s.rearARBRate;
+            }
             susp.rideHeight = [
-                s.frontRideHeight,
-                s.frontRideHeight,
-                s.rearRideHeight,
-                s.rearRideHeight,
+                s.frontRideHeight ?? 0.12,
+                s.frontRideHeight ?? 0.12,
+                s.rearRideHeight ?? 0.12,
+                s.rearRideHeight ?? 0.12,
             ];
-            susp.frontCamberGain = s.frontCamber / 90; // Convert degrees to rad/deg
-            susp.rearCamberGain = s.rearCamber / 90;
-            susp.casterAngle = s.casterAngle;
+            if (s.frontCamber !== null) {
+                susp.frontCamberGain = s.frontCamber / 90;
+            }
+            if (s.rearCamber !== null) {
+                susp.rearCamberGain = s.rearCamber / 90;
+            }
+            if (s.casterAngle !== null) {
+                susp.casterAngle = s.casterAngle;
+            }
         }
 
         // Differential
         const diff = vehicle.differential || vehicle.differentialSystem;
         if (diff) {
-            diff.preload = s.diffPreload;
-            diff.rampAngleAccel = s.diffRampAccel;
-            diff.rampAngleDecel = s.diffRampDecel;
-            diff.biasRatio = s.diffBiasRatio;
-            diff.viscousCoeff = s.diffViscous;
+            if (s.diffPreload !== null) {
+                diff.preload = s.diffPreload;
+            }
+            if (s.diffRampAccel !== null) {
+                diff.rampAngleAccel = s.diffRampAccel;
+            }
+            if (s.diffRampDecel !== null) {
+                diff.rampAngleDecel = s.diffRampDecel;
+            }
+            if (s.diffBiasRatio !== null) {
+                diff.biasRatio = s.diffBiasRatio;
+            }
+            if (s.diffViscous !== null) {
+                diff.viscousCoeff = s.diffViscous;
+            }
         }
 
         // Aero
-        vehicle.aeroBalance = s.frontDownforce / (s.frontDownforce + s.rearDownforce);
+        const totalDownforce = (s.frontDownforce ?? 1.0) + (s.rearDownforce ?? 1.0);
+        vehicle.aeroBalance = totalDownforce > 0 ? (s.frontDownforce ?? 1.0) / totalDownforce : 0.5;
         vehicle.downforceCoefficient =
-            ((vehicle.specs.downforceCoefficient || 0.1) * (s.frontDownforce + s.rearDownforce)) /
-            2;
-        vehicle.dragCoefficient = (vehicle.specs.dragCoefficient || 0.32) * (1 - s.dragReduction);
+            ((vehicle.specs.downforceCoefficient || 0.1) * totalDownforce) / 2;
+        vehicle.dragCoefficient =
+            (vehicle.specs.dragCoefficient || 0.32) * (1 - (s.dragReduction ?? 0));
 
         // Gearbox
-        vehicle.finalDrive = s.finalDrive;
-        vehicle.gearRatios = [...s.gearRatios];
+        if (s.finalDrive !== null) {
+            vehicle.finalDrive = s.finalDrive;
+        }
+        if (s.gearRatios) {
+            vehicle.gearRatios = [...s.gearRatios];
+        }
 
         // Brakes
         vehicle.brakeBias = s.brakeBias;

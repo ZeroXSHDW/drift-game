@@ -319,19 +319,22 @@ export class SetupPanel {
     // Tab renderers
     renderSuspensionTab() {
         const s = this.setup;
+        if (!s) {
+            return '<div class="setup-section"><p>Setup not available</p></div>';
+        }
         return `
             <div class="setup-section">
                 <h3>Springs</h3>
                 <div class="setup-row">
                     <div class="setup-field">
                         <label>Front Spring Rate (N/m)</label>
-                        <input type="range" data-field="frontSpringRate" data-section="suspension" min="10000" max="100000" step="1000" value="${s.frontSpringRate}">
-                        <span class="value-display" data-display="frontSpringRate">${s.frontSpringRate.toLocaleString()}</span>
+                        <input type="range" data-field="frontSpringRate" data-section="suspension" min="10000" max="100000" step="1000" value="${s.frontSpringRate ?? 45000}">
+                        <span class="value-display" data-display="frontSpringRate">${(s.frontSpringRate ?? 45000).toLocaleString()}</span>
                     </div>
                     <div class="setup-field">
                         <label>Rear Spring Rate (N/m)</label>
-                        <input type="range" data-field="rearSpringRate" data-section="suspension" min="10000" max="100000" step="1000" value="${s.rearSpringRate}">
-                        <span class="value-display" data-display="rearSpringRate">${s.rearSpringRate.toLocaleString()}</span>
+                        <input type="range" data-field="rearSpringRate" data-section="suspension" min="10000" max="100000" step="1000" value="${s.rearSpringRate ?? 50000}">
+                        <span class="value-display" data-display="rearSpringRate">${(s.rearSpringRate ?? 50000).toLocaleString()}</span>
                     </div>
                 </div>
             </div>
@@ -340,13 +343,13 @@ export class SetupPanel {
                 <div class="setup-row">
                     <div class="setup-field">
                         <label>Front Bump (N·s/m)</label>
-                        <input type="range" data-field="frontDamperRate" data-section="suspension" min="1000" max="15000" step="100" value="${s.frontDamperRate}">
-                        <span class="value-display" data-display="frontDamperRate">${s.frontDamperRate.toLocaleString()}</span>
+                        <input type="range" data-field="frontDamperRate" data-section="suspension" min="1000" max="15000" step="100" value="${s.frontDamperRate ?? 3500}">
+                        <span class="value-display" data-display="frontDamperRate">${(s.frontDamperRate ?? 3500).toLocaleString()}</span>
                     </div>
                     <div class="setup-field">
                         <label>Rear Bump (N·s/m)</label>
-                        <input type="range" data-field="rearDamperRate" data-section="suspension" min="1000" max="15000" step="100" value="${s.rearDamperRate}">
-                        <span class="value-display" data-display="rearDamperRate">${s.rearDamperRate.toLocaleString()}</span>
+                        <input type="range" data-field="rearDamperRate" data-section="suspension" min="1000" max="15000" step="100" value="${s.rearDamperRate ?? 4000}">
+                        <span class="value-display" data-display="rearDamperRate">${(s.rearDamperRate ?? 4000).toLocaleString()}</span>
                     </div>
                 </div>
             </div>
@@ -355,13 +358,13 @@ export class SetupPanel {
                 <div class="setup-row">
                     <div class="setup-field">
                         <label>Front Rebound (N·s/m)</label>
-                        <input type="range" data-field="frontDamperRebound" data-section="suspension" min="1000" max="20000" step="100" value="${s.frontDamperRebound}">
-                        <span class="value-display" data-display="frontDamperRebound">${s.frontDamperRebound.toLocaleString()}</span>
+                        <input type="range" data-field="frontDamperRebound" data-section="suspension" min="1000" max="20000" step="100" value="${s.frontDamperRebound ?? 5000}">
+                        <span class="value-display" data-display="frontDamperRebound">${(s.frontDamperRebound ?? 5000).toLocaleString()}</span>
                     </div>
                     <div class="setup-field">
                         <label>Rear Rebound (N·s/m)</label>
-                        <input type="range" data-field="rearDamperRebound" data-section="suspension" min="1000" max="20000" step="100" value="${s.rearDamperRebound}">
-                        <span class="value-display" data-display="rearDamperRebound">${s.rearDamperRebound.toLocaleString()}</span>
+                        <input type="range" data-field="rearDamperRebound" data-section="suspension" min="1000" max="20000" step="100" value="${s.rearDamperRebound ?? 6000}">
+                        <span class="value-display" data-display="rearDamperRebound">${(s.rearDamperRebound ?? 6000).toLocaleString()}</span>
                     </div>
                 </div>
             </div>
@@ -370,13 +373,13 @@ export class SetupPanel {
                 <div class="setup-row">
                     <div class="setup-field">
                         <label>Front ARB (N/m)</label>
-                        <input type="range" data-field="frontARBRate" data-section="suspension" min="5000" max="50000" step="1000" value="${s.frontARBRate}">
-                        <span class="value-display" data-display="frontARBRate">${s.frontARBRate.toLocaleString()}</span>
+                        <input type="range" data-field="frontARBRate" data-section="suspension" min="5000" max="50000" step="1000" value="${s.frontARBRate ?? 25000}">
+                        <span class="value-display" data-display="frontARBRate">${(s.frontARBRate ?? 25000).toLocaleString()}</span>
                     </div>
                     <div class="setup-field">
                         <label>Rear ARB (N/m)</label>
-                        <input type="range" data-field="rearARBRate" data-section="suspension" min="5000" max="50000" step="1000" value="${s.rearARBRate}">
-                        <span class="value-display" data-display="rearARBRate">${s.rearARBRate.toLocaleString()}</span>
+                        <input type="range" data-field="rearARBRate" data-section="suspension" min="5000" max="50000" step="1000" value="${s.rearARBRate ?? 20000}">
+                        <span class="value-display" data-display="rearARBRate">${(s.rearARBRate ?? 20000).toLocaleString()}</span>
                     </div>
                 </div>
             </div>
@@ -385,11 +388,11 @@ export class SetupPanel {
                 <div class="setup-row">
                     <div class="setup-field dual">
                         <label>Front (m)</label>
-                        <input type="number" data-field="frontRideHeight" data-section="suspension" step="0.005" min="0.04" max="0.2" value="${s.frontRideHeight.toFixed(3)}">
+                        <input type="number" data-field="frontRideHeight" data-section="suspension" step="0.005" min="0.04" max="0.2" value="${(s.frontRideHeight ?? 0.12).toFixed(3)}">
                     </div>
                     <div class="setup-field dual">
                         <label>Rear (m)</label>
-                        <input type="number" data-field="rearRideHeight" data-section="suspension" step="0.005" min="0.04" max="0.2" value="${s.rearRideHeight.toFixed(3)}">
+                        <input type="number" data-field="rearRideHeight" data-section="suspension" step="0.005" min="0.04" max="0.2" value="${(s.rearRideHeight ?? 0.12).toFixed(3)}">
                     </div>
                 </div>
             </div>
@@ -398,27 +401,27 @@ export class SetupPanel {
                 <div class="setup-row">
                     <div class="setup-field dual">
                         <label>Front Camber (°)</label>
-                        <input type="number" data-field="frontCamber" data-section="suspension" step="0.1" min="-6" max="0" value="${s.frontCamber.toFixed(1)}">
+                        <input type="number" data-field="frontCamber" data-section="suspension" step="0.1" min="-6" max="0" value="${(s.frontCamber ?? -2.5).toFixed(1)}">
                     </div>
                     <div class="setup-field dual">
                         <label>Rear Camber (°)</label>
-                        <input type="number" data-field="rearCamber" data-section="suspension" step="0.1" min="-4" max="0" value="${s.rearCamber.toFixed(1)}">
+                        <input type="number" data-field="rearCamber" data-section="suspension" step="0.1" min="-4" max="0" value="${(s.rearCamber ?? -1.5).toFixed(1)}">
                     </div>
                 </div>
                 <div class="setup-row">
                     <div class="setup-field dual">
                         <label>Front Toe (°)</label>
-                        <input type="number" data-field="frontToe" data-section="suspension" step="0.01" min="-0.5" max="1" value="${s.frontToe.toFixed(2)}">
+                        <input type="number" data-field="frontToe" data-section="suspension" step="0.01" min="-0.5" max="1" value="${(s.frontToe ?? 0.1).toFixed(2)}">
                     </div>
                     <div class="setup-field dual">
                         <label>Rear Toe (°)</label>
-                        <input type="number" data-field="rearToe" data-section="suspension" step="0.01" min="-0.5" max="1" value="${s.rearToe.toFixed(2)}">
+                        <input type="number" data-field="rearToe" data-section="suspension" step="0.01" min="-0.5" max="1" value="${(s.rearToe ?? 0.15).toFixed(2)}">
                     </div>
                 </div>
                 <div class="setup-row">
                     <div class="setup-field dual">
                         <label>Caster Angle (°)</label>
-                        <input type="number" data-field="casterAngle" data-section="suspension" step="0.1" min="2" max="12" value="${s.casterAngle.toFixed(1)}">
+                        <input type="number" data-field="casterAngle" data-section="suspension" step="0.1" min="2" max="12" value="${(s.casterAngle ?? 7.5).toFixed(1)}">
                     </div>
                 </div>
             </div>

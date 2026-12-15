@@ -931,7 +931,6 @@ export class AdvancedVehiclePhysics {
         // Apply clutch state: when clutch is not locked, limit torque transmission
         // clutchPedal = 1.0 = engaged, clutchPedal = 0 = disengaged
         // When clutch slips (not locked), torque transmission is limited proportionally
-        const tempFactor = THREE.MathUtils.clamp(1 - (this.clutchTemperature - 80) * 0.005, 0.3, 1);
         const clutchFactor = this.clutchLocked ? 1.0 : Math.min(1.0, this.clutchPedal * 0.4 + 0.6);
         const totalTorque = engineTorque * throttle * (1 + this.boostPressure * 0.4) * clutchFactor;
 
@@ -1776,10 +1775,11 @@ export class AdvancedVehiclePhysics {
             this.autoShiftCooldown = Math.max(0, this.autoShiftCooldown - delta);
         }
 
-        if (this.gear > 1 &&
+        if (
+            this.gear > 1 &&
             (this.clutchLocked
                 ? wheelCoupledRPMForShift < this.redline * 0.25
-                : (Math.abs(drivenWheelSpinForShift) < 0.5 || wheelCoupledRPMForShift < 200)) &&
+                : Math.abs(drivenWheelSpinForShift) < 0.5 || wheelCoupledRPMForShift < 200) &&
             this.engineRPM < this.redline * 0.5
         ) {
             // Downshift when wheels slow below 25% redline RPM, or when clutch slips and

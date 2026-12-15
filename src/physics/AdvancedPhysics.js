@@ -420,6 +420,112 @@ export class SuspensionSystem {
             reboundStopPreload: specs.frontReboundStopPreload || 0.015,
         };
 
+        // Flat property aliases for backward compatibility with UI/setup code
+        Object.defineProperty(this, 'frontSpringRate', {
+            get: () => this.front.springRate,
+            set: v => {
+                this.front.springRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontDamperRate', {
+            get: () => this.front.damperRate,
+            set: v => {
+                this.front.damperRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontDamperRateRebound', {
+            get: () => this.front.damperRateRebound,
+            set: v => {
+                this.front.damperRateRebound = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontDamperRateLowSpeed', {
+            get: () => this.front.damperRateLowSpeed,
+            set: v => {
+                this.front.damperRateLowSpeed = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontARBRate', {
+            get: () => this.front.antiRollBarRate,
+            set: v => {
+                this.front.antiRollBarRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontMotionRatio', {
+            get: () => this.front.motionRatio,
+            set: v => {
+                this.front.motionRatio = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontCamberGain', {
+            get: () => this.front.camberGain,
+            set: v => {
+                this.front.camberGain = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontToeGain', {
+            get: () => this.front.toeGain,
+            set: v => {
+                this.front.toeGain = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontMaxTravel', {
+            get: () => this.front.maxTravel,
+            set: v => {
+                this.front.maxTravel = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontBumpStopRate', {
+            get: () => this.front.bumpStopRate,
+            set: v => {
+                this.front.bumpStopRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontBumpStopPreload', {
+            get: () => this.front.bumpStopPreload,
+            set: v => {
+                this.front.bumpStopPreload = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontReboundStopRate', {
+            get: () => this.front.reboundStopRate,
+            set: v => {
+                this.front.reboundStopRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontReboundStopPreload', {
+            get: () => this.front.reboundStopPreload,
+            set: v => {
+                this.front.reboundStopPreload = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+
         // Rear suspension
         this.rear = {
             type: 'multilink',
@@ -437,6 +543,193 @@ export class SuspensionSystem {
             reboundStopRate: specs.rearReboundStopRate || 300000,
             reboundStopPreload: specs.rearReboundStopPreload || 0.015,
         };
+
+        // Rear flat property aliases
+        Object.defineProperty(this, 'rearSpringRate', {
+            get: () => this.rear.springRate,
+            set: v => {
+                this.rear.springRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearDamperRate', {
+            get: () => this.rear.damperRate,
+            set: v => {
+                this.rear.damperRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearDamperRateRebound', {
+            get: () => this.rear.damperRateRebound,
+            set: v => {
+                this.rear.damperRateRebound = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearDamperRateLowSpeed', {
+            get: () => this.rear.damperRateLowSpeed,
+            set: v => {
+                this.rear.damperRateLowSpeed = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearARBRate', {
+            get: () => this.rear.antiRollBarRate,
+            set: v => {
+                this.rear.antiRollBarRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearMotionRatio', {
+            get: () => this.rear.motionRatio,
+            set: v => {
+                this.rear.motionRatio = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearCamberGain', {
+            get: () => this.rear.camberGain,
+            set: v => {
+                this.rear.camberGain = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearToeGain', {
+            get: () => this.rear.toeGain,
+            set: v => {
+                this.rear.toeGain = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearMaxTravel', {
+            get: () => this.rear.maxTravel,
+            set: v => {
+                this.rear.maxTravel = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearBumpStopRate', {
+            get: () => this.rear.bumpStopRate,
+            set: v => {
+                this.rear.bumpStopRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearBumpStopPreload', {
+            get: () => this.rear.bumpStopPreload,
+            set: v => {
+                this.rear.bumpStopPreload = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearReboundStopRate', {
+            get: () => this.rear.reboundStopRate,
+            set: v => {
+                this.rear.reboundStopRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearReboundStopPreload', {
+            get: () => this.rear.reboundStopPreload,
+            set: v => {
+                this.rear.reboundStopPreload = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'casterAngle', {
+            get: () => this.front.casterAngle,
+            set: v => {
+                this.front.casterAngle = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'kpi', {
+            get: () => this.front.kingpinInclination,
+            set: v => {
+                this.front.kingpinInclination = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontRollStiffness', {
+            get: () => this.front.rollStiffness,
+            set: v => {
+                this.front.rollStiffness = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearRollStiffness', {
+            get: () => this.rear.rollStiffness,
+            set: v => {
+                this.rear.rollStiffness = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        // Alternative property names used by CarSetupUI
+        Object.defineProperty(this, 'frontDamperBump', {
+            get: () => this.front.damperRate,
+            set: v => {
+                this.front.damperRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearDamperBump', {
+            get: () => this.rear.damperRate,
+            set: v => {
+                this.rear.damperRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontDamperRebound', {
+            get: () => this.front.damperRateRebound,
+            set: v => {
+                this.front.damperRateRebound = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearDamperRebound', {
+            get: () => this.rear.damperRateRebound,
+            set: v => {
+                this.rear.damperRateRebound = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'frontAntiRollBar', {
+            get: () => this.front.antiRollBarRate,
+            set: v => {
+                this.front.antiRollBarRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rearAntiRollBar', {
+            get: () => this.rear.antiRollBarRate,
+            set: v => {
+                this.rear.antiRollBarRate = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
 
         // State
         this.frontTravel = [0, 0]; // FL, FR
@@ -675,6 +968,64 @@ export class Differential {
             maxLock: specs.maxLock || 1.0,
             responseRate: specs.responseRate || 100,
         };
+
+        // Flat property aliases for backward compatibility with setup code
+        Object.defineProperty(this, 'preload', {
+            get: () => this.specs.preload,
+            set: v => {
+                this.specs.preload = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rampAngleAccel', {
+            get: () => this.specs.rampAngleAccel,
+            set: v => {
+                this.specs.rampAngleAccel = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'rampAngleDecel', {
+            get: () => this.specs.rampAngleDecel,
+            set: v => {
+                this.specs.rampAngleDecel = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'viscousCoeff', {
+            get: () => this.specs.viscousCoeff,
+            set: v => {
+                this.specs.viscousCoeff = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'biasRatio', {
+            get: () => this.specs.biasRatio,
+            set: v => {
+                this.specs.biasRatio = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'clutchFriction', {
+            get: () => this.specs.clutchFriction,
+            set: v => {
+                this.specs.clutchFriction = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
+        Object.defineProperty(this, 'numClutches', {
+            get: () => this.specs.numClutches,
+            set: v => {
+                this.specs.numClutches = v;
+            },
+            enumerable: true,
+            configurable: true,
+        });
 
         this.lockState = 0;
         this.temperature = 80;
