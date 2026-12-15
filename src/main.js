@@ -1771,9 +1771,9 @@ class DriftGame {
             // Apply damage performance impact (use multipliers instead of mutating base specs)
             if (this.game.damageSystem && this.game.damageSystem.options.performanceImpact) {
                 const impact = this.game.damageSystem.getPerformanceImpact();
-                // Apply power/torque reduction via multipliers
-                vehicle.powerMultiplier = (vehicle.powerMultiplier || 1.0) * impact.power;
-                vehicle.torqueMultiplier = (vehicle.torqueMultiplier || 1.0) * impact.power;
+                // Apply power/torque reduction via multipliers (SET each frame, not multiply)
+                vehicle.powerMultiplier = impact.power;
+                vehicle.torqueMultiplier = impact.power;
                 // Apply handling reduction (increase understeer/oversteer tendency)
                 if (impact.handling < 1.0) {
                     vehicle.handlingMultiplier = impact.handling;
@@ -1784,22 +1784,23 @@ class DriftGame {
                 }
             } else {
                 // Reset damage multipliers when no damage system or impact
-                vehicle.powerMultiplier = vehicle.powerMultiplier || 1.0;
-                vehicle.torqueMultiplier = vehicle.torqueMultiplier || 1.0;
+                vehicle.powerMultiplier = 1.0;
+                vehicle.torqueMultiplier = 1.0;
             }
 
             // Apply wear performance impact (use multipliers)
             if (this.wearSystem) {
                 const wearImpact = this.wearSystem.getPerformanceImpact();
-                // Combine wear multipliers with existing (from damage)
-                vehicle.powerMultiplier = (vehicle.powerMultiplier || 1.0) * wearImpact.power;
-                vehicle.torqueMultiplier = (vehicle.torqueMultiplier || 1.0) * wearImpact.torque;
+                // Combine wear multipliers with existing (from damage) - SET, not multiply
+                // Take the minimum (most severe) of damage and wear impacts
+                vehicle.powerMultiplier = Math.min(vehicle.powerMultiplier, wearImpact.power);
+                vehicle.torqueMultiplier = Math.min(vehicle.torqueMultiplier, wearImpact.torque);
                 // Tire grip multipliers applied per-wheel
                 this.wearSystem.applyToVehicle(vehicle);
                 // Brake force multiplier
-                vehicle.brakeMultiplier = (vehicle.brakeMultiplier || 1.0) * wearImpact.braking;
+                vehicle.brakeMultiplier = Math.min(vehicle.brakeMultiplier || 1.0, wearImpact.braking);
             } else {
-                vehicle.brakeMultiplier = vehicle.brakeMultiplier || 1.0;
+                vehicle.brakeMultiplier = 1.0;
             }
 
             // Record replay frame

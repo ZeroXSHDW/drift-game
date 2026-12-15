@@ -999,12 +999,13 @@ export class CarManager {
 
         // Primary glossy automotive basecoat-clearcoat body shell (vivid true-to-life pigment + crisp sky reflection)
         const bodyGeo = this.createBodyGeometry(car.bodyType, car.id);
+        const paint = car.paint || { metallic: 0.34, roughness: 0.22, clearcoat: 0.88, clearcoatRoughness: 0.08 };
         const bodyMat = new THREE.MeshPhysicalMaterial({
             color: car.color,
-            metalness: 0.34,
-            roughness: 0.22,
-            clearcoat: 0.88,
-            clearcoatRoughness: 0.08,
+            metalness: paint.metallic,
+            roughness: paint.roughness,
+            clearcoat: paint.clearcoat,
+            clearcoatRoughness: paint.clearcoatRoughness,
             envMap: this.envMap,
             envMapIntensity: 0.82,
         });

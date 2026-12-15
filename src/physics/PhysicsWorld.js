@@ -535,15 +535,15 @@ export class AdvancedVehiclePhysics {
         this.steerSpeed = 3;
         this.steeringRatio = specs.steeringRatio || 14; // degrees steering wheel per degree wheel
 
-        // Speed-sensitive Wisefab drift angle steering kit (up to 47° lock at drift speeds!)
-        this.steerSpeedMin = 6.0;
-        this.steerSpeedMax = 11.5;
-        this.steerAngleMin = 0.42; // ~24 deg at 200 km/h
-        this.steerAngleMax = 0.82; // ~47 deg full drift lock
+        // Speed-sensitive Wisefab drift angle steering kit (up to 50° lock at drift speeds!)
+        this.steerSpeedMin = 8.0;
+        this.steerSpeedMax = 14.0;
+        this.steerAngleMin = 0.5; // ~29 deg at 200 km/h (more lock at high speed)
+        this.steerAngleMax = 0.87; // ~50 deg full drift lock (increased from 47°)
 
         // Steering assist (natural self-aligning caster + counter-steer assist during slides)
         this.counterSteerAssist = specs.counterSteerAssist !== false;
-        this.counterSteerStrength = specs.counterSteerStrength || 0.52;
+        this.counterSteerStrength = specs.counterSteerStrength || 0.7; // Increased from 0.52 for stronger counter-steer assist
 
         // Drift state
         this.isDrifting = false;
@@ -637,6 +637,16 @@ export class AdvancedVehiclePhysics {
         this._kickMinSpeed = 25; // minimum speed (km/h) for kick to trigger (was 30)
         this._kickThrottleRate = 0.3; // throttle delta threshold for kick (was 0.4 - more lenient)
         this._prevThrottle = 0; // Initialize to prevent false clutch kick on first input
+
+        // Feedback-system state (used by main.js exhaust pop / turbo flutter detection)
+        this.prevThrottle = 0;
+        this.prevBoostPressure = 0;
+
+        // Engine braking torque coefficient (20% for better drift transitions)
+        this.engineBrakingCoeff = 0.2;
+
+        // Engine braking torque coefficient (20% for better drift transitions)
+        this.engineBrakingCoeff = 0.2;
 
         // Aero Model (advanced)
         this.aeroModel = new AeroModel({
@@ -815,7 +825,9 @@ export class AdvancedVehiclePhysics {
             delta,
             this.steeringAngle,
             vehicleSpeed,
-            aligningTorque
+            aligningTorque,
+            this.isDrifting,
+            this.driftAngle
         );
         this.ffbTorque = steeringResult.ffbTorque;
     }
@@ -1085,7 +1097,7 @@ export class AdvancedVehiclePhysics {
                 const pressureEffect = 1 + (pressure - 2.2) * 0.08;
 
                 // Front tires get crisp drift-spec bite; rear tires break loose predictably under power/e-brake
-                const axleBalance = isFront ? 1.14 : 0.94;
+                const axleBalance = isFront ? 1.2 : 0.88; // Front: more bite, Rear: easier breakaway
 
                 const tireForces = tireModel.calculateForces(
                     slipRatio,
@@ -1176,10 +1188,10 @@ export class AdvancedVehiclePhysics {
                 }
 
                 // Power-over lateral grip softening on rear driven tires (throttle steers the drift angle!)
-                if (!isFront && this.throttle > 0.35) {
+                if (!isFront && this.throttle > 0.3) { // Lower threshold for easier initiation
                     const powerSlideFactor = THREE.MathUtils.clamp(
-                        1.0 - (this.throttle - 0.35) * 0.42 - this.boostPressure * 0.14,
-                        0.56,
+                        1.0 - (this.throttle - 0.3) * 0.35 - this.boostPressure * 0.1,
+                        0.6, // Higher minimum for more control
                         1.0
                     );
                     tireForces.Fy *= powerSlideFactor;
@@ -1188,9 +1200,9 @@ export class AdvancedVehiclePhysics {
                 // Hydraulic Drift Handbrake (Space): locks rear tires & breaks rear lateral grip cleanly!
                 if (this.handbrake && !isFront) {
                     if (Math.abs(vForward) > 0.4) {
-                        longForce -= Math.sign(vForward) * 3800;
+                        longForce -= Math.sign(vForward) * 4200;
                     }
-                    tireForces.Fy *= 0.24;
+                    tireForces.Fy *= 0.35; // Easier breakaway with handbrake
                 }
 
                 // World force vector from wheel
@@ -1651,9 +1663,9 @@ export class AdvancedVehiclePhysics {
                 // REDUCED from 30% to 10% for drift cars - allows maintaining momentum through transitions
                 if (this.throttle <= 0.05) {
                     // Compression braking torque ~ 20% of max torque for drift cars - helps rotation on lift-off
-                    const engineDragTorque = Math.abs(this.getEngineTorque(this.engineRPM)) * 0.2;
+                    const engineDragTorque = Math.abs(this.getEngineTorque(this.engineRPM)) * this.engineBrakingCoeff;
                     this.clutchTransmittedTorque = -Math.min(
-                        this.maxTorque * 0.2,
+                        this.maxTorque * this.engineBrakingCoeff,
                         engineDragTorque * gearRatio
                     );
                 } else {
@@ -1965,5 +1977,9 @@ export class AdvancedVehiclePhysics {
         this._kickCooldown = 0;
         this._prevThrottle = 0;
         this.autoShiftCooldown = 0;
+
+        // Feedback-system state (used by main.js exhaust pop / turbo flutter detection)
+        this.prevThrottle = 0;
+        this.prevBoostPressure = 0;
     }
 }

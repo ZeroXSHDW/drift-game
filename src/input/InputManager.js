@@ -12,8 +12,8 @@ export class InputManager {
         // Analog keyboard steering - ramps up/down instead of snapping to -1/0/1
         this.steerInput = 0; // current smoothed steer (-1 to 1)
         this.steerTarget = 0; // target steer from key state
-        this.steerAccel = 6; // steer ramp-up speed per second
-        this.steerDecay = 4; // steer ramp-down speed per second
+        this.steerAccel = 10; // steer ramp-up speed per second (increased for faster response)
+        this.steerDecay = 7; // steer ramp-down speed per second (increased for faster return)
         // Analog keyboard throttle/brake - ramps up/down instead of snapping to 0/1
         // Increased acceleration for snappier throttle response, kept decay moderate for control
         this.throttleInput = 0; // current smoothed throttle (0 to 1)
@@ -245,9 +245,9 @@ export class InputManager {
         // Keyboard steering with smoothing
         let steer = this.getSteerAxis();
 
-        // Apply steering curve for better control
+        // Apply steering curve for better control - more linear for easier drift control
         const steerSensitivity = 1.0;
-        steer = Math.sign(steer) * Math.pow(Math.abs(steer), 0.7) * steerSensitivity;
+        steer = Math.sign(steer) * Math.pow(Math.abs(steer), 0.85) * steerSensitivity;
 
         return steer;
     }

@@ -1570,14 +1570,23 @@ export class SteeringSystem {
         this.ffbDamping = specs.ffbDamping || 0.1;
         this.ffbFriction = specs.ffbFriction || 0.05;
 
+        // Drift mode settings (easier control during slides)
+        this.driftModeAssist = specs.driftModeAssist !== false; // Counter-steer assist during drift
+        this.driftAssistStrength = specs.driftAssistStrength || 0.35; // How much assist kicks in
+
         // State
         this.currentAngle = 0;
         this.targetAngle = 0;
         this.steeringVelocity = 0;
         this.prevAngle = 0;
+        this.isDrifting = false;
+        this.driftAngle = 0;
     }
 
-    update(deltaTime, inputAngle, vehicleSpeed, aligningTorque) {
+    update(deltaTime, inputAngle, vehicleSpeed, aligningTorque, isDrifting = false, driftAngle = 0) {
+        this.isDrifting = isDrifting;
+        this.driftAngle = driftAngle;
+        
         // Speed-sensitive steering ratio
         let ratio = this.steeringRatio;
         if (this.speedSensitivity) {
@@ -1586,12 +1595,26 @@ export class SteeringSystem {
             ratio = THREE.MathUtils.lerp(this.minRatio, this.maxRatio, factor);
         }
 
+        // Drift mode: reduce steering ratio for easier counter-steering
+        if (this.isDrifting && this.driftModeAssist) {
+            ratio *= 0.7; // Quicker steering response during drift
+        }
+
         // Target wheel angle
         this.targetAngle = inputAngle * ratio * (Math.PI / 180); // Convert from degrees
         this.targetAngle = THREE.MathUtils.clamp(this.targetAngle, -this.maxAngle, this.maxAngle);
 
-        // Steering dynamics (first order lag)
-        this.currentAngle += (this.targetAngle - this.currentAngle) * deltaTime * 20;
+        // Drift assist: add subtle counter-steer when drifting
+        if (this.isDrifting && this.driftModeAssist) {
+            // Add assist in direction of drift to help catch the slide
+            const assistAngle = this.driftAngle * this.driftAssistStrength;
+            this.targetAngle += assistAngle;
+            this.targetAngle = THREE.MathUtils.clamp(this.targetAngle, -this.maxAngle, this.maxAngle);
+        }
+
+        // Steering dynamics (first order lag) - faster response during drift
+        const steerSpeed = this.isDrifting ? 30 : 20;
+        this.currentAngle += (this.targetAngle - this.currentAngle) * deltaTime * steerSpeed;
 
         // Calculate Ackermann angles for each wheel
         const wheelbase = 2.8;
@@ -1612,17 +1635,18 @@ export class SteeringSystem {
             // Aligning torque from tires
             ffbTorque = aligningTorque * this.ffbStrength;
 
-            // Damping
-            ffbTorque -= this.steeringVelocity * this.ffbDamping;
+            // Damping - reduced during drift for easier wheel spin
+            const damping = this.isDrifting ? this.ffbDamping * 0.5 : this.ffbDamping;
+            ffbTorque -= this.steeringVelocity * damping;
 
             // Friction
             if (this.steeringVelocity !== 0) {
                 ffbTorque -= Math.sign(this.steeringVelocity) * this.ffbFriction;
             }
 
-            // Self-aligning torque at high speed
+            // Self-aligning torque at high speed - reduced during drift
             const speedKmh = vehicleSpeed * 3.6;
-            if (speedKmh > 50) {
+            if (speedKmh > 50 && !this.isDrifting) {
                 ffbTorque += this.currentAngle * speedKmh * 0.001;
             }
         }
