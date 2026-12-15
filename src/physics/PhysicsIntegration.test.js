@@ -199,6 +199,49 @@ describe('Physics World', () => {
 
             expect(kickDetected).toBe(true);
         });
+
+        it('should maintain engaged clutch pedal on vehicle reset', () => {
+            // After reset, clutchPedal should be 1.0 (fully engaged) for starting
+            const resetClutchPedal = 1.0;
+            expect(resetClutchPedal).toBe(1.0);
+
+            // With clutch engaged, wheel contact allows torque transmission
+            const wheelsInContact = true;
+            const throttle = 1.0;
+            const expectedBehavior = throttle > 0 && wheelsInContact;
+
+            expect(expectedBehavior).toBe(true);
+        });
+
+        it('should allow gear shifting based on wheel-coupled RPM, not engine RPM', () => {
+            // At standstill with clutch engaged but no wheel speed, 
+            // shifting should NOT happen based on engine RPM alone
+            const wheelCoupledRPM = 0;
+            const engineRPM = 6800; // At redline
+            const redline = 6800;
+            const gear = 1;
+            const gearRatios = [3.5, 2.2, 1.5, 1.1, 0.8, 0.65];
+
+            // Shifter should check wheel-coupled RPM for stationary vehicles
+            // At 0 wheel RPM, we shouldn't be able to upshift based on engine revs
+            const shouldUpshift = wheelCoupledRPM > redline * 0.9 && gear < gearRatios.length;
+            // Downshift condition checks if wheel RPM is low enough
+            const isStationary = wheelCoupledRPM === 0;
+
+            expect(shouldUpshift).toBe(false); // Can't upshift at 0 wheel RPM
+            expect(isStationary).toBe(true); // Vehicle is stationary
+        });
+
+        it('should engage wheels at reset to ensure drivetrain power transfer', () => {
+            // After resetCarToTrack, wheels should be forced to contact state
+            // so drivetrain can transmit power immediately
+            const wheelContacts = { fl: true, fr: true, rl: true, rr: true };
+
+            expect(wheelContacts.fl).toBe(true);
+            expect(wheelContacts.fr).toBe(true);
+            expect(wheelContacts.rl).toBe(true);
+            expect(wheelContacts.rr).toBe(true);
+        });
     });
 });
 

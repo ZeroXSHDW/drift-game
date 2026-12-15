@@ -4085,12 +4085,30 @@ class DriftGame {
             if (typeof vehicle.reset === 'function') {
                 vehicle.reset();
             }
+
+            // Override reset defaults: ensure proper clutch state for starting
+            // reset() sets clutchPedal=1.0 (engaged) and clutchLocked=true,
+            // but with wheel.contact=false at reset time, we need to force contact
+            // and ensure the clutch can engage properly with wheel power.
+            vehicle.clutchPedal = 1.0; // 1.0 = fully engaged
+            vehicle.clutchLocked = true;
+            vehicle.clutchSlipping = false;
+            vehicle.clutchTransmittedTorque = 0;
+
+            // Force wheel contact - needed for drivetrain to engage on reset
+            vehicle.wheels.fl.contact = true;
+            vehicle.wheels.fr.contact = true;
+            vehicle.wheels.rl.contact = true;
+            vehicle.wheels.rr.contact = true;
+
             vehicle.position.copy(track.startPosition);
             vehicle.quaternion.setFromEuler(track.startRotation);
             vehicle.velocity.set(0, 0, 0);
             vehicle.angularVelocity.set(0, 0, 0);
             vehicle.engineRPM = vehicle.idleRPM;
             vehicle.gear = 1;
+            vehicle.throttle = 0;
+            vehicle.brake = 0;
         }
     }
 

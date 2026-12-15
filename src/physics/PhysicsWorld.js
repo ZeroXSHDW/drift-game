@@ -1731,16 +1731,45 @@ export class AdvancedVehiclePhysics {
         }
 
         // Auto gear shifting (pauses briefly when player manually paddle-shifts with Q / E)
+        //
+        // Shift decisions are based on WHEEL-COUPLED RPM (the speed the drivetrain
+        // sees), NOT raw engine RPM. When the clutch is slipping (e.g. standing
+        // start, burnout, clutch kick) the engine free-revs independently of the
+        // wheels, so engine-RPM-based shifting would slam through every gear at
+        // 0 km/h and strand the car in 6th with zero wheel torque.
+        const drivenWheelSpinForShift =
+            this.drivetrain === 'fwd'
+                ? frontWheelSpin
+                : this.drivetrain === 'rwd'
+                  ? rearWheelSpin
+                  : (frontWheelSpin + rearWheelSpin) * 0.5;
+        const shiftGearRatio =
+            (this.gearRatios[
+                Math.max(0, Math.min(this.gearRatios.length - 1, Math.abs(this.gear) - 1))
+            ] || 1) * this.finalDrive;
+        const wheelCoupledRPMForShift =
+            (Math.abs(drivenWheelSpinForShift) * shiftGearRatio * 60) / (2 * Math.PI);
+
         if ((this.manualShiftHoldTimer || 0) > 0) {
             this.manualShiftHoldTimer = Math.max(0, this.manualShiftHoldTimer - delta);
         } else if (
             this.gear > 0 &&
-            this.engineRPM > this.redline * 0.97 &&
-            this.gear < this.gearRatios.length
+            this.gear < this.gearRatios.length &&
+            this.clutchLocked &&
+            wheelCoupledRPMForShift > this.redline * 0.9
         ) {
+            // Upshift only when the clutch is LOCKED and the wheels themselves are
+            // near redline - the physically correct condition for an RPM upshift.
             this.gear++;
-        } else if (this.gear > 1 && this.engineRPM < this.redline * 0.25) {
-            // Downshift at 25% redline (was 35%) - less aggressive engine braking
+        } else if (
+            this.gear > 1 &&
+            (this.clutchLocked
+                ? wheelCoupledRPMForShift < this.redline * 0.25
+                : Math.abs(drivenWheelSpinForShift) < 0.5)
+        ) {
+            // Downshift when the wheels slow below 25% of redline RPM. While the
+            // clutch slips at near-zero wheel speed (stationary rescue), crawl
+            // down to 1st so the car always recovers to a driveable gear.
             this.gear--;
         }
 
