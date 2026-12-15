@@ -621,6 +621,7 @@ export class AdvancedVehiclePhysics {
         this.clutchLocked = true;
         this.clutchTransmittedTorque = 0;
         this.clutchSlipSpeed = 0; // rad/s difference between engine and gearbox
+        this.autoShiftCooldown = 0; // Seconds until next automatic shift allowed
 
         // Differential torque bias factors (for LSD torque distribution)
         this.rearTorqueBiasRL = 1.0;
@@ -909,7 +910,7 @@ export class AdvancedVehiclePhysics {
 
         const forward = _scratchForward.set(0, 0, 1).applyQuaternion(this.quaternion);
         const _right = _scratchRight.set(1, 0, 0).applyQuaternion(this.quaternion);
-        const up = _scratchUp.set(0, 1, 0);
+        const up = _scratchUp;
 
         const speed = this.velocity.length();
         const speedKmh = speed * 3.6;
@@ -926,7 +927,13 @@ export class AdvancedVehiclePhysics {
                     (1 - this.tractionControlReduction);
             throttle *= tcFactor;
         }
-        const totalTorque = engineTorque * throttle * (1 + this.boostPressure * 0.4);
+
+        // Apply clutch state: when clutch is not locked, limit torque transmission
+        // clutchPedal = 1.0 = engaged, clutchPedal = 0 = disengaged
+        // When clutch slips (not locked), torque transmission is limited proportionally
+        const tempFactor = THREE.MathUtils.clamp(1 - (this.clutchTemperature - 80) * 0.005, 0.3, 1);
+        const clutchFactor = this.clutchLocked ? 1.0 : Math.min(1.0, this.clutchPedal * 0.4 + 0.6);
+        const totalTorque = engineTorque * throttle * (1 + this.boostPressure * 0.4) * clutchFactor;
 
         // Advanced Aerodynamic forces (from aero model updated in updateAdvancedPhysics)
         // Apply aero multiplier from damage/wear
@@ -1755,22 +1762,31 @@ export class AdvancedVehiclePhysics {
         } else if (
             this.gear > 0 &&
             this.gear < this.gearRatios.length &&
-            this.clutchLocked &&
-            wheelCoupledRPMForShift > this.redline * 0.9
+            this.engineRPM > this.redline * 0.94 &&
+            (this.autoShiftCooldown || 0) <= 0
         ) {
-            // Upshift only when the clutch is LOCKED and the wheels themselves are
-            // near redline - the physically correct condition for an RPM upshift.
+            // Upshift when engine is at 94% redline and not in cooldown.
+            // Auto-shift cooldown prevents rapid-fire gear changes in the simulator.
             this.gear++;
-        } else if (
-            this.gear > 1 &&
+            this.autoShiftCooldown = 1.0; // 1 second cooldown after automatic shift
+        }
+
+        // Decrement auto-shift cooldown
+        if (this.autoShiftCooldown > 0) {
+            this.autoShiftCooldown = Math.max(0, this.autoShiftCooldown - delta);
+        }
+
+        if (this.gear > 1 &&
             (this.clutchLocked
                 ? wheelCoupledRPMForShift < this.redline * 0.25
-                : Math.abs(drivenWheelSpinForShift) < 0.5)
+                : (Math.abs(drivenWheelSpinForShift) < 0.5 || wheelCoupledRPMForShift < 200)) &&
+            this.engineRPM < this.redline * 0.5
         ) {
-            // Downshift when the wheels slow below 25% of redline RPM. While the
-            // clutch slips at near-zero wheel speed (stationary rescue), crawl
-            // down to 1st so the car always recovers to a driveable gear.
+            // Downshift when wheels slow below 25% redline RPM, or when clutch slips and
+            // wheels are nearly stationary (recovery to 1st after stop).
+            // Also require engine RPM below 50% redline to prevent premature downshifts.
             this.gear--;
+            this.autoShiftCooldown = 0.5; // Small cooldown on downshift too
         }
 
         // Reverse gear logic
@@ -1948,5 +1964,6 @@ export class AdvancedVehiclePhysics {
         this._kickTimer = 0;
         this._kickCooldown = 0;
         this._prevThrottle = 0;
+        this.autoShiftCooldown = 0;
     }
 }
