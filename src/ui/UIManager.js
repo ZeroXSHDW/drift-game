@@ -36,43 +36,47 @@ export class UIManager {
 
     startIndicatorUpdates() {
         const update = () => {
-            const weatherEl = document.getElementById('weather-value');
-            const careerEl = document.getElementById('career-value');
-            if (weatherEl && this.game.weather) {
-                const wetness = this.game.weather.getWetness();
-                let weatherText = 'Dry';
-                if (wetness > 0.7) {
-                    weatherText = 'Storm';
-                } else if (wetness > 0.4) {
-                    weatherText = 'Rain';
-                } else if (wetness > 0.1) {
-                    weatherText = 'Damp';
+            // Only update HUD elements when menu is visible to avoid
+            // unnecessary DOM queries and RAF loops in background
+            if (this.ui.menuVisible) {
+                const weatherEl = document.getElementById('weather-value');
+                const careerEl = document.getElementById('career-value');
+                if (weatherEl && this.game.weather) {
+                    const wetness = this.game.weather.getWetness();
+                    let weatherText = 'Dry';
+                    if (wetness > 0.7) {
+                        weatherText = 'Storm';
+                    } else if (wetness > 0.4) {
+                        weatherText = 'Rain';
+                    } else if (wetness > 0.1) {
+                        weatherText = 'Damp';
+                    }
+                    weatherEl.textContent = weatherText;
                 }
-                weatherEl.textContent = weatherText;
-            }
-            if (careerEl && this.game.career) {
-                const data = this.game.career.getData();
-                careerEl.textContent = `Lv.${Math.floor(data.level || 1)} · $${Math.floor(data.money || 0).toLocaleString()}`;
-            }
-            const fpsEl = document.getElementById('fps-value');
-            if (fpsEl && this.game.performance) {
-                fpsEl.textContent = this.game.performance.getFPS();
-            }
+                if (careerEl && this.game.career) {
+                    const data = this.game.career.getData();
+                    careerEl.textContent = `Lv.${Math.floor(data.level || 1)} · $${Math.floor(data.money || 0).toLocaleString()}`;
+                }
+                const fpsEl = document.getElementById('fps-value');
+                if (fpsEl && this.game.performance) {
+                    fpsEl.textContent = this.game.performance.getFPS();
+                }
 
-            // Telemetry HUD - tire temperatures, wear, brake temps, drift grade
-            const vehicle = this.game.physics?.getVehicle();
-            if (vehicle) {
-                this.updateTelemetryHUD(vehicle);
-            }
-
-            // Drift score panel - read signed drift angle + speed, bank run scores
-            if (this.driftScoreUI) {
+                // Telemetry HUD - tire temperatures, wear, brake temps, drift grade
                 const vehicle = this.game.physics?.getVehicle();
                 if (vehicle) {
-                    const driftAngle = vehicle.getDriftAngle();
-                    const speed = vehicle.getSpeedKmh();
-                    this.driftScoreUI.update(driftAngle, speed);
-                    this.driftScoreUI.updateAngleDisplay(driftAngle);
+                    this.updateTelemetryHUD(vehicle);
+                }
+
+                // Drift score panel - read signed drift angle + speed, bank run scores
+                if (this.driftScoreUI) {
+                    const vehicle = this.game.physics?.getVehicle();
+                    if (vehicle) {
+                        const driftAngle = vehicle.getDriftAngle();
+                        const speed = vehicle.getSpeedKmh();
+                        this.driftScoreUI.update(driftAngle, speed);
+                        this.driftScoreUI.updateAngleDisplay(driftAngle);
+                    }
                 }
             }
 
@@ -171,16 +175,24 @@ export class UIManager {
         const gradeBadge = document.getElementById('drift-grade-badge');
         if (gradeBadge) {
             if (isDrifting) {
-                const grade =
-                    driftAngle > 46
-                        ? 'SSS'
-                        : driftAngle > 36
-                          ? 'S'
-                          : driftAngle > 26
-                            ? 'A'
-                            : driftAngle > 18
-                              ? 'B'
-                              : 'C';
+                const currentDriftAngle = Math.abs(vehicle?.getDriftAngle?.() || 0);
+                const currentSpeed = vehicle?.getSpeedKmh?.() || 0;
+                // Use same grading formula as calculateDriftGrade for consistency
+                const score = currentDriftAngle * currentSpeed * 0.02;
+                let grade;
+                if (score >= 80) {
+                    grade = 'SSS';
+                } else if (score >= 60) {
+                    grade = 'SS';
+                } else if (score >= 40) {
+                    grade = 'S';
+                } else if (score >= 25) {
+                    grade = 'A';
+                } else if (score >= 15) {
+                    grade = 'B';
+                } else {
+                    grade = 'C';
+                }
                 gradeBadge.textContent = `${grade} DRIFT`;
                 gradeBadge.classList.add('drifting');
             } else {
