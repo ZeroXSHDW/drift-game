@@ -11,19 +11,19 @@
     <title>APEX DRIFT — JDM & Motorsport Drifting</title>
     <link rel="canonical" href="https://drift.muezli-server.com/">
     <meta property="og:url" content="https://drift.muezli-server.com/">
-  <script type="module" crossorigin src="/assets/index-B5i3UxyI.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/three-u-8ZgT7m.js">
-  <link rel="modulepreload" crossorigin href="/assets/ui-Cqqh5DBE.js">
-  <link rel="modulepreload" crossorigin href="/assets/tracks-J5gvozjj.js">
-  <link rel="modulepreload" crossorigin href="/assets/physics-DBRsDjJp.js">
-  <link rel="modulepreload" crossorigin href="/assets/telemetry-DuEnu3K4.js">
-  <link rel="modulepreload" crossorigin href="/assets/core-BGQ3KZ4H.js">
-  <link rel="modulepreload" crossorigin href="/assets/ai-Cm8yCOUw.js">
-  <link rel="modulepreload" crossorigin href="/assets/racing-3jMaf8Yw.js">
-  <link rel="modulepreload" crossorigin href="/assets/cars-D6uMjIQc.js">
-  <link rel="modulepreload" crossorigin href="/assets/input-CkD1cD5w.js">
-  <link rel="modulepreload" crossorigin href="/assets/career-B_6qy08G.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-BeaCJq8d.css">
+  <script type="module" crossorigin src="/assets/index-fWQHDqrS.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/three-DP47T5zQ.js">
+  <link rel="modulepreload" crossorigin href="/assets/ui-mA704XH6.js">
+  <link rel="modulepreload" crossorigin href="/assets/tracks-kj3PwJ4L.js">
+  <link rel="modulepreload" crossorigin href="/assets/physics-DzFpcmst.js">
+  <link rel="modulepreload" crossorigin href="/assets/telemetry-COOoO5nD.js">
+  <link rel="modulepreload" crossorigin href="/assets/core-Do9pq07w.js">
+  <link rel="modulepreload" crossorigin href="/assets/ai-hmxobVNO.js">
+  <link rel="modulepreload" crossorigin href="/assets/racing-FGW3ddMV.js">
+  <link rel="modulepreload" crossorigin href="/assets/cars-BkTSfNfZ.js">
+  <link rel="modulepreload" crossorigin href="/assets/input-OYnHPMsh.js">
+  <link rel="modulepreload" crossorigin href="/assets/career-C8A2RbP-.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-MjkfrE8e.css">
 </head>
 <body>
     <!-- Full-Viewport WebGL 3D Canvas -->
@@ -236,22 +236,38 @@
                         <span class="t-pos">FL</span>
                         <span class="t-val" id="tire-fl-temp">80°</span>
                         <span class="w-val" id="tire-fl-wear" style="color:#44ff44;">0%</span>
+                        <span class="p-val" id="tire-fl-pressure">2.1b</span>
+                        <span class="g-val" id="tire-fl-grip">100%</span>
                     </div>
                     <div class="tire-cell">
                         <span class="t-pos">FR</span>
                         <span class="t-val" id="tire-fr-temp">80°</span>
                         <span class="w-val" id="tire-fr-wear" style="color:#44ff44;">0%</span>
+                        <span class="p-val" id="tire-fr-pressure">2.1b</span>
+                        <span class="g-val" id="tire-fr-grip">100%</span>
                     </div>
                     <div class="tire-cell">
                         <span class="t-pos">RL</span>
                         <span class="t-val" id="tire-rl-temp">80°</span>
                         <span class="w-val" id="tire-rl-wear" style="color:#44ff44;">0%</span>
+                        <span class="p-val" id="tire-rl-pressure">2.0b</span>
+                        <span class="g-val" id="tire-rl-grip">100%</span>
                     </div>
                     <div class="tire-cell">
                         <span class="t-pos">RR</span>
                         <span class="t-val" id="tire-rr-temp">80°</span>
                         <span class="w-val" id="tire-rr-wear" style="color:#44ff44;">0%</span>
+                        <span class="p-val" id="tire-rr-pressure">2.0b</span>
+                        <span class="g-val" id="tire-rr-grip">100%</span>
                     </div>
+                </div>
+                <div class="tire-detail-grid">
+                    <div class="detail-row"><span>Patch</span><span id="tire-fl-patch">15×27cm</span><span id="tire-fr-patch">15×27cm</span><span id="tire-rl-patch">14×26cm</span><span id="tire-rr-patch">14×26cm</span></div>
+                    <div class="detail-row"><span>Grip</span><span id="tire-fl-grip" style="color:#44ff44;">100%</span><span id="tire-fr-grip" style="color:#44ff44;">100%</span><span id="tire-rl-grip" style="color:#44ff44;">100%</span><span id="tire-rr-grip" style="color:#44ff44;">100%</span></div>
+                    <div class="detail-row"><span>Bulge</span><span id="tire-fl-bulge">0.0mm</span><span id="tire-fr-bulge">0.0mm</span><span id="tire-rl-bulge">0.0mm</span><span id="tire-rr-bulge">0.0mm</span></div>
+                    <div class="detail-row"><span>Damage</span><span id="tire-fl-damage" style="color:#44ff44;">OK</span><span id="tire-fr-damage" style="color:#44ff44;">OK</span><span id="tire-rl-damage" style="color:#44ff44;">OK</span><span id="tire-rr-damage" style="color:#44ff44;">OK</span></div>
+                    <div class="detail-row"><span>Hydro</span><span id="tire-fl-hydro" style="color:#44ff44;">OK</span><span id="tire-fr-hydro" style="color:#44ff44;">OK</span><span id="tire-rl-hydro" style="color:#44ff44;">OK</span><span id="tire-rr-hydro" style="color:#44ff44;">OK</span></div>
+                    <div class="detail-row"><span>Water</span><span id="tire-fl-water" style="color:#44ff44;">0.0mm</span><span id="tire-fr-water" style="color:#44ff44;">0.0mm</span><span id="tire-rl-water" style="color:#44ff44;">0.0mm</span><span id="tire-rr-water" style="color:#44ff44;">0.0mm</span></div>
                 </div>
                 <div class="pedal-bars"></div>
             </div>
