@@ -11,6 +11,7 @@ export default defineConfig({
         assetsDir: 'assets',
         sourcemap: false,
         minify: 'terser',
+        target: 'es2020',
         terserOptions: {
             compress: {
                 drop_console: true,
@@ -58,7 +59,7 @@ export default defineConfig({
     },
     server: {
         port: 5174,
-        host: '0.0.0.0',
+        host: 'localhost',
         cors: true,
         headers: {
             'Cache-Control': 'no-store'

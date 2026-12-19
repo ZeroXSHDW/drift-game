@@ -300,6 +300,12 @@ export class ForceFeedbackSystem {
 
         // 8. Spring/Damper/Friction/Inertia (mechanical feel)
         this.calculateMechanicalFeel(v, speedKmh);
+
+        // 9. DRIFT-SPECIFIC EFFECTS
+        this.calculateDriftEffects(v, speedKmh);
+
+        // 10. Weight Transfer Feedback
+        this.calculateWeightTransferFeedback(v, speedKmh, delta);
     }
 
     calculateAlignTorque(vehicle, speedKmh) {
@@ -519,6 +525,163 @@ export class ForceFeedbackSystem {
         this.state.inertiaForce = -vehicle.steeringAcceleration * this.options.inertia * 100;
     }
 
+    calculateDriftEffects(vehicle, speedKmh) {
+        // Drift angle vibration - increases as drift angle increases
+        // Helps driver feel the rear slip angle through the wheel
+        const driftAngle = Math.abs(vehicle.driftAngle || 0); // radians
+        const driftDeg = THREE.MathUtils.radToDeg(driftAngle);
+        
+        if (driftDeg > 5 && speedKmh > 20) {
+            // Vibration intensity based on drift angle
+            const driftVibIntensity = THREE.MathUtils.clamp((driftDeg - 5) / 50, 0, 1);
+            
+            // Add to slip vibration for a combined effect
+            this.state.slipVibration = Math.max(this.state.slipVibration, driftVibIntensity * 0.6);
+            
+            // Drift frequency - lower = more "slide" feel, higher = more "tire squeal"
+            // At high angle, lower frequency (sliding); at low angle, higher (squeal)
+            this.state.slipFrequency = THREE.MathUtils.lerp(200, 80, driftVibIntensity);
+            
+            // When counter-steering, add a subtle torque pulse to indicate catch point
+            const steerAngle = vehicle.steeringAngle || 0;
+            const isCounterSteering = Math.sign(steerAngle) !== Math.sign(vehicle.driftAngle || 0);
+            if (isCounterSteering && driftDeg > 15) {
+                // Light torque pulse when catching the slide
+                const catchTorque = Math.sign(steerAngle) * driftVibIntensity * 0.3 * this.options.alignGain;
+                this.state.alignTorque += catchTorque;
+            }
+        }
+
+        // Handbrake initiation feedback - strong torque kick
+        if (vehicle._driftInitiated && vehicle.handbrake) {
+            this.state.alignTorque += Math.sign(vehicle.targetSteering || 0) * 1.5 * this.options.alignGain;
+            this.state.slipVibration = Math.max(this.state.slipVibration, 0.8);
+            this.state.slipFrequency = 60; // Low "thud" frequency
+            this.effectTimers.curb = 0.3; // Sustain the effect
+        }
+
+        // Clutch kick feedback - sharp torque spike
+        if (vehicle._clutchKickTriggered) {
+            this.state.alignTorque += Math.sign(vehicle.targetSteering || 0) * 2.0 * this.options.alignGain;
+            this.state.slipVibration = Math.max(this.state.slipVibration, 1.0);
+            this.state.slipFrequency = 120; // Sharp "pop" frequency
+            this.effectTimers.collision = 0.15;
+        }
+
+        // Transition feedback (left-right flick) - torque reversal pulse
+        if (vehicle._lastDriftAngleSign !== undefined) {
+            const currentSign = Math.sign(vehicle.driftAngle || 0);
+            if (currentSign !== 0 && currentSign !== vehicle._lastDriftAngleSign) {
+                // Transition detected - torque reversal pulse
+                this.state.alignTorque += -currentSign * 1.0 * this.options.alignGain;
+                this.state.slipVibration = Math.max(this.state.slipVibration, 0.7);
+                this.state.slipFrequency = 40; // Low "wobble"
+                this.effectTimers.curb = 0.2;
+            }
+            vehicle._lastDriftAngleSign = currentSign;
+        } else {
+            vehicle._lastDriftAngleSign = Math.sign(vehicle.driftAngle || 0);
+        }
+
+        // === ENHANCED DRIFT FFB ===
+        
+        // Rear slip angle torque feedback - feel the rear stepping out
+        // When rear slip angle > front, torque pushes wheel toward the slide
+        if (vehicle.rearSlipAngle !== undefined && vehicle.frontSlipAngle !== undefined) {
+            const rearSlipDeg = THREE.MathUtils.radToDeg(Math.abs(vehicle.rearSlipAngle));
+            const frontSlipDeg = THREE.MathUtils.radToDeg(Math.abs(vehicle.frontSlipAngle));
+            const slipDiff = rearSlipDeg - frontSlipDeg;
+            
+            if (slipDiff > 5 && speedKmh > 25) {
+                // Rear is sliding more than front - torque pushes toward slide
+                const torqueMagnitude = THREE.MathUtils.clamp(slipDiff / 30, 0, 1) * 0.8 * this.options.alignGain;
+                const torqueDirection = Math.sign(vehicle.driftAngle || 0);
+                this.state.alignTorque += torqueDirection * torqueMagnitude;
+            }
+        }
+
+        // Tire load sensitivity - feel when rear unloads (light steering) or loads (heavy)
+        if (vehicle.wheels) {
+            const rearLoad = (vehicle.wheels.rl?.load || 0) + (vehicle.wheels.rr?.load || 0);
+            const frontLoad = (vehicle.wheels.fl?.load || 0) + (vehicle.wheels.fr?.load || 0);
+            const totalLoad = rearLoad + frontLoad;
+            if (totalLoad > 0) {
+                const rearLoadRatio = rearLoad / totalLoad;
+                // Normal is ~0.5, under acceleration rear loads up, under brake front loads up
+                // This affects steering weight
+                const loadEffect = (rearLoadRatio - 0.5) * 0.5; // -0.25 to +0.25
+                this.state.alignTorque *= (1 + loadEffect * 0.3);
+            }
+        }
+
+        // Surface texture through steering (micro-vibrations)
+        if (speedKmh > 10) {
+            this.roadTexturePhase += speedKmh * 0.001 * delta;
+            const textureVib = Math.sin(this.roadTexturePhase * 50 + this.roadTextureSeed) * 0.02;
+            this.state.alignTorque += textureVib * this.options.roadGain;
+        }
+
+        // Curb/rumble strip detection from wheel loads
+        if (vehicle.wheels) {
+            const wheels = ['fl', 'fr', 'rl', 'rr'];
+            let maxLoadChange = 0;
+            wheels.forEach(w => {
+                const wheel = vehicle.wheels[w];
+                if (wheel.lastLoad !== undefined && wheel.load !== undefined) {
+                    const loadChange = Math.abs(wheel.load - wheel.lastLoad);
+                    maxLoadChange = Math.max(maxLoadChange, loadChange);
+                }
+                wheel.lastLoad = wheel.load;
+            });
+            
+            if (maxLoadChange > 2000 && speedKmh > 30) { // Sudden load spike = curb
+                this.state.curbVibration = Math.min(1.0, maxLoadChange / 5000);
+                this.state.curbFrequency = 80 + Math.random() * 40;
+                this.effectTimers.curb = 0.15;
+            }
+        }
+    }
+
+    calculateWeightTransferFeedback(vehicle, speedKmh, delta) {
+        // Weight transfer feedback through steering torque
+        // Front lightens under accel, loads under brake
+        // Rear loads under accel, lightens under brake
+        
+        const throttle = vehicle.throttle || 0;
+        const brake = vehicle.brake || 0;
+        const accelLong = (vehicle.forces?.z || 0) / (vehicle.mass || 1600);
+        const accelLat = (vehicle.forces?.x || 0) / (vehicle.mass || 1600);
+        
+        // Longitudinal weight transfer effect on steering
+        // Braking = front loads = more self-aligning torque
+        // Acceleration = front lightens = less self-aligning torque
+        let weightTransferTorque = 0;
+        
+        if (brake > 0.2) {
+            // Braking - front loads up, more aligning torque
+            weightTransferTorque = Math.sign(vehicle.steeringAngle || 0) * 
+                THREE.MathUtils.clamp(brake * 0.5, 0, 0.5) * this.options.alignGain;
+        } else if (throttle > 0.5 && vehicle.isDrifting) {
+            // Power-on in drift - front lightens, steering gets lighter
+            weightTransferTorque = -Math.sign(vehicle.steeringAngle || 0) * 
+                THREE.MathUtils.clamp(throttle * 0.3, 0, 0.4) * this.options.alignGain;
+        }
+        
+        // Lateral weight transfer - outside front tire loads up
+        // This increases self-aligning torque when turning
+        const lateralTransferTorque = Math.sign(accelLat) * Math.sign(vehicle.steeringAngle || 0) *
+            THREE.MathUtils.clamp(Math.abs(accelLat) / 15, 0, 0.6) * this.options.alignGain;
+        
+        this.state.alignTorque += weightTransferTorque + lateralTransferTorque;
+        
+        // Clamp align torque
+        this.state.alignTorque = THREE.MathUtils.clamp(
+            this.state.alignTorque,
+            -this.options.maxTorque * 1.5,
+            this.options.maxTorque * 1.5
+        );
+    }
+
     combineEffects(_delta) {
         // Combine torque effects
         let totalTorque = this.state.alignTorque;
@@ -601,6 +764,8 @@ export class ForceFeedbackSystem {
                 absVibration: this.state.absVibration,
                 engineVibration: this.state.engineVibration,
                 roadVibration: this.state.roadVibration,
+                driftAngle: this.vehicle?.driftAngle || 0,
+                isDrifting: this.vehicle?.isDrifting || false,
             });
         }
     }

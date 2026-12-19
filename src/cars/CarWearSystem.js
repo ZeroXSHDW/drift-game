@@ -1,4 +1,5 @@
 // Car Wear System - Mechanical wear simulation (tires, brakes, engine, suspension, drivetrain)
+// Enhanced with visual feedback, maintenance notifications, and performance impact
 
 export class CarWearSystem {
     constructor(carManager, options = {}) {
@@ -188,16 +189,30 @@ export class CarWearSystem {
         });
     }
 
-    getCompoundWearMult(compound) {
-        const rates = {
-            soft: 2.0,
-            medium: 1.0,
-            hard: 0.5,
-            wet: 1.2,
-            drift: 1.5,
-            semiSlick: 0.7,
-        };
-        return rates[compound] || 1.0;
+    getTireWearColor(wheelKey) {
+        const tire = this.wear.tires[wheelKey];
+        if (!tire) {
+            return '#888';
+        }
+        const wear = tire.wear;
+        // Color-coded wear: good -> worn -> need replacement
+        if (wear < 0.3) {
+            return '#39ff14'; // Excellent - green
+        } else if (wear < 0.6) {
+            return '#ffcc00'; // Good - amber
+        } else if (wear < 0.8) {
+            return '#ff8800'; // Worn - orange
+        } else {
+            return '#ff2a85'; // Replacement needed - red
+        }
+    }
+
+    getTireCompoundLabel(wheelKey) {
+        const tire = this.wear.tires[wheelKey];
+        if (!tire) {
+            return 'Unknown';
+        }
+        return tire.compound.charAt(0).toUpperCase() + tire.compound.slice(1);
     }
 
     updateBrakeWear(vehicle, delta) {

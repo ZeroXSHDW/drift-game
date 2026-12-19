@@ -74,7 +74,7 @@ export class UIManager {
                     if (vehicle) {
                         const driftAngle = vehicle.getDriftAngle();
                         const speed = vehicle.getSpeedKmh();
-                        this.driftScoreUI.update(driftAngle, speed);
+                        this.driftScoreUI.update(driftAngle, speed, vehicle);
                         this.driftScoreUI.updateAngleDisplay(driftAngle);
                     }
                 }
@@ -89,29 +89,105 @@ export class UIManager {
         if (!vehicle) {
             return;
         }
-        // Tire temperatures
-        const temps = vehicle.getTireTemperatures?.() || { fl: 80, fr: 80, rl: 80, rr: 80 };
-        const _wears = vehicle.getWheelData
-            ? vehicle.getWheelData()
-            : { fl: 0, fr: 0, rl: 0, rr: 0 };
-        const brakeTemps = vehicle.getBrakeTemperatures?.() || [20, 20, 20, 20];
-
+        // Get tire data from TireModelV2 or legacy
+        const tires = vehicle.wheels || {};
+        const tireKeys = ['fl', 'fr', 'rl', 'rr'];
+        
         // Create/update telemetry elements
         this.ensureTelemetryElements();
 
-        // Set tire temperatures with CSS class toggles
-        this.setTelemetryClass('tire-fl-temp', temps.fl);
-        this.setTelemetryClass('tire-fr-temp', temps.fr);
-        this.setTelemetryClass('tire-rl-temp', temps.rl);
-        this.setTelemetryClass('tire-rr-temp', temps.rr);
+        // Update tire data from TireModelV2
+        tireKeys.forEach(key => {
+            const wheel = tires[key];
+            if (wheel) {
+                // Temperature
+                const temp = wheel.temperature || 80;
+                this.setTelemetryClass(`tire-${key}-temp`, temp);
+                
+                // Wear
+                const wear = wheel.wear || 0;
+                const wearEl = document.getElementById(`tire-${key}-wear`);
+                if (wearEl) {
+                    const wearPct = Math.round(wear * 100);
+                    wearEl.textContent = wearPct + '%';
+                    wearEl.style.color = wearPct > 80 ? '#ff4444' : wearPct > 50 ? '#ffcc00' : '#44ff44';
+                }
 
-        // Set brake temperatures with CSS class toggles
+                // Pressure
+                const pressureEl = document.getElementById(`tire-${key}-pressure`);
+                if (pressureEl && wheel.pressure) {
+                    pressureEl.textContent = wheel.pressure.toFixed(1) + ' bar';
+                }
+
+                // Contact patch
+                const patchEl = document.getElementById(`tire-${key}-patch`);
+                if (patchEl && wheel.contactPatchLength && wheel.contactPatchWidth) {
+                    patchEl.textContent = `${(wheel.contactPatchLength * 100).toFixed(0)}×${(wheel.contactPatchWidth * 100).toFixed(0)}cm`;
+                }
+
+                // Sidewall bulge
+                const bulgeEl = document.getElementById(`tire-${key}-bulge`);
+                if (bulgeEl && wheel.sidewallBulge !== undefined) {
+                    bulgeEl.textContent = (wheel.sidewallBulge * 100).toFixed(1) + 'mm';
+                }
+
+                // Grip multiplier
+                const gripEl = document.getElementById(`tire-${key}-grip`);
+                if (gripEl && wheel.gripMult !== undefined) {
+                    const gripPct = Math.round(wheel.gripMult * 100);
+                    gripEl.textContent = gripPct + '%';
+                    gripEl.style.color = gripPct > 90 ? '#44ff44' : gripPct > 70 ? '#ffcc00' : '#ff4444';
+                }
+
+                // Damage indicators
+                const damageEl = document.getElementById(`tire-${key}-damage`);
+                if (damageEl) {
+                    const damages = [];
+                    if (wheel.hasFlatSpot) damages.push('FLAT');
+                    if (wheel.grainingLevel > 0.3) damages.push('GRAIN');
+                    if (wheel.blisteringLevel > 0.3) damages.push('BLIST');
+                    damageEl.textContent = damages.join(', ') || 'OK';
+                    damageEl.style.color = damages.length > 0 ? '#ff4444' : '#44ff44';
+                }
+            }
+        });
+
+        // Brake temperatures
+        const brakeTemps = vehicle.getBrakeTemperatures?.() || [20, 20, 20, 20];
         this.setBrakeClass('brake-fl-temp', brakeTemps[0]);
         this.setBrakeClass('brake-fr-temp', brakeTemps[1]);
         this.setBrakeClass('brake-rl-temp', brakeTemps[2]);
         this.setBrakeClass('brake-rr-temp', brakeTemps[3]);
 
-        // Drift quality grade - uses data-grade attribute for CSS color selection
+        // Hydroplaning indicators (from wet weather physics)
+        if (window.wetWeatherPhysics || this.game?.wetWeatherPhysics) {
+            const wetPhysics = window.wetWeatherPhysics || this.game.wetWeatherPhysics;
+            const hydroState = wetPhysics.getHydroplaningState?.('player') || {};
+            const tireKeys = ['fl', 'fr', 'rl', 'rr'];
+            tireKeys.forEach(key => {
+                const hydroEl = document.getElementById(`tire-${key}-hydro`);
+                if (hydroEl) {
+                    const isHydroplaning = hydroState[key];
+                    hydroEl.textContent = isHydroplaning ? 'HYDROPLANING!' : 'OK';
+                    hydroEl.style.color = isHydroplaning ? '#ff0044' : '#44ff44';
+                    hydroEl.style.fontWeight = isHydroplaning ? 'bold' : 'normal';
+                    hydroEl.style.fontSize = isHydroplaning ? '11px' : '10px';
+                }
+            });
+            
+            // Water depth display
+            const waterDepths = wetPhysics.getWaterDepthData?.(vehicle) || {};
+            tireKeys.forEach(key => {
+                const depthEl = document.getElementById(`tire-${key}-water`);
+                if (depthEl) {
+                    const depthMm = (waterDepths[key] || 0) * 1000;
+                    depthEl.textContent = depthMm.toFixed(1) + 'mm';
+                    depthEl.style.color = depthMm > 3 ? '#ff0044' : depthMm > 1 ? '#ffcc00' : '#44ff44';
+                }
+            });
+        }
+
+        // Drift quality grade
         const driftAngle = Math.abs(vehicle.getDriftAngle());
         const speed = vehicle.getSpeedKmh();
         const grade = this.calculateDriftGrade(driftAngle, speed);
@@ -124,13 +200,12 @@ export class UIManager {
         // Gear shift lights
         this.updateShiftLights(vehicle);
 
-        // Drift angle meter - only width is inline, background color via data-zone attribute
+        // Drift angle meter
         const driftMeter = document.getElementById('drift-angle-meter');
         if (driftMeter) {
             const angle = Math.abs(vehicle.getDriftAngle());
             const normalized = Math.min(angle / 90, 1);
             driftMeter.style.width = normalized * 100 + '%';
-            // Set data-zone for CSS color selection: ok < 0.4, warn > 0.4, danger > 0.7
             if (normalized > 0.7) {
                 driftMeter.dataset.zone = 'danger';
             } else if (normalized > 0.4) {
@@ -140,7 +215,7 @@ export class UIManager {
             }
         }
 
-        // Update drift zone bar in HUD middle
+        // Update drift zone bar
         this.updateDriftZoneBar(vehicle);
     }
 
@@ -929,10 +1004,16 @@ export class UIManager {
         const pill = document.getElementById('combo-value');
         if (pill) {
             pill.textContent = `${mult.toFixed(1)}x`;
-            if (mult > 1.15) {
+            // Color-coded feedback based on combo level
+            pill.classList.remove('cold', 'warm', 'hot', 'overdrive');
+            if (mult < 1.5) {
+                pill.classList.add('cold');
+            } else if (mult < 3.0) {
+                pill.classList.add('warm');
+            } else if (mult < 7.0) {
                 pill.classList.add('hot');
             } else {
-                pill.classList.remove('hot');
+                pill.classList.add('overdrive');
             }
         }
     }

@@ -463,38 +463,61 @@ export class DynamicTrackEvolution {
         const marbleColor = new THREE.Color();
         const tempColor = new THREE.Color();
 
+        // Track max rubber for normalization
+        let maxRubber = 0.01;
+        this.grid.forEach(cell => {
+            if (cell.rubber > maxRubber) maxRubber = cell.rubber;
+        });
+
         this.grid.forEach((cell, i) => {
-            // Rubber color (darker with more rubber)
-            if (this.options.showRubber && cell.rubber > 0.01) {
-                const intensity = THREE.MathUtils.clamp(
-                    cell.rubber / this.options.rubberMaxBuildup,
-                    0,
-                    1
-                );
-                rubberColor.setHSL(0, 0, 0.1 + intensity * 0.15); // Dark gray to black
-                rubberColor.toArray(this.rubberMesh.instanceColor.array, i * 3);
-                this.rubberMesh.setColorAt(i, rubberColor);
+            // Rubber color - ENHANCED: More visible racing line
+            if (this.options.showRubber && cell.rubber > 0.005) {
+                const intensity = THREE.MathUtils.clamp(cell.rubber / maxRubber, 0, 1);
+                
+                // Racing line: dark black rubber streak
+                if (cell.rubber > maxRubber * 0.3) {
+                    // Racing line - very dark, high contrast
+                    rubberColor.setHSL(0, 0, 0.05 + intensity * 0.1);
+                    rubberColor.toArray(this.rubberMesh.instanceColor.array, i * 3);
+                    this.rubberMesh.setColorAt(i, rubberColor);
+                    
+                    // Add subtle gloss to racing line (increase opacity)
+                    if (this.rubberMesh.material.opacity < 0.8) {
+                        this.rubberMesh.material.opacity = THREE.MathUtils.lerp(this.rubberMesh.material.opacity, 0.8, 0.1);
+                    }
+                } else {
+                    // Light rubber dust
+                    rubberColor.setHSL(0, 0, 0.15 + intensity * 0.15);
+                    rubberColor.toArray(this.rubberMesh.instanceColor.array, i * 3);
+                    this.rubberMesh.setColorAt(i, rubberColor);
+                }
             } else {
                 rubberColor.setRGB(0, 0, 0);
                 rubberColor.toArray(this.rubberMesh.instanceColor.array, i * 3);
             }
 
-            // Marble color (lighter gray)
+            // Marble color - ENHANCED: More visible off-line
             if (this.options.showMarbles && cell.marbles > 0.01) {
                 const intensity = THREE.MathUtils.clamp(
                     cell.marbles / this.options.marbleMaxDepth,
                     0,
                     1
                 );
-                marbleColor.setHSL(0, 0, 0.3 + intensity * 0.2); // Light to medium gray
+                // Marbles are light gray/white rubber chunks
+                marbleColor.setHSL(0, 0, 0.25 + intensity * 0.35); // Light to medium gray
                 marbleColor.toArray(this.marbleMesh.instanceColor.array, i * 3);
                 this.marbleMesh.setColorAt(i, marbleColor);
+                
+                // Increase marble opacity for visibility
+                if (this.marbleMesh.material.opacity < 0.5) {
+                    this.marbleMesh.material.opacity = THREE.MathUtils.lerp(this.marbleMesh.material.opacity, 0.5, 0.1);
+                }
             } else {
                 marbleColor.setRGB(0, 0, 0);
                 marbleColor.toArray(this.marbleMesh.instanceColor.array, i * 3);
             }
 
-            // Temperature color (blue->green->yellow->red)
+            // Temperature color - ENHANCED: More vivid for drifting feedback
             if (this.options.showTemp) {
                 const tempNorm = THREE.MathUtils.clamp((cell.temperature - 10) / 60, 0, 1); // 10-70°C
                 // Blue(0) -> Cyan(0.25) -> Green(0.33) -> Yellow(0.5) -> Red(1)
@@ -511,9 +534,14 @@ export class DynamicTrackEvolution {
                 else {
                     hue = 0 - (tempNorm - 0.75) * 0.67;
                 } // Yellow to red (hue 0)
-                tempColor.setHSL(hue, 0.8, 0.5);
+                tempColor.setHSL(hue, 0.9, 0.55); // More saturated, brighter
                 tempColor.toArray(this.tempMesh.instanceColor.array, i * 3);
                 this.tempMesh.setColorAt(i, tempColor);
+                
+                // Increase temp mesh opacity for visibility
+                if (this.tempMesh.material.opacity < 0.4) {
+                    this.tempMesh.material.opacity = THREE.MathUtils.lerp(this.tempMesh.material.opacity, 0.4, 0.1);
+                }
             }
         });
 

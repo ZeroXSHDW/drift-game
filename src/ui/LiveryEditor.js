@@ -1,563 +1,734 @@
-// Livery Editor - Canvas-based paint/decal editor for car liveries
-// Lazy-loaded heavy system: produces layer data compatible with
-// GarageCustomization.customization.livery ({ id, layers, opacity })
-// (rest of file - truncated to last valid line)
-// Last valid content at line 468
-import * as THREE from 'three';
-
-export const LAYER_TYPES = {
-    PAINT: 'paint',
-    DECAL: 'decal',
-    STRIPE: 'stripe',
-    NUMBER: 'number',
-    TEXT: 'text',
-    PATTERN: 'pattern',
-};
-
-export const PATTERN_PRESETS = [
-    { id: 'none', name: 'None' },
-    { id: 'racing_stripes', name: 'Racing Stripes' },
-    { id: 'dual_tone', name: 'Dual Tone' },
-    { id: 'camo', name: 'Camo' },
-    { id: 'chevron', name: 'Chevron' },
-    { id: 'splatter', name: 'Splatter' },
-    { id: 'flames', name: 'Flames' },
-    { id: 'geometric', name: 'Geometric' },
-];
-
-const CANVAS_SIZE = 1024; // power-of-two for texture
+// Livery Editor - Full car visual customization
+// Features: Paint layers, decals/vinyls, rim customization, window tint, neon, export/import
 
 export class LiveryEditor {
-    constructor(carManager, garageCustomization) {
-        this.carManager = carManager;
-        this.garage = garageCustomization;
-        this.canvas = document.createElement('canvas');
-        this.canvas.width = CANVAS_SIZE;
-        this.canvas.height = CANVAS_SIZE;
-        this.ctx = this.canvas.getContext('2d');
-        this.texture = new THREE.CanvasTexture(this.canvas);
-        this.texture.colorSpace = THREE.SRGBColorSpace;
-        this.texture.flipY = false;
-
-        this.layers = [];
-        this.activeLayerIndex = -1;
-        this.showGuides = false;
-        this.baseColor = '#ff6b35';
-        this.selectedPattern = 'none';
-        this.listeners = { change: [], commit: [] };
-    }
-
-    on(event, fn) {
-        if (this.listeners[event]) {
-            this.listeners[event].push(fn);
-        }
-    }
-
-    emit(event) {
-        (this.listeners[event] || []).forEach(fn => fn(this.layers));
-    }
-
-    // ---- Layer management ----
-    addLayer(type, options = {}) {
-        const layer = {
-            id: `layer_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-            type,
-            name: options.name || this.defaultLayerName(type),
-            visible: true,
-            opacity: 1.0,
-            blendMode: options.blendMode || 'source-over',
-            color: options.color || '#1a1a2e',
+    constructor(options = {}) {
+        this.options = {
+            // Canvas
+            canvasWidth: 2048,
+            canvasHeight: 2048,
+            
+            // Layers
+            maxLayers: 50,
+            maxDecals: 100,
+            
+            // Templates
+            includeTemplates: true,
+            
+            // Export
+            exportFormat: 'png', // 'png', 'jpg', 'webp'
+            exportQuality: 0.95,
+            
+            // Sharing
+            shareCodePrefix: 'LIV_',
+            
             ...options,
         };
-        this.layers.push(layer);
-        this.activeLayerIndex = this.layers.length - 1;
-        this.render();
-        this.emit('change');
-        return layer;
+
+        this.carMesh = null;
+        this.originalMaterials = new Map();
+        
+        // Paint layers (bottom to top)
+        this.paintLayers = [
+            { id: 'base', name: 'Base Color', type: 'color', visible: true, opacity: 1, color: '#ff0000', metallic: 0.8, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1 },
+            { id: 'pearl', name: 'Pearl/Flip', type: 'effect', visible: false, opacity: 0.5, color: '#ffffff', flipColor: '#00ffff', intensity: 0.5 },
+            { id: 'metallic', name: 'Metallic Flakes', type: 'effect', visible: false, opacity: 0.3, flakeSize: 0.01, flakeDensity: 0.5, flakeColor: '#ffffff' },
+            { id: 'matte', name: 'Matte/Satin', type: 'finish', visible: false, opacity: 1, roughness: 0.8, clearcoat: 0 },
+        ];
+        
+        // Decals/vinyls
+        this.decals = [];
+        
+        // Rim customization
+        this.rimSettings = {
+            style: 'mesh', // 'mesh', 'spoke', 'dish', 'custom'
+            color: '#cccccc',
+            finish: 'painted', // 'painted', 'chrome', 'polished', 'anodized', 'carbon'
+            offset: 0,
+            width: 9,
+            diameter: 18,
+            boltPattern: 5,
+            centerCap: 'logo',
+            tireProfile: 35,
+            tireBrand: 'generic',
+            tireLettering: 'white',
+        };
+        
+        // Window tint
+        this.windowTint = {
+            enabled: true,
+            darkness: 0.3, // 0-1
+            color: '#000000',
+            reflectivity: 0.2,
+        };
+        
+        // Neon/underglow
+        this.neon = {
+            enabled: false,
+            color: '#00ffff',
+            intensity: 1.0,
+            pattern: 'solid', // 'solid', 'pulse', 'strobe', 'rainbow', 'chase'
+            speed: 1.0,
+            position: 'under', // 'under', 'side', 'wheel', 'full'
+        };
+        
+        // Body modifications
+        this.bodyMods = {
+            widebody: false,
+            widebodyWidth: 0.05,
+            frontSplitter: false,
+            rearWing: 'stock', // 'stock', 'gt', 'adjustable', 'remove'
+            sideSkirts: false,
+            rearDiffuser: false,
+            hoodVents: false,
+            roofScoop: false,
+            exhaustType: 'stock', // 'stock', 'single', 'dual', 'quad', 'remove'
+            exhaustTip: 'round', // 'round', 'oval', 'square', 'diamond'
+            towHook: false,
+            licensePlate: true,
+        };
+        
+        // State
+        this.selectedLayer = 0;
+        this.selectedDecal = -1;
+        this.isEditing = false;
+        this.history = [];
+        this.historyIndex = -1;
+        this.maxHistory = 50;
+        
+        // Canvas for texture baking
+        this.bakeCanvas = null;
+        this.bakeContext = null;
+        
+        // Callbacks
+        this.onChange = null;
+        this.onExport = null;
     }
 
-    defaultLayerName(type) {
-        return (
-            {
-                paint: 'Base Paint',
-                decal: 'Decal',
-                stripe: 'Stripe',
-                number: 'Race Number',
-                text: 'Text',
-                pattern: 'Pattern',
-            }[type] || 'Layer'
-        );
+    // Initialize with car mesh
+    initialize(carMesh) {
+        this.carMesh = carMesh;
+        this.cacheOriginalMaterials();
+        this.createBakeCanvas();
+        this.applyLivery();
     }
 
-    removeLayer(index) {
-        if (index < 0 || index >= this.layers.length) {
-            return;
-        }
-        this.layers.splice(index, 1);
-        this.activeLayerIndex = Math.min(this.activeLayerIndex, this.layers.length - 1);
-        this.render();
-        this.emit('change');
-    }
-
-    moveLayer(from, to) {
-        if (from < 0 || from >= this.layers.length || to < 0 || to >= this.layers.length) {
-            return;
-        }
-        const [l] = this.layers.splice(from, 1);
-        this.layers.splice(to, 0, l);
-        this.activeLayerIndex = to;
-        this.render();
-        this.emit('change');
-    }
-
-    setActiveLayer(index) {
-        this.activeLayerIndex = index;
-        this.emit('change');
-    }
-
-    updateLayer(index, props) {
-        const layer = this.layers[index];
-        if (!layer) {
-            return;
-        }
-        Object.assign(layer, props);
-        this.render();
-        this.emit('change');
-    }
-
-    // ---- Canvas rendering pipeline ----
-    render() {
-        const ctx = this.ctx;
-        const S = CANVAS_SIZE;
-
-        // Base coat
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = this.baseColor;
-        ctx.fillRect(0, 0, S, S);
-
-        // UV guide zones (subtle, aids decal placement)
-        if (this.showGuides) {
-            this.drawGuides(ctx, S);
-        }
-
-        // Composite layers bottom-up
-        for (let i = 0; i < this.layers.length; i++) {
-            const layer = this.layers[i];
-            if (!layer.visible) {
-                continue;
+    cacheOriginalMaterials() {
+        this.originalMaterials.clear();
+        this.carMesh.traverse(child => {
+            if (child.isMesh && child.material) {
+                this.originalMaterials.set(child.uuid, child.material.clone());
             }
+        });
+    }
+
+    createBakeCanvas() {
+        this.bakeCanvas = document.createElement('canvas');
+        this.bakeCanvas.width = this.options.canvasWidth;
+        this.bakeCanvas.height = this.options.canvasHeight;
+        this.bakeContext = this.bakeCanvas.getContext('2d', { willReadFrequently: true });
+    }
+
+    // Apply livery to car mesh
+    applyLivery() {
+        if (!this.carMesh) return;
+        
+        // Bake paint texture
+        const paintTexture = this.bakePaintTexture();
+        
+        // Apply to body panels
+        this.carMesh.traverse(child => {
+            if (child.isMesh && child.userData.partType === 'body') {
+                if (child.material) {
+                    const mat = child.material;
+                    mat.map = paintTexture;
+                    mat.needsUpdate = true;
+                    
+                    // Apply paint properties from base layer
+                    const baseLayer = this.paintLayers[0];
+                    mat.color.set(baseLayer.color);
+                    mat.metalness = baseLayer.metallic;
+                    mat.roughness = baseLayer.roughness;
+                    mat.clearcoat = baseLayer.clearcoat;
+                    mat.clearcoatRoughness = baseLayer.clearcoatRoughness;
+                    
+                    // Pearl effect
+                    if (this.paintLayers[1].visible) {
+                        // Would need custom shader for flip effect
+                    }
+                }
+            }
+            
+            // Windows
+            if (child.userData.partType === 'window') {
+                if (child.material) {
+                    const tint = this.windowTint;
+                    child.material.color.set(tint.color);
+                    child.material.opacity = tint.darkness;
+                    child.material.transparent = true;
+                    child.material.metalness = tint.reflectivity;
+                    child.material.roughness = 0.1;
+                }
+            }
+            
+            // Rims
+            if (child.userData.partType === 'rim') {
+                this.applyRimMaterial(child);
+            }
+            
+            // Neon
+            if (child.userData.partType === 'neon') {
+                child.visible = this.neon.enabled;
+                if (child.material) {
+                    child.material.color.set(this.neon.color);
+                    child.material.emissive.set(this.neon.color);
+                    child.material.emissiveIntensity = this.neon.intensity;
+                }
+            }
+        });
+        
+        // Apply decals
+        this.applyDecals();
+        
+        // Apply body mods
+        this.applyBodyMods();
+        
+        if (this.onChange) this.onChange(this.getLiveryData());
+    }
+
+    bakePaintTexture() {
+        const ctx = this.bakeContext;
+        const w = this.options.canvasWidth;
+        const h = this.options.canvasHeight;
+        
+        // Clear
+        ctx.clearRect(0, 0, w, h);
+        
+        // Render layers bottom to top
+        for (const layer of this.paintLayers) {
+            if (!layer.visible) continue;
+            
             ctx.globalAlpha = layer.opacity;
-            ctx.globalCompositeOperation =
-                layer.blendMode === 'erase' ? 'destination-out' : 'source-over';
-            this.drawLayer(ctx, layer, S);
+            ctx.globalCompositeOperation = this.getBlendMode(layer.type);
+            
+            if (layer.type === 'color') {
+                ctx.fillStyle = layer.color;
+                ctx.fillRect(0, 0, w, h);
+            } else if (layer.type === 'effect') {
+                this.renderEffectLayer(ctx, layer, w, h);
+            } else if (layer.type === 'finish') {
+                // Finish affects material properties, not texture
+            }
         }
-
+        
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
-        this.texture.needsUpdate = true;
+        
+        // Create Three.js texture
+        const texture = new THREE.CanvasTexture(this.bakeCanvas);
+        texture.needsUpdate = true;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        
+        return texture;
     }
 
-    drawGuides(ctx, S) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(0,0,0,0.06)';
-        ctx.lineWidth = 2;
-        for (let i = 1; i < 4; i++) {
-            ctx.beginPath();
-            ctx.moveTo((S / 4) * i, 0);
-            ctx.lineTo((S / 4) * i, S);
-            ctx.moveTo(0, (S / 4) * i);
-            ctx.lineTo(S, (S / 4) * i);
-            ctx.stroke();
-        }
-        // UV atlas labels: doors / hood / roof / trunk quadrants
-        ctx.fillStyle = 'rgba(0,0,0,0.10)';
-        ctx.font = '28px monospace';
-        ctx.fillText('ROOF', S * 0.05, S * 0.1);
-        ctx.fillText('DOOR-L', S * 0.05, S * 0.6);
-        ctx.fillText('DOOR-R', S * 0.55, S * 0.6);
-        ctx.fillText('HOOD', S * 0.55, S * 0.1);
-        ctx.fillText('TRUNK', S * 0.3, S * 0.35);
-        ctx.restore();
-    }
-
-    drawLayer(ctx, layer, S) {
-        switch (layer.type) {
-            case LAYER_TYPES.PAINT:
-                this.drawPaintLayer(ctx, layer, S);
-                break;
-            case LAYER_TYPES.DECAL:
-                this.drawDecal(ctx, layer, S);
-                break;
-            case LAYER_TYPES.STRIPE:
-                this.drawStripe(ctx, layer, S);
-                break;
-            case LAYER_TYPES.NUMBER:
-                this.drawNumber(ctx, layer, S);
-                break;
-            case LAYER_TYPES.TEXT:
-                this.drawText(ctx, layer, S);
-                break;
-            case LAYER_TYPES.PATTERN:
-                this.drawPattern(ctx, layer, S);
-                break;
+    getBlendMode(type) {
+        switch (type) {
+            case 'color': return 'source-over';
+            case 'effect': return 'overlay';
+            case 'finish': return 'source-over';
+            default: return 'source-over';
         }
     }
 
-    drawPaintLayer(ctx, layer, S) {
-        ctx.fillStyle = layer.color;
-        ctx.fillRect(0, 0, S, S);
-    }
-
-    drawDecal(ctx, layer, S) {
-        if (!layer.image) {
-            return;
-        }
-        const x = (layer.x ?? 0.5) * S;
-        const y = (layer.y ?? 0.5) * S;
-        const w = (layer.scale ?? 0.2) * S;
-        const h = w * (layer.image.height / layer.image.width || 1);
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(((layer.rotation ?? 0) * Math.PI) / 180);
-        ctx.drawImage(layer.image, -w / 2, -h / 2, w, h);
-        ctx.restore();
-    }
-
-    drawStripe(ctx, layer, S) {
-        const cx = (layer.x ?? 0.5) * S;
-        const y = (layer.y ?? 0.5) * S;
-        const w = (layer.width ?? 0.1) * S;
-        const rot = ((layer.rotation ?? 0) * Math.PI) / 180;
-        ctx.save();
-        ctx.translate(cx, y);
-        ctx.rotate(rot);
-        ctx.fillStyle = layer.color;
-        ctx.fillRect(-w / 2, -S, w, S * 2);
-        // optional twin stripe
-        if (layer.twin) {
-            const gap = (layer.gap ?? 0.06) * S;
-            ctx.fillRect(-w / 2 + gap, -S, w, S * 2);
-        }
-        ctx.restore();
-    }
-
-    drawNumber(ctx, layer, S) {
-        const x = (layer.x ?? 0.5) * S;
-        const y = (layer.y ?? 0.5) * S;
-        const size = (layer.scale ?? 0.18) * S;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(((layer.rotation ?? 0) * Math.PI) / 180);
-        ctx.fillStyle = layer.color;
-        ctx.font = `900 ${size}px "Arial Black", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        if (layer.outline) {
-            ctx.lineWidth = size * 0.08;
-            ctx.strokeStyle = layer.outlineColor || '#ffffff';
-            ctx.strokeText(layer.text ?? '0', 0, 0);
-        }
-        ctx.fillText(layer.text ?? '0', 0, 0);
-        ctx.restore();
-    }
-
-    drawText(ctx, layer, S) {
-        const x = (layer.x ?? 0.5) * S;
-        const y = (layer.y ?? 0.5) * S;
-        const size = (layer.scale ?? 0.08) * S;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(((layer.rotation ?? 0) * Math.PI) / 180);
-        ctx.fillStyle = layer.color;
-        ctx.font = `bold ${size}px ${layer.font || 'sans-serif'}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(layer.text ?? 'TEXT', 0, 0);
-        ctx.restore();
-    }
-
-    drawPattern(ctx, layer, S) {
-        const seedFn = this.seededRandom(layer.seed ?? 42);
-        switch (layer.pattern || layer.id) {
-            case 'racing_stripes': {
-                const n = layer.count ?? 3;
-                const w = S / (n * 3);
-                ctx.fillStyle = layer.color;
-                for (let i = 0; i < n; i++) {
-                    ctx.fillRect(S * 0.15 + i * w * 2.2, 0, w, S);
-                }
-                break;
-            }
-            case 'dual_tone': {
-                ctx.fillStyle = layer.color;
+    renderEffectLayer(ctx, layer, w, h) {
+        if (layer.flakeSize) {
+            // Metallic flakes
+            const count = Math.floor(w * h * layer.flakeDensity * 0.000001);
+            ctx.fillStyle = layer.flakeColor;
+            for (let i = 0; i < count; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                const size = layer.flakeSize * (0.5 + Math.random() * 0.5);
                 ctx.beginPath();
-                ctx.moveTo(0, S * 0.45);
-                ctx.quadraticCurveTo(S * 0.5, S * 0.35, S, S * 0.48);
-                ctx.lineTo(S, S);
-                ctx.lineTo(0, S);
-                ctx.closePath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
                 ctx.fill();
-                break;
             }
-            case 'camo': {
-                ctx.fillStyle = layer.color;
-                for (let i = 0; i < 40; i++) {
-                    const x = seedFn() * S,
-                        y = seedFn() * S;
-                    const r = 40 + seedFn() * 120;
-                    ctx.beginPath();
-                    for (let a = 0; a < 7; a++) {
-                        const ang = (a / 7) * Math.PI * 2;
-                        const rr = r * (0.6 + seedFn() * 0.7);
-                        a === 0
-                            ? ctx.moveTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr)
-                            : ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr);
-                    }
-                    ctx.closePath();
-                    ctx.fill();
-                }
-                break;
-            }
-            case 'chevron': {
-                const rows = layer.count ?? 5;
-                const h = S / rows;
-                ctx.fillStyle = layer.color;
-                for (let r = 0; r < rows; r++) {
-                    ctx.beginPath();
-                    ctx.moveTo(0, r * h);
-                    ctx.lineTo(S * 0.5, r * h + h * 0.6);
-                    ctx.lineTo(S, r * h);
-                    ctx.lineTo(S, r * h + h * 0.35);
-                    ctx.lineTo(S * 0.5, r * h + h * 0.95);
-                    ctx.lineTo(0, r * h + h * 0.35);
-                    ctx.closePath();
-                    ctx.fill();
-                }
-                break;
-            }
-            case 'splatter': {
-                ctx.fillStyle = layer.color;
-                for (let i = 0; i < 60; i++) {
-                    const x = seedFn() * S,
-                        y = seedFn() * S;
-                    const r = 8 + seedFn() * 45;
-                    ctx.beginPath();
-                    ctx.arc(x, y, r, 0, Math.PI * 2);
-                    ctx.fill();
-                    // satellite droplets
-                    for (let d = 0; d < 3; d++) {
-                        const ang = seedFn() * Math.PI * 2;
-                        const dist = r * (1.1 + seedFn());
-                        ctx.beginPath();
-                        ctx.arc(
-                            x + Math.cos(ang) * dist,
-                            y + Math.sin(ang) * dist,
-                            r * 0.15,
-                            0,
-                            Math.PI * 2
-                        );
-                        ctx.fill();
-                    }
-                }
-                break;
-            }
-            case 'flames': {
-                const n = layer.count ?? 6;
-                const w = S / n;
-                for (let i = 0; i < n; i++) {
-                    const bx = i * w + w / 2;
-                    ctx.beginPath();
-                    ctx.moveTo(bx - w * 0.3, S);
-                    ctx.quadraticCurveTo(bx - w * 0.5, S * 0.6, bx, S * 0.1 + seedFn() * S * 0.15);
-                    ctx.quadraticCurveTo(bx + w * 0.5, S * 0.6, bx + w * 0.3, S);
-                    ctx.closePath();
-                    ctx.fill();
-                }
-                break;
-            }
-            case 'geometric': {
-                ctx.fillStyle = layer.color;
-                const n = layer.count ?? 12;
-                for (let i = 0; i < n; i++) {
-                    const x = seedFn() * S,
-                        y = seedFn() * S;
-                    const s = 30 + seedFn() * 100;
-                    ctx.save();
-                    ctx.translate(x, y);
-                    ctx.rotate(seedFn() * Math.PI);
-                    ctx.fillRect(-s / 2, -s / 2, s, s);
-                    ctx.restore();
-                }
-                break;
-            }
+        }
+        
+        if (layer.flipColor) {
+            // Pearl/flip gradient
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, layer.color);
+            grad.addColorStop(0.5, layer.flipColor);
+            grad.addColorStop(1, layer.color);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
         }
     }
 
-    seededRandom(seed) {
-        let s = seed;
-        return () => {
-            s = (s * 9301 + 49297) % 233280;
-            return s / 233280;
+    applyRimMaterial(rimMesh) {
+        const r = this.rimSettings;
+        let color, metalness, roughness, clearcoat;
+        
+        switch (r.finish) {
+            case 'chrome':
+                color = '#ffffff'; metalness = 1; roughness = 0; clearcoat = 1; break;
+            case 'polished':
+                color = '#dddddd'; metalness = 0.9; roughness = 0.1; clearcoat = 0.8; break;
+            case 'anodized':
+                color = r.color; metalness = 0.8; roughness = 0.3; clearcoat = 0.5; break;
+            case 'carbon':
+                color = '#1a1a1a'; metalness = 0.2; roughness = 0.6; clearcoat = 0.3; break;
+            default: // painted
+                color = r.color; metalness = 0.7; roughness = 0.3; clearcoat = 1; break;
+        }
+        
+        if (rimMesh.material) {
+            rimMesh.material.color.set(color);
+            rimMesh.material.metalness = metalness;
+            rimMesh.material.roughness = roughness;
+            rimMesh.material.clearcoat = clearcoat;
+            rimMesh.material.clearcoatRoughness = 0.1;
+            rimMesh.material.needsUpdate = true;
+        }
+    }
+
+    // Decal management
+    addDecal(options = {}) {
+        const decal = {
+            id: 'decal_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8),
+            type: options.type || 'image', // 'image', 'text', 'shape', 'number'
+            image: options.image || null, // base64 or URL
+            text: options.text || '',
+            font: options.font || 'Arial',
+            fontSize: options.fontSize || 100,
+            fontColor: options.fontColor || '#ffffff',
+            fontOutline: options.fontOutline || false,
+            outlineColor: options.outlineColor || '#000000',
+            shape: options.shape || 'rectangle', // 'rectangle', 'circle', 'triangle', 'star'
+            shapeColor: options.shapeColor || '#ff0000',
+            position: options.position || { x: 0.5, y: 0.5 }, // UV coordinates 0-1
+            rotation: options.rotation || 0,
+            scale: options.scale || 1,
+            opacity: options.opacity || 1,
+            layer: options.layer || this.decals.length,
+            mirror: options.mirror || false, // Mirror to other side
+            side: options.side || 'both', // 'left', 'right', 'both'
+            part: options.part || 'body', // 'body', 'door', 'hood', 'roof', 'trunk', 'bumper_f', 'bumper_r'
+            visible: true,
+        };
+        
+        this.decals.push(decal);
+        this.saveToHistory();
+        this.applyDecals();
+        return decal;
+    }
+
+    addTextDecal(text, position, options = {}) {
+        return this.addDecal({
+            type: 'text',
+            text,
+            position,
+            ...options,
+        });
+    }
+
+    addNumberDecal(number, position, options = {}) {
+        return this.addDecal({
+            type: 'number',
+            text: number.toString(),
+            position,
+            ...options,
+        });
+    }
+
+    addShapeDecal(shape, position, options = {}) {
+        return this.addDecal({
+            type: 'shape',
+            shape,
+            position,
+            ...options,
+        });
+    }
+
+    removeDecal(decalId) {
+        this.decals = this.decals.filter(d => d.id !== decalId);
+        this.saveToHistory();
+        this.applyDecals();
+    }
+
+    updateDecal(decalId, updates) {
+        const decal = this.decals.find(d => d.id === decalId);
+        if (decal) {
+            Object.assign(decal, updates);
+            this.saveToHistory();
+            this.applyDecals();
+        }
+    }
+
+    applyDecals() {
+        // In a real implementation, this would project decals onto the mesh
+        // using decal projection or texture atlas
+        // For now, we store them for export/sharing
+        if (this.onChange) this.onChange(this.getLiveryData());
+    }
+
+    // Rim customization
+    setRimStyle(style) {
+        this.rimSettings.style = style;
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    setRimColor(color) {
+        this.rimSettings.color = color;
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    setRimFinish(finish) {
+        this.rimSettings.finish = finish;
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    setRimSpecs(specs) {
+        Object.assign(this.rimSettings, specs);
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    // Window tint
+    setWindowTint(options) {
+        Object.assign(this.windowTint, options);
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    // Neon
+    setNeon(options) {
+        Object.assign(this.neon, options);
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    // Body mods
+    setBodyMod(mod, value) {
+        if (this.bodyMods.hasOwnProperty(mod)) {
+            this.bodyMods[mod] = value;
+            this.saveToHistory();
+            this.applyLivery();
+        }
+    }
+
+    applyBodyMods() {
+        if (!this.carMesh) return;
+        
+        this.carMesh.traverse(child => {
+            if (child.userData.partName) {
+                const name = child.userData.partName;
+                
+                // Widebody
+                if (this.bodyMods.widebody && (name.includes('fender') || name.includes('quarter'))) {
+                    child.scale.x = 1 + this.bodyMods.widebodyWidth;
+                }
+                
+                // Remove parts
+                if (this.bodyMods.rearWing === 'remove' && name.includes('wing')) {
+                    child.visible = false;
+                }
+                if (this.bodyMods.exhaustType === 'remove' && name.includes('exhaust')) {
+                    child.visible = false;
+                }
+                if (!this.bodyMods.licensePlate && name.includes('plate')) {
+                    child.visible = false;
+                }
+                if (!this.bodyMods.towHook && name.includes('tow')) {
+                    child.visible = false;
+                }
+                
+                // Widebody parts
+                if (this.bodyMods.widebody && name.includes('widebody')) {
+                    child.visible = true;
+                }
+                
+                // Aftermarket parts
+                if (this.bodyMods.frontSplitter && name.includes('splitter')) {
+                    child.visible = true;
+                }
+                if (this.bodyMods.sideSkirts && name.includes('skirt')) {
+                    child.visible = true;
+                }
+                if (this.bodyMods.rearDiffuser && name.includes('diffuser')) {
+                    child.visible = true;
+                }
+                if (this.bodyMods.hoodVents && name.includes('vent')) {
+                    child.visible = true;
+                }
+            }
+        });
+    }
+
+    // Layer management
+    addPaintLayer(layer) {
+        this.paintLayers.push({ ...layer, id: 'layer_' + Date.now(), visible: true });
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    removePaintLayer(index) {
+        if (this.paintLayers.length <= 1) return; // Keep at least base
+        if (index < 0 || index >= this.paintLayers.length) return;
+        this.paintLayers.splice(index, 1);
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    reorderLayer(fromIndex, toIndex) {
+        const [layer] = this.paintLayers.splice(fromIndex, 1);
+        this.paintLayers.splice(toIndex, 0, layer);
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    updatePaintLayer(index, updates) {
+        if (index < 0 || index >= this.paintLayers.length) return;
+        Object.assign(this.paintLayers[index], updates);
+        this.saveToHistory();
+        this.applyLivery();
+    }
+
+    // History
+    saveToHistory() {
+        const state = this.getLiveryData();
+        this.history = this.history.slice(0, this.historyIndex + 1);
+        this.history.push(JSON.stringify(state));
+        if (this.history.length > this.maxHistory) this.history.shift();
+        this.historyIndex = this.history.length - 1;
+    }
+
+    undo() {
+        if (this.historyIndex > 0) {
+            this.historyIndex--;
+            const state = JSON.parse(this.history[this.historyIndex]);
+            this.loadLiveryData(state, false);
+        }
+    }
+
+    redo() {
+        if (this.historyIndex < this.history.length - 1) {
+            this.historyIndex++;
+            const state = JSON.parse(this.history[this.historyIndex]);
+            this.loadLiveryData(state, false);
+        }
+    }
+
+    // Data export/import
+    getLiveryData() {
+        return {
+            version: 2,
+            paintLayers: this.paintLayers,
+            decals: this.decals,
+            rimSettings: this.rimSettings,
+            windowTint: this.windowTint,
+            neon: this.neon,
+            bodyMods: this.bodyMods,
         };
     }
 
-    // ---- Decal assets ----
-    loadDecalImage(url) {
-        return new Promise((resolve, reject) => {
-            const img = new Image();
-            img.crossOrigin = 'anonymous';
-            img.onload = () => resolve(img);
-            img.onerror = reject;
-            img.src = url;
-        });
+    loadLiveryData(data, addToHistory = true) {
+        if (data.paintLayers) this.paintLayers = data.paintLayers;
+        if (data.decals) this.decals = data.decals;
+        if (data.rimSettings) Object.assign(this.rimSettings, data.rimSettings);
+        if (data.windowTint) Object.assign(this.windowTint, data.windowTint);
+        if (data.neon) Object.assign(this.neon, data.neon);
+        if (data.bodyMods) Object.assign(this.bodyMods, data.bodyMods);
+        
+        if (addToHistory) this.saveToHistory();
+        this.applyLivery();
     }
 
-    async addDecalFromURL(url, options = {}) {
-        const image = await this.loadDecalImage(url);
-        return this.addLayer(LAYER_TYPES.DECAL, { ...options, image });
-    }
-
-    addRaceNumber(text, options = {}) {
-        return this.addLayer(LAYER_TYPES.NUMBER, {
-            text,
-            x: options.x ?? 0.28,
-            y: options.y ?? 0.55,
-            color: options.color ?? '#1a1a2e',
-            outline: true,
-            ...options,
-        });
-    }
-
-    addText(text, options = {}) {
-        return this.addLayer(LAYER_TYPES.TEXT, { text, ...options });
-    }
-
-    addPattern(patternId, options = {}) {
-        return this.addLayer(LAYER_TYPES.PATTERN, { pattern: patternId, ...options });
-    }
-
-    addStripe(options = {}) {
-        return this.addLayer(LAYER_TYPES.STRIPE, {
-            x: 0.5,
-            y: 0.5,
-            rotation: 0,
-            twin: true,
-            ...options,
-        });
-    }
-
-    // ---- Import / Export ----
-    exportLivery() {
-        const serializable = this.layers.map(l => {
-            const out = { ...l };
-            delete out.image; // runtime-only; decals reference src instead
-            if (l.type === LAYER_TYPES.DECAL) {
-                out.src = l.src || l.image?.src || null;
-            }
-            return out;
-        });
-        return JSON.stringify(
-            {
-                version: 1,
-                baseColor: this.baseColor,
-                opacity: this.garage?.customization?.livery?.opacity ?? 1.0,
-                layers: serializable,
-            },
-            null,
-            2
-        );
-    }
-
-    async importLivery(json) {
-        const data = typeof json === 'string' ? JSON.parse(json) : json;
-        if (!Array.isArray(data.layers)) {
-            throw new Error('Invalid livery data');
+    // Export/Import
+    exportLivery(format = 'json') {
+        const data = this.getLiveryData();
+        
+        if (format === 'json') {
+            return JSON.stringify(data, null, 2);
+        } else if (format === 'share') {
+            // Compress and encode for sharing
+            const json = JSON.stringify(data);
+            const compressed = this.compress(json);
+            const base64 = btoa(compressed);
+            const checksum = this.simpleChecksum(base64);
+            return `LIV_${checksum}_${base64}`;
         }
-        this.baseColor = data.baseColor || '#ff6b35';
-        const loaded = [];
-        for (const l of data.layers) {
-            if (l.type === LAYER_TYPES.DECAL && l.src) {
+        return data;
+    }
+
+    importLivery(data) {
+        let parsed;
+        if (typeof data === 'string') {
+            if (data.startsWith('LIV_')) {
+                // Decode share code
+                const parts = data.split('_');
+                if (parts.length >= 3) {
+                    const base64 = parts.slice(2).join('_');
+                    if (this.simpleChecksum(base64) === parts[1]) {
+                        const compressed = atob(base64);
+                        parsed = JSON.parse(this.decompress(compressed));
+                    }
+                }
+            } else {
                 try {
-                    const image = await this.loadDecalImage(l.src);
-                    loaded.push({ ...l, image, src: l.src });
-                    continue;
-                } catch {
-                    /* skip missing decal */
+                    parsed = JSON.parse(data);
+                } catch (e) {
+                    return { success: false, error: 'Invalid format' };
                 }
             }
-            loaded.push(l);
+        } else {
+            parsed = data;
         }
-        this.layers = loaded;
-        this.activeLayerIndex = loaded.length - 1;
-        this.render();
-        this.emit('change');
-        this.emit('commit');
+        
+        if (parsed) {
+            this.loadLiveryData(parsed);
+            return { success: true };
+        }
+        return { success: false, error: 'Failed to parse' };
     }
 
-    // ---- Garage integration ----
-    applyToGarage() {
-        if (!this.garage) {
-            return false;
+    // Texture export
+    async exportTexture(type = 'paint', format = 'png') {
+        if (type === 'paint') {
+            this.bakePaintTexture();
+            return this.bakeCanvas.toDataURL(`image/${format}`, this.options.exportQuality);
         }
-        const g = this.garage.customization;
-        if (!g.livery) {
-            g.livery = { id: 'none', layers: [], opacity: 1.0 };
-        }
-        g.livery.layers = this.layers.map(l => ({ ...l, image: undefined }));
-        g.livery.id = this.layers.length ? 'custom' : 'none';
-        if (typeof this.garage.applyCustomization === 'function') {
-            this.garage.applyCustomization();
-        }
-        this.emit('commit');
-        return true;
+        // Could export decal atlas, rim texture, etc.
+        return null;
     }
 
-    applyToCar(car) {
-        if (!car || !car.mesh) {
-            return false;
+    // Sharing
+    simpleChecksum(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = ((hash << 5) - hash) + str.charCodeAt(i);
+            hash = hash & hash;
         }
-        const bodyMaterials = [];
-        car.mesh.traverse(obj => {
-            if (obj.isMesh && obj.material) {
-                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                mats.forEach(m => {
-                    if (m && (m.name === 'body' || m.name === 'paint' || m.userData?.isBodyPaint)) {
-                        bodyMaterials.push(m);
-                    }
-                });
+        return Math.abs(hash).toString(36).substring(0, 6);
+    }
+
+    compress(str) {
+        // Simple LZ compression
+        const dict = {};
+        let dictSize = 256;
+        let w = '';
+        const result = [];
+        for (let i = 0; i < str.length; i++) {
+            const c = str[i];
+            const wc = w + c;
+            if (dict.hasOwnProperty(wc)) w = wc;
+            else {
+                result.push(dict[w] || w.charCodeAt(0));
+                dict[wc] = dictSize++;
+                w = c;
             }
-        });
-        if (!bodyMaterials.length) {
-            return false;
         }
-        bodyMaterials.forEach(m => {
-            if (!m.map || m.map !== this.texture) {
-                m.map = this.texture;
-                m.needsUpdate = true;
-            }
-        });
-        return true;
+        if (w) result.push(dict[w] || w.charCodeAt(0));
+        return String.fromCharCode.apply(null, result);
     }
 
-    setBaseColor(hex) {
-        this.baseColor = hex;
-        this.render();
-        this.emit('change');
-    }
-
-    init(carId) {
-        // Initialize with car livery data if available
-        if (carId) {
-            this.carId = carId;
+    decompress(compressed) {
+        const dict = {};
+        let dictSize = 256;
+        let w = String.fromCharCode(compressed.charCodeAt(0));
+        let result = w;
+        for (let i = 1; i < compressed.length; i++) {
+            const k = compressed.charCodeAt(i);
+            let entry = dict.hasOwnProperty(k) ? dict[k] : (k === dictSize ? w + w[0] : null);
+            if (!entry) throw new Error('Decompression error');
+            result += entry;
+            dict[dictSize++] = w + entry[0];
+            w = entry;
         }
-        this.render();
-        return this; // Return self for chaining
+        return result;
     }
 
-    dispose() {
-        this.texture.dispose();
-        this.layers = [];
-        this.listeners = { change: [], commit: [] };
+    // Presets
+    getPresets() {
+        return {
+            'jdm_classic': {
+                paintLayers: [
+                    { type: 'color', color: '#ffffff', metallic: 0.8, roughness: 0.2, clearcoat: 1, opacity: 1, visible: true },
+                    { type: 'effect', color: '#00ffff', flipColor: '#ff00ff', intensity: 0.4, opacity: 0.3, visible: true },
+                ],
+                rimSettings: { style: 'mesh', color: '#ffd700', finish: 'chrome', diameter: 17, width: 9 },
+                neon: { enabled: true, color: '#00ffff', intensity: 1, pattern: 'pulse' },
+                windowTint: { enabled: true, darkness: 0.5, color: '#000000' },
+                bodyMods: { widebody: true, widebodyWidth: 0.08, frontSplitter: true, rearWing: 'gt', sideSkirts: true },
+            },
+            'clean_oem': {
+                paintLayers: [
+                    { type: 'color', color: '#1a1a2e', metallic: 0.9, roughness: 0.15, clearcoat: 1, opacity: 1, visible: true },
+                ],
+                rimSettings: { style: 'mesh', color: '#c0c0c0', finish: 'polished', diameter: 18, width: 8.5 },
+                neon: { enabled: false },
+                windowTint: { enabled: true, darkness: 0.2 },
+                bodyMods: { rearWing: 'stock' },
+            },
+            'drift_missile': {
+                paintLayers: [
+                    { type: 'color', color: '#8b0000', metallic: 0.3, roughness: 0.7, clearcoat: 0.5, opacity: 1, visible: true },
+                    { type: 'effect', color: '#000000', flipColor: '#333333', intensity: 0.2, opacity: 0.2, visible: true },
+                ],
+                rimSettings: { style: 'steel', color: '#333333', finish: 'painted', diameter: 15, width: 7 },
+                neon: { enabled: false },
+                windowTint: { enabled: false },
+                bodyMods: { widebody: false, rearWing: 'remove', exhaustType: 'single', towHook: true, licensePlate: false },
+            },
+            'time_attack': {
+                paintLayers: [
+                    { type: 'color', color: '#00ff00', metallic: 0.95, roughness: 0.1, clearcoat: 1, opacity: 1, visible: true },
+                    { type: 'effect', color: '#000000', flipColor: '#ffff00', intensity: 0.3, opacity: 0.4, visible: true },
+                ],
+                rimSettings: { style: 'mesh', color: '#ffffff', finish: 'chrome', diameter: 18, width: 10 },
+                neon: { enabled: false },
+                windowTint: { enabled: true, darkness: 0.15, color: '#000000' },
+                bodyMods: { widebody: true, widebodyWidth: 0.1, frontSplitter: true, rearWing: 'adjustable', sideSkirts: true, rearDiffuser: true, hoodVents: true },
+            },
+        };
+    }
+
+    applyPreset(presetName) {
+        const presets = this.getPresets();
+        const preset = presets[presetName];
+        if (preset) {
+            this.loadLiveryData(preset);
+            return true;
+        }
+        return false;
+    }
+
+    // UI State
+    getUIState() {
+        return {
+            paintLayers: this.paintLayers.map((l, i) => ({
+                index: i,
+                ...l,
+                isSelected: i === this.selectedLayer,
+            })),
+            decals: this.decals.map((d, i) => ({
+                index: i,
+                ...d,
+                isSelected: i === this.selectedDecal,
+            })),
+            rimSettings: this.rimSettings,
+            windowTint: this.windowTint,
+            neon: this.neon,
+            bodyMods: this.bodyMods,
+            canUndo: this.historyIndex > 0,
+            canRedo: this.historyIndex < this.history.length - 1,
+            presets: Object.keys(this.getPresets()),
+        };
     }
 }

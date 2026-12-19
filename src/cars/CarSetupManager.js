@@ -62,9 +62,9 @@ export class CarSetupManager {
             brakeDucting: 0.5,
 
             // Tires
-            tireCompound: 'medium', // soft, medium, hard
-            frontTirePressure: 2.2, // bar
-            rearTirePressure: 2.2, // bar
+            tireCompound: specs.tireCompound || 'medium', // soft, medium, hard, drift
+            frontTirePressure: specs.frontTirePressure || 2.2, // bar
+            rearTirePressure: specs.rearTirePressure || 2.2, // bar
             frontTireTempTarget: 95, // Celsius
             rearTireTempTarget: 95,
 
@@ -82,10 +82,23 @@ export class CarSetupManager {
 
             // Advanced
             steeringRatio: specs.steeringRatio || 14,
-            steeringLock: 38, // degrees
-            ackermann: 0.3,
+            steeringLock: THREE.MathUtils.radToDeg(specs.maxSteerAngle) || 38, // degrees
+            ackermann: specs.ackermannPercentage || 0.3,
             antiSquat: 1.0,
             antiDive: 1.0,
+
+            // Drift-specific
+            counterSteerStrength: specs.counterSteerStrength || 0.45,
+            counterSteerAssist: specs.counterSteerAssist !== false,
+            weightTransferSensitivity: specs.weightTransferSensitivity || 1.15,
+            lateralTransferFactor: specs.lateralTransferFactor || 1.25,
+
+            // Alignment (degrees)
+            frontCamber: specs.frontCamber || -2.5,
+            rearCamber: specs.rearCamber || -1.5,
+            frontToe: specs.frontToe || 0.1,
+            rearToe: specs.rearToe || 0.15,
+            casterAngle: specs.casterAngle || 7.5,
         };
     }
 
@@ -384,6 +397,25 @@ export class CarSetupManager {
         // Steering
         vehicle.steeringRatio = s.steeringRatio;
         vehicle.maxSteerAngle = THREE.MathUtils.degToRad(s.steeringLock);
+        if (s.ackermann !== undefined && vehicle.steeringSystem) {
+            vehicle.steeringSystem.ackermannPercentage = s.ackermann;
+        }
+
+        // Counter-steer assist
+        if (s.counterSteerStrength !== undefined) {
+            vehicle.counterSteerStrength = s.counterSteerStrength;
+        }
+        if (s.counterSteerAssist !== undefined) {
+            vehicle.counterSteerAssist = s.counterSteerAssist;
+        }
+
+        // Weight transfer
+        if (s.weightTransferSensitivity !== undefined) {
+            vehicle.weightTransferSensitivity = s.weightTransferSensitivity;
+        }
+        if (s.lateralTransferFactor !== undefined) {
+            vehicle.lateralTransferFactor = s.lateralTransferFactor;
+        }
     }
 
     // Export setup as JSON

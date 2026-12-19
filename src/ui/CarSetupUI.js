@@ -1469,10 +1469,10 @@ export class CarSetupUI {
                 this.physics.setTireCompound?.(value);
             },
             'tires.frontPressure': () => {
-                this.physics.setTirePressure?.(value, this.setup.tires.rearPressure);
+                this.physics.setTirePressure?.(value, this.setup?.tires?.rearPressure);
             },
             'tires.rearPressure': () => {
-                this.physics.setTirePressure?.(this.setup.tires.frontPressure, value);
+                this.physics.setTirePressure?.(this.setup?.tires?.frontPressure, value);
             },
             'brakes.brakeBias': () => {
                 this.physics.brakeBias = value;
@@ -1499,7 +1499,7 @@ export class CarSetupUI {
         }
 
         // Sync physics values to setup
-        if (this.physics.suspension) {
+        if (this.physics.suspension && this.setup && this.setup.suspension) {
             this.setup.suspension.frontSpringRate =
                 this.physics.suspension.frontSpringRate || this.setup.suspension.frontSpringRate;
             this.setup.suspension.rearSpringRate =
@@ -1511,6 +1511,9 @@ export class CarSetupUI {
     }
 
     _refreshAllDisplays() {
+        if (!this.setup) {
+            return;
+        }
         Object.keys(this.setup).forEach(category => {
             if (typeof this.setup[category] === 'object') {
                 Object.keys(this.setup[category]).forEach(key => {

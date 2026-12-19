@@ -881,7 +881,8 @@ export class GaragePanel {
             </div>
             
             <div id="garage-tabs" style="display: flex; padding: 0 32px; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.3);">
-                <button class="garage-tab active" data-tab="paint" style="flex:1; padding: 16px; background: none; border: none; color: #ff6b35; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #ff6b35;">Paint</button>
+                <button class="garage-tab active" data-tab="overview" style="flex:1; padding: 16px; background: none; border: none; color: #ff6b35; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid #ff6b35;">Overview</button>
+                <button class="garage-tab" data-tab="paint" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Paint</button>
                 <button class="garage-tab" data-tab="wheels" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Wheels</button>
                 <button class="garage-tab" data-tab="bodykit" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Body Kit</button>
                 <button class="garage-tab" data-tab="exhaust" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Exhaust</button>
@@ -889,6 +890,7 @@ export class GaragePanel {
                 <button class="garage-tab" data-tab="suspension" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Suspension</button>
                 <button class="garage-tab" data-tab="interior" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Interior</button>
                 <button class="garage-tab" data-tab="livery" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Livery</button>
+                <button class="garage-tab" data-tab="performance" style="flex:1; padding: 16px; background: none; border: none; color: #888; cursor: pointer; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; border-bottom: 2px solid transparent;">Performance</button>
             </div>
             
             <div id="garage-content" style="flex: 1; overflow-y: auto; padding: 24px 32px; display: grid; grid-template-columns: 1fr 350px; gap: 24px;">
@@ -920,6 +922,12 @@ export class GaragePanel {
                         ${this.createInteriorControls()}
                     </div>
                     <div id="garage-tab-livery" class="garage-tab-content" style="display: none;">
+                    </div>
+                    <div id="garage-tab-overview" class="garage-tab-content" style="display: none;">
+                        ${this.createOverviewControls()}
+                    </div>
+                    <div id="garage-tab-performance" class="garage-tab-content" style="display: none;">
+                        ${this.createPerformanceControls()}
                     </div>
                     
                     <div style="margin-top: auto; display: flex; gap: 12px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);">
@@ -1249,6 +1257,136 @@ export class GaragePanel {
         `;
     }
 
+    createOverviewControls() {
+        const car = this.garage.carManager?.cars?.[this.carId] || this.garage.cars?.[this.carId];
+        if (!car) return '<div style="color: #888; text-align: center; padding: 40px;">Select a car to view overview</div>';
+        
+        const specs = car.specs || {};
+        const upgrades = this.garage.getCarStats ? this.garage.getCarStats(this.carId) : {};
+        
+        return `
+            <div class="control-section">
+                <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Car Specifications</h4>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Engine</span>
+                        <span class="spec-value" style="color: #fff; font-size: 1rem; font-weight: 600;">${specs.engine || 'Unknown'}</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Horsepower</span>
+                        <span class="spec-value" style="color: #fff; font-size: 1rem; font-weight: 600;">${specs.hp || specs.horsepower || 'N/A'} HP</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Torque</span>
+                        <span class="spec-value" style="color: #fff; font-size: 1rem; font-weight: 600;">${specs.torque || 'N/A'} Nm</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Weight</span>
+                        <span class="spec-value" style="color: #fff; font-size: 1rem; font-weight: 600;">${specs.weight || specs.mass || 'N/A'} kg</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Weight Distribution</span>
+                        <span class="spec-value" style="color: #fff; font-size: 1rem; font-weight: 600;">${specs.weightDist || '50:50'}</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Drivetrain</span>
+                        <span class="spec-value" style="color: #fff; font-size: 1rem; font-weight: 600;">${specs.drivetrain || specs.driveType || 'RWD'}</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Transmission</span>
+                        <span class="spec-value" style="color: #fff; font-size: 1rem; font-weight: 600;">${specs.transmission || 'Manual 6-Speed'}</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label" style="color: #888; font-size: 0.75rem;">Drift Character</span>
+                        <span class="spec-value" style="color: #ff6b35; font-size: 1rem; font-weight: 600;">${specs.driftCharacter || 'Balanced'}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-section" style="margin-top: 24px;">
+                <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Performance Stats</h4>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+                    <div class="stat-card" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 16px; text-align: center;">
+                        <div style="color: #ff6b35; font-size: 1.5rem; font-weight: 700;">${specs.topSpeed || '260'}</div>
+                        <div style="color: #888; font-size: 0.7rem; text-transform: uppercase;">Top Speed (km/h)</div>
+                    </div>
+                    <div class="stat-card" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 16px; text-align: center;">
+                        <div style="color: #ff6b35; font-size: 1.5rem; font-weight: 700;">${specs.zeroToHundred || '4.8'}</div>
+                        <div style="color: #888; font-size: 0.7rem; text-transform: uppercase;">0-100 km/h (s)</div>
+                    </div>
+                    <div class="stat-card" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 16px; text-align: center;">
+                        <div style="color: #ff6b35; font-size: 1.5rem; font-weight: 700;">${specs.lateralG || '1.2'}</div>
+                        <div style="color: #888; font-size: 0.7rem; text-transform: uppercase;">Max Lateral G</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-section" style="margin-top: 24px;">
+                <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Installed Upgrades</h4>
+                <div id="overview-upgrades-list" style="display: grid; gap: 8px;">
+                    ${Object.entries(upgrades).map(([category, level]) => 
+                        level > 0 ? `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
+                            <span style="color: #ccc; text-transform: capitalize;">${category.replace('_', ' ')}</span>
+                            <span style="color: #ff6b35; font-weight: 600;">Stage ${level}</span>
+                        </div>
+                        ` : ''
+                    ).join('') || '<div style="color: #888; text-align: center; padding: 20px;">No upgrades installed</div>'}
+                </div>
+            </div>
+        `;
+    }
+
+    createPerformanceControls() {
+        return `
+            <div class="control-section">
+                <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Engine Upgrades</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    ${['engine', 'turbo', 'intake', 'exhaust', 'ecu', 'cooling', 'fuel', 'ignition'].map(category => `
+                    <div style="margin-bottom: 12px;">
+                        <label style="display: block; color: #888; font-size: 0.75rem; margin-bottom: 8px; text-transform: uppercase;">${category}</label>
+                        <select id="perf-${category}" style="width: 100%; padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff;">
+                            <option value="0">Stock (Free)</option>
+                            <option value="1">Stage 1 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 1) : 5000})</option>
+                            <option value="2">Stage 2 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 2) : 12000})</option>
+                            <option value="3">Stage 3 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 3) : 25000})</option>
+                        </select>
+                    </div>
+                    `).join('')}
+                </div>
+            </div>
+            
+            <div class="control-section" style="margin-top: 24px;">
+                <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Chassis & Drivetrain</h4>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    ${['suspension', 'brakes', 'differential', 'transmission', 'clutch', 'driveshaft', 'aero', 'tires'].map(category => `
+                    <div style="margin-bottom: 12px;">
+                        <label style="display: block; color: #888; font-size: 0.75rem; margin-bottom: 8px; text-transform: uppercase;">${category}</label>
+                        <select id="perf-${category}" style="width: 100%; padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff;">
+                            <option value="0">Stock (Free)</option>
+                            <option value="1">Stage 1 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 1) : 4000})</option>
+                            <option value="2">Stage 2 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 2) : 10000})</option>
+                            <option value="3">Stage 3 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 3) : 22000})</option>
+                        </select>
+                    </div>
+                    `).join('')}
+                </div>
+            </div>
+            
+            <div class="control-section" style="margin-top: 24px;">
+                <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Drift Tune Presets</h4>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                    ${['street', 'track', 'competition', 'tandem', 'drift_king'].map(preset => `
+                    <button class="tune-preset-btn" data-preset="${preset}" style="padding: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; color: #ccc; cursor: pointer; text-align: left; transition: all 0.2s;">
+                        <div style="color: #ff6b35; font-weight: 600; margin-bottom: 4px; text-transform: uppercase;">${preset.replace('_', ' ')}</div>
+                        <div style="font-size: 0.7rem; color: #888;">Pre-configured setup for ${preset.replace('_', ' ')}</div>
+                    </button>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
     initGarageViewport() {
         const canvas = document.getElementById('garage-canvas');
         if (!canvas) {

@@ -42,6 +42,7 @@ export const GAME_MODES = {
     TOUGE: 'touge',
     GYMKHANA: 'gymkhana',
     DRIFT_TRAIN: 'driftTrain',
+    GHOST_TANDEM: 'ghostTandem',
     ENDURANCE: 'endurance',
     CHECKPOINT_RUSH: 'checkpointRush',
 };
@@ -61,6 +62,7 @@ export class GameModeManager {
             [GAME_MODES.TOUGE]: new TougeMode(this),
             [GAME_MODES.GYMKHANA]: new GymkhanaMode(this),
             [GAME_MODES.DRIFT_TRAIN]: new DriftTrainMode(this),
+            [GAME_MODES.GHOST_TANDEM]: new GhostTandemMode(this),
             [GAME_MODES.ENDURANCE]: new EnduranceMode(this),
             [GAME_MODES.CHECKPOINT_RUSH]: new CheckpointRushMode(this),
         };
@@ -1240,6 +1242,215 @@ class DriftTrainMode extends BaseGameMode {
 
     update(_delta, _state) {
         // Drift train logic - maintain gaps, sync angles
+    }
+}
+
+// ==========================================
+// GHOST TANDEM PRACTICE MODE
+// Chase your own best run (ghost car from replay)
+// ==========================================
+class GhostTandemMode extends BaseGameMode {
+    getConfig() {
+        return {
+            id: GAME_MODES.GHOST_TANDEM,
+            name: 'Ghost Tandem',
+            description: 'Practice tandem by chasing your own best run (ghost car)',
+            color: '#00ccff',
+            icon: '👻',
+            maxPlayers: 1,
+            supportsAI: false,
+            tracks: 'all',
+            cars: 'all',
+            requiresReplay: true,
+        };
+    }
+
+    getInitialState() {
+        return {
+            ...super.getInitialState(),
+            ghostCar: null,
+            ghostFrames: [],
+            ghostIndex: 0,
+            syncScore: 0,
+            proximityScore: 0,
+            angleScore: 0,
+            lineScore: 0,
+            totalScore: 0,
+            ghostSpeed: 0,
+            proximity: 0,
+            angleDiff: 0,
+            isActive: false,
+            bestScore: 0,
+            lapTimes: [],
+            currentLapTime: 0,
+            bestLapTime: null,
+        };
+    }
+
+    onEnter(state) {
+        // Load best replay for current track/car
+        const trackId = this.game.tracks.currentTrackId;
+        const carId = this.game.cars.getCurrentCarId();
+        
+        if (!this.game.replaySystem) {
+            this.game.ui.showDriftMessage('No replay system available', 0, 'error');
+            return;
+        }
+
+        const bestReplay = this.game.replaySystem.getBestReplay(trackId, carId);
+        if (!bestReplay || !bestReplay.frames || bestReplay.frames.length === 0) {
+            this.game.ui.showDriftMessage('No ghost available - set a time trial record first!', 0, 'warning');
+            return;
+        }
+
+        state.ghostFrames = bestReplay.frames;
+        state.bestLapTime = bestReplay.sessionData?.bestLap || null;
+
+        // Create ghost car mesh
+        const carMesh = this.game.cars.getCarMesh();
+        if (carMesh) {
+            const ghostMesh = carMesh.clone(true);
+            ghostMesh.traverse(child => {
+                if (child.isMesh) {
+                    child.material = child.material.clone();
+                    child.material.transparent = true;
+                    child.material.opacity = 0.35;
+                    child.material.color.setHex(0x00ffff);
+                    child.material.emissive = new THREE.Color(0x0088ff);
+                    child.material.emissiveIntensity = 0.4;
+                }
+            });
+            ghostMesh.visible = true;
+            ghostMesh.name = 'ghost_tandem_car';
+            this.game.scene.add(ghostMesh);
+            state.ghostCar = ghostMesh;
+        }
+
+        state.ghostIndex = 0;
+        state.isActive = true;
+        state.syncScore = 0;
+        state.proximityScore = 0;
+        state.angleScore = 0;
+        state.lineScore = 0;
+        state.totalScore = 0;
+        state.currentLapTime = 0;
+
+        this.game.ui.showDriftMessage('GHOST TANDEM - Chase your best run!', 0, 'info');
+        this.game.ui.showDriftMessage('Stay close, match angle, hit the line', 3000, 'info');
+    }
+
+    onExit(state) {
+        // Clean up ghost car
+        if (state.ghostCar) {
+            this.game.scene.remove(state.ghostCar);
+            state.ghostCar.traverse(child => {
+                if (child.isMesh) {
+                    child.geometry?.dispose();
+                    child.material?.dispose();
+                }
+            });
+            state.ghostCar = null;
+        }
+        state.ghostFrames = [];
+        state.isActive = false;
+    }
+
+    update(delta, state) {
+        if (!state.isActive || !state.ghostCar || state.ghostFrames.length === 0) {
+            return;
+        }
+
+        const vehicle = this.game.physics.getVehicle();
+        if (!vehicle || !vehicle.position) {
+            return;
+        }
+
+        // Update ghost position from replay frames
+        state.ghostIndex += delta * 60; // 60 fps base
+        
+        if (state.ghostIndex >= state.ghostFrames.length - 1) {
+            // Loop the ghost
+            state.ghostIndex = 0;
+        }
+
+        const frameIndex = Math.floor(state.ghostIndex);
+        const nextIndex = Math.min(frameIndex + 1, state.ghostFrames.length - 1);
+        const t = state.ghostIndex - frameIndex;
+
+        const frame = state.ghostFrames[frameIndex];
+        const nextFrame = state.ghostFrames[nextIndex];
+
+        if (frame && nextFrame) {
+            // Interpolate ghost position
+            const pos = new THREE.Vector3()
+                .fromArray(frame.pos)
+                .lerp(new THREE.Vector3().fromArray(nextFrame.pos), t);
+            
+            const rot = new THREE.Quaternion()
+                .fromArray(frame.rot)
+                .slerp(new THREE.Quaternion().fromArray(nextFrame.rot), t);
+
+            state.ghostCar.position.copy(pos);
+            state.ghostCar.quaternion.copy(rot);
+            state.ghostSpeed = frame.speed || 0;
+        }
+
+        // Calculate scores
+        this.calculateTandemScores(vehicle, state);
+    }
+
+    calculateTandemScores(vehicle, state) {
+        if (!state.ghostCar || !vehicle.position) return;
+
+        const pos = vehicle.position;
+        const ghostPos = state.ghostCar.position;
+        
+        // Proximity (closer = better, ideal 2-4m)
+        const dist = pos.distanceTo(ghostPos);
+        state.proximity = dist;
+        
+        let proximityScore = 0;
+        if (dist <= 5) {
+            proximityScore = Math.max(0, 100 - Math.abs(dist - 3) * 25); // Ideal ~3m
+        }
+        state.proximityScore = proximityScore;
+
+        // Angle matching
+        const playerAngle = Math.abs(vehicle.getDriftAngle?.() || 0);
+        // Get ghost angle from frame (approximate from velocity)
+        const ghostFrame = state.ghostFrames[Math.floor(state.ghostIndex)];
+        const ghostAngle = ghostFrame?.driftAngle || 0;
+        
+        state.angleDiff = Math.abs(playerAngle - ghostAngle);
+        const angleDiffDeg = THREE.MathUtils.radToDeg(state.angleDiff);
+        const angleScore = Math.max(0, 100 - angleDiffDeg * 4); // ±25° = 0
+        state.angleScore = angleScore;
+
+        // Line score - distance from ghost racing line
+        const lineDist = pos.distanceTo(ghostPos);
+        const lineScore = Math.max(0, 100 - lineDist * 8);
+        state.lineScore = lineScore;
+
+        // Speed matching
+        const playerSpeed = vehicle.getSpeedKmh?.() || 0;
+        const speedDiff = Math.abs(playerSpeed - state.ghostSpeed);
+        const speedScore = Math.max(0, 100 - speedDiff * 2);
+
+        // Combined score
+        state.totalScore = Math.round(
+            proximityScore * 0.30 +
+            angleScore * 0.30 +
+            lineScore * 0.20 +
+            speedScore * 0.20
+        );
+
+        // Update best score
+        if (state.totalScore > state.bestScore) {
+            state.bestScore = state.totalScore;
+        }
+
+        // Lap timing
+        state.currentLapTime += 1/60; // Approximate
     }
 }
 

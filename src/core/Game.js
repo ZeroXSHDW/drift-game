@@ -1272,9 +1272,9 @@ export class Game {
             Math.abs(vehicle.wheels?.rr?.slipRatio || 0)
         );
         if (
-            (vehicle.isDrifting && speedKmhNow > 18) ||
+            (vehicle?.isDrifting && speedKmhNow > 18) ||
             (driftDeg > 10 && speedKmhNow > 22) ||
-            (rearSpinSlip > 0.35 && vehicle.throttle > 0.45)
+            (rearSpinSlip > 0.35 && (vehicle.throttle || 0) > 0.45)
         ) {
             rearWheels.forEach(key => {
                 const wheel = vehicle.wheels[key];
@@ -1401,7 +1401,7 @@ export class Game {
         });
 
         // Exhaust particles - continuous streams with RPM variation
-        if (vehicle.throttle > 0.3) {
+        if (vehicle && vehicle.throttle > 0.3) {
             const exhaustPos = new THREE.Vector3(
                 vehicle.position.x + (Math.random() - 0.5) * 0.4,
                 0.25,
@@ -1409,14 +1409,14 @@ export class Game {
             );
             const exhaustVel = new THREE.Vector3(
                 (Math.random() - 0.5) * 0.4,
-                0.8 + vehicle.engineRPM / 8000, // Higher speed at higher RPM
-                -vehicle.velocity.z * 0.4 + 2.5
+                0.8 + (vehicle.engineRPM || 0) / 8000, // Higher speed at higher RPM
+                -(vehicle.velocity?.z || 0) * 0.4 + 2.5
             );
             this.particles.spawnExhaust(
                 exhaustPos,
                 exhaustVel,
                 vehicle.throttle,
-                vehicle.engineRPM,
+                vehicle.engineRPM || 0,
                 vehicle.specs?.hasTurbo || false
             );
         }

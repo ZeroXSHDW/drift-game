@@ -1,5 +1,7 @@
 // Track Manager - Handles tracks, cones, and track-specific logic
 import * as THREE from 'three';
+import { TrackMeshBuilder } from './TrackMeshBuilder.js';
+import { JapaneseCircuits, getCircuit } from './JapaneseCircuits.js';
 
 export class TrackManager {
     constructor() {
@@ -20,6 +22,10 @@ export class TrackManager {
         this.physics = physics;
 
         this.defineTracks();
+        
+        // Initialize Track Mesh Builder
+        this.trackMeshBuilder = new TrackMeshBuilder(scene, this.physics.trackSurfaceManager);
+        
         this.selectTrack(this.currentTrackId);
     }
 
@@ -39,6 +45,12 @@ export class TrackManager {
                 skyColor: 0x446688,
                 fogColor: 0x446688,
                 timeOfDay: 'day',
+                // Track surface evolution visualization data
+                surfaceVisualization: {
+                    resolution: 4.0,
+                    cells: new Map(),
+                    lastUpdate: 0,
+                },
             },
             drift_course_2: {
                 id: 'drift_course_2',
@@ -220,6 +232,226 @@ export class TrackManager {
                 skyColor: 0x4a6a8a,
                 fogColor: 0x4a6a8a,
                 timeOfDay: 'dawn',
+            },
+            
+            // ==========================================
+            // REAL-WORLD DRIFT TRACKS (Japanese Classics)
+            // ==========================================
+            ebisu_minami: {
+                id: 'ebisu_minami',
+                name: 'Ebisu Circuit - Minami Course',
+                description: 'The spiritual home of drifting. Fast flowing layout with iconic first corner bank. Host of D1GP and Formula Drift Japan.',
+                difficulty: 'Medium',
+                bestTime: null,
+                layout: 'ebisu_minami',
+                cones: this.generateEbisuMinamiCones(),
+                boundaries: this.generateEbisuMinamiBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, 0),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0x4a7a9a,
+                fogColor: 0x4a7a9a,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Fukushima',
+                realWorld: true,
+            },
+            ebisu_kita: {
+                id: 'ebisu_kita',
+                name: 'Ebisu Circuit - Kita Course',
+                description: 'Technical north course. Tight hairpins, elevation changes, and the famous "Long Corner". True touge feel.',
+                difficulty: 'Hard',
+                bestTime: null,
+                layout: 'ebisu_kita',
+                cones: this.generateEbisuKitaCones(),
+                boundaries: this.generateEbisuKitaBoundaries(),
+                startPosition: new THREE.Vector3(-20, 1, 20),
+                startRotation: new THREE.Euler(0, Math.PI / 6, 0),
+                skyColor: 0x4a7a9a,
+                fogColor: 0x4a7a9a,
+                timeOfDay: 'dawn',
+                country: 'Japan',
+                region: 'Fukushima',
+                realWorld: true,
+            },
+            ebisu_higashi: {
+                id: 'ebisu_higashi',
+                name: 'Ebisu Circuit - Higashi Course',
+                description: 'East course - high speed sweepers and the legendary "Banked Oval" section. Pure momentum drifting.',
+                difficulty: 'Medium',
+                bestTime: null,
+                layout: 'ebisu_higashi',
+                cones: this.generateEbisuHigashiCones(),
+                boundaries: this.generateEbisuHigashiBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, -30),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0x4a7a9a,
+                fogColor: 0x4a7a9a,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Fukushima',
+                realWorld: true,
+            },
+            ebisu_drift_land: {
+                id: 'ebisu_drift_land',
+                name: 'Ebisu Circuit - Drift Land',
+                description: 'The practice playground. Figure-8, skid pad, and transition zones. Perfect for learning.',
+                difficulty: 'Practice',
+                bestTime: null,
+                layout: 'ebisu_drift_land',
+                cones: this.generateEbisuDriftLandCones(),
+                boundaries: this.generateEbisuDriftLandBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, 0),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0x4a7a9a,
+                fogColor: 0x4a7a9a,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Fukushima',
+                realWorld: true,
+            },
+            tsukuba: {
+                id: 'tsukuba',
+                name: 'Tsukuba Circuit - Drift Layout',
+                description: 'World famous circuit. The drift layout uses the infield sections. High speed entry into tight hairpins.',
+                difficulty: 'Hard',
+                bestTime: null,
+                layout: 'tsukuba',
+                cones: this.generateTsukubaCones(),
+                boundaries: this.generateTsukubaBoundaries(),
+                startPosition: new THREE.Vector3(-50, 1, -50),
+                startRotation: new THREE.Euler(0, Math.PI / 4, 0),
+                skyColor: 0x5a8acc,
+                fogColor: 0x5a8acc,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Ibaraki',
+                realWorld: true,
+            },
+            meihan: {
+                id: 'meihan',
+                name: 'Meihan Sportsland',
+                description: 'Kansai drift mecca. Fast flowing corners with elevation. The "S-Curve" and "Final Corner" are legendary.',
+                difficulty: 'Medium',
+                bestTime: null,
+                layout: 'meihan',
+                cones: this.generateMeihanCones(),
+                boundaries: this.generateMeihanBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, 0),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0x5a9acc,
+                fogColor: 0x5a9acc,
+                timeOfDay: 'sunset',
+                country: 'Japan',
+                region: 'Nara',
+                realWorld: true,
+            },
+            autopolis: {
+                id: 'autopolis',
+                name: 'Autopolis - Drift Course',
+                description: 'International circuit with massive elevation change. The drift course uses the infield technical section.',
+                difficulty: 'Expert',
+                bestTime: null,
+                layout: 'autopolis',
+                cones: this.generateAutopolisCones(),
+                boundaries: this.generateAutopolisBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, 50),
+                startRotation: new THREE.Euler(0, Math.PI, 0),
+                skyColor: 0x6a8acc,
+                fogColor: 0x6a8acc,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Oita',
+                realWorld: true,
+            },
+            nikko: {
+                id: 'nikko',
+                name: 'Nikko Circuit',
+                description: 'Tochigi prefecture gem. Tight, technical, and unforgiving. Low speed but high skill ceiling.',
+                difficulty: 'Hard',
+                bestTime: null,
+                layout: 'nikko',
+                cones: this.generateNikkoCones(),
+                boundaries: this.generateNikkoBoundaries(),
+                startPosition: new THREE.Vector3(-30, 1, -30),
+                startRotation: new THREE.Euler(0, Math.PI / 3, 0),
+                skyColor: 0x5a8acc,
+                fogColor: 0x5a8acc,
+                timeOfDay: 'dawn',
+                country: 'Japan',
+                region: 'Tochigi',
+                realWorld: true,
+            },
+            sendai_hipland: {
+                id: 'sendai_hipland',
+                name: 'Sendai Hi-Land Raceway',
+                description: 'Northern Japan classic. Famous for the "Long Corner" and steep banking. High speed drift territory.',
+                difficulty: 'Medium',
+                bestTime: null,
+                layout: 'sendai_hipland',
+                cones: this.generateSendaiHiplandCones(),
+                boundaries: this.generateSendaiHiplandBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, -40),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0x5a8acc,
+                fogColor: 0x5a8acc,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Miyagi',
+                realWorld: true,
+            },
+            okayama: {
+                id: 'okayama',
+                name: 'Okayama International Circuit - Drift Layout',
+                description: 'Former F1 venue. The drift layout uses tight infield sections. Technical and fast transitions.',
+                difficulty: 'Hard',
+                bestTime: null,
+                layout: 'okayama',
+                cones: this.generateOkayamaCones(),
+                boundaries: this.generateOkayamaBoundaries(),
+                startPosition: new THREE.Vector3(40, 1, 40),
+                startRotation: new THREE.Euler(0, -Math.PI / 4, 0),
+                skyColor: 0x6a8acc,
+                fogColor: 0x6a8acc,
+                timeOfDay: 'sunset',
+                country: 'Japan',
+                region: 'Okayama',
+                realWorld: true,
+            },
+            fuji_speedway: {
+                id: 'fuji_speedway',
+                name: 'Fuji Speedway - Drift Course',
+                description: 'Iconic with Mt. Fuji backdrop. The drift course uses the stadium section. Long straight into tight complex.',
+                difficulty: 'Medium',
+                bestTime: null,
+                layout: 'fuji_speedway',
+                cones: this.generateFujiSpeedwayCones(),
+                boundaries: this.generateFujiSpeedwayBoundaries(),
+                startPosition: new THREE.Vector3(0, 1, 0),
+                startRotation: new THREE.Euler(0, 0, 0),
+                skyColor: 0x7a9acc,
+                fogColor: 0x7a9acc,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Shizuoka',
+                realWorld: true,
+            },
+            suzuka: {
+                id: 'suzuka',
+                name: 'Suzuka International - Drift Layout',
+                description: 'Figure-8 legend. The drift course uses the famous Spoon Curve and Degner sections. Ultimate challenge.',
+                difficulty: 'Expert',
+                bestTime: null,
+                layout: 'suzuka',
+                cones: this.generateSuzukaCones(),
+                boundaries: this.generateSuzukaBoundaries(),
+                startPosition: new THREE.Vector3(-60, 1, -60),
+                startRotation: new THREE.Euler(0, Math.PI / 4, 0),
+                skyColor: 0x6a8acc,
+                fogColor: 0x6a8acc,
+                timeOfDay: 'day',
+                country: 'Japan',
+                region: 'Mie',
+                realWorld: true,
             },
         };
 
@@ -548,6 +780,12 @@ export class TrackManager {
 
         // Cantilevered overhead motorsport circuit streetlamps along outer shoulder
         this.buildCircuitStreetlamps(group, sampled, halfW, style);
+
+        // Trackside details - grandstands, billboards, marshal posts, tire walls, scenery
+        this.buildTracksideDetails(group, sampled, halfW, style, trackId);
+
+        // Track surface evolution visualization
+        this.buildTrackSurfaceVisualization(group, trackId);
 
         return { curve, sampled, halfW, totalLength: distAcc, clippingZones };
     }
@@ -1069,6 +1307,816 @@ export class TrackManager {
 
             group.add(lamp);
         }
+    }
+
+    // ============================================================
+    // TRACKSIDE DETAILS - Grandstands, Billboards, Marshal Posts, Tire Walls, Scenery
+    // ============================================================
+    buildTracksideDetails(group, sampled, halfW, style, trackId) {
+        const n = sampled.length;
+        if (n < 24) return;
+
+        // Track-specific detail density
+        const detailDensity = this.getTrackDetailDensity(trackId);
+        
+        // Materials
+        const concreteMat = new THREE.MeshStandardMaterial({
+            color: 0x788294,
+            roughness: 0.85,
+            metalness: 0.05,
+        });
+        const metalMat = new THREE.MeshStandardMaterial({
+            color: 0x4a5568,
+            roughness: 0.45,
+            metalness: 0.8,
+        });
+        const grassMat = new THREE.MeshStandardMaterial({
+            color: 0x2d5a27,
+            roughness: 0.95,
+            metalness: 0.0,
+        });
+        const gravelMat = new THREE.MeshStandardMaterial({
+            color: 0x6b6459,
+            roughness: 0.9,
+            metalness: 0.05,
+        });
+        const sandMat = new THREE.MeshStandardMaterial({
+            color: 0xd4c4a8,
+            roughness: 0.95,
+            metalness: 0.0,
+        });
+        const tireWallRedMat = new THREE.MeshStandardMaterial({
+            color: 0xdc2626,
+            roughness: 0.75,
+        });
+        const tireWallWhiteMat = new THREE.MeshStandardMaterial({
+            color: 0xf1f5f9,
+            roughness: 0.75,
+        });
+        const tireWallGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.28, 12);
+        const armcoMat = new THREE.MeshStandardMaterial({
+            color: 0xb8c4d4,
+            metalness: 0.82,
+            roughness: 0.32,
+        });
+        const postGeo = new THREE.BoxGeometry(0.16, 0.9, 0.16);
+        const marshalsMat = new THREE.MeshStandardMaterial({
+            color: 0xff6b00,
+            emissive: 0xff4400,
+            emissiveIntensity: 1.5,
+            roughness: 0.3,
+        });
+        const fenceMat = new THREE.MeshStandardMaterial({
+            color: 0x2d3748,
+            metalness: 0.7,
+            roughness: 0.4,
+        });
+
+        // Grandstands at straights and hairpins
+        this.buildGrandstands(group, sampled, halfW, concreteMat, metalMat, detailDensity);
+
+        // Billboard advertising along straights
+        this.buildBillboards(group, sampled, halfW, metalMat, concreteMat, trackId, detailDensity);
+
+        // Marshal posts at key corners
+        this.buildMarshalPosts(group, sampled, halfW, marshalsMat, postGeo, detailDensity);
+
+        // Extended tire walls at high-speed corners
+        this.buildExtendedTireWalls(group, sampled, halfW, tireWallRedMat, tireWallWhiteMat, tireWallGeo, detailDensity);
+
+        // Armco barriers on outside of fast corners
+        this.buildExtendedArmco(group, sampled, halfW, armcoMat, postGeo, detailDensity);
+
+        // Perimeter fencing
+        this.buildPerimeterFence(group, sampled, halfW, fenceMat, postGeo, detailDensity);
+
+        // Track-specific scenery
+        this.buildTrackScenery(group, sampled, halfW, grassMat, gravelMat, sandMat, trackId, detailDensity);
+
+        // Start/finish area details
+        this.buildStartFinishDetails(group, sampled, halfW, concreteMat, metalMat, trackId);
+
+        // Lighting towers at key areas
+        this.buildLightingTowers(group, sampled, halfW, metalMat, trackId);
+    }
+
+    getTrackDetailDensity(trackId) {
+        const densities = {
+            'ebisu_minami': 1.2,      // High detail - famous track
+            'ebisu_kita': 1.0,
+            'ebisu_higashi': 1.3,     // High detail - high speed
+            'ebisu_drift_land': 1.4,  // Very high - drift facility
+            'tsukuba': 1.3,           // Famous circuit
+            'meihan': 1.1,
+            'autopolis': 1.4,         // Mountain circuit - lots of details
+            'nikko': 1.0,
+            'sendai_hiland': 1.2,     // Banked corners
+            'okayama': 1.3,           // Former F1
+            'fuji_speedway': 1.5,     // Major circuit - max detail
+            'suzuka': 1.5,            // F1 circuit - max detail
+        };
+        return densities[trackId] || 1.0;
+    }
+
+    buildGrandstands(group, sampled, halfW, concreteMat, metalMat, density) {
+        const n = sampled.length;
+        const standStep = Math.max(60, Math.floor(n / (8 * density)));
+        
+        for (let i = 20; i < n - 20; i += standStep) {
+            const curr = sampled[i];
+            const prev = sampled[(i - 10 + n) % n];
+            const next = sampled[(i + 10) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            
+            // Only build grandstands on straights (low curvature)
+            if (Math.abs(crossY) < 0.1) {
+                // Build on one side randomly
+                const side = Math.random() > 0.5 ? 1 : -1;
+                const distance = halfW + 8 + Math.random() * 10;
+                const basePos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                const yaw = Math.atan2(curr.tan.x, curr.tan.z);
+                
+                const stand = new THREE.Group();
+                stand.position.set(basePos.x, 0, basePos.z);
+                stand.rotation.y = yaw + Math.PI / 2;
+                
+                // Concrete base
+                const baseGeo = new THREE.BoxGeometry(25, 1.5, 12);
+                const base = new THREE.Mesh(baseGeo, concreteMat);
+                base.position.y = 0.75;
+                base.receiveShadow = true;
+                base.castShadow = true;
+                stand.add(base);
+                
+                // Seating tiers
+                for (let tier = 0; tier < 4; tier++) {
+                    const tierGeo = new THREE.BoxGeometry(24, 0.8, 2.5);
+                    const tierMesh = new THREE.Mesh(tierGeo, concreteMat);
+                    tierMesh.position.set(0, 1.5 + tier * 1.2, -3 + tier * 2.8);
+                    tierMesh.castShadow = true;
+                    stand.add(tierMesh);
+                    
+                    // Metal railing
+                    const railGeo = new THREE.BoxGeometry(24.5, 1.1, 0.08);
+                    const rail = new THREE.Mesh(railGeo, metalMat);
+                    rail.position.set(0, 2.0 + tier * 1.2, -4.3 + tier * 2.8);
+                    rail.castShadow = true;
+                    stand.add(rail);
+                }
+                
+                // Support columns
+                for (let col = -1; col <= 1; col++) {
+                    const colGeo = new THREE.CylinderGeometry(0.5, 0.5, 3.5, 8);
+                    const colMesh = new THREE.Mesh(colGeo, concreteMat);
+                    colMesh.position.set(col * 11, 1.75, 4.5);
+                    colMesh.castShadow = true;
+                    stand.add(colMesh);
+                }
+                
+                // Roof
+                const roofGeo = new THREE.BoxGeometry(26, 0.5, 14);
+                const roof = new THREE.Mesh(roofGeo, metalMat);
+                roof.position.set(0, 6.2, 0.5);
+                roof.castShadow = true;
+                stand.add(roof);
+                
+                group.add(stand);
+            }
+        }
+    }
+
+    buildBillboards(group, sampled, halfW, metalMat, concreteMat, trackId, density) {
+        const n = sampled.length;
+        const billboardStep = Math.max(80, Math.floor(n / (6 * density)));
+        
+        // Track-specific sponsor textures
+        const sponsors = this.getTrackSponsors(trackId);
+        
+        for (let i = 30; i < n - 30; i += billboardStep) {
+            const curr = sampled[i];
+            const prev = sampled[(i - 15 + n) % n];
+            const next = sampled[(i + 15) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            
+            // Only on straights
+            if (Math.abs(crossY) < 0.12) {
+                const side = Math.random() > 0.5 ? 1 : -1;
+                const distance = halfW + 12 + Math.random() * 8;
+                const basePos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                const yaw = Math.atan2(curr.tan.x, curr.tan.z);
+                
+                const billboard = new THREE.Group();
+                billboard.position.set(basePos.x, 0, basePos.z);
+                billboard.rotation.y = yaw + Math.PI / 2 * side;
+                
+                // Support structure
+                const poleGeo = new THREE.CylinderGeometry(0.4, 0.5, 8, 8);
+                const pole = new THREE.Mesh(poleGeo, metalMat);
+                pole.position.y = 4;
+                pole.castShadow = true;
+                billboard.add(pole);
+                
+                // Cross beam
+                const beamGeo = new THREE.BoxGeometry(0.4, 0.6, 14);
+                const beam = new THREE.Mesh(beamGeo, metalMat);
+                beam.position.y = 8.3;
+                beam.castShadow = true;
+                billboard.add(beam);
+                
+                // Billboard face
+                const faceCanvas = document.createElement('canvas');
+                faceCanvas.width = 1024;
+                faceCanvas.height = 512;
+                const ctx = faceCanvas.getContext('2d');
+                
+                const sponsor = sponsors[Math.floor(Math.random() * sponsors.length)];
+                ctx.fillStyle = '#0a0f1a';
+                ctx.fillRect(0, 0, 1024, 512);
+                ctx.strokeStyle = sponsor.color || '#00e5ff';
+                ctx.lineWidth = 8;
+                ctx.strokeRect(20, 20, 984, 472);
+                
+                ctx.fillStyle = sponsor.color || '#00e5ff';
+                ctx.font = 'bold 72px system-ui, -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(sponsor.name, 512, 256);
+                
+                if (sponsor.subtext) {
+                    ctx.font = '36px system-ui, -apple-system, sans-serif';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillText(sponsor.subtext, 512, 320);
+                }
+                
+                const faceTex = new THREE.CanvasTexture(faceCanvas);
+                const faceMat = new THREE.MeshStandardMaterial({
+                    map: faceTex,
+                    roughness: 0.3,
+                    metalness: 0.1,
+                    emissive: new THREE.Color(sponsor.color || '#00e5ff'),
+                    emissiveIntensity: 0.2,
+                    emissiveMap: faceTex,
+                });
+                
+                const faceGeo = new THREE.PlaneGeometry(12, 6);
+                const face = new THREE.Mesh(faceGeo, faceMat);
+                face.position.y = 6.5;
+                face.castShadow = true;
+                billboard.add(face);
+                
+                group.add(billboard);
+            }
+        }
+    }
+
+    getTrackSponsors(trackId) {
+        const baseSponsors = [
+            { name: 'APEX DRIFT', color: '#00e5ff', subtext: 'OFFICIAL PARTNER' },
+            { name: 'VOLK RACING', color: '#ffb300', subtext: 'FORGED WHEELS' },
+            { name: 'BREMBO', color: '#cc0000', subtext: 'BRAKING EXCELLENCE' },
+            { name: 'MOTUL', color: '#ff6600', subtext: 'RACING OIL' },
+            { name: 'HKS', color: '#0066cc', subtext: 'PERFORMANCE PARTS' },
+            { name: 'GREDDY', color: '#cc0000', subtext: 'TURBO SYSTEMS' },
+            { name: 'TEIN', color: '#00aa00', subtext: 'SUSPENSION' },
+            { name: 'BRIDE', color: '#ff0066', subtext: 'RACING SEATS' },
+            { name: 'CUSCO', color: '#0044cc', subtext: 'CHASSIS BRACING' },
+            { name: 'TOMEI', color: '#ff3300', subtext: 'ENGINE PARTS' },
+        ];
+        
+        const trackSpecific = {
+            'ebisu_minami': [
+                { name: 'EBI-SU CIRCUIT', color: '#00e5ff', subtext: 'MINAMI LAYOUT' },
+            ],
+            'ebisu_drift_land': [
+                { name: 'DRIFT LAND', color: '#ff6b00', subtext: 'PRACTICE FACILITY' },
+            ],
+            'tsukuba': [
+                { name: 'TSUKUBA CIRCUIT', color: '#ff0066', subtext: 'TIME ATTACK' },
+            ],
+            'fuji_speedway': [
+                { name: 'FUJI SPEEDWAY', color: '#cc0000', subtext: 'INTERNATIONAL CIRCUIT' },
+            ],
+            'suzuka': [
+                { name: 'SUZUKA CIRCUIT', color: '#0044cc', subtext: 'F1 JAPANESE GP' },
+            ],
+        };
+        
+        return [...baseSponsors, ...(trackSpecific[trackId] || [])];
+    }
+
+    buildMarshalPosts(group, sampled, halfW, marshalsMat, postGeo, density) {
+        const n = sampled.length;
+        const postStep = Math.max(40, Math.floor(n / (12 * density)));
+        
+        for (let i = 15; i < n - 15; i += postStep) {
+            const curr = sampled[i];
+            const prev = sampled[(i - 8 + n) % n];
+            const next = sampled[(i + 8) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            
+            // Place at corners with moderate to high curvature
+            if (Math.abs(crossY) > 0.18) {
+                const side = crossY > 0 ? 1 : -1;
+                const distance = halfW + 3.5;
+                const postPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                const yaw = Math.atan2(curr.tan.x, curr.tan.z);
+                
+                const post = new THREE.Group();
+                post.position.set(postPos.x, 0, postPos.z);
+                post.rotation.y = yaw;
+                
+                // Shelter
+                const shelterGeo = new THREE.BoxGeometry(1.8, 1.4, 1.2);
+                const shelter = new THREE.Mesh(shelterGeo, marshalsMat);
+                shelter.position.set(0, 1.7, 0);
+                shelter.castShadow = true;
+                post.add(shelter);
+                
+                // Flag pole
+                const poleGeo = new THREE.CylinderGeometry(0.03, 0.03, 4, 6);
+                const poleMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, metalness: 0.8, roughness: 0.2 });
+                const pole = new THREE.Mesh(poleGeo, poleMat);
+                pole.position.set(0.8, 3.4, 0);
+                post.add(pole);
+                
+                // Flag
+                const flagGeo = new THREE.PlaneGeometry(1.2, 0.8);
+                const flagMat = new THREE.MeshBasicMaterial({ color: 0xffcc00, side: THREE.DoubleSide });
+                const flag = new THREE.Mesh(flagGeo, flagMat);
+                flag.position.set(1.4, 4.5, 0);
+                flag.rotation.y = Math.PI / 2;
+                post.add(flag);
+                
+                group.add(post);
+            }
+        }
+    }
+
+    buildExtendedTireWalls(group, sampled, halfW, redMat, whiteMat, tireGeo, density) {
+        const n = sampled.length;
+        const wallStep = Math.max(20, Math.floor(n / (15 * density)));
+        
+        for (let i = 10; i < n - 10; i += wallStep) {
+            const curr = sampled[i];
+            const prev = sampled[(i - 5 + n) % n];
+            const next = sampled[(i + 5) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            
+            // High curvature corners
+            if (Math.abs(crossY) > 0.25) {
+                const side = crossY > 0 ? 1 : -1;
+                const distance = halfW + 2.5;
+                const basePos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                
+                // Build tire wall stack
+                for (let along = -2; along <= 2; along++) {
+                    const alongPos = basePos.clone().addScaledVector(curr.tan, along * 0.9);
+                    for (let tier = 0; tier < 4; tier++) {
+                        for (let row = 0; row < 3; row++) {
+                            const tire = new THREE.Mesh(
+                                tireGeo,
+                                (tier + row + along + 5) % 2 === 0 ? redMat : whiteMat
+                            );
+                            tire.position.set(
+                                alongPos.x + (row - 1) * 0.4,
+                                0.15 + tier * 0.29,
+                                alongPos.z
+                            );
+                            tire.castShadow = true;
+                            group.add(tire);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    buildExtendedArmco(group, sampled, halfW, railMat, postGeo, density) {
+        const n = sampled.length;
+        const step = Math.max(8, Math.floor(n / (25 * density)));
+        
+        for (let i = 0; i < n; i += step) {
+            const curr = sampled[i];
+            const next = sampled[(i + step) % n];
+            const prev = sampled[(i - step + n) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            
+            // Fast corners (high curvature + high speed sections)
+            if (Math.abs(crossY) > 0.18) {
+                const side = crossY > 0 ? -1 : 1; // Outside of corner
+                const distance = halfW + 3.2;
+                
+                const railPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                const nextPos = next.pt.clone().addScaledVector(next.right, side * distance);
+                const segLen = railPos.distanceTo(nextPos);
+                const mid = railPos.clone().lerp(nextPos, 0.5);
+                const yaw = Math.atan2(nextPos.x - railPos.x, nextPos.z - railPos.z);
+                
+                // Triple beam Armco
+                const beamGeo = new THREE.BoxGeometry(0.14, 0.21, segLen + 0.3);
+                
+                for (let h = 0; h < 3; h++) {
+                    const beam = new THREE.Mesh(beamGeo, railMat);
+                    beam.position.set(mid.x, 0.45 + h * 0.3, mid.z);
+                    beam.rotation.y = yaw;
+                    beam.castShadow = true;
+                    group.add(beam);
+                }
+                
+                // Posts
+                [railPos, mid, nextPos].forEach(p => {
+                    const post = new THREE.Mesh(postGeo, railMat);
+                    post.position.set(p.x, 0.45, p.z);
+                    post.rotation.y = yaw;
+                    post.castShadow = true;
+                    group.add(post);
+                });
+            }
+        }
+    }
+
+    buildPerimeterFence(group, sampled, halfW, fenceMat, postGeo, density) {
+        const n = sampled.length;
+        const step = Math.max(12, Math.floor(n / (30 * density)));
+        
+        for (let i = 0; i < n; i += step) {
+            const curr = sampled[i];
+            const next = sampled[(i + step) % n];
+            
+            // Both sides
+            [-1, 1].forEach(side => {
+                const distance = halfW + 15;
+                const railPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                const nextPos = next.pt.clone().addScaledVector(next.right, side * distance);
+                const segLen = railPos.distanceTo(nextPos);
+                const mid = railPos.clone().lerp(nextPos, 0.5);
+                const yaw = Math.atan2(nextPos.x - railPos.x, nextPos.z - railPos.z);
+                
+                // Chain link fence
+                const fenceGeo = new THREE.BoxGeometry(0.05, 2.2, segLen + 0.2);
+                const fence = new THREE.Mesh(fenceGeo, fenceMat);
+                fence.position.set(mid.x, 1.1, mid.z);
+                fence.rotation.y = yaw;
+                fence.castShadow = true;
+                group.add(fence);
+                
+                // Posts
+                [railPos, mid, nextPos].forEach(p => {
+                    const post = new THREE.Mesh(postGeo, fenceMat);
+                    post.position.set(p.x, 1.1, p.z);
+                    post.rotation.y = yaw;
+                    post.castShadow = true;
+                    group.add(post);
+                });
+            });
+        }
+    }
+
+    buildTrackScenery(group, sampled, halfW, grassMat, gravelMat, sandMat, trackId, density) {
+        const n = sampled.length;
+        
+        // Grass/sand/gravel traps at corner exits
+        const trapStep = Math.max(25, Math.floor(n / (12 * density)));
+        
+        for (let i = 10; i < n - 10; i += trapStep) {
+            const curr = sampled[i];
+            const prev = sampled[(i - 5 + n) % n];
+            const next = sampled[(i + 5) % n];
+            const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
+            
+            // Outside of corners
+            if (Math.abs(crossY) > 0.2) {
+                const side = crossY > 0 ? -1 : 1;
+                const distance = halfW + 4 + Math.random() * 6;
+                const trapPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                const yaw = Math.atan2(curr.tan.x, curr.tan.z);
+                
+                // Trap surface
+                const trapType = Math.random();
+                let trapMat;
+                if (trapType < 0.4) trapMat = gravelMat;
+                else if (trapType < 0.7) trapMat = grassMat;
+                else trapMat = sandMat;
+                
+                const trapGeo = new THREE.BoxGeometry(8, 0.1, 6);
+                const trap = new THREE.Mesh(trapGeo, trapMat);
+                trap.position.set(trapPos.x, 0.02, trapPos.z);
+                trap.rotation.y = yaw;
+                trap.receiveShadow = true;
+                group.add(trap);
+                
+                // Trap edge marker
+                const edgeGeo = new THREE.BoxGeometry(8, 0.15, 0.2);
+                const edgeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+                const edge = new THREE.Mesh(edgeGeo, edgeMat);
+                edge.position.set(trapPos.x, 0.08, trapPos.z + 3);
+                edge.rotation.y = yaw;
+                group.add(edge);
+            }
+        }
+        
+        // Scenery objects - trees, bushes, etc. (further out)
+        const sceneryStep = Math.max(50, Math.floor(n / (8 * density)));
+        
+        for (let i = 20; i < n - 20; i += sceneryStep) {
+            const curr = sampled[i];
+            
+            // Both sides
+            [-1, 1].forEach(side => {
+                if (Math.random() < 0.6 * density) {
+                    const distance = halfW + 18 + Math.random() * 12;
+                    const objPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+                    objPos.y = 0;
+                    
+                    // Tree
+                    const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 4, 6);
+                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.9 });
+                    const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+                    trunk.position.copy(objPos);
+                    trunk.position.y = 2;
+                    trunk.castShadow = true;
+                    group.add(trunk);
+                    
+                    // Canopy
+                    const canopyGeo = new THREE.SphereGeometry(2.5 + Math.random() * 1.5, 8, 6);
+                    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.95 });
+                    const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+                    canopy.position.copy(objPos);
+                    canopy.position.y = 5.5;
+                    canopy.castShadow = true;
+                    group.add(canopy);
+                }
+            });
+        }
+    }
+
+    buildStartFinishDetails(group, sampled, halfW, concreteMat, metalMat, trackId) {
+        if (!sampled || sampled.length < 10) return;
+        
+        const start = sampled[0];
+        const yaw = Math.atan2(start.tan.x, start.tan.z);
+        
+        // Pit building
+        const pitDistance = halfW + 20;
+        const pitPos = start.pt.clone().addScaledVector(start.right, -pitDistance);
+        
+        const pit = new THREE.Group();
+        pit.position.set(pitPos.x, 0, pitPos.z);
+        pit.rotation.y = yaw;
+        
+        // Main building
+        const buildingGeo = new THREE.BoxGeometry(40, 8, 15);
+        const building = new THREE.Mesh(buildingGeo, concreteMat);
+        building.position.set(0, 4, 0);
+        building.castShadow = true;
+        pit.add(building);
+        
+        // Garage doors
+        for (let i = -3; i <= 3; i++) {
+            const doorGeo = new THREE.PlaneGeometry(4, 4.5);
+            const doorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, metalness: 0.8, roughness: 0.2 });
+            const door = new THREE.Mesh(doorGeo, doorMat);
+            door.position.set(i * 5.5, 2.25, 7.55);
+            pit.add(door);
+        }
+        
+        // Timing tower
+        const towerGeo = new THREE.BoxGeometry(3, 15, 3);
+        const tower = new THREE.Mesh(towerGeo, metalMat);
+        tower.position.set(-18, 7.5, 10);
+        tower.castShadow = true;
+        pit.add(tower);
+        
+        // LED timing board
+        const boardCanvas = document.createElement('canvas');
+        boardCanvas.width = 512;
+        boardCanvas.height = 256;
+        const ctx = boardCanvas.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#00ff88';
+        ctx.font = 'bold 48px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('00:00.000', 256, 128);
+        ctx.font = '24px monospace';
+        ctx.fillText('BEST LAP', 256, 170);
+        
+        const boardTex = new THREE.CanvasTexture(boardCanvas);
+        const boardMat = new THREE.MeshStandardMaterial({
+            map: boardTex,
+            emissive: new THREE.Color(0x00ff88),
+            emissiveIntensity: 0.8,
+            emissiveMap: boardTex,
+        });
+        const boardGeo = new THREE.PlaneGeometry(4, 2);
+        const board = new THREE.Mesh(boardGeo, boardMat);
+        board.position.set(-18, 8, 11.55);
+        pit.add(board);
+        
+        group.add(pit);
+    }
+
+    buildLightingTowers(group, sampled, halfW, metalMat, trackId) {
+        const n = sampled.length;
+        const towerStep = Math.max(120, Math.floor(n / 4));
+        
+        for (let i = 20; i < n - 20; i += towerStep) {
+            const curr = sampled[i];
+            
+            // One tower per section, alternating sides
+            const side = (i / towerStep) % 2 === 0 ? 1 : -1;
+            const distance = halfW + 25;
+            const towerPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
+            
+            const tower = new THREE.Group();
+            tower.position.set(towerPos.x, 0, towerPos.z);
+            
+            // Four legs
+            for (let lx = -1; lx <= 1; lx += 2) {
+                for (let lz = -1; lz <= 1; lz += 2) {
+                    const legGeo = new THREE.CylinderGeometry(0.3, 0.4, 25, 6);
+                    const leg = new THREE.Mesh(legGeo, metalMat);
+                    leg.position.set(lx * 3, 12.5, lz * 3);
+                    leg.castShadow = true;
+                    tower.add(leg);
+                }
+            }
+            
+            // Cross bracing
+            for (let h = 5; h < 25; h += 5) {
+                const braceGeo = new THREE.BoxGeometry(6.5, 0.15, 0.15);
+                const brace = new THREE.Mesh(braceGeo, metalMat);
+                brace.position.set(0, h, 0);
+                tower.add(brace);
+                
+                const brace2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 6.5), metalMat);
+                brace2.position.set(0, h, 0);
+                tower.add(brace2);
+            }
+            
+            // Light array at top
+            const lightColors = [0xfff3d6, 0xffebcc, 0xffe0b3];
+            for (let lx = -1; lx <= 1; lx += 2) {
+                for (let lz = -1; lz <= 1; lz += 2) {
+                    const lightGeo = new THREE.BoxGeometry(0.6, 0.4, 0.8);
+                    const lightMat = new THREE.MeshStandardMaterial({
+                        color: lightColors[Math.floor(Math.random() * lightColors.length)],
+                        emissive: lightColors[Math.floor(Math.random() * lightColors.length)],
+                        emissiveIntensity: 4.0,
+                        roughness: 0.1,
+                    });
+                    const light = new THREE.Mesh(lightGeo, lightMat);
+                    light.position.set(lx * 4, 26, lz * 4);
+                    tower.add(light);
+                }
+            }
+            
+            group.add(tower);
+        }
+    }
+
+    // ============================================================
+    // TRACK SURFACE EVOLUTION VISUALIZATION - Rubber buildup, marbles, temperature
+    // ============================================================
+    buildTrackSurfaceVisualization(group, trackId) {
+        const track = this.tracks[trackId];
+        if (!track || !track.surfaceVisualization) return;
+        
+        const surface = track.surfaceVisualization;
+        const resolution = surface.resolution || 4.0; // meters per cell
+        const cells = surface.cells || new Map();
+        
+        // Materials for surface visualization
+        const rubberMat = new THREE.MeshStandardMaterial({
+            color: 0x1a1a1a,
+            roughness: 0.85,
+            metalness: 0.05,
+            transparent: true,
+            opacity: 0.6,
+        });
+        
+        const marbleMat = new THREE.MeshStandardMaterial({
+            color: 0x333333,
+            roughness: 0.95,
+            metalness: 0.02,
+            transparent: true,
+            opacity: 0.7,
+        });
+        
+        const hotSpotMat = new THREE.MeshStandardMaterial({
+            color: 0xff4400,
+            emissive: 0xff2200,
+            emissiveIntensity: 0.5,
+            transparent: true,
+            opacity: 0.4,
+        });
+        
+        const cellGeo = new THREE.PlaneGeometry(resolution, resolution);
+        
+        for (const [key, cell] of cells) {
+            const [gx, gz] = key.split(',').map(Number);
+            const x = gx * resolution;
+            const z = gz * resolution;
+            
+            // Skip if no data
+            if (!cell.rubber && !cell.marbles && cell.temp <= 25) continue;
+            
+            const cellGroup = new THREE.Group();
+            cellGroup.position.set(x, 0.02, z);
+            
+            // Rubber buildup layer (racing line darkening)
+            if (cell.rubber > 0) {
+                const rubberOpacity = THREE.MathUtils.clamp(cell.rubber * 0.8, 0, 0.7);
+                const rubberMesh = new THREE.Mesh(
+                    cellGeo,
+                    rubberMat.clone()
+                );
+                rubberMesh.material.opacity = rubberOpacity;
+                rubberMesh.material.transparent = true;
+                rubberMesh.rotation.x = -Math.PI / 2;
+                rubberMesh.position.y = 0;
+                cellGroup.add(rubberMesh);
+            }
+            
+            // Marbles layer (off-line slippery areas)
+            if (cell.marbles > 0) {
+                const marbleOpacity = THREE.MathUtils.clamp(cell.marbles * 0.9, 0, 0.8);
+                const marbleMesh = new THREE.Mesh(
+                    cellGeo,
+                    marbleMat.clone()
+                );
+                marbleMesh.material.opacity = marbleOpacity;
+                marbleMesh.material.transparent = true;
+                marbleMesh.rotation.x = -Math.PI / 2;
+                marbleMesh.position.y = 0.005;
+                cellGroup.add(marbleMesh);
+            }
+            
+            // Hot spot indicator (tire temp zones)
+            if (cell.temp > 40) {
+                const heatIntensity = THREE.MathUtils.clamp((cell.temp - 25) / 100, 0, 1);
+                const hotMesh = new THREE.Mesh(
+                    cellGeo,
+                    hotSpotMat.clone()
+                );
+                hotMesh.material.emissiveIntensity = heatIntensity * 0.5;
+                hotMesh.material.opacity = heatIntensity * 0.3;
+                hotMesh.material.transparent = true;
+                hotMesh.rotation.x = -Math.PI / 2;
+                hotMesh.position.y = 0.01;
+                cellGroup.add(hotMesh);
+            }
+            
+            group.add(cellGroup);
+        }
+    }
+
+    // Update surface visualization from physics track surface data
+    // Called each frame from main game loop
+    updateSurfaceVisualizationFromPhysics(delta) {
+        if (!this.currentTrack || !this.currentTrack.surfaceVisualization) return;
+        if (!this.physics || !this.physics.trackSurface) return;
+        
+        const trackSurface = this.physics.trackSurface;
+        const gripMap = trackSurface.gripMap;
+        if (!gripMap || gripMap.size === 0) return;
+        
+        const cells = this.currentTrack.surfaceVisualization.cells;
+        const resolution = this.currentTrack.surfaceVisualization.resolution;
+        
+        // Update cells from physics gripMap
+        for (const [key, cell] of gripMap) {
+            const [gx, gz] = key.split(',').map(Number);
+            const visualKey = `${gx},${gz}`;
+            
+            let visualCell = cells.get(visualKey);
+            if (!visualCell) {
+                visualCell = {
+                    rubber: 0,
+                    marbles: 0,
+                    temp: trackSurface.ambientTemp || 25,
+                };
+                cells.set(visualKey, visualCell);
+            }
+            
+            // Smooth interpolation to visual cell
+            visualCell.rubber = THREE.MathUtils.lerp(visualCell.rubber, cell.rubber || 0, delta * 2);
+            visualCell.marbles = THREE.MathUtils.lerp(visualCell.marbles, cell.marbles || 0, delta * 2);
+            visualCell.temp = THREE.MathUtils.lerp(visualCell.temp, cell.temp || (trackSurface.ambientTemp || 25), delta * 1);
+        }
+        
+        // Also add global surface temp
+        if (trackSurface.surfaceTemp > 25) {
+            // Add some ambient heat to nearby cells
+            const ambientTemp = trackSurface.surfaceTemp;
+            for (const [key, cell] of cells) {
+                if (cell.temp < ambientTemp) {
+                    cell.temp = THREE.MathUtils.lerp(cell.temp, ambientTemp, delta * 0.5);
+                }
+            }
+        }
+        
+        this.currentTrack.surfaceVisualization.lastUpdate = Date.now();
     }
 
     isNearRoad(x, z, sampled, minDist) {
@@ -2781,6 +3829,964 @@ export class TrackManager {
         return boundaries;
     }
 
+    // ==========================================
+    // REAL-WORLD TRACK CONE GENERATION
+    // ==========================================
+
+    generateEbisuMinamiCones() {
+        const cones = [];
+        // Ebisu Minami - flowing fast layout with banked first corner
+        const corners = [
+            // First corner - famous banked entry
+            { center: new THREE.Vector3(0, 0, 60), radius: 35, banking: 8, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.2, apexOffset: Math.PI * 0.1 },
+            // Second corner - tight right
+            { center: new THREE.Vector3(55, 0, 10), radius: 18, banking: 2, angleStart: Math.PI * 0.4, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.85 },
+            // Third - fast left sweeper
+            { center: new THREE.Vector3(50, 0, -40), radius: 30, banking: 4, angleStart: Math.PI * 1.1, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.3 },
+            // Fourth - hairpin right
+            { center: new THREE.Vector3(-10, 0, -55), radius: 15, banking: 0, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.35 },
+            // Fifth - long left onto straight
+            { center: new THREE.Vector3(-55, 0, -20), radius: 28, banking: 3, angleStart: -Math.PI * 1.0, angleEnd: -Math.PI * 0.1, apexOffset: -Math.PI * 0.55 },
+            // Final - banked right onto start/finish
+            { center: new THREE.Vector3(-40, 0, 35), radius: 32, banking: 6, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 0.6, apexOffset: Math.PI * 0.2 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(8, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 400 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 0 ? 'banked_entry' : ci === 3 ? 'hairpin' : 'standard',
+                    id: `ebisu_minami_${ci}_${i}`,
+                });
+            }
+        });
+
+        // Clipping points for scoring
+        const clippingPoints = [
+            { pos: new THREE.Vector3(30, 0, 55), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(55, 0, 30), type: 'inside', zone: 'corner_2_apex' },
+            { pos: new THREE.Vector3(65, 0, -10), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(20, 0, -50), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(-30, 0, -45), type: 'outside', zone: 'corner_5_entry' },
+            { pos: new THREE.Vector3(-55, 0, 15), type: 'inside', zone: 'corner_6_apex' },
+        ];
+
+        clippingPoints.forEach((cp, i) => {
+            cones.push({
+                position: cp.pos,
+                type: 'clipping',
+                points: 500,
+                driftZone: true,
+                clippingType: cp.type,
+                clippingZone: cp.zone,
+                id: `ebisu_minami_clip_${i}`,
+            });
+        });
+
+        return cones;
+    }
+
+    generateEbisuMinamiBoundaries() {
+        const boundaries = [];
+        // Flowing oval-ish shape
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 75 + Math.sin(t * 4) * 8;
+            const innerR = 20 + Math.sin(t * 4) * 5;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateEbisuKitaCones() {
+        const cones = [];
+        // Ebisu Kita - technical, tight, elevation
+        const corners = [
+            { center: new THREE.Vector3(-30, 2, 40), radius: 16, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(10, 3, 45), radius: 12, banking: 2, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
+            { center: new THREE.Vector3(45, 1, 20), radius: 14, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.3 },
+            { center: new THREE.Vector3(50, 0, -25), radius: 18, banking: 2, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(30, -2, -50), radius: 15, banking: 0, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 0.6 },
+            { center: new THREE.Vector3(-10, -1, -55), radius: 12, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.3 },
+            { center: new THREE.Vector3(-40, 0, -30), radius: 16, banking: 1, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-50, 1, 10), radius: 14, banking: 2, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking + corner.center.y,
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 350 : 120,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    elevation: corner.center.y,
+                    id: `ebisu_kita_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateEbisuKitaBoundaries() {
+        const boundaries = [];
+        // Tight, irregular shape
+        for (let i = 0; i < 40; i++) {
+            const t = (i / 40) * Math.PI * 2;
+            const outerR = 65 + Math.sin(t * 3) * 12;
+            const innerR = 18 + Math.sin(t * 3) * 4;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateEbisuHigashiCones() {
+        const cones = [];
+        // Ebisu Higashi - high speed sweepers + banked oval section
+        const corners = [
+            { center: new THREE.Vector3(0, 0, 70), radius: 45, banking: 5, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.3, apexOffset: Math.PI * 0.0 },
+            { center: new THREE.Vector3(65, 0, 15), radius: 25, banking: 3, angleStart: Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.9 },
+            { center: new THREE.Vector3(55, 0, -45), radius: 22, banking: 1, angleStart: Math.PI * 1.1, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-10, 0, -65), radius: 40, banking: 8, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // Banked oval section
+            { center: new THREE.Vector3(-65, 0, -10), radius: 28, banking: 4, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.3 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(8, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 380 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 3 ? 'banked_oval' : 'standard',
+                    id: `ebisu_higashi_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateEbisuHigashiBoundaries() {
+        const boundaries = [];
+        // Large oval with infield
+        for (let i = 0; i < 56; i++) {
+            const t = (i / 56) * Math.PI * 2;
+            const outerR = 90 + Math.sin(t * 2) * 15;
+            const innerR = 25;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateEbisuDriftLandCones() {
+        const cones = [];
+        // Drift Land - practice facility: figure-8, skid pad, transitions
+        const sections = [
+            { type: 'figure8_left', center: new THREE.Vector3(-30, 0, 0), radius: 20 },
+            { type: 'figure8_right', center: new THREE.Vector3(30, 0, 0), radius: 20 },
+            { type: 'skid_pad', center: new THREE.Vector3(0, 0, -40), radius: 18 },
+            { type: 'transition_zone', center: new THREE.Vector3(0, 0, 30), radius: 25 },
+        ];
+
+        sections.forEach((section, si) => {
+            const count = section.type === 'skid_pad' ? 24 : 16;
+            for (let i = 0; i < count; i++) {
+                const t = i / count;
+                const angle = t * Math.PI * 2;
+                const radius = section.radius + (section.type === 'transition_zone' ? Math.sin(t * Math.PI * 4) * 5 : 0);
+                cones.push({
+                    position: new THREE.Vector3(
+                        section.center.x + Math.cos(angle) * radius,
+                        0,
+                        section.center.z + Math.sin(angle) * radius
+                    ),
+                    type: section.type === 'skid_pad' ? 'practice' : 'standard',
+                    points: 80,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    sectionType: section.type,
+                    id: `ebisu_driftland_${si}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateEbisuDriftLandBoundaries() {
+        const boundaries = [];
+        // Large rectangular practice area
+        for (let i = 0; i < 40; i++) {
+            const t = (i / 40) * Math.PI * 2;
+            const outerR = 70;
+            const innerR = 10;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Tsukuba Circuit - Drift Layout (infield technical section)
+    generateTsukubaCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(-40, 0, 40), radius: 18, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 }, // Turn 1
+            { center: new THREE.Vector3(20, 0, 55), radius: 15, banking: 1, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 }, // Turn 2
+            { center: new THREE.Vector3(55, 0, 20), radius: 14, banking: 0, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 }, // Turn 3 (Dunlop)
+            { center: new THREE.Vector3(50, 0, -30), radius: 16, banking: 1, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 }, // Turn 4
+            { center: new THREE.Vector3(10, 0, -50), radius: 12, banking: 0, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.6, apexOffset: Math.PI * 0.6 }, // Hairpin
+            { center: new THREE.Vector3(-35, 0, -40), radius: 18, banking: 2, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.4 }, // Final corner
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 400 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 4 ? 'hairpin' : 'standard',
+                    id: `tsukuba_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateTsukubaBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 70 + Math.sin(t * 4) * 10;
+            const innerR = 20 + Math.sin(t * 4) * 3;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Meihan Sportsland
+    generateMeihanCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(-20, 0, 50), radius: 22, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(35, 0, 55), radius: 20, banking: 2, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
+            { center: new THREE.Vector3(60, 0, 10), radius: 18, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.3 },
+            { center: new THREE.Vector3(55, 0, -40), radius: 16, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(15, 0, -55), radius: 25, banking: 4, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // S-Curve entry
+            { center: new THREE.Vector3(-30, 0, -50), radius: 14, banking: 0, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.4 },
+            { center: new THREE.Vector3(-55, 0, -10), radius: 20, banking: 2, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-50, 0, 30), radius: 18, banking: 3, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 350 : 140,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 4 ? 's_curve' : 'standard',
+                    id: `meihan_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateMeihanBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 75 + Math.sin(t * 3) * 12;
+            const innerR = 22;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Autopolis - Drift Course
+    generateAutopolisCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(-30, 5, 50), radius: 20, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
+            { center: new THREE.Vector3(25, 4, 60), radius: 16, banking: 1, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 },
+            { center: new THREE.Vector3(55, 2, 25), radius: 18, banking: 1, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
+            { center: new THREE.Vector3(50, 0, -20), radius: 14, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(10, -2, -50), radius: 22, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 0.5 }, // Elevation drop hairpin
+            { center: new THREE.Vector3(-40, 0, -45), radius: 16, banking: 1, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-60, 2, -10), radius: 25, banking: 4, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.5 }, // High speed sweeper
+            { center: new THREE.Vector3(-50, 3, 35), radius: 18, banking: 2, angleStart: -Math.PI * 1.3, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.5 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.center.y + corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 400 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    elevation: corner.center.y,
+                    trackFeature: ci === 4 ? 'elevation_hairpin' : ci === 6 ? 'high_speed_sweeper' : 'standard',
+                    id: `autopolis_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateAutopolisBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 80 + Math.sin(t * 4) * 15;
+            const innerR = 25;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Nikko Circuit
+    generateNikkoCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(-25, 0, 35), radius: 14, banking: 1, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
+            { center: new THREE.Vector3(20, 0, 45), radius: 12, banking: 0, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 },
+            { center: new THREE.Vector3(45, 0, 15), radius: 13, banking: 1, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
+            { center: new THREE.Vector3(40, 0, -30), radius: 11, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(5, 0, -45), radius: 18, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 0.5 }, // Tight hairpin
+            { center: new THREE.Vector3(-35, 0, -40), radius: 12, banking: 0, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-45, 0, -10), radius: 14, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-40, 0, 25), radius: 12, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 350 : 130,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 4 ? 'tight_hairpin' : 'standard',
+                    id: `nikko_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateNikkoBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 40; i++) {
+            const t = (i / 40) * Math.PI * 2;
+            const outerR = 55 + Math.sin(t * 3) * 8;
+            const innerR = 15 + Math.sin(t * 3) * 3;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Sendai Hi-Land Raceway
+    generateSendaiHiplandCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(0, 0, 55), radius: 38, banking: 6, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.3, apexOffset: Math.PI * 0.0 }, // Banked first corner
+            { center: new THREE.Vector3(50, 0, 10), radius: 22, banking: 3, angleStart: Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.9 },
+            { center: new THREE.Vector3(45, 0, -40), radius: 20, banking: 1, angleStart: Math.PI * 1.1, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.3 },
+            { center: new THREE.Vector3(-10, 0, -60), radius: 35, banking: 5, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // Long Corner
+            { center: new THREE.Vector3(-55, 0, -15), radius: 25, banking: 4, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.3 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(8, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 400 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 3 ? 'long_corner' : 'standard',
+                    id: `sendai_hipland_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateSendaiHiplandBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 80 + Math.sin(t * 2) * 12;
+            const innerR = 20;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Okayama International Circuit
+    generateOkayamaCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(30, 0, 45), radius: 20, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
+            { center: new THREE.Vector3(60, 0, 20), radius: 18, banking: 1, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 },
+            { center: new THREE.Vector3(55, 0, -25), radius: 16, banking: 1, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
+            { center: new THREE.Vector3(20, 0, -50), radius: 14, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(-25, 0, -55), radius: 22, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.4 }, // Tight complex
+            { center: new THREE.Vector3(-55, 0, -20), radius: 16, banking: 1, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-50, 0, 30), radius: 18, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
+            { center: new THREE.Vector3(-20, 0, 50), radius: 15, banking: 1, angleStart: -Math.PI * 1.4, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.6 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 350 : 140,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 4 ? 'tight_complex' : 'standard',
+                    id: `okayama_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateOkayamaBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 70 + Math.sin(t * 4) * 10;
+            const innerR = 20 + Math.sin(t * 4) * 3;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Fuji Speedway - Drift Course
+    generateFujiSpeedwayCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(-20, 0, 50), radius: 25, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(40, 0, 55), radius: 22, banking: 2, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
+            { center: new THREE.Vector3(65, 0, 15), radius: 20, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.3 },
+            { center: new THREE.Vector3(60, 0, -35), radius: 18, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(25, 0, -60), radius: 30, banking: 4, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // Stadium section - tight and technical
+            { center: new THREE.Vector3(-30, 0, -55), radius: 16, banking: 0, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.4 },
+            { center: new THREE.Vector3(-55, 0, -15), radius: 22, banking: 2, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-50, 0, 35), radius: 20, banking: 3, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 400 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 4 ? 'stadium_section' : 'standard',
+                    id: `fuji_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateFujiSpeedwayBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 75 + Math.sin(t * 3) * 12;
+            const innerR = 22;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // Suzuka International - Drift Layout
+    generateSuzukaCones() {
+        const cones = [];
+        const corners = [
+            { center: new THREE.Vector3(-55, 0, -55), radius: 25, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 }, // Turn 1-2 complex
+            { center: new THREE.Vector3(-10, 0, -65), radius: 18, banking: 1, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
+            { center: new THREE.Vector3(35, 0, -60), radius: 16, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
+            { center: new THREE.Vector3(60, 0, -20), radius: 14, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(55, 0, 30), radius: 12, banking: 0, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 }, // Spoon Curve entry
+            { center: new THREE.Vector3(30, 0, 55), radius: 30, banking: 5, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.5 }, // Spoon Curve - double apex
+            { center: new THREE.Vector3(-15, 0, 60), radius: 16, banking: 1, angleStart: Math.PI * 1.0, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.4 }, // 130R
+            { center: new THREE.Vector3(-50, 0, 35), radius: 14, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 }, // Final chicane
+        ];
+
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(6, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        corner.banking * (1 - Math.abs(t - 0.5) * 2),
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 450 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: ci === 0 ? 'turn12_complex' : ci === 5 ? 'spoon_curve' : ci === 6 ? '130r' : 'standard',
+                    id: `suzuka_${ci}_${i}`,
+                });
+            }
+        });
+
+        return cones;
+    }
+
+    generateSuzukaBoundaries() {
+        const boundaries = [];
+        // Figure-8 shape
+        for (let i = 0; i < 56; i++) {
+            const t = (i / 56) * Math.PI * 2;
+            const outerR = 85 + Math.sin(t * 2) * 20;
+            const innerR = 20;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    // ==========================================
+    // ADDITIONAL JAPANESE CIRCUIT CONE/Boundary GENERATION
+    // ==========================================
+
+    generateTsukubaCones() {
+        const cones = [];
+        // Tsukuba - short technical course
+        const corners = [
+            { center: new THREE.Vector3(-20, 0, -55), radius: 18, banking: 0, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
+            { center: new THREE.Vector3(30, 0, -55), radius: 22, banking: 1, angleStart: Math.PI * 0.6, angleEnd: -Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(60, 0, 30), radius: 16, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(20, 0, 70), radius: 14, banking: 0, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(-30, 0, 65), radius: 18, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-55, 0, -10), radius: 20, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+        ];
+        this.generateCornersCones(cones, corners, 'tsukuba');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(10, 0, -50), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(45, 0, -30), type: 'inside', zone: 'corner_2_apex' },
+            { pos: new THREE.Vector3(65, 0, 10), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(35, 0, 65), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(-20, 0, 60), type: 'outside', zone: 'corner_5_entry' },
+            { pos: new THREE.Vector3(-45, 0, 20), type: 'inside', zone: 'corner_6_apex' },
+        ], 'tsukuba');
+        return cones;
+    }
+
+    generateTsukubaBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 70 + Math.sin(t * 3) * 15;
+            const innerR = 20 + Math.sin(t * 3) * 5;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateMeihanCones() {
+        const cones = [];
+        // Meihan - fast flowing
+        const corners = [
+            { center: new THREE.Vector3(80, 0, -80), radius: 28, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(120, 0, -20), radius: 32, banking: 3, angleStart: Math.PI * 0.5, angleEnd: -Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(130, 0, 50), radius: 30, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 },
+            { center: new THREE.Vector3(50, 0, 120), radius: 25, banking: 1, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.2 },
+            { center: new THREE.Vector3(-80, 0, 80), radius: 28, banking: 2, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+        ];
+        this.generateCornersCones(cones, corners, 'meihan');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(95, 0, -65), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(140, 0, 0), type: 'inside', zone: 'corner_2_apex' },
+            { pos: new THREE.Vector3(145, 0, 35), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(70, 0, 110), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(-60, 0, 90), type: 'outside', zone: 'corner_5_entry' },
+        ], 'meihan');
+        return cones;
+    }
+
+    generateMeihanBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 95 + Math.sin(t * 4) * 12;
+            const innerR = 25 + Math.sin(t * 4) * 5;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateAutopolisCones() {
+        const cones = [];
+        // Autopolis - massive elevation, technical infield
+        const corners = [
+            { center: new THREE.Vector3(60, 0, 80), radius: 22, banking: 4, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.4 },
+            { center: new THREE.Vector3(120, 5, 80), radius: 28, banking: 5, angleStart: Math.PI * 0.8, angleEnd: -Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(160, 10, 30), radius: 35, banking: 6, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(100, 5, -80), radius: 25, banking: 3, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(-40, -5, -80), radius: 20, banking: 2, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.3 },
+            { center: new THREE.Vector3(-80, -10, -40), radius: 22, banking: 3, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-40, -5, 80), radius: 24, banking: 4, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+        ];
+        this.generateCornersCones(cones, corners, 'autopolis');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(75, 0, 90), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(135, 5, 55), type: 'inside', zone: 'corner_2_apex' },
+            { pos: new THREE.Vector3(180, 10, 10), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(120, 5, -60), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(-25, -5, -70), type: 'outside', zone: 'corner_5_entry' },
+            { pos: new THREE.Vector3(-70, -10, -10), type: 'inside', zone: 'corner_6_apex' },
+            { pos: new THREE.Vector3(-20, -5, 70), type: 'outside', zone: 'corner_7_entry' },
+        ], 'autopolis');
+        return cones;
+    }
+
+    generateAutopolisBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 56; i++) {
+            const t = (i / 56) * Math.PI * 2;
+            const outerR = 110 + Math.sin(t * 3) * 25;
+            const innerR = 30 + Math.sin(t * 3) * 8;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateNikkoCones() {
+        const cones = [];
+        // Nikko - tight, technical, mountain
+        const corners = [
+            { center: new THREE.Vector3(0, 0, -60), radius: 14, banking: 0, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(40, 0, -40), radius: 16, banking: 1, angleStart: Math.PI * 0.6, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(60, 0, 20), radius: 18, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.1 },
+            { center: new THREE.Vector3(30, 0, 60), radius: 14, banking: 0, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.1 },
+            { center: new THREE.Vector3(-20, 0, 80), radius: 16, banking: 0, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-60, 0, 40), radius: 18, banking: 1, angleStart: -Math.PI * 1.3, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.6 },
+        ];
+        this.generateCornersCones(cones, corners, 'nikko');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(15, 0, -55), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(50, 0, -25), type: 'inside', zone: 'corner_2_apex' },
+            { pos: new THREE.Vector3(70, 0, 5), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(45, 0, 55), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(-5, 0, 75), type: 'outside', zone: 'corner_5_entry' },
+            { pos: new THREE.Vector3(-50, 0, 20), type: 'inside', zone: 'corner_6_apex' },
+        ], 'nikko');
+        return cones;
+    }
+
+    generateNikkoBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 44; i++) {
+            const t = (i / 44) * Math.PI * 2;
+            const outerR = 65 + Math.sin(t * 3) * 10;
+            const innerR = 18 + Math.sin(t * 3) * 4;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateSendaiHiplandCones() {
+        const cones = [];
+        // Sendai Hi-Land - high speed with banking
+        const corners = [
+            { center: new THREE.Vector3(60, 0, -60), radius: 30, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
+            { center: new THREE.Vector3(100, 0, -10), radius: 35, banking: 3, angleStart: Math.PI * 0.7, angleEnd: -Math.PI * 0.7, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(110, 0, 50), radius: 40, banking: 4, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.4 },
+            { center: new THREE.Vector3(80, 0, 100), radius: 28, banking: 2, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(-30, 0, 110), radius: 25, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.3 },
+            { center: new THREE.Vector3(-80, 0, 80), radius: 30, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.5 },
+            { center: new THREE.Vector3(-100, 0, 20), radius: 28, banking: 1, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+        ];
+        this.generateCornersCones(cones, corners, 'sendai_hipland');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(80, 0, -45), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(120, 0, -10), type: 'inside', zone: 'corner_2_apex' },
+            { pos: new THREE.Vector3(135, 0, 30), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(100, 0, 90), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(-10, 0, 105), type: 'outside', zone: 'corner_5_entry' },
+            { pos: new THREE.Vector3(-70, 0, 55), type: 'inside', zone: 'corner_6_apex' },
+            { pos: new THREE.Vector3(-90, 0, 0), type: 'outside', zone: 'corner_7_entry' },
+        ], 'sendai_hipland');
+        return cones;
+    }
+
+    generateSendaiHiplandBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 52; i++) {
+            const t = (i / 52) * Math.PI * 2;
+            const outerR = 105 + Math.sin(t * 3) * 15;
+            const innerR = 28 + Math.sin(t * 3) * 6;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateOkayamaCones() {
+        const cones = [];
+        // Okayama - modern technical
+        const corners = [
+            { center: new THREE.Vector3(80, 0, 60), radius: 22, banking: 1, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.35 },
+            { center: new THREE.Vector3(110, 0, 60), radius: 25, banking: 1, angleStart: Math.PI * 0.8, angleEnd: -Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(130, 0, 20), radius: 28, banking: 2, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 0.7, apexOffset: Math.PI * 0.1 },
+            { center: new THREE.Vector3(80, 0, -70), radius: 22, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.1 },
+            { center: new THREE.Vector3(30, 0, -80), radius: 18, banking: 0, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.1 },
+            { center: new THREE.Vector3(-50, 0, -30), radius: 20, banking: 0, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-20, 0, 60), radius: 24, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(10, 0, 70), radius: 20, banking: 1, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.3 },
+        ];
+        this.generateCornersCones(cones, corners, 'okayama');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(95, 0, 75), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(125, 0, 40), type: 'inside', zone: 'corner_2_apex' },
+            { pos: new THREE.Vector3(145, 0, 0), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(100, 0, -50), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(45, 0, -75), type: 'outside', zone: 'corner_5_entry' },
+            { pos: new THREE.Vector3(-35, 0, -10), type: 'inside', zone: 'corner_6_apex' },
+            { pos: new THREE.Vector3(-5, 0, 55), type: 'outside', zone: 'corner_7_entry' },
+            { pos: new THREE.Vector3(25, 0, 65), type: 'inside', zone: 'corner_8_apex' },
+        ], 'okayama');
+        return cones;
+    }
+
+    generateOkayamaBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 85 + Math.sin(t * 4) * 12;
+            const innerR = 22 + Math.sin(t * 4) * 5;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateFujiSpeedwayCones() {
+        const cones = [];
+        // Fuji - high speed with 300R banking
+        const corners = [
+            { center: new THREE.Vector3(80, 0, -100), radius: 35, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
+            { center: new THREE.Vector3(150, 0, -20), radius: 50, banking: 10, angleStart: Math.PI * 0.5, angleEnd: -Math.PI * 0.5, apexOffset: -Math.PI * 0.1 }, // 300R
+            { center: new THREE.Vector3(160, 0, 140), radius: 35, banking: 3, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.6, apexOffset: 0 },
+            { center: new THREE.Vector3(100, 0, 180), radius: 30, banking: 2, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.2 },
+            { center: new THREE.Vector3(-60, 0, 100), radius: 28, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-100, 0, -40), radius: 32, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+        ];
+        this.generateCornersCones(cones, corners, 'fuji_speedway');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(105, 0, -85), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(180, 0, -20), type: 'inside', zone: '300r_apex' }, // 300R apex
+            { pos: new THREE.Vector3(185, 0, 60), type: 'outside', zone: 'corner_3_trackout' },
+            { pos: new THREE.Vector3(125, 0, 170), type: 'inside', zone: 'corner_4_apex' },
+            { pos: new THREE.Vector3(-30, 0, 110), type: 'outside', zone: 'corner_5_entry' },
+            { pos: new THREE.Vector3(-85, 0, 0), type: 'inside', zone: 'corner_6_apex' },
+        ], 'fuji_speedway');
+        return cones;
+    }
+
+    generateFujiSpeedwayBoundaries() {
+        const boundaries = [];
+        for (let i = 0; i < 48; i++) {
+            const t = (i / 48) * Math.PI * 2;
+            const outerR = 120 + Math.sin(t * 3) * 25;
+            const innerR = 30 + Math.sin(t * 3) * 8;
+            boundaries.push(new THREE.Vector3(Math.cos(t) * outerR, 0, Math.sin(t) * outerR));
+            boundaries.push(new THREE.Vector3(Math.cos(t) * innerR, 0, Math.sin(t) * innerR));
+        }
+        return boundaries;
+    }
+
+    generateSuzukaCones() {
+        const cones = [];
+        // Suzuka - figure-8, Esses, Spoon, 130R
+        const corners = [
+            { center: new THREE.Vector3(-20, 0, -80), radius: 20, banking: 1, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.35 },
+            { center: new THREE.Vector3(30, 0, -80), radius: 25, banking: 2, angleStart: Math.PI * 0.8, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.1 }, // First Esses
+            { center: new THREE.Vector3(70, 0, -40), radius: 30, banking: 2, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.2 }, // Second Esses
+            { center: new THREE.Vector3(100, 0, 20), radius: 35, banking: 3, angleStart: Math.PI * 0.7, angleEnd: -Math.PI * 0.5, apexOffset: -Math.PI * 0.1 }, // Spoon
+            { center: new THREE.Vector3(90, 0, 110), radius: 25, banking: 1, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
+            { center: new THREE.Vector3(-40, 0, 100), radius: 22, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-80, 0, 60), radius: 24, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+            { center: new THREE.Vector3(-100, 0, 10), radius: 28, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 }, // 130R entry
+        ];
+        this.generateCornersCones(cones, corners, 'suzuka');
+        this.generateClippingPoints(cones, [
+            { pos: new THREE.Vector3(5, 0, -75), type: 'outside', zone: 'corner_1_entry' },
+            { pos: new THREE.Vector3(45, 0, -65), type: 'inside', zone: 'esses_1_apex' },
+            { pos: new THREE.Vector3(85, 0, -20), type: 'outside', zone: 'esses_2_trackout' },
+            { pos: new THREE.Vector3(120, 0, 5), type: 'inside', zone: 'spoon_apex' },
+            { pos: new THREE.Vector3(105, 0, 90), type: 'outside', zone: 'corner_5_trackout' },
+            { pos: new THREE.Vector3(-25, 0, 90), type: 'inside', zone: 'corner_6_apex' },
+            { pos: new THREE.Vector3(-70, 0, 30), type: 'outside', zone: 'corner_7_entry' },
+            { pos: new THREE.Vector3(-85, 0, -15), type: 'inside', zone: '130r_apex' },
+        ], 'suzuka');
+        return cones;
+    }
+
+    // Helper methods for cone generation
+    generateCornersCones(cones, corners, trackPrefix) {
+        corners.forEach((corner, ci) => {
+            const coneCount = Math.max(8, Math.floor(corner.radius * 0.5));
+            for (let i = 0; i < coneCount; i++) {
+                const t = i / (coneCount - 1);
+                const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
+                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const bankingHeight = corner.banking * Math.cos(angle) * 0.5;
+                cones.push({
+                    position: new THREE.Vector3(
+                        corner.center.x + Math.cos(angle) * corner.radius,
+                        bankingHeight,
+                        corner.center.z + Math.sin(angle) * corner.radius
+                    ),
+                    type: isApex ? 'apex' : 'standard',
+                    points: isApex ? 400 : 150,
+                    driftZone: true,
+                    surface: 'asphalt',
+                    trackFeature: corner.banking > 5 ? 'banked' : ci === 0 ? 'entry' : 'standard',
+                    id: `${trackPrefix}_${ci}_${i}`,
+                });
+            }
+        });
+    }
+
+    generateClippingPoints(cones, clippingPoints, trackPrefix) {
+        clippingPoints.forEach((cp, i) => {
+            cones.push({
+                position: cp.pos,
+                type: 'clipping',
+                points: 500,
+                driftZone: true,
+                clippingType: cp.type,
+                clippingZone: cp.zone,
+                id: `${trackPrefix}_clip_${i}`,
+            });
+        });
+    }
+
     createConeLine(start, end, count) {
         const positions = [];
         for (let i = 0; i < count; i++) {
@@ -2859,6 +4865,9 @@ export class TrackManager {
         if (this.currentTrack && this.currentTrack.mesh) {
             this.scene.remove(this.currentTrack.mesh);
         }
+        if (this.trackMeshBuilder) {
+            this.trackMeshBuilder.clearTrack();
+        }
 
         // Remove old cones
         this.cones.forEach(cone => {
@@ -2874,24 +4883,41 @@ export class TrackManager {
         this.currentTrackId = trackId;
         this.currentTrack = this.tracks[trackId];
 
-        // Create track mesh on-demand if it doesn't exist yet (lazy loading)
-        if (!this.currentTrack.mesh) {
-            this.currentTrack.mesh = this.createTrackMesh(
-                this.currentTrack.layout,
-                this.currentTrack
+        // Build new track mesh using TrackMeshBuilder
+        const centerline = this.getTrackCenterline(this.currentTrack.layout);
+        if (this.trackMeshBuilder && centerline.length > 0) {
+            this.currentTrack.mesh = this.trackMeshBuilder.buildTrack(
+                trackId,
+                centerline,
+                this.currentTrack.roadWidth || 16,
+                this.getTrackBuildOptions(this.currentTrack.layout)
             );
-            this.currentTrack.mesh.visible = false;
+        } else {
+            // Fallback to old ribbon mesh
+            this.currentTrack.mesh = this.createTrackMesh(this.currentTrack.layout, this.currentTrack);
         }
 
-        // Show new track
         this.currentTrack.mesh.visible = true;
         this.scene.add(this.currentTrack.mesh);
 
-        // Create cones
+        // Create cones (keep for physics boundaries)
         this.createCones();
 
         // Generate sampled points from cones for track ribbon detection
         this.currentTrack.sampledPoints = this.generateSampledPoints(this.currentTrack.cones);
+
+        // Initialize surface visualization data for track
+        if (!this.currentTrack.surfaceVisualization) {
+            this.currentTrack.surfaceVisualization = {
+                resolution: 4.0,
+                cells: new Map(),
+                lastUpdate: 0,
+            };
+        } else {
+            // Clear cells on track switch
+            this.currentTrack.surfaceVisualization.cells.clear();
+            this.currentTrack.surfaceVisualization.lastUpdate = 0;
+        }
 
         // Wire track geometry to TrackSurfaceManager so it can detect off-ribbon surfaces
         if (this.game && this.game.physics && this.game.physics.trackSurfaceManager) {
@@ -2912,6 +4938,623 @@ export class TrackManager {
         this.lapStartTime = Date.now();
 
         return true;
+    }
+
+    // Get centerline points for a track layout (used by TrackMeshBuilder)
+    getTrackCenterline(layout) {
+        switch (layout) {
+            case 'harbor':
+                return [
+                    new THREE.Vector3(0, 0, -75),
+                    new THREE.Vector3(58, 0, -75),
+                    new THREE.Vector3(92, 0, -35),
+                    new THREE.Vector3(82, 0, 28),
+                    new THREE.Vector3(36, 0, 44),
+                    new THREE.Vector3(18, 0, 12),
+                    new THREE.Vector3(-22, 0, 18),
+                    new THREE.Vector3(-48, 0, 66),
+                    new THREE.Vector3(-92, 0, 46),
+                    new THREE.Vector3(-88, 0, -28),
+                    new THREE.Vector3(-54, 0, -75),
+                    new THREE.Vector3(0, 0, -75), // Close loop
+                ];
+            case 'mountain':
+                return [
+                    new THREE.Vector3(-50, 0, -50),
+                    new THREE.Vector3(-20, 5, -30),
+                    new THREE.Vector3(10, 10, 0),
+                    new THREE.Vector3(40, 15, 30),
+                    new THREE.Vector3(60, 10, 50),
+                    new THREE.Vector3(80, 0, 60),
+                    new THREE.Vector3(90, -10, 40),
+                    new THREE.Vector3(70, -15, 10),
+                    new THREE.Vector3(30, -10, -20),
+                    new THREE.Vector3(0, -5, -40),
+                    new THREE.Vector3(-30, 0, -60),
+                    new THREE.Vector3(-50, 0, -50), // Close loop
+                ];
+            case 'industrial':
+                return [
+                    new THREE.Vector3(0, 0, -100),
+                    new THREE.Vector3(80, 0, -100),
+                    new THREE.Vector3(80, 0, 100),
+                    new THREE.Vector3(-80, 0, 100),
+                    new THREE.Vector3(-80, 0, -100),
+                    new THREE.Vector3(0, 0, -100),
+                ];
+            case 'airport':
+                return [
+                    new THREE.Vector3(-150, 0, -150),
+                    new THREE.Vector3(150, 0, -150),
+                    new THREE.Vector3(150, 0, 150),
+                    new THREE.Vector3(-150, 0, 150),
+                    new THREE.Vector3(-150, 0, -150),
+                ];
+            case 'city':
+                return [
+                    new THREE.Vector3(20, 0, -20),
+                    new THREE.Vector3(80, 0, -20),
+                    new THREE.Vector3(80, 0, 80),
+                    new THREE.Vector3(-80, 0, 80),
+                    new THREE.Vector3(-80, 0, -80),
+                    new THREE.Vector3(20, 0, -20),
+                ];
+            case 'figure8':
+                return [
+                    new THREE.Vector3(0, 0, -30),
+                    new THREE.Vector3(30, 0, -10),
+                    new THREE.Vector3(50, 0, 30),
+                    new THREE.Vector3(30, 0, 70),
+                    new THREE.Vector3(0, 0, 50),
+                    new THREE.Vector3(-30, 0, 70),
+                    new THREE.Vector3(-50, 0, 30),
+                    new THREE.Vector3(-30, 0, -10),
+                    new THREE.Vector3(0, 0, -30),
+                ];
+            case 'desert':
+                return [
+                    new THREE.Vector3(0, 0, -120),
+                    new THREE.Vector3(100, 0, -80),
+                    new THREE.Vector3(120, 0, 20),
+                    new THREE.Vector3(80, 0, 100),
+                    new THREE.Vector3(-20, 0, 120),
+                    new THREE.Vector3(-100, 0, 60),
+                    new THREE.Vector3(-120, 0, -40),
+                    new THREE.Vector3(-80, 0, -120),
+                    new THREE.Vector3(0, 0, -120),
+                ];
+            case 'forest':
+                return [
+                    new THREE.Vector3(-30, 0, -30),
+                    new THREE.Vector3(0, 0, -60),
+                    new THREE.Vector3(40, 0, -40),
+                    new THREE.Vector3(60, 0, 20),
+                    new THREE.Vector3(30, 0, 60),
+                    new THREE.Vector3(-20, 0, 80),
+                    new THREE.Vector3(-60, 0, 40),
+                    new THREE.Vector3(-40, 0, -20),
+                    new THREE.Vector3(-30, 0, -30),
+                ];
+            case 'coastal':
+                return [
+                    new THREE.Vector3(0, 0, 50),
+                    new THREE.Vector3(60, 0, 80),
+                    new THREE.Vector3(100, 0, 40),
+                    new THREE.Vector3(120, 0, -30),
+                    new THREE.Vector3(80, 0, -80),
+                    new THREE.Vector3(30, 0, -100),
+                    new THREE.Vector3(-30, 0, -80),
+                    new THREE.Vector3(-80, 0, -40),
+                    new THREE.Vector3(-100, 0, 20),
+                    new THREE.Vector3(-60, 0, 60),
+                    new THREE.Vector3(0, 0, 50),
+                ];
+            case 'nightclub':
+                return [
+                    new THREE.Vector3(20, 0, -20),
+                    new THREE.Vector3(60, 0, 0),
+                    new THREE.Vector3(40, 0, 40),
+                    new THREE.Vector3(0, 0, 60),
+                    new THREE.Vector3(-40, 0, 40),
+                    new THREE.Vector3(-60, 0, 0),
+                    new THREE.Vector3(-40, 0, -40),
+                    new THREE.Vector3(0, 0, -60),
+                    new THREE.Vector3(20, 0, -20),
+                ];
+            case 'snow':
+                return [
+                    new THREE.Vector3(0, 0, -80),
+                    new THREE.Vector3(60, 0, -40),
+                    new THREE.Vector3(80, 0, 40),
+                    new THREE.Vector3(40, 0, 80),
+                    new THREE.Vector3(-40, 0, 80),
+                    new THREE.Vector3(-80, 0, 40),
+                    new THREE.Vector3(-60, 0, -40),
+                    new THREE.Vector3(0, 0, -80),
+                ];
+            case 'canyon':
+                return [
+                    new THREE.Vector3(0, 0, -100),
+                    new THREE.Vector3(80, 0, -60),
+                    new THREE.Vector3(120, 0, 20),
+                    new THREE.Vector3(80, 0, 100),
+                    new THREE.Vector3(-20, 0, 120),
+                    new THREE.Vector3(-100, 0, 60),
+                    new THREE.Vector3(-120, 0, -20),
+                    new THREE.Vector3(-80, 0, -100),
+                    new THREE.Vector3(0, 0, -100),
+                ];
+            case 'oldschool':
+                return [
+                    new THREE.Vector3(-40, 0, -40),
+                    new THREE.Vector3(-20, 0, -50),
+                    new THREE.Vector3(20, 0, -50),
+                    new THREE.Vector3(40, 0, -40),
+                    new THREE.Vector3(50, 0, -10),
+                    new THREE.Vector3(50, 0, 30),
+                    new THREE.Vector3(40, 0, 50),
+                    new THREE.Vector3(20, 0, 60),
+                    new THREE.Vector3(-20, 0, 60),
+                    new THREE.Vector3(-40, 0, 50),
+                    new THREE.Vector3(-50, 0, 30),
+                    new THREE.Vector3(-50, 0, -10),
+                    new THREE.Vector3(-40, 0, -40),
+                ];
+            // ==========================================
+            // REAL-WORLD JAPANESE CIRCUIT CENTERLINES
+            // ==========================================
+            case 'ebisu_minami':
+                return [
+                    new THREE.Vector3(0, 0, 60),
+                    new THREE.Vector3(35, 0, 55),
+                    new THREE.Vector3(55, 0, 10),
+                    new THREE.Vector3(65, 0, -20),
+                    new THREE.Vector3(50, 0, -40),
+                    new THREE.Vector3(20, 0, -50),
+                    new THREE.Vector3(-10, 0, -55),
+                    new THREE.Vector3(-40, 0, -45),
+                    new THREE.Vector3(-55, 0, -20),
+                    new THREE.Vector3(-55, 0, 15),
+                    new THREE.Vector3(-40, 0, 35),
+                    new THREE.Vector3(-15, 0, 50),
+                    new THREE.Vector3(0, 0, 60), // Close loop
+                ];
+            case 'ebisu_kita':
+                return [
+                    new THREE.Vector3(-30, 0, 40),
+                    new THREE.Vector3(-10, 2, 45),
+                    new THREE.Vector3(10, 3, 45),
+                    new THREE.Vector3(45, 1, 20),
+                    new THREE.Vector3(50, 0, -25),
+                    new THREE.Vector3(30, -2, -50),
+                    new THREE.Vector3(-10, -1, -55),
+                    new THREE.Vector3(-40, 0, -30),
+                    new THREE.Vector3(-50, 1, 10),
+                    new THREE.Vector3(-30, 0, 40), // Close loop
+                ];
+            case 'ebisu_higashi':
+                return [
+                    new THREE.Vector3(0, 0, -80),
+                    new THREE.Vector3(80, 0, -60),
+                    new THREE.Vector3(120, 0, 0),
+                    new THREE.Vector3(100, 0, 70),
+                    new THREE.Vector3(50, 0, 100),
+                    new THREE.Vector3(-20, 0, 110),
+                    new THREE.Vector3(-80, 0, 80),
+                    new THREE.Vector3(-110, 0, 20),
+                    new THREE.Vector3(-100, 0, -40),
+                    new THREE.Vector3(-60, 0, -80),
+                    new THREE.Vector3(0, 0, -80), // Close loop
+                ];
+            case 'ebisu_drift_land':
+                return [
+                    new THREE.Vector3(0, 0, -40),
+                    new THREE.Vector3(40, 0, -20),
+                    new THREE.Vector3(60, 0, 20),
+                    new THREE.Vector3(40, 0, 60),
+                    new THREE.Vector3(0, 0, 40),
+                    new THREE.Vector3(-40, 0, 60),
+                    new THREE.Vector3(-60, 0, 20),
+                    new THREE.Vector3(-40, 0, -20),
+                    new THREE.Vector3(0, 0, -40), // Close loop (figure-8)
+                ];
+            case 'tsukuba':
+                return [
+                    new THREE.Vector3(-50, 0, -50),
+                    new THREE.Vector3(-20, 0, -60),
+                    new THREE.Vector3(30, 0, -55),
+                    new THREE.Vector3(60, 0, -20),
+                    new THREE.Vector3(70, 0, 30),
+                    new THREE.Vector3(50, 0, 60),
+                    new THREE.Vector3(20, 0, 70),
+                    new THREE.Vector3(-20, 0, 65),
+                    new THREE.Vector3(-50, 0, 40),
+                    new THREE.Vector3(-55, 0, -10),
+                    new THREE.Vector3(-50, 0, -50), // Close loop
+                ];
+            case 'meihan':
+                return [
+                    new THREE.Vector3(0, 0, -100),
+                    new THREE.Vector3(80, 0, -80),
+                    new THREE.Vector3(120, 0, -20),
+                    new THREE.Vector3(130, 0, 50),
+                    new THREE.Vector3(100, 0, 100),
+                    new THREE.Vector3(50, 0, 120),
+                    new THREE.Vector3(-20, 0, 110),
+                    new THREE.Vector3(-80, 0, 80),
+                    new THREE.Vector3(-100, 0, 20),
+                    new THREE.Vector3(-80, 0, -60),
+                    new THREE.Vector3(0, 0, -100), // Close loop
+                ];
+            case 'autopolis':
+                return [
+                    new THREE.Vector3(0, 0, 50),
+                    new THREE.Vector3(60, 0, 80),
+                    new THREE.Vector3(120, 5, 100),
+                    new THREE.Vector3(160, 10, 80),
+                    new THREE.Vector3(180, 15, 30),
+                    new THREE.Vector3(160, 10, -30),
+                    new THREE.Vector3(100, 5, -80),
+                    new THREE.Vector3(30, 0, -100),
+                    new THREE.Vector3(-40, -5, -80),
+                    new THREE.Vector3(-80, -10, -40),
+                    new THREE.Vector3(-100, -15, 20),
+                    new THREE.Vector3(-80, -10, 60),
+                    new THREE.Vector3(-40, -5, 80),
+                    new THREE.Vector3(0, 0, 50), // Close loop
+                ];
+            case 'nikko':
+                return [
+                    new THREE.Vector3(-30, 0, -30),
+                    new THREE.Vector3(0, 0, -60),
+                    new THREE.Vector3(40, 0, -40),
+                    new THREE.Vector3(60, 0, 20),
+                    new THREE.Vector3(30, 0, 60),
+                    new THREE.Vector3(-20, 0, 80),
+                    new THREE.Vector3(-60, 0, 40),
+                    new THREE.Vector3(-40, 0, -20),
+                    new THREE.Vector3(-30, 0, -30), // Close loop
+                ];
+            case 'sendai_hipland':
+                return [
+                    new THREE.Vector3(0, 0, -80),
+                    new THREE.Vector3(60, 0, -60),
+                    new THREE.Vector3(100, 0, -10),
+                    new THREE.Vector3(110, 0, 50),
+                    new THREE.Vector3(80, 0, 100),
+                    new THREE.Vector3(30, 0, 120),
+                    new THREE.Vector3(-30, 0, 110),
+                    new THREE.Vector3(-80, 0, 80),
+                    new THREE.Vector3(-100, 0, 20),
+                    new THREE.Vector3(-80, 0, -40),
+                    new THREE.Vector3(-40, 0, -70),
+                    new THREE.Vector3(0, 0, -80), // Close loop
+                ];
+            case 'okayama':
+                return [
+                    new THREE.Vector3(40, 0, 40),
+                    new THREE.Vector3(80, 0, 60),
+                    new THREE.Vector3(110, 0, 60),
+                    new THREE.Vector3(130, 0, 20),
+                    new THREE.Vector3(120, 0, -30),
+                    new THREE.Vector3(80, 0, -70),
+                    new THREE.Vector3(30, 0, -80),
+                    new THREE.Vector3(-20, 0, -70),
+                    new THREE.Vector3(-50, 0, -30),
+                    new THREE.Vector3(-50, 0, 30),
+                    new THREE.Vector3(-20, 0, 60),
+                    new THREE.Vector3(10, 0, 70),
+                    new THREE.Vector3(40, 0, 40), // Close loop
+                ];
+            case 'fuji_speedway':
+                return [
+                    new THREE.Vector3(0, 0, -120),
+                    new THREE.Vector3(80, 0, -100),
+                    new THREE.Vector3(150, 0, -20),
+                    new THREE.Vector3(180, 0, 60),
+                    new THREE.Vector3(160, 0, 140),
+                    new THREE.Vector3(100, 0, 180),
+                    new THREE.Vector3(20, 0, 160),
+                    new THREE.Vector3(-60, 0, 100),
+                    new THREE.Vector3(-100, 0, 40),
+                    new THREE.Vector3(-100, 0, -40),
+                    new THREE.Vector3(-60, 0, -100),
+                    new THREE.Vector3(0, 0, -120), // Close loop
+                ];
+            case 'suzuka':
+                return [
+                    new THREE.Vector3(-60, 0, -60),
+                    new THREE.Vector3(-20, 0, -80),
+                    new THREE.Vector3(30, 0, -80),
+                    new THREE.Vector3(70, 0, -40),
+                    new THREE.Vector3(100, 0, 20),
+                    new THREE.Vector3(110, 0, 70),
+                    new THREE.Vector3(90, 0, 110),
+                    new THREE.Vector3(50, 0, 130),
+                    new THREE.Vector3(0, 0, 120),
+                    new THREE.Vector3(-40, 0, 100),
+                    new THREE.Vector3(-80, 0, 60),
+                    new THREE.Vector3(-100, 0, 10),
+                    new THREE.Vector3(-80, 0, -40),
+                    new THREE.Vector3(-60, 0, -60), // Close loop
+                ];
+            default:
+                return [
+                    new THREE.Vector3(0, 0, -75),
+                    new THREE.Vector3(58, 0, -75),
+                    new THREE.Vector3(92, 0, -35),
+                    new THREE.Vector3(82, 0, 28),
+                    new THREE.Vector3(36, 0, 44),
+                    new THREE.Vector3(18, 0, 12),
+                    new THREE.Vector3(-22, 0, 18),
+                    new THREE.Vector3(-48, 0, 66),
+                    new THREE.Vector3(-92, 0, 46),
+                    new THREE.Vector3(-88, 0, -28),
+                    new THREE.Vector3(-54, 0, -75),
+                    new THREE.Vector3(0, 0, -75),
+                ];
+        }
+    }
+
+    // Get build options for a track layout
+    getTrackBuildOptions(layout) {
+        const baseOptions = {
+            segmentLength: 3,
+            resolution: 1,
+            generateCurbs: true,
+            generateRunoff: true,
+            generateBarriers: true,
+            generateEnvironment: true,
+        };
+
+        const layoutOptions = {
+            harbor: {
+                ...baseOptions,
+                trackWidth: 18,
+                banking: 0.05,
+                curbWidth: 0.5,
+                runoffWidth: 5,
+            },
+            mountain: {
+                ...baseOptions,
+                trackWidth: 10,
+                banking: (pos) => Math.sin(pos.x * 0.01) * 0.08,
+                curbWidth: 0.4,
+                runoffWidth: 3,
+                generateBarriers: true,
+            },
+            industrial: {
+                ...baseOptions,
+                trackWidth: 20,
+                banking: 0,
+                curbWidth: 0.6,
+                runoffWidth: 4,
+            },
+            airport: {
+                ...baseOptions,
+                trackWidth: 30,
+                banking: 0,
+                curbWidth: 0.8,
+                runoffWidth: 10,
+            },
+            city: {
+                ...baseOptions,
+                trackWidth: 14,
+                banking: 0,
+                curbWidth: 0.3,
+                runoffWidth: 2,
+                generateBarriers: true,
+            },
+            figure8: {
+                ...baseOptions,
+                trackWidth: 12,
+                banking: 0.1,
+                curbWidth: 0.4,
+                runoffWidth: 3,
+            },
+            desert: {
+                ...baseOptions,
+                trackWidth: 16,
+                banking: 0.03,
+                curbWidth: 0.5,
+                runoffWidth: 5,
+            },
+            forest: {
+                ...baseOptions,
+                trackWidth: 9,
+                banking: 0.05,
+                curbWidth: 0.3,
+                runoffWidth: 2,
+            },
+            coastal: {
+                ...baseOptions,
+                trackWidth: 14,
+                banking: 0.08,
+                curbWidth: 0.4,
+                runoffWidth: 4,
+            },
+            nightclub: {
+                ...baseOptions,
+                trackWidth: 11,
+                banking: 0,
+                curbWidth: 0.3,
+                runoffWidth: 2,
+                generateEnvironment: true,
+            },
+            snow: {
+                ...baseOptions,
+                trackWidth: 13,
+                banking: 0.04,
+                curbWidth: 0.4,
+                runoffWidth: 3,
+            },
+            canyon: {
+                ...baseOptions,
+                trackWidth: 15,
+                banking: 0.06,
+                curbWidth: 0.5,
+                runoffWidth: 4,
+            },
+            oldschool: {
+                ...baseOptions,
+                trackWidth: 10,
+                banking: 0.07,
+                curbWidth: 0.3,
+                runoffWidth: 3,
+            },
+            // ==========================================
+            // REAL-WORLD JAPANESE CIRCUIT BUILD OPTIONS
+            // ==========================================
+            ebisu_minami: {
+                ...baseOptions,
+                trackWidth: 14,
+                banking: (pos) => {
+                    // Famous banked first corner (0-0.15 of lap)
+                    const lapProgress = (pos.distanceTo(new THREE.Vector3(0, 0, 60)) / 500);
+                    if (lapProgress < 0.15) return THREE.MathUtils.degToRad(8);
+                    // Banked final corner (0.85-1.0 of lap)
+                    if (lapProgress > 0.85) return THREE.MathUtils.degToRad(6);
+                    return 0.02;
+                },
+                curbWidth: 0.5,
+                runoffWidth: 5,
+                generateBarriers: true,
+                barrierType: 'armco_tire',
+            },
+            ebisu_kita: {
+                ...baseOptions,
+                trackWidth: 10,
+                banking: (pos) => {
+                    // Subtle banking on technical corners
+                    const d1 = pos.distanceTo(new THREE.Vector3(-30, 0, 40));
+                    const d2 = pos.distanceTo(new THREE.Vector3(50, 0, -25));
+                    if (d1 < 30 || d2 < 30) return THREE.MathUtils.degToRad(3);
+                    return 0;
+                },
+                curbWidth: 0.4,
+                runoffWidth: 3,
+                generateBarriers: true,
+                barrierType: 'armco_tire',
+            },
+            ebisu_higashi: {
+                ...baseOptions,
+                trackWidth: 16,
+                banking: (pos) => {
+                    // High speed sweepers with banking
+                    const d1 = pos.distanceTo(new THREE.Vector3(120, 0, 0));
+                    const d2 = pos.distanceTo(new THREE.Vector3(-110, 0, 20));
+                    if (d1 < 50) return THREE.MathUtils.degToRad(5);
+                    if (d2 < 50) return THREE.MathUtils.degToRad(4);
+                    return 0.02;
+                },
+                curbWidth: 0.6,
+                runoffWidth: 6,
+                generateBarriers: true,
+                barrierType: 'armco_tecpro',
+            },
+            ebisu_drift_land: {
+                ...baseOptions,
+                trackWidth: 20,
+                banking: 0,
+                curbWidth: 0.8,
+                runoffWidth: 10,
+                generateBarriers: true,
+                barrierType: 'tire_walls',
+            },
+            tsukuba: {
+                ...baseOptions,
+                trackWidth: 12,
+                banking: 0,
+                curbWidth: 0.4,
+                runoffWidth: 4,
+                generateBarriers: true,
+                barrierType: 'armco_tecpro',
+            },
+            meihan: {
+                ...baseOptions,
+                trackWidth: 13,
+                banking: (pos) => {
+                    // Flowing corners with subtle elevation-based banking
+                    const d = pos.distanceTo(new THREE.Vector3(120, 0, -20));
+                    if (d < 50) return THREE.MathUtils.degToRad(3);
+                    return 0.01;
+                },
+                curbWidth: 0.5,
+                runoffWidth: 5,
+                generateBarriers: true,
+                barrierType: 'armco_tire',
+            },
+            autopolis: {
+                ...baseOptions,
+                trackWidth: 15,
+                banking: (pos) => {
+                    // Massive elevation changes
+                    const elevation = pos.y || 0;
+                    return THREE.MathUtils.degToRad(Math.min(6, Math.abs(elevation) * 0.3));
+                },
+                curbWidth: 0.6,
+                runoffWidth: 6,
+                generateBarriers: true,
+                barrierType: 'tecpro_armco',
+            },
+            nikko: {
+                ...baseOptions,
+                trackWidth: 11,
+                banking: 0,
+                curbWidth: 0.3,
+                runoffWidth: 2,
+                generateBarriers: true,
+                barrierType: 'armco_tire',
+            },
+            sendai_hipland: {
+                ...baseOptions,
+                trackWidth: 14,
+                banking: (pos) => {
+                    // Famous banking on high-speed sections
+                    const d = pos.distanceTo(new THREE.Vector3(110, 0, 50));
+                    if (d < 60) return THREE.MathUtils.degToRad(3);
+                    return 0.02;
+                },
+                curbWidth: 0.5,
+                runoffWidth: 5,
+                generateBarriers: true,
+                barrierType: 'armco_tecpro',
+            },
+            okayama: {
+                ...baseOptions,
+                trackWidth: 14,
+                banking: 0,
+                curbWidth: 0.4,
+                runoffWidth: 4,
+                generateBarriers: true,
+                barrierType: 'tecpro',
+            },
+            fuji_speedway: {
+                ...baseOptions,
+                trackWidth: 16,
+                banking: (pos) => {
+                    // 300R banking area
+                    const d = pos.distanceTo(new THREE.Vector3(150, 0, -20));
+                    if (d < 70) return THREE.MathUtils.degToRad(10);
+                    return 0.02;
+                },
+                curbWidth: 0.6,
+                runoffWidth: 8,
+                generateBarriers: true,
+                barrierType: 'tecpro_safer',
+            },
+            suzuka: {
+                ...baseOptions,
+                trackWidth: 14,
+                banking: 0,
+                curbWidth: 0.5,
+                runoffWidth: 5,
+                generateBarriers: true,
+                barrierType: 'tecpro_safer',
+            },
+        };
+
+        return layoutOptions[layout] || baseOptions;
     }
 
     createCones() {

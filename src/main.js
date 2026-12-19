@@ -17,6 +17,39 @@ import { GameModeManager, GAME_MODES } from './racing/GameModes.js';
 import { CarWearSystem } from './cars/CarWearSystem.js';
 import { RepairShopPanel } from './ui/RepairShopPanel.js';
 import { ForceFeedbackSystem } from './input/ForceFeedbackSystem.js';
+import { DriftZones } from './racing/DriftZones.js';
+import { TireDeformationVisualizer, createTireDeformationVisualizer } from './visuals/TireDeformationVisualizer.js';
+import { SmokeSystemV2, createSmokeSystemForVehicle } from './visuals/SmokeSystemV2.js';
+import { BrakeRotorGlow, createBrakeRotorGlowSystem } from './visuals/BrakeRotorGlow.js';
+import { SuspensionVisualizer, createSuspensionVisualizer } from './visuals/SuspensionVisualizer.js';
+import { WetWeatherPhysics } from './physics/WetWeatherPhysics.js';
+import { EnhancedTandemAI, createTandemBattle } from './ai/EnhancedTandemAI.js';
+import { AdvancedDifferential, createDifferential } from './physics/AdvancedDifferential.js';
+import { ClutchSystem, createClutchSystem } from './physics/ClutchSystem.js';
+import { Aerodynamics, createAerodynamics } from './physics/Aerodynamics.js';
+import { EngineTransmission, createEngineTransmission } from './physics/EngineTransmission.js';
+import { SuspensionKinematics, createSuspensionKinematics } from './physics/SuspensionKinematics.js';
+import { TrackSurfaceDetail, enhanceTrackGeometry } from './tracks/TrackSurfaceDetail.js';
+import { VehicleDynamicsIntegrator } from './physics/VehicleDynamicsIntegrator.js';
+import { TPMSystem } from './systems/TPMSystem.js';
+import { SharingSystem } from './systems/SharingSystem.js';
+import { PerformanceBenchmark } from './systems/PerformanceBenchmark.js';
+import { EnhancedForceFeedback } from './input/EnhancedForceFeedback.js';
+import { AdvancedAudio } from './core/AdvancedAudio.js';
+import { ControlsReference, initControlsReference } from './ui/ControlsReference.js';
+import { DriverAidsPanel } from './ui/DriverAidsPanel.js';
+import { SystemsDashboard } from './ui/SystemsDashboard.js';
+import { ReplayImportPanel } from './ui/ReplayImportPanel.js';
+import { LiveryEditor } from './ui/LiveryEditor.js';
+import { LiveryEditorPanel } from './ui/LiveryEditorPanel.js';
+import { ReplayEditor } from './racing/ReplayEditor.js';
+import { ReplayEditorPanel } from './ui/ReplayEditorPanel.js';
+import { GhostLeaderboards } from './racing/GhostLeaderboards.js';
+import { GhostLeaderboardPanel } from './ui/GhostLeaderboardPanel.js';
+import { DrivingCoach } from './ai/DrivingCoach.js';
+import { DrivingCoachHUD } from './ui/DrivingCoachHUD.js';
+import { DriftHUD } from './ui/DriftHUD.js';
+import { carDetailBuilder } from './cars/DetailBuilder.js';
 
 // Heavy optional systems (AdvancedTelemetrySystem, DynamicTrackEvolution,
 // LiveryEditor, TrackEditor, VRSystem) are lazy-loaded on
@@ -59,10 +92,49 @@ class DriftGame {
         // Force feedback
         this.forceFeedback = null;
 
+        // Advanced tire & visual systems
+        this.tireVisualizer = null;
+        this.smokeSystem = null;
+        this.updateSmoke = null;
+        this.brakeGlowSystem = null;
+        this.suspensionVisualizer = null;
+        this.wetWeatherPhysics = null;
+        this.enhancedTandemAI = null;
+
+        // Advanced powertrain systems
+        this.differential = null;
+        this.clutchSystem = null;
+        this.aerodynamics = null;
+        this.engineTransmission = null;
+        this.suspensionKinematics = null;
+        this.trackSurfaceDetail = null;
+
+        // Enhanced feedback systems
+        this.enhancedForceFeedback = null;
+        this.advancedAudio = null;
+        this.controlsReference = null;
+        this.driverAidsPanel = null;
+        this.tpmSystem = null;
+        this.sharingSystem = null;
+        this.performanceBenchmark = null;
+        this.systemsDashboard = null;
+        this.replayImportPanel = null;
+        this.liveryEditor = null;
+        this.liveryEditorPanel = null;
+        this.replayEditor = null;
+        this.replayEditorPanel = null;
+        this.ghostLeaderboards = null;
+        this.ghostLeaderboardPanel = null;
+        this.drivingCoach = null;
+        this.drivingCoachHUD = null;
+        this.driftHUD = null;
+
+        // Unified vehicle dynamics integrator
+        this.vehicleIntegrator = null;
+
         // Lazy-loaded heavy systems (loaded on demand)
         this.advancedTelemetry = null;
         this.trackEvolution = null;
-        this.liveryEditor = null;
         this.enhancedAI = null;
         this.trackEditor = null;
         this.vrSystem = null;
@@ -210,6 +282,74 @@ class DriftGame {
                 // Connect environment map to cars for PBR reflections
                 this.cars.setEnvironmentMap(this.game.environment.getTexture());
 
+                // Initialize advanced tire deformation visualizer
+                const vehicle = this.game.physics.getVehicle();
+                if (vehicle && vehicle.tireModels) {
+                    const carMesh = this.cars.getCarMesh();
+                    if (carMesh) {
+                        this.tireVisualizer = createTireDeformationVisualizer(carMesh, vehicle.tireModels);
+                    }
+                }
+
+                // Initialize volumetric smoke system
+                if (vehicle) {
+                    const { smokeSystem, update: updateSmoke } = createSmokeSystemForVehicle(vehicle, this.game.scene);
+                    this.smokeSystem = smokeSystem;
+                    this.updateSmoke = updateSmoke;
+                }
+
+                // Initialize brake rotor glow system
+                const carMesh = this.cars.getCarMesh();
+                if (carMesh && vehicle) {
+                    this.brakeGlowSystem = createBrakeRotorGlowSystem(carMesh, {
+                        maxTemp: 1200,
+                        enableBloom: true,
+                        particleSparks: true,
+                    });
+                }
+
+                // Initialize suspension visualizer
+                if (carMesh && vehicle) {
+                    this.suspensionVisualizer = createSuspensionVisualizer(carMesh, vehicle, {
+                        showSprings: true,
+                        showDampers: true,
+                        showTravelIndicators: true,
+                        showBumpStops: true,
+                    });
+                }
+
+                // Initialize wet weather physics
+                const track = this.tracks.getCurrentTrack();
+                if (track && track.bounds) {
+                    this.wetWeatherPhysics = new WetWeatherPhysics({
+                        maxWaterDepth: 0.008,
+                        sprayEnabled: true,
+                        sprayIntensityMult: 1.0,
+                    });
+                    this.wetWeatherPhysics.initializeTrack(track.bounds);
+                    
+                    // Add spray particle system to scene
+                    const sprayMesh = this.wetWeatherPhysics.getSprayMesh();
+                    if (sprayMesh) {
+                        this.game.scene.add(sprayMesh);
+                    }
+                    
+                    // Make accessible globally for UI
+                    this.game.wetWeatherPhysics = this.wetWeatherPhysics;
+                    window.wetWeatherPhysics = this.wetWeatherPhysics;
+                }
+
+                // Initialize advanced powertrain systems
+                const currentCar = this.cars.getCurrentCar();
+                if (currentCar && vehicle) {
+                    this.initializePowertrainSystems(currentCar, vehicle);
+                }
+
+                // Apply car detail builder to current car mesh
+                if (this.cars.getCarMesh()) {
+                    this.applyCarDetails();
+                }
+
                 // Set weather references in game
                 this.game.weather.setSunLight(this.game.sunLight);
                 this.game.weather.setAmbientLight(this.game.ambientLight);
@@ -218,12 +358,12 @@ class DriftGame {
                 this.dynamicWeather = new DynamicWeatherSystem(this.game.weather, {
                     enabled: true,
                 });
+                this.game.dynamicWeather = this.dynamicWeather;
 
                 // Initialize audio on first interaction
                 this.game.audio.init();
 
                 // Set initial car sound profile
-                const currentCar = this.cars.getCurrentCar();
                 if (currentCar && currentCar.engineSound && this.game.audio.setCarSoundProfile) {
                     this.game.audio.setCarSoundProfile(currentCar.engineSound);
                 }
@@ -299,6 +439,28 @@ class DriftGame {
                 });
                 await this.forceFeedback.init(this.game.physics.vehicle, this.game.physics);
 
+                // Initialize Drift Zones for competitive scoring (D1-style)
+                this.driftZones = new DriftZones(this.game.scene, this.tracks.currentTrackId);
+                this.driftZones.game = this; // Reference for audio/UI callbacks
+                
+                // Initialize Enhanced Tandem AI for tandem battles
+                if (!this.enhancedTandemAI) {
+                    this.enhancedTandemAI = new EnhancedTandemAI({
+                        targetGap: 2.5,
+                        minGap: 1.0,
+                        maxGap: 8.0,
+                        angleMatchSpeed: 2.5,
+                        angleTolerance: 0.12,
+                        transitionReactionTime: 0.12,
+                        skillLevels: {
+                            novice:   { reactionTime: 0.35, precision: 0.6, aggression: 0.3, consistency: 0.5 },
+                            amateur:  { reactionTime: 0.25, precision: 0.75, aggression: 0.5, consistency: 0.7 },
+                            pro:      { reactionTime: 0.15, precision: 0.9, aggression: 0.7, consistency: 0.9 },
+                            champion: { reactionTime: 0.08, precision: 0.98, aggression: 0.85, consistency: 0.98 },
+                        },
+                    });
+                }
+
                 // Heavy optional editors & debuggers (LiveryEditor, TrackEditor, VRSystem, EnhancedAI,
                 // DynamicTrackEvolution) are lazy-loaded on demand via their keyboard/menu toggles
                 // rather than allocating 2048x2048 canvases and extra AI meshes on cold startup!
@@ -317,6 +479,24 @@ class DriftGame {
         this.updateLoading(85, 'Setting up UI...');
 
         await this.ui.init();
+        
+        // Initialize Drift HUD
+        this.driftHUD = new DriftHUD({
+            enabled: true,
+            position: 'bottom-center',
+            scale: 1.0,
+            showAngleArc: true,
+            showStyleMeter: true,
+            showInitiationMethod: true,
+            showCounterSteer: true,
+            showTireTelemetry: true,
+            showGearIndicator: true,
+            showSpeedometer: true,
+            showDriftScore: true,
+            showPhaseLabel: true,
+        });
+        this.driftHUD.init();
+        
         this.updateLoading(100, 'Ready!');
 
         this.setupEventListeners();
@@ -456,9 +636,12 @@ class DriftGame {
                 'Drift Chase',
                 'Action Low',
                 'Wide Chase',
+                'Drift Cam',       // NEW - optimized for drift
                 'Hood Cam',
-                'Bumper Cam',
-                'Top-Down Touge',
+                'Cockpit',         // NEW - renamed from Bumper Cam
+                'Tandem Battle',   // NEW - tracks both cars
+                'Replay Cinematic',// NEW - cinematic angles
+                'Drone/Helicopter',
             ];
             this.ui.showDriftMessage(
                 `CAMERA: ${camNames[this.game.cameraMode % camNames.length]}`,
@@ -572,6 +755,161 @@ class DriftGame {
             return;
         }
 
+        // Toggle Driver Aids Panel with F3
+        if (e.key === 'F3' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.driverAidsPanel) {
+                this.driverAidsPanel.toggle();
+            }
+            return;
+        }
+
+        // Run Performance Benchmark with F4
+        if (e.key === 'F4' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.runPerformanceBenchmark();
+            return;
+        }
+
+        // Export Replay Share Code with F5
+        if (e.key === 'F5' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.exportReplayShareCode();
+            return;
+        }
+
+        // Export Setup Share Code with F6
+        if (e.key === 'F6' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.exportSetupShareCode();
+            return;
+        }
+
+        // Export Telemetry CSV with F7
+        if (e.key === 'F7' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            this.exportTelemetryCSV();
+            return;
+        }
+
+        // Toggle Systems Dashboard with F8
+        if (e.key === 'F8' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.systemsDashboard) {
+                this.systemsDashboard.toggle();
+            }
+            return;
+        }
+
+        // Toggle Replay Import Panel with F9
+        if (e.key === 'F9' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.replayImportPanel) {
+                this.replayImportPanel.toggle();
+            }
+            return;
+        }
+
+        // Toggle Livery Editor with F10
+        if (e.key === 'F10' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.liveryEditor) {
+                const uiState = this.liveryEditor.getUIState();
+                // Show livery editor UI - would need UI implementation
+                this.ui.showDriftMessage('Livery Editor: Press F10 to toggle (UI implementation needed)', 3000, 'info');
+            }
+            return;
+        }
+
+        // Toggle Replay Editor with F11
+        if (e.key === 'F11' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.replayEditor) {
+                const uiState = this.replayEditor.getUIState();
+                this.ui.showDriftMessage('Replay Editor: Press F11 to toggle (UI implementation needed)', 3000, 'info');
+            }
+            return;
+        }
+
+        // Toggle Livery Editor Panel with F10
+        if (e.key === 'F10' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.liveryEditorPanel) {
+                this.liveryEditorPanel.toggle();
+            }
+            return;
+        }
+
+        // Toggle Replay Editor Panel with F11
+        if (e.key === 'F11' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.replayEditorPanel) {
+                this.replayEditorPanel.toggle();
+            }
+            return;
+        }
+
+        // Toggle Driving Coach with F12
+        if (e.key === 'F12' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.drivingCoach) {
+                if (this.drivingCoach.isActive) {
+                    this.drivingCoach.stop();
+                    if (this.drivingCoachHUD) this.drivingCoachHUD.hide();
+                    this.ui.showDriftMessage('Driving Coach stopped', 2000, 'info');
+                } else {
+                    const track = this.tracks.getCurrentTrack();
+                    if (track) {
+                        const sectors = track.sectors || [];
+                        if (this.ghostLeaderboards) {
+                            this.ghostLeaderboards.getGhostForRace(track.id, { rank: 1 })
+                                .then(wrGhost => {
+                                    this.drivingCoach.start(track.id, sectors, wrGhost);
+                                    if (this.drivingCoachHUD) this.drivingCoachHUD.show();
+                                    this.ui.showDriftMessage('Driving Coach started - Real-time feedback active', 3000, 'success');
+                                })
+                                .catch(() => {
+                                    this.drivingCoach.start(track.id, sectors, null);
+                                    if (this.drivingCoachHUD) this.drivingCoachHUD.show();
+                                    this.ui.showDriftMessage('Driving Coach started (no reference ghost)', 3000, 'success');
+                                });
+                        } else {
+                            this.drivingCoach.start(track.id, sectors, null);
+                            if (this.drivingCoachHUD) this.drivingCoachHUD.show();
+                            this.ui.showDriftMessage('Driving Coach started', 3000, 'success');
+                        }
+                    } else {
+                        this.ui.showDriftMessage('No track loaded', 2000, 'warning');
+                    }
+                }
+            }
+            return;
+        }
+
+        // Toggle Ghost Leaderboard Panel with L
+
+        // Toggle Ghost Leaderboards with L
+        if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            e.preventDefault();
+            if (this.ghostLeaderboards) {
+                const track = this.tracks.getCurrentTrack();
+                if (track) {
+                    const lb = this.ghostLeaderboards.getLeaderboard(track.id, { type: 'global', limit: 10 });
+                    if (lb && lb.entries.length > 0) {
+                        let msg = `Top 10 for ${track.name}:\n`;
+                        lb.entries.forEach((entry, i) => {
+                            const time = (entry.time / 1000).toFixed(3);
+                            msg += `${i + 1}. ${entry.driverName} - ${time}s (${entry.carId})\n`;
+                        });
+                        this.ui.showDriftMessage(msg, 8000, 'info');
+                    } else {
+                        this.ui.showDriftMessage('No leaderboard data for this track', 3000, 'info');
+                    }
+                }
+            }
+            return;
+        }
+
         // Toggle JDM Tandem Lead Rival Car with T
         if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
@@ -584,6 +922,11 @@ class DriftGame {
             e.preventDefault();
             this.cycleNeonUnderglow();
             return;
+        }
+
+        // Initialize Advanced Audio on first key press (requires user gesture)
+        if (this.advancedAudio && !this.advancedAudio.initialized) {
+            this.advancedAudio.initialize().catch(err => console.warn('Audio init failed:', err));
         }
 
         // Manual Paddle Gear Shift: Q = Downshift (rev-match blip), E = Upshift
@@ -624,6 +967,21 @@ class DriftGame {
                 this.replaySystem.toggle();
             }
         }
+        
+        // Toggle Cinematic Camera during replay - C key (when replay is playing)
+        if ((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (this.replaySystem && this.replaySystem.isPlaying) {
+                const cinematicCam = this.replaySystem.getCinematicCamera?.();
+                if (cinematicCam) {
+                    cinematicCam.enabled = !cinematicCam.enabled;
+                    this.ui.showDriftMessage(
+                        cinematicCam.enabled ? 'Cinematic Camera ON' : 'Cinematic Camera OFF',
+                        0,
+                        'info'
+                    );
+                }
+            }
+        }
 
         // Leaderboards - L key (no modifier: Ctrl+L is the livery editor)
         if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -632,10 +990,16 @@ class DriftGame {
             }
         }
 
-        // Dynamic weather toggle - W key with modifier
+        // Dynamic weather toggle - Ctrl+W
         if ((e.key === 'w' || e.key === 'W') && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             this.toggleDynamicWeather();
+        }
+
+        // Wet Weather Physics toggle - Shift+W
+        if ((e.key === 'w' || e.key === 'W') && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            this.toggleWetWeather();
         }
 
         // Garage customization - G key with modifier (when not in session)
@@ -816,6 +1180,372 @@ class DriftGame {
         this.input.onKeyDown(e);
     }
 
+    applyCarDetails() {
+        const carMesh = this.cars.getCarMesh();
+        if (!carMesh) return;
+
+        const currentCar = this.cars.getCurrentCar();
+        if (!currentCar) return;
+
+        // Get wheel positions from the vehicle
+        const vehicle = this.game.physics.getVehicle();
+        if (!vehicle || !vehicle.wheelPositions) return;
+
+        const wheelPositions = [
+            vehicle.wheelPositions.fl,
+            vehicle.wheelPositions.fr,
+            vehicle.wheelPositions.rl,
+            vehicle.wheelPositions.rr,
+        ];
+
+        const dimensions = {
+            width: 1.8,
+            length: 4.5,
+            height: 1.3,
+        };
+
+        try {
+            carDetailBuilder.buildAllDetails(
+                carMesh,
+                currentCar.id,
+                currentCar.bodyType || 'coupe',
+                dimensions,
+                wheelPositions
+            );
+        } catch (e) {
+            console.warn('Car detail builder error:', e);
+        }
+    }
+
+    initializePowertrainSystems(car, vehicle) {
+        // Get car-specific presets
+        const presets = {
+            'supra_mk4': { engine: '2jz_gte', diff: 'drift_15way', clutch: 'ceramic_paddle', aero: 'drift', transmission: '2jz_gte', suspension: 'fr_drift', surface: 'asphalt_worn' },
+            'rx7_fd': { engine: '13b_rew', diff: 'drift_15way', clutch: 'ceramic_paddle', aero: 'drift', transmission: '13b_rew', suspension: 'fr_drift', surface: 'asphalt_worn' },
+            'silvia_s15': { engine: 'sr20det', diff: 'drift_15way', clutch: 'ceramic_paddle', aero: 'drift', transmission: 'sr20det', suspension: 'fr_drift', surface: 'asphalt_worn' },
+            'gr86': { engine: 'fa20', diff: 'torsen_gr86', clutch: 'performance_organic', aero: 'trackday', transmission: 'fa20', suspension: 'fr_drift', surface: 'asphalt_new' },
+            'm3_e92': { engine: 's54', diff: 'clutch_15way', clutch: 'performance_organic', aero: 'trackday', transmission: 's54', suspension: 'fr_track', surface: 'asphalt_new' },
+            'skyline_r34': { engine: 'rb26dett', diff: 'electronic_modern', clutch: 'twin_plate', aero: 'timeattack', transmission: 'rb26dett', suspension: 'awd_rally', surface: 'asphalt_polished' },
+            'charger': { engine: 'ls3', diff: 'drift_2way', clutch: 'twin_plate', aero: 'drift_missile', transmission: 'ls3', suspension: 'classic_fr', surface: 'asphalt_worn' },
+            'mx5_na': { engine: 'fa20', diff: 'torsen_gr86', clutch: 'street_organic', aero: 'street', transmission: 'fa20', suspension: 'classic_fr', surface: 'asphalt_worn' },
+            'gt_r35': { engine: 'rb26dett', diff: 'electronic_modern', clutch: 'carbon_carbon', aero: 'timeattack', transmission: 'rb26dett', suspension: 'awd_rally', surface: 'asphalt_polished' },
+            'ae86': { engine: '4g63', diff: 'welded', clutch: 'ceramic_paddle', aero: 'drift_missile', transmission: '4g63', suspension: 'classic_fr', surface: 'asphalt_worn' },
+        };
+        
+        const preset = presets[car.id] || presets.gr86;
+        
+        // Initialize Differential
+        this.differential = createDifferential(preset.diff, {
+            finalDrive: car.specs?.finalDrive || 3.7,
+        });
+        
+        // Initialize Clutch System
+        this.clutchSystem = createClutchSystem(preset.clutch, {
+            maxTorqueCapacity: car.specs?.maxTorque || 600,
+        });
+        
+        // Initialize Aerodynamics
+        this.aerodynamics = createAerodynamics(preset.aero, {
+            frontalArea: car.specs?.frontalArea || 2.2,
+            dragCoefficient: car.specs?.dragCoefficient || 0.32,
+        });
+        
+        // Initialize Engine & Transmission
+        this.engineTransmission = createEngineTransmission(preset.transmission, {
+            gearRatios: car.specs?.gearRatios || [3.5, 2.2, 1.5, 1.1, 0.85, 0.7],
+            finalDrive: car.specs?.finalDrive || 3.7,
+            maxRPM: car.specs?.redline || 7500,
+            redlineRPM: car.specs?.redline || 7200,
+        });
+        
+        // Initialize Suspension Kinematics
+        this.suspensionKinematics = createSuspensionKinematics(preset.suspension, {
+            trackWidth: car.specs?.trackWidth || 1.55,
+            wheelbase: car.specs?.wheelbase || 2.65,
+        });
+        
+        // Initialize Track Surface Detail
+        const track = this.tracks.getCurrentTrack();
+        if (track && track.geometry) {
+            this.trackSurfaceDetail = enhanceTrackGeometry(track.geometry, track.bounds);
+            this.trackSurfaceDetail.surfaceDetail.options.surfaces[preset.surface] = this.trackSurfaceDetail.surfaceDetail.options.surfaces[preset.surface];
+        }
+        
+        // Store references on vehicle for physics access
+        vehicle.differential = this.differential;
+        vehicle.clutchSystem = this.clutchSystem;
+        vehicle.aerodynamics = this.aerodynamics;
+        vehicle.engineTransmission = this.engineTransmission;
+        vehicle.suspensionKinematics = this.suspensionKinematics;
+        vehicle.trackSurfaceDetail = this.trackSurfaceDetail;
+        
+        // Initialize Enhanced Force Feedback
+        if (!this.enhancedForceFeedback) {
+            this.enhancedForceFeedback = new EnhancedForceFeedback({
+                maxTorque: 8.0,
+                aligningMomentGain: 1.0,
+                pneumaticTrailGain: 1.2,
+                driftAngleGain: 1.3,
+                transitionPulseGain: 2.0,
+                counterSteerAssist: 0.2,
+            });
+        }
+        
+        // Initialize Advanced Audio (will be started on first user interaction)
+        if (!this.advancedAudio) {
+            this.advancedAudio = new AdvancedAudio({
+                engineType: preset.engine.split('_')[0], // 'turbo', 'na', 'rotary'
+                masterVolume: 0.8,
+                engineVolume: 1.0,
+                tireVolume: 1.0,
+                transmissionVolume: 0.7,
+            });
+        }
+        
+        // Initialize Vehicle Dynamics Integrator
+        if (!this.vehicleIntegrator) {
+            this.vehicleIntegrator = new VehicleDynamicsIntegrator({
+                subSteps: 4,
+                enableDifferential: true,
+                enableClutch: true,
+                enableEngine: true,
+                enableAerodynamics: true,
+                enableSuspensionKinematics: true,
+                enableTrackSurface: true,
+                enableWetWeather: true,
+            });
+            
+            // Connect all subsystems
+            this.vehicleIntegrator.setSubsystems({
+                tireModels: vehicle.tireModels,
+                differential: this.differential,
+                clutchSystem: this.clutchSystem,
+                engineTransmission: this.engineTransmission,
+                aerodynamics: this.aerodynamics,
+                suspensionKinematics: this.suspensionKinematics,
+                trackSurfaceDetail: this.trackSurfaceDetail,
+                wetWeatherPhysics: this.wetWeatherPhysics,
+            });
+        }
+        
+        // Initialize Controls Reference
+        if (!this.controlsReference) {
+            this.controlsReference = initControlsReference();
+        }
+        
+        // Initialize TPMS
+        if (!this.tpmSystem) {
+            this.tpmSystem = new TPMSystem({
+                pressureLow: 1.8,
+                pressureHigh: 2.6,
+                tempLow: 60,
+                tempOptimalMin: 80,
+                tempOptimalMax: 95,
+                tempHigh: 110,
+                onAlert: (alert) => {
+                    this.ui.showDriftMessage(`TPMS: ${alert.message}`, 3000, alert.severity);
+                },
+            });
+            
+            // Initialize with current tire state
+            const tireData = {};
+            for (const key of ['fl', 'fr', 'rl', 'rr']) {
+                const tire = vehicle.tireModels?.[key];
+                if (tire) {
+                    tireData[key] = {
+                        pressure: tire.pressure || 2.2,
+                        temp: tire.temperature || 80,
+                    };
+                }
+            }
+            this.tpmSystem.initialize(tireData, 'medium');
+        }
+        
+        // Initialize Driver Aids Panel
+        if (!this.driverAidsPanel) {
+            this.driverAidsPanel = new DriverAidsPanel();
+            this.driverAidsPanel.create();
+            
+            // Load saved aids config
+            const savedAids = localStorage.getItem('driftGame_driverAids');
+            if (savedAids) {
+                try {
+                    const aids = JSON.parse(savedAids);
+                    this.driverAidsPanel.aids = { ...this.driverAidsPanel.aids, ...aids };
+                    this.driverAidsPanel.applyToGame();
+                } catch (e) {
+                    console.warn('Failed to load driver aids config:', e);
+                }
+            }
+        }
+        
+        // Make driver aids globally accessible for applying to physics
+        window.applyDriverAids = (aids) => this.applyDriverAids(aids);
+        
+        // Initialize Sharing System
+        if (!this.sharingSystem) {
+            this.sharingSystem = new SharingSystem({
+                replayVersion: 2,
+                setupVersion: 1,
+                telemetryVersion: 1,
+                shareCodePrefix: 'DRFT',
+            });
+            
+            // Check for shared replay in URL
+            const shareCode = SharingSystem.handleShareURL();
+            if (shareCode) {
+                const imported = this.sharingSystem.importReplay(shareCode);
+                if (imported.valid) {
+                    this.ui.showDriftMessage('Shared replay loaded! Press V to watch.', 5000, 'success');
+                    this.replaySystem.frames = imported.frames;
+                    this.replaySystem.sessionData = imported.metadata;
+                }
+            }
+        }
+        
+        // Initialize Performance Benchmark
+        if (!this.performanceBenchmark) {
+            this.performanceBenchmark = new PerformanceBenchmark({
+                targetFPS: 60,
+                testFrames: 300,
+                regressionThreshold: 0.15,
+            });
+        }
+        
+        // Initialize Systems Dashboard
+        if (!this.systemsDashboard) {
+            this.systemsDashboard = new SystemsDashboard({
+                updateInterval: 100,
+                maxHistoryPoints: 120,
+            });
+            this.systemsDashboard.create();
+            
+            // Connect to game systems
+            this.systemsDashboard.onSystemToggle = (id, state) => {
+                this.handleSystemToggle(id, state);
+            };
+            
+            // Link to game for status updates
+            this.game.systemsDashboard = this.systemsDashboard;
+        }
+        
+        // Initialize Replay Import Panel
+        if (!this.replayImportPanel) {
+            this.replayImportPanel = new ReplayImportPanel({
+                sharingSystem: this.sharingSystem,
+                replaySystem: this.replaySystem,
+                setupManager: this.setupManager,
+                telemetry: this.telemetry,
+                ui: this.ui,
+            });
+            this.replayImportPanel.create();
+        }
+        
+        // Initialize Livery Editor
+        if (!this.liveryEditor) {
+            this.liveryEditor = new LiveryEditor({
+                canvasWidth: 2048,
+                canvasHeight: 2048,
+                maxLayers: 50,
+                maxDecals: 100,
+            });
+            this.liveryEditor.initialize(this.cars.getCarMesh());
+            
+            // Load saved livery
+            const savedLivery = localStorage.getItem(`driftGame_livery_${car.id}`);
+            if (savedLivery) {
+                try {
+                    this.liveryEditor.importLivery(savedLivery);
+                } catch (e) {
+                    console.warn('Failed to load livery:', e);
+                }
+            }
+        }
+        
+        // Initialize Replay Editor
+        if (!this.replayEditor) {
+            this.replayEditor = new ReplayEditor({
+                maxKeyframes: 1000,
+                exportQuality: 'high',
+                exportFormat: 'webm',
+            });
+            
+            // Connect to replay system
+            if (this.replaySystem && this.replaySystem.frames.length > 0) {
+                this.replayEditor.loadReplay(this.replaySystem.getReplayData());
+            }
+        }
+        
+        // Initialize Ghost Leaderboards
+        if (!this.ghostLeaderboards) {
+            this.ghostLeaderboards = new GhostLeaderboards({
+                maxGhostsPerTrack: 100,
+                maxGhostsPerCar: 50,
+                offlineMode: false,
+                enableVerification: true,
+            });
+            
+            // Initialize for current track
+            const track = this.tracks.getCurrentTrack();
+            if (track) {
+                this.ghostLeaderboards.initializeTrack(track.id, { name: track.name });
+            }
+        }
+        
+        // Initialize Driving Coach
+        if (!this.drivingCoach) {
+            this.drivingCoach = new DrivingCoach({
+                analysisInterval: 100,
+                minDriftAngle: 0.15,
+                minSpeed: 20,
+                feedbackCooldown: 3000,
+                maxConcurrentFeedbacks: 3,
+            });
+        }
+        
+        // Initialize Livery Editor Panel
+        if (!this.liveryEditorPanel) {
+            this.liveryEditorPanel = new LiveryEditorPanel({
+                liveryEditor: this.liveryEditor,
+                ui: this.ui,
+            });
+            this.liveryEditorPanel.create();
+        }
+
+        // Initialize Replay Editor Panel
+        if (!this.replayEditorPanel) {
+            this.replayEditorPanel = new ReplayEditorPanel({
+                replayEditor: this.replayEditor,
+                replaySystem: this.replaySystem,
+                game: this.game,
+                ui: this.ui,
+            });
+            this.replayEditorPanel.create();
+        }
+
+        // Initialize Ghost Leaderboard Panel
+        if (!this.ghostLeaderboardPanel) {
+            this.ghostLeaderboardPanel = new GhostLeaderboardPanel({
+                ghostLeaderboards: this.ghostLeaderboards,
+                game: this.game,
+                ui: this.ui,
+            });
+            this.ghostLeaderboardPanel.create();
+        }
+
+        // Initialize Driving Coach HUD
+        if (!this.drivingCoachHUD) {
+            this.drivingCoachHUD = new DrivingCoachHUD({
+                drivingCoach: this.drivingCoach,
+                ui: this.ui,
+                game: this.game,
+            });
+            this.drivingCoachHUD.create();
+        }
+
+        console.log(`Powertrain initialized for ${car.id}: ${preset.engine} engine, ${preset.diff} diff, ${preset.clutch} clutch, ${preset.aero} aero, ${preset.suspension} suspension`);
+    }
+
     toggleSetupPanel() {
         if (this.setupPanel) {
             if (this.setupPanel.isVisible) {
@@ -836,6 +1566,295 @@ class DriftGame {
                 this.garagePanel.show(carId);
             }
         }
+    }
+
+    toggleDriverAidsPanel() {
+        if (this.driverAidsPanel) {
+            this.driverAidsPanel.toggle();
+        }
+    }
+
+    toggleLiveryEditorPanel() {
+        if (this.liveryEditorPanel) {
+            this.liveryEditorPanel.toggle();
+        }
+    }
+
+    toggleReplayEditorPanel() {
+        if (this.replayEditorPanel) {
+            this.replayEditorPanel.toggle();
+        }
+    }
+
+    toggleGhostLeaderboardPanel() {
+        if (this.ghostLeaderboardPanel) {
+            this.ghostLeaderboardPanel.toggle();
+        }
+    }
+
+    toggleDrivingCoachHUD() {
+        if (this.drivingCoachHUD) {
+            this.drivingCoachHUD.toggle();
+        }
+    }
+
+    async runPerformanceBenchmark() {
+        if (!this.performanceBenchmark) {
+            this.ui.showDriftMessage('Benchmark system not initialized', 2000, 'warning');
+            return;
+        }
+        
+        this.ui.showDriftMessage('Running performance benchmark... (30 sec)', 5000, 'info');
+        
+        try {
+            const results = await this.performanceBenchmark.runFullBenchmark(this.game);
+            
+            const summary = results.summary;
+            const recs = results.recommendations;
+            
+            let message = `Benchmark Complete!\n`;
+            message += `Recommended: ${summary.recommendedPreset || 'N/A'}\n`;
+            message += `Best: ${summary.bestPreset} | Worst: ${summary.worstPreset}\n`;
+            if (summary.regressionDetected) {
+                message += `⚠️ REGRESSION: ${summary.regressionDetails.regression.toFixed(1)}% slower\n`;
+            }
+            message += `\nTop recommendations:\n`;
+            recs.slice(0, 3).forEach(r => message += `• ${r.message}\n`);
+            
+            this.ui.showDriftMessage(message, 10000, summary.regressionDetected ? 'warning' : 'success');
+            
+        } catch (e) {
+            console.error('Benchmark failed:', e);
+            this.ui.showDriftMessage('Benchmark failed: ' + e.message, 5000, 'error');
+        }
+    }
+
+    exportReplayShareCode() {
+        if (!this.sharingSystem) {
+            this.ui.showDriftMessage('Sharing system not initialized', 2000, 'warning');
+            return;
+        }
+        
+        if (!this.replaySystem || this.replaySystem.frames.length === 0) {
+            this.ui.showDriftMessage('No replay data to share. Complete a session first.', 3000, 'warning');
+            return;
+        }
+        
+        const track = this.tracks.getCurrentTrack();
+        const car = this.cars.getCurrentCar();
+        
+        const metadata = {
+            trackId: track?.id || 'unknown',
+            carId: car?.id || 'unknown',
+            driverName: 'Player',
+            score: this.game.totalScore || 0,
+            driftScore: this.game.driftScore || 0,
+            lapTime: this.game.lapTime || 0,
+        };
+        
+        try {
+            const result = this.sharingSystem.exportReplay(
+                this.replaySystem.getReplayData(),
+                metadata
+            );
+            
+            // Copy to clipboard
+            navigator.clipboard.writeText(result.code).then(() => {
+                this.ui.showDriftMessage(
+                    `Replay share code copied!\n${result.code}\n\nPaste to share or use URL: ${result.url}`,
+                    8000,
+                    'success'
+                );
+            }).catch(() => {
+                this.ui.showDriftMessage(
+                    `Replay share code:\n${result.code}\n\nPress Ctrl+C to copy`,
+                    8000,
+                    'success'
+                );
+            });
+            
+        } catch (e) {
+            console.error('Export replay failed:', e);
+            this.ui.showDriftMessage('Failed to export replay: ' + e.message, 5000, 'error');
+        }
+    }
+
+    exportSetupShareCode() {
+        if (!this.sharingSystem) {
+            this.ui.showDriftMessage('Sharing system not initialized', 2000, 'warning');
+            return;
+        }
+        
+        if (!this.setupManager) {
+            this.ui.showDriftMessage('Setup manager not available', 3000, 'warning');
+            return;
+        }
+        
+        const car = this.cars.getCurrentCar();
+        const track = this.tracks.getCurrentTrack();
+        
+        try {
+            const setupData = this.setupManager.exportSetup(car.id);
+            
+            const metadata = {
+                carId: car?.id || 'unknown',
+                trackId: track?.id || 'any',
+                driverName: 'Player',
+                notes: `Setup for ${car?.name || car?.id}`,
+            };
+            
+            const result = this.sharingSystem.exportSetup(setupData, metadata);
+            
+            navigator.clipboard.writeText(result.code).then(() => {
+                this.ui.showDriftMessage(
+                    `Setup share code copied!\n${result.code}\n\nPaste to share or use URL: ${result.url}`,
+                    8000,
+                    'success'
+                );
+            }).catch(() => {
+                this.ui.showDriftMessage(
+                    `Setup share code:\n${result.code}\n\nPress Ctrl+C to copy`,
+                    8000,
+                    'success'
+                );
+            });
+            
+        } catch (e) {
+            console.error('Export setup failed:', e);
+            this.ui.showDriftMessage('Failed to export setup: ' + e.message, 5000, 'error');
+        }
+    }
+
+    exportTelemetryCSV() {
+        if (!this.sharingSystem) {
+            this.ui.showDriftMessage('Sharing system not initialized', 2000, 'warning');
+            return;
+        }
+        
+        if (!this.telemetry || !this.telemetry.buffers) {
+            this.ui.showDriftMessage('No telemetry data to export', 3000, 'warning');
+            return;
+        }
+        
+        try {
+            const telemetryData = {
+                metadata: {
+                    trackId: this.tracks.getCurrentTrack()?.id || 'unknown',
+                    carId: this.cars.getCurrentCar()?.id || 'unknown',
+                    timestamp: Date.now(),
+                },
+                frames: this.telemetry.getAllFrames ? this.telemetry.getAllFrames() : [],
+            };
+            
+            const result = this.sharingSystem.exportTelemetry(telemetryData, 'csv');
+            
+            // Download CSV
+            const blob = new Blob([result], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `telemetry_${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            this.ui.showDriftMessage('Telemetry CSV exported and downloaded!', 3000, 'success');
+            
+        } catch (e) {
+            console.error('Export telemetry failed:', e);
+            this.ui.showDriftMessage('Failed to export telemetry: ' + e.message, 5000, 'error');
+        }
+    }
+
+    applyDriverAids(aids) {
+        if (!aids) return;
+        
+        const vehicle = this.game.physics.getVehicle();
+        if (!vehicle) return;
+        
+        // Driving assists
+        if (aids.abs !== undefined) vehicle.absEnabled = aids.abs;
+        if (aids.tractionControl !== undefined) vehicle.tcEnabled = aids.tractionControl;
+        if (aids.stabilityControl !== undefined) vehicle.espEnabled = aids.stabilityControl;
+        if (aids.launchControl !== undefined) vehicle.launchControlEnabled = aids.launchControl;
+        if (aids.autoBlip !== undefined) vehicle.autoBlipEnabled = aids.autoBlip;
+        if (aids.autoClutch !== undefined) vehicle.autoClutchEnabled = aids.autoClutch;
+        
+        // Drift assists
+        if (aids.counterSteerAssist !== undefined) {
+            vehicle.counterSteerAssist = aids.counterSteerAssist;
+            if (this.enhancedForceFeedback) {
+                this.enhancedForceFeedback.options.counterSteerAssist = aids.counterSteerStrength || 0.68;
+            }
+        }
+        if (aids.counterSteerStrength !== undefined && this.enhancedForceFeedback) {
+            this.enhancedForceFeedback.options.counterSteerAssist = aids.counterSteerStrength;
+        }
+        
+        // Visual assists
+        if (aids.tireTempIndicators !== undefined) vehicle.showTireTemps = aids.tireTempIndicators;
+        if (aids.brakeTempIndicators !== undefined) vehicle.showBrakeTemps = aids.brakeTempIndicators;
+        if (aids.gripLevelIndicators !== undefined) vehicle.showGripLevels = aids.gripLevelIndicators;
+        if (aids.optimalShiftLights !== undefined) vehicle.showShiftLights = aids.optimalShiftLights;
+        if (aids.driftScoreDisplay !== undefined) vehicle.showDriftScore = aids.driftScoreDisplay;
+        
+        // Physics realism
+        if (aids.tireWear !== undefined) {
+            if (vehicle.tireModels) {
+                for (const tire of Object.values(vehicle.tireModels)) {
+                    tire.wearEnabled = aids.tireWear;
+                }
+            }
+        }
+        if (aids.tireDamage !== undefined) {
+            if (vehicle.tireModels) {
+                for (const tire of Object.values(vehicle.tireModels)) {
+                    tire.damageEnabled = aids.tireDamage;
+                }
+            }
+        }
+        if (aids.engineDamage !== undefined) vehicle.engineDamageEnabled = aids.engineDamage;
+        if (aids.brakeFade !== undefined) vehicle.brakeFadeEnabled = aids.brakeFade;
+        if (aids.aeroDamage !== undefined) vehicle.aeroDamageEnabled = aids.aeroDamage;
+        
+        // AI settings
+        if (this.enhancedAI) {
+            if (aids.aiSkill) {
+                const skillMap = { novice: 0, amateur: 1, pro: 2, champion: 3 };
+                this.enhancedAI.setSkillLevel(skillMap[aids.aiSkill] || 2);
+            }
+            if (aids.aiAggression !== undefined) this.enhancedAI.setAggression(aids.aiAggression);
+            if (aids.aiMistakeRate !== undefined) this.enhancedAI.setMistakeRate(aids.aiMistakeRate);
+        }
+        
+        // Ghost settings
+        if (aids.ghostCollision !== undefined) vehicle.ghostCollision = aids.ghostCollision;
+        if (aids.ghostOpacity !== undefined) vehicle.ghostOpacity = aids.ghostOpacity;
+        
+        console.log('Driver aids applied:', aids);
+    }
+
+    handleSystemToggle(id, state) {
+        switch (id) {
+            case 'physics':
+                this.game.physicsEnabled = state;
+                break;
+            case 'audio':
+                if (state) this.advancedAudio?.resume(); else this.advancedAudio?.suspend();
+                break;
+            case 'graphics':
+                this.game.renderer?.setAnimationLoop(state ? this.gameLoop.bind(this) : null);
+                break;
+            case 'ai':
+                this.game.aiEnabled = state;
+                break;
+            case 'ffb':
+                this.forceFeedback?.setEnabled(state);
+                break;
+            case 'debug':
+                if (this.systemsDashboard) this.systemsDashboard.physicsDebugEnabled = state;
+                break;
+        }
+        this.ui?.showDriftMessage(`${id} ${state ? 'enabled' : 'disabled'}`, 2000, 'info');
     }
 
     showModeMenu() {
@@ -952,7 +1971,9 @@ class DriftGame {
         } else if (this.replaySystem.frames.length > 0) {
             const carMeshes = [this.cars.getCarMesh()].filter(Boolean);
             if (this.replaySystem.startPlayback(this.game.ghosts, carMeshes)) {
-                this.ui.showDriftMessage('Replay Started', 0, 'info');
+                // Enable cinematic camera for replay
+                this.replaySystem.enableCinematicCamera(this.game.scene, this.game.camera);
+                this.ui.showDriftMessage('Replay Started - Cinematic Camera Active', 0, 'info');
             }
         } else {
             this.ui.showDriftMessage('No Replay Data', 0, 'warning');
@@ -1051,6 +2072,21 @@ class DriftGame {
                 0,
                 'info'
             );
+        }
+    }
+
+    toggleWetWeather() {
+        if (this.wetWeatherPhysics) {
+            this.wetWeatherPhysics.options.sprayEnabled = !this.wetWeatherPhysics.options.sprayEnabled;
+            this.ui.showDriftMessage(
+                this.wetWeatherPhysics.options.sprayEnabled
+                    ? 'Wet Weather Physics Enabled (Spray ON)'
+                    : 'Wet Weather Physics Disabled (Spray OFF)',
+                0,
+                'info'
+            );
+        } else {
+            this.ui.showDriftMessage('Wet Weather Physics not initialized', 0, 'warning');
         }
     }
 
@@ -1448,6 +2484,158 @@ class DriftGame {
                     mark('forceFB');
                 }
 
+                // Update powertrain systems
+                this.updatePowertrainSystems(delta, now);
+                mark('powertrain');
+
+                // Update Vehicle Dynamics Integrator (unified physics)
+                if (this.vehicleIntegrator) {
+                    const vehicle = this.game.physics.getVehicle();
+                    if (vehicle) {
+                        const inputs = {
+                            throttle: vehicle.throttle || 0,
+                            brake: vehicle.brake || 0,
+                            clutch: vehicle.clutch || 0,
+                            handbrake: vehicle.handbrake || false,
+                            steeringAngle: vehicle.steeringAngle || 0,
+                            shiftUp: vehicle.shiftUp || false,
+                            shiftDown: vehicle.shiftDown || false,
+                        };
+                        
+                        const integratorState = this.vehicleIntegrator.integrate(delta, inputs);
+                        
+                        // Sync critical state back to vehicle
+                        vehicle.engineRPM = integratorState.engineRPM;
+                        vehicle.gear = integratorState.gear;
+                        vehicle.boost = integratorState.boost;
+                        vehicle.engineTorque = integratorState.engineTorque;
+                        vehicle.engineLoad = integratorState.engineLoad;
+                        vehicle.driftAngle = integratorState.driftAngle;
+                        vehicle.lateralAccel = integratorState.lateralAccel;
+                        vehicle.longitudinalAccel = integratorState.longitudinalAccel;
+                        vehicle.yawRate = integratorState.yawRate;
+                        vehicle.chassisRoll = integratorState.chassisRoll;
+                        vehicle.chassisPitch = integratorState.chassisPitch;
+                        vehicle.clutchSlip = integratorState.clutchSlip;
+                        vehicle.clutchTorque = integratorState.clutchTorque;
+                        vehicle.clutchEngagement = integratorState.clutchEngagement;
+                        vehicle.diffLockRatio = integratorState.diffLockRatio;
+                        vehicle.diffBiasRatio = integratorState.diffBiasRatio;
+                        vehicle.frontCamber = integratorState.frontCamber;
+                        vehicle.rearCamber = integratorState.rearCamber;
+                        vehicle.surfaceGrip = integratorState.surfaceGrip;
+                        vehicle.wetGripMult = integratorState.wetGripMult;
+                        vehicle.isDrifting = integratorState.isDrifting;
+                        vehicle.transitioning = integratorState.transitioning;
+                        vehicle.transitionDirection = integratorState.transitionDirection;
+                    }
+                    mark('vehicleIntegrator');
+                }
+
+                // Update Driving Coach
+                if (this.drivingCoach && this.drivingCoach.isActive) {
+                    const vehicle = this.game.physics.getVehicle();
+                    if (vehicle) {
+                        const track = this.tracks.getCurrentTrack();
+                        this.drivingCoach.update(delta, {
+                            speed: vehicle.velocity?.length() || 0,
+                            driftAngle: vehicle.getDriftAngle?.() || 0,
+                            steeringAngle: vehicle.steeringAngle || 0,
+                            throttle: vehicle.throttle || 0,
+                            brake: vehicle.brake || 0,
+                            handbrake: vehicle.handbrake || false,
+                            clutch: vehicle.clutch || 0,
+                            position: vehicle.position,
+                            rotation: vehicle.quaternion,
+                            lateralAccel: vehicle.lateralAccel || 0,
+                            yawRate: vehicle.yawRate || 0,
+                            rpm: vehicle.engineRPM || 0,
+                            gear: vehicle.gear || 1,
+                        }, track);
+                    }
+                    mark('drivingCoach');
+                }
+
+                // Update Ghost Leaderboards (check for new ghosts)
+                if (this.ghostLeaderboards) {
+                    // Leaderboards handle their own updates
+                }
+                mark('ghostLeaderboards');
+
+                // Update Livery Editor (apply any pending changes)
+                if (this.liveryEditor) {
+                    this.liveryEditor.applyLivery();
+                }
+                mark('liveryEditor');
+
+                // Update Replay Editor
+                if (this.replayEditor) {
+                    this.replayEditor.update(delta);
+                }
+                mark('replayEditor');
+
+                // Update tire deformation visualizer
+                if (this.tireVisualizer) {
+                    this.tireVisualizer.update(delta, now);
+                    mark('tireVis');
+                }
+
+                // Update volumetric smoke system
+                if (this.updateSmoke) {
+                    this.updateSmoke(delta, now);
+                    mark('smoke');
+                }
+
+                // Update brake rotor glow system
+                if (this.brakeGlowSystem) {
+                    const vehicle = this.game.physics.getVehicle();
+                    this.brakeGlowSystem.update(delta, vehicle?.getSpeedKmh?.() || 0, vehicle, now);
+                    mark('brakeGlow');
+                }
+
+                // Update suspension visualizer
+                if (this.suspensionVisualizer) {
+                    const vehicle = this.game.physics.getVehicle();
+                    this.suspensionVisualizer.update(delta, vehicle, now);
+                    mark('suspVis');
+                }
+
+                // Update wet weather physics
+                if (this.wetWeatherPhysics) {
+                    const vehicle = this.game.physics.getVehicle();
+                    const vehicles = vehicle ? [vehicle] : [];
+                    const track = this.tracks.getCurrentTrack();
+                    const weather = this.dynamicWeather?.getCurrentWeather?.() || {};
+                    this.wetWeatherPhysics.update(delta, vehicles, track, weather);
+                    
+                    // Update spray particles
+                    this.wetWeatherPhysics.updateSprayParticles(delta);
+                    
+                    // Apply wet grip multiplier to tire models
+                    if (vehicle && vehicle.tireModels) {
+                        const wheelKeys = ['fl', 'fr', 'rl', 'rr'];
+                        wheelKeys.forEach((key, i) => {
+                            const tireModel = vehicle.tireModels[key];
+                            if (tireModel && typeof tireModel.setWetGripMult === 'function') {
+                                const wetMult = this.wetWeatherPhysics.getWetGripMultiplier(vehicle, key);
+                                tireModel.setWetGripMult(wetMult);
+                            }
+                        });
+                    }
+                    
+                    mark('wetPhysics');
+                }
+
+                // Update enhanced tandem AI
+                if (this.enhancedTandemAI) {
+                    const allVehicles = [this.game.physics.getVehicle()].filter(Boolean);
+                    if (this.enhancedAI) {
+                        allVehicles.push(...this.enhancedAI.getOpponents().map(o => o));
+                    }
+                    this.enhancedTandemAI.update(delta, allVehicles);
+                    mark('tandemAI');
+                }
+
                 // Update car wear system
                 if (this.wearSystem) {
                     this.wearSystem.update(
@@ -1495,6 +2683,28 @@ class DriftGame {
                     mark('ai');
                 }
 
+                // Update replay system playback
+                if (this.replaySystem && this.replaySystem.isPlaying) {
+                    const playerVehicle = this.game.physics.getVehicle();
+                    const ghostVehicle = this.replaySystem.ghostMeshes?.[0] || null;
+                    
+                    // Update replay playback
+                    const playbackActive = this.replaySystem.updatePlayback(delta, this.game.ghosts);
+                    if (!playbackActive) {
+                        // Playback finished
+                        this.replaySystem.stopPlayback(this.game.ghosts);
+                        this.ui.showDriftMessage('Replay Finished', 0, 'info');
+                    }
+                    mark('replay');
+                    
+                    // Update cinematic camera if enabled
+                    const cinematicCam = this.replaySystem.getCinematicCamera?.();
+                    if (cinematicCam && cinematicCam.enabled) {
+                        this.replaySystem.updateCinematicCamera?.(delta, playerVehicle, ghostVehicle);
+                        mark('cinematicCam');
+                    }
+                }
+                
                 // Update tutorial hints
                 this.updateHints(delta);
                 mark('hints');
@@ -1521,6 +2731,67 @@ class DriftGame {
 
             // Update damage HUD
             this.updateDamageHUD();
+            
+            // Update tire temperature HUD
+            const vehicle = this.game.physics?.getVehicle();
+            if (vehicle) {
+                this.updateTireTempHUD(vehicle);
+            }
+            
+            // Update Drift HUD with comprehensive drift state
+            if (this.driftHUD && vehicle) {
+                // Gather tire data for telemetry
+                const tireData = {};
+                const wheelKeys = ['fl', 'fr', 'rl', 'rr'];
+                wheelKeys.forEach(key => {
+                    const tire = vehicle.tireModels?.[key];
+                    if (tire) {
+                        tireData[key] = {
+                            temp: tire.getTemperature?.() || tire.state?.surfaceTemp || 80,
+                            wear: tire.getWear?.() || tire.state?.treadDepth ? (1 - tire.state.treadDepth / tire.config.initialTreadDepth) : 0,
+                            pressure: tire.getPressure?.() || tire.state?.currentPressure || 2.0,
+                            grip: tire.getGripMult?.() || tire.state?.gripMult || 1.0,
+                            slipAngle: tire.getSlipAngle?.() || tire.state?.slipAngle || 0,
+                            slipRatio: tire.getSlipRatio?.() || tire.state?.slipRatio || 0,
+                        };
+                    }
+                });
+
+                // Get drift initiation method from vehicle
+                let driftInitiationMethod = 'handbrake';
+                if (vehicle._driftInitiationMethod) {
+                    driftInitiationMethod = vehicle._driftInitiationMethod;
+                } else if (vehicle.driftPhase === 'initiation') {
+                    // Try to detect from recent inputs
+                    if (vehicle.handbrake) driftInitiationMethod = 'handbrake';
+                    else if (vehicle._kickTimer > 0) driftInitiationMethod = 'clutch_kick';
+                    else if (vehicle.throttle > 0.8 && Math.abs(vehicle.targetSteering) > 0.1) driftInitiationMethod = 'power_over';
+                    else if (vehicle._prevSteering && Math.sign(vehicle.targetSteering) !== Math.sign(vehicle._prevSteering)) driftInitiationMethod = 'scandinavian_flick';
+                    else if (vehicle.brake > 0.3) driftInitiationMethod = 'braking_entry';
+                }
+
+                this.driftHUD.update(delta, {
+                    driftAngle: vehicle.driftAngle || 0,
+                    driftPhase: vehicle.driftPhase || 'idle',
+                    driftInitiationMethod: driftInitiationMethod,
+                    styleScore: vehicle.styleScore || 0,
+                    counterSteerAngle: vehicle.counterSteerAngle || 0,
+                    isCounterSteering: vehicle.isCounterSteering || false,
+                    isDrifting: vehicle.isDrifting || false,
+                    speedKmh: vehicle.getSpeedKmh?.() || 0,
+                    gear: vehicle.gear || 1,
+                    rpm: vehicle.engineRPM || 0,
+                    maxRpm: vehicle.maxRPM || 8000,
+                    driftScore: vehicle.driftScore || 0,
+                    comboMultiplier: vehicle.driftComboMultiplier || 1,
+                    steeringAngle: vehicle.steeringAngle || 0,
+                    tireData: tireData,
+                });
+
+                // Render the drift HUD
+                this.driftHUD.render();
+            }
+
             mark('dmgHUD');
 
             if (acc) {
@@ -1569,11 +2840,84 @@ class DriftGame {
     update(delta) {
         this.game.physics.update(delta);
 
-        // Let Game.js handle simulation systems (particles, audio, telemetry,
-        // damage, rubber marks, drift trail, etc.) after physics step
-        this.game.update(delta);
-
+        // Sync external powertrain systems to physics
         const vehicle = this.game.physics.getVehicle();
+        if (vehicle && this.game.physics.updateExternalPowertrain) {
+            this.game.physics.updateExternalPowertrain(vehicle);
+        }
+
+        // Update Systems Dashboard with current state
+        if (this.systemsDashboard && vehicle) {
+            this.systemsDashboard.setSystemStatus('physics', { running: true, lastUpdate: performance.now() });
+            this.systemsDashboard.setSystemStatus('graphics', { running: true, drawCalls: this.game.renderer?.info?.render?.calls || 0, triangles: this.game.renderer?.info?.render?.triangles || 0 });
+            this.systemsDashboard.setSystemStatus('audio', { running: this.advancedAudio?.initialized || false, voices: this.advancedAudio?.audioContext?.currentTime ? 1 : 0, contextState: this.advancedAudio?.audioContext?.state || 'suspended' });
+            this.systemsDashboard.setSystemStatus('input', { running: true, ffbConnected: this.forceFeedback?.isConnected || false });
+            this.systemsDashboard.setSystemStatus('storage', { used: performance.memory?.usedJSHeapSize || 0, quota: performance.memory?.jsHeapSizeLimit || 0 });
+            
+            // Update physics debug data
+            this.systemsDashboard.setPhysicsDebug({
+                vehicle: {
+                    speedKmh: vehicle.getSpeedKmh?.(),
+                    driftAngleDeg: vehicle.getDriftAngle?.() ? THREE.MathUtils.radToDeg(Math.abs(vehicle.getDriftAngle())) : 0,
+                    rpm: vehicle.engineRPM,
+                    gear: vehicle.gear,
+                    boost: vehicle.boost,
+                    lateralAccel: vehicle.lateralAccel,
+                    yawRate: vehicle.yawRate,
+                },
+                tires: vehicle.tireModels ? Object.fromEntries(
+                    Object.entries(vehicle.tireModels).map(([k, t]) => [k, {
+                        slipAngleDeg: t.slipAngle ? THREE.MathUtils.radToDeg(t.slipAngle) : 0,
+                        slipRatio: t.slipRatio,
+                        temp: t.temperature,
+                        pressure: t.pressure,
+                        gripMult: t.gripMult,
+                    }])
+                ) : {},
+                suspension: vehicle.suspensionKinematics ? {
+                    fl: { travel: vehicle.wheels?.fl?.suspensionLength, camberDeg: vehicle.frontCamber ? THREE.MathUtils.radToDeg(vehicle.frontCamber) : 0, toeDeg: vehicle.frontToe ? THREE.MathUtils.radToDeg(vehicle.frontToe) : 0 },
+                    fr: { travel: vehicle.wheels?.fr?.suspensionLength, camberDeg: vehicle.frontCamber ? THREE.MathUtils.radToDeg(vehicle.frontCamber) : 0, toeDeg: vehicle.frontToe ? THREE.MathUtils.radToDeg(vehicle.frontToe) : 0 },
+                    rl: { travel: vehicle.wheels?.rl?.suspensionLength, camberDeg: vehicle.rearCamber ? THREE.MathUtils.radToDeg(vehicle.rearCamber) : 0, toeDeg: vehicle.rearToe ? THREE.MathUtils.radToDeg(vehicle.rearToe) : 0 },
+                    rr: { travel: vehicle.wheels?.rr?.suspensionLength, camberDeg: vehicle.rearCamber ? THREE.MathUtils.radToDeg(vehicle.rearCamber) : 0, toeDeg: vehicle.rearToe ? THREE.MathUtils.radToDeg(vehicle.rearToe) : 0 },
+                } : {},
+                aero: vehicle.aerodynamics ? {
+                    dragForce: vehicle.dragForce,
+                    downforceFront: vehicle.downforceFront,
+                    downforceRear: vehicle.downforceRear,
+                    balance: vehicle.aeroBalance,
+                    efficiency: vehicle.aeroEfficiency,
+                } : null,
+                diff: vehicle.differential ? {
+                    lockRatio: vehicle.diffLockRatio,
+                    biasRatio: vehicle.diffBiasRatio,
+                    lockTorque: vehicle.diffLockTorque,
+                } : null,
+                clutch: vehicle.clutchSystem ? {
+                    engagement: vehicle.clutchEngagement,
+                    slip: vehicle.clutchSlip,
+                    temp: vehicle.clutchTemp,
+                    wear: vehicle.clutchWear,
+                } : null,
+                engine: vehicle.engineTransmission ? {
+                    torque: vehicle.engineTorque,
+                    power: vehicle.engineTorque * vehicle.engineRPM * Math.PI / 30000,
+                    load: vehicle.engineLoad,
+                    temp: vehicle.engineTemp,
+                } : null,
+            });
+        }
+
+        // Update Replay Import Panel (check for new shared content)
+        if (this.replayImportPanel) {
+            // Panel handles its own updates
+        }
+
+        // Update drift zones
+        if (this.driftZones) {
+            this.driftZones.update(delta);
+        }
+
+        // vehicle already declared above
         if (vehicle) {
             if (!vehicle.position || !vehicle.quaternion) {
                 return;
@@ -1648,6 +2992,16 @@ class DriftGame {
 
             this.tracks.update(delta, vehicle);
 
+            // Update track surface evolution visualization
+            if (this.tracks.updateSurfaceVisualizationFromPhysics) {
+                this.tracks.updateSurfaceVisualizationFromPhysics(delta);
+            }
+
+            // Check drift zones for scoring
+            if (this.driftZones && this.gameModes?.getCurrentMode?.() !== 'free_roam') {
+                this.driftZones.checkZones(vehicle);
+            }
+
             this.updateTandemLead(delta, vehicle);
 
             this.game.updateCamera(delta);
@@ -1702,6 +3056,16 @@ class DriftGame {
             // Surface type feedback (haptic + audio + visual)
             this.updateSurfaceFeedback(vehicle, surfaceProps, delta);
 
+            // Comprehensive drift feedback system
+            this.updateDriftFeedback(vehicle, delta);
+
+            // Check for drift transitions (left <-> right)
+            const currentDriftAngle = vehicle.getDriftAngle?.() || 0;
+            if (this._lastDriftAngle !== undefined && Math.sign(currentDriftAngle) !== Math.sign(this._lastDriftAngle) && Math.abs(currentDriftAngle) > 0.15) {
+                this.triggerDriftTransitionFeedback(vehicle, this._lastDriftAngle, currentDriftAngle);
+            }
+            this._lastDriftAngle = currentDriftAngle;
+
             // Race position tracking - calculate progress along track cones
             const track = this.tracks.getCurrentTrack();
             const cones = track?.cones || [];
@@ -1754,6 +3118,15 @@ class DriftGame {
             }
 
             this.updateDriftCombo(delta, vehicle);
+
+        // Visual combo burst at key milestones
+        if (vehicle.driftComboMultiplier >= 2.0 && !vehicle._comboBurstShown) {
+            vehicle._comboBurstShown = true;
+            this.ui.showDriftMessage(`COMBO x${vehicle.driftComboMultiplier.toFixed(1)}!`, 3000, 'success');
+        }
+        if (vehicle.driftComboMultiplier < 1.5) {
+            vehicle._comboBurstShown = false;
+        }
 
             // Drift zone bar - shows ideal drift angle range (20-50 degrees for max points)
             let dz = this._driftZoneEls;
@@ -1861,6 +3234,12 @@ class DriftGame {
             // Update dynamic weather
             if (this.dynamicWeather) {
                 this.dynamicWeather.update(delta);
+                
+                // Sync wet weather physics with dynamic weather
+                if (this.wetWeatherPhysics) {
+                    const weather = this.dynamicWeather.getCurrentWeather?.() || {};
+                    this.wetWeatherPhysics.setAmbientTemp?.(weather.temperature || 20);
+                }
             }
 
             if (this.input.getReset()) {
@@ -1948,6 +3327,11 @@ class DriftGame {
         }
 
         this.ui.updateComboDisplay(this.game.comboMultiplier);
+
+        // Visual combo burst particles
+        if (this.game.particles && this.game.comboMultiplier >= 1.5) {
+            this.game.particles.spawnComboBurst(vehicle.position, this.game.comboMultiplier);
+        }
 
         // Tire temperature & wear display
         this.updateTireHUD(vehicle);
@@ -2067,6 +3451,383 @@ class DriftGame {
         }
     }
 
+    // ==========================================
+    // DRIFT SCHOOL SYSTEM - Structured Lessons
+    // ==========================================
+    _getDriftSchoolLessons() {
+        return [
+            {
+                id: 'lesson_1',
+                name: 'Lesson 1: Handbrake Initiation',
+                description: 'Learn to initiate drifts using the handbrake (Space)',
+                detailedDesc: 'Pull the handbrake while turning to break rear traction. Release quickly to catch the slide.',
+                objectives: [
+                    { type: 'initiate_drift', method: 'handbrake', targetAngle: 30, minSpeed: 40, count: 3 },
+                ],
+                track: 'ebisu_drift_land',
+                reward: { money: 1000, exp: 500 },
+                tips: ['Enter corner at 50-60 km/h', 'Turn in, then pull handbrake sharply', 'Release handbrake as rear steps out', 'Counter-steer to maintain angle'],
+            },
+            {
+                id: 'lesson_2',
+                name: 'Lesson 2: Power-Over Drift',
+                description: 'Initiate and hold drifts using throttle control',
+                detailedDesc: 'Use engine torque to break rear traction. Requires sufficient power and throttle control.',
+                objectives: [
+                    { type: 'initiate_drift', method: 'powerover', targetAngle: 35, minSpeed: 50, count: 3 },
+                    { type: 'hold_drift', targetAngle: 35, duration: 3, count: 2 },
+                ],
+                track: 'ebisu_drift_land',
+                reward: { money: 1500, exp: 750 },
+                tips: ['Enter at 60-70 km/h in 2nd/3rd gear', 'Turn in, then floor throttle to break rear loose', 'Modulate throttle to control angle', 'Less counter-steer needed than handbrake'],
+            },
+            {
+                id: 'lesson_3',
+                name: 'Lesson 3: Clutch Kick',
+                description: 'Master the clutch kick technique for high-speed entries',
+                detailedDesc: 'Momentarily disengage clutch, rev engine, then release to shock rear tires into sliding.',
+                objectives: [
+                    { type: 'clutch_kick', minSpeed: 60, targetAngle: 40, count: 3 },
+                ],
+                track: 'ebisu_minami',
+                reward: { money: 2000, exp: 1000 },
+                tips: ['Enter at 70-80 km/h', 'Tap clutch while turning (Shift key)', 'Rev to 5000+ RPM during clutch dip', 'Release clutch sharply to initiate'],
+            },
+            {
+                id: 'lesson_4',
+                name: 'Lesson 4: Transitions (S-Curves)',
+                description: 'Link left and right drifts smoothly through transitions',
+                detailedDesc: 'Change drift direction mid-corner. Requires precise weight transfer and counter-steer timing.',
+                objectives: [
+                    { type: 'transition', angleChange: 40, minSpeed: 50, count: 3 },
+                ],
+                track: 'meihan',
+                reward: { money: 2500, exp: 1500 },
+                tips: ['Approach S-curve at 60-70 km/h', 'Initiate first drift (left or right)', 'Quickly flick steering opposite direction', 'Use weight transfer to rotate rear', 'Catch new angle with counter-steer'],
+            },
+            {
+                id: 'lesson_5',
+                name: 'Lesson 5: Clipping Points',
+                description: 'Hit apex clipping zones for maximum score',
+                detailedDesc: 'Drive as close as possible to designated clipping zones on the inside and outside of corners.',
+                objectives: [
+                    { type: 'clipping_zone', minAngle: 30, count: 5 },
+                ],
+                track: 'ebisu_minami',
+                reward: { money: 3000, exp: 2000 },
+                tips: ['Watch for orange clipping zone markers', 'Aim front bumper at inner clip point', 'Rear bumper should kiss outer clip', 'Maintain 30°+ angle through zone', 'Smooth line = higher score'],
+            },
+            {
+                id: 'lesson_6',
+                name: 'Lesson 6: Sustained High-Angle Drift',
+                description: 'Hold extreme angles at high speed',
+                detailedDesc: 'Maintain 50°+ drift angle at 70+ km/h. Requires precise throttle and counter-steer balance.',
+                objectives: [
+                    { type: 'hold_drift', targetAngle: 50, duration: 5, minSpeed: 70, count: 2 },
+                ],
+                track: 'ebisu_higashi',
+                reward: { money: 5000, exp: 3000 },
+                tips: ['Use high-grip tires (Drift compound)', 'Enter fast sweeper at 80+ km/h', 'Initiate with power-over or flick', 'Hold throttle steady at 80-90%', 'Micro-adjust counter-steer for stability'],
+            },
+            {
+                id: 'lesson_7',
+                name: 'Lesson 7: Tandem Basics',
+                description: 'Follow an AI lead car maintaining proximity',
+                detailedDesc: 'Stay within 4m of lead car at 25°+ angle for 10 seconds. Match their line and transitions.',
+                objectives: [
+                    { type: 'tandem_proximity', maxGap: 4, minAngle: 25, duration: 10, count: 1 },
+                ],
+                track: 'tsukuba',
+                reward: { money: 7500, exp: 5000 },
+                tips: ['Enable Tandem AI (T key)', 'Stay 2-3m behind lead car', 'Match their initiation points', 'Anticipate transitions early', 'Don\'t crash into them!'],
+            },
+            {
+                id: 'lesson_8',
+                name: 'Lesson 8: Master Drifter',
+                description: 'Complete a full lap with continuous drifting',
+                detailedDesc: 'Suzuka full circuit. Average 30°+ angle at 50+ km/h for entire lap. Unlocks Toyota AE86.',
+                objectives: [
+                    { type: 'lap_drift', minAvgAngle: 30, minSpeed: 50, count: 1 },
+                ],
+                track: 'suzuka',
+                reward: { money: 15000, exp: 10000, car: 'toyota_ae86' },
+                tips: ['This is the final exam!', 'Use a balanced car (GR86, S15, 370Z)', 'Consistency over maximum angle', 'Save tires - don\'t overheat them', 'Clean transitions between corners'],
+            },
+            // ADVANCED LESSONS (unlocked after Master Drifter)
+            {
+                id: 'lesson_9',
+                name: 'Lesson 9: Scandinavian Flick',
+                description: 'Master the pendulum turn for high-speed entries',
+                detailedDesc: 'Flick opposite direction before corner to load outside tires, then flick into corner.',
+                objectives: [
+                    { type: 'initiate_drift', method: 'scandinavian_flick', targetAngle: 45, minSpeed: 80, count: 3 },
+                ],
+                track: 'ebisu_higashi',
+                reward: { money: 20000, exp: 15000 },
+                tips: ['Approach at 90+ km/h', 'Brief steer AWAY from corner (flick)', 'Immediately steer INTO corner', 'Weight transfer rotates rear', 'Requires precise timing'],
+            },
+            {
+                id: 'lesson_10',
+                name: 'Lesson 10: Braking Drift Entry',
+                description: 'Trail brake into corners to initiate drifts',
+                detailedDesc: 'Brake hard while turning in, then release brakes to let rear rotate. Classic racing technique.',
+                objectives: [
+                    { type: 'initiate_drift', method: 'braking', targetAngle: 40, minSpeed: 60, count: 3 },
+                    { type: 'hold_drift', targetAngle: 35, duration: 4, minSpeed: 55, count: 2 },
+                ],
+                track: 'nikko',
+                reward: { money: 25000, exp: 20000 },
+                tips: ['Enter at 80+ km/h', 'Hard brake while turning in', 'Trail off brakes to transfer weight rear', 'Catch rotation with throttle', 'Less counter-steer needed'],
+            },
+            {
+                id: 'lesson_11',
+                name: 'Lesson 11: Reverse Entry',
+                description: 'Initiate drift backwards for maximum angle',
+                detailedDesc: 'Approach corner sideways, transition to forward drift. High risk, high reward.',
+                objectives: [
+                    { type: 'reverse_entry', minSpeed: 70, targetAngle: 60, count: 2 },
+                ],
+                track: 'meihan',
+                reward: { money: 30000, exp: 25000 },
+                tips: ['Approach corner sideways at 80+ km/h', 'Counter-steer to straighten', 'Flick into corner as you pass apex', 'Extreme angle but hard to control', 'Use for show runs, not competition'],
+            },
+            {
+                id: 'lesson_12',
+                name: 'Lesson 12: Tandem Pro',
+                description: 'Door-to-door tandem with Champion AI',
+                detailedDesc: 'Follow Champion AI within 2m at 35°+ angle through transitions. Match every move.',
+                objectives: [
+                    { type: 'tandem_proximity', maxGap: 2, minAngle: 35, duration: 20, count: 1 },
+                ],
+                track: 'fuji',
+                reward: { money: 50000, exp: 50000, car: 'nissan_silvia' },
+                tips: ['Champion AI makes fewer mistakes', 'Stay closer = higher score', 'Anticipate their transitions', 'Don\'t lift unless they do', 'Door-to-door = maximum style'],
+            },
+        ];
+    }
+
+    startDriftSchoolLesson(lessonId) {
+        const lessons = this._getDriftSchoolLessons();
+        const lesson = lessons.find(l => l.id === lessonId);
+        if (!lesson) return false;
+
+        // Switch to the lesson track
+        this.tracks.selectTrack(lesson.track);
+        
+        // Initialize lesson state
+        this._driftSchoolLessonState = {
+            lessonId: lesson.id,
+            lessonName: lesson.name,
+            objectives: lesson.objectives.map(obj => ({ ...obj, completed: false, progress: 0 })),
+            startTime: Date.now(),
+            currentObjectiveIndex: 0,
+        };
+
+        // Update UI
+        this.ui.showDriftMessage(`🏫 ${lesson.name}`, 5000, 'info');
+        this.ui.showDriftMessage(lesson.description, 4000, 'info');
+        
+        // Show first objective
+        this._showCurrentDriftSchoolObjective();
+        
+        return true;
+    }
+
+    _showCurrentDriftSchoolObjective() {
+        const state = this._driftSchoolLessonState;
+        if (!state) return;
+        
+        const obj = state.objectives[state.currentObjectiveIndex];
+        if (!obj) return;
+
+        const objDescriptions = {
+            initiate_drift: `Initiate ${obj.method === 'handbrake' ? 'handbrake' : 'power-over'} drift: ${obj.targetAngle}° at ${obj.minSpeed}+ km/h (${obj.count}x)`,
+            hold_drift: `Hold ${obj.targetAngle}° drift for ${obj.duration}s at ${obj.minSpeed}+ km/h (${obj.count}x)`,
+            clutch_kick: `Clutch kick entry at ${obj.minSpeed}+ km/h reaching ${obj.targetAngle}° (${obj.count}x)`,
+            transition: `Transition ${obj.angleChange}° at ${obj.minSpeed}+ km/h (${obj.count}x)`,
+            clipping_zone: `Hit clipping zones at ${obj.minAngle}+° (${obj.count}x)`,
+            tandem_proximity: `Tandem within ${obj.maxGap}m at ${obj.minAngle}+° for ${obj.duration}s`,
+            lap_drift: `Complete lap with ${obj.minAvgAngle}° avg angle at ${obj.minSpeed}+ km/h`,
+        };
+
+        this.ui.showDriftMessage(`🎯 ${objDescriptions[obj.type] || 'Complete objective'}`, 5000, 'info');
+    }
+
+    checkDriftSchoolObjectives(delta) {
+        const state = this._driftSchoolLessonState;
+        if (!state) return;
+
+        const vehicle = this.game.physics.getVehicle();
+        if (!vehicle) return;
+
+        const obj = state.objectives[state.currentObjectiveIndex];
+        if (!obj || obj.completed) return;
+
+        const driftAngle = Math.abs(vehicle.getDriftAngle?.() || 0);
+        const driftAngleDeg = THREE.MathUtils.radToDeg(driftAngle);
+        const speedKmh = vehicle.getSpeedKmh?.() || 0;
+        const isDrifting = vehicle.isDrifting && driftAngleDeg > 15 && speedKmh > 20;
+
+        let completed = false;
+        let progress = 0;
+
+        switch (obj.type) {
+            case 'initiate_drift':
+                if ((obj.method === 'handbrake' && vehicle._driftInitiated) ||
+                    (obj.method === 'powerover' && vehicle._powerOverInitiated)) {
+                    if (driftAngleDeg >= obj.targetAngle && speedKmh >= obj.minSpeed) {
+                        obj.progress = Math.min(obj.count, (obj.progress || 0) + 1);
+                        if (obj.progress >= obj.count) completed = true;
+                    }
+                }
+                break;
+
+            case 'hold_drift':
+                if (isDrifting && driftAngleDeg >= obj.targetAngle && speedKmh >= obj.minSpeed) {
+                    obj.holdTime = (obj.holdTime || 0) + delta;
+                    progress = Math.min(1, obj.holdTime / obj.duration);
+                    if (obj.holdTime >= obj.duration) {
+                        obj.progress = Math.min(obj.count, (obj.progress || 0) + 1);
+                        obj.holdTime = 0;
+                        if (obj.progress >= obj.count) completed = true;
+                    }
+                } else {
+                    obj.holdTime = 0;
+                }
+                break;
+
+            case 'clutch_kick':
+                if (vehicle._clutchKickTriggered && driftAngleDeg >= obj.targetAngle && speedKmh >= obj.minSpeed) {
+                    obj.progress = Math.min(obj.count, (obj.progress || 0) + 1);
+                    if (obj.progress >= obj.count) completed = true;
+                }
+                break;
+
+            case 'transition':
+                if (this._lastDriftAngle !== undefined && 
+                    Math.sign(vehicle.getDriftAngle?.() || 0) !== Math.sign(this._lastDriftAngle) &&
+                    Math.abs(vehicle.getDriftAngle?.() || 0) > 0.15) {
+                    const angleChange = THREE.MathUtils.radToDeg(Math.abs((vehicle.getDriftAngle?.() || 0) - this._lastDriftAngle));
+                    if (angleChange >= obj.angleChange && speedKmh >= obj.minSpeed) {
+                        obj.progress = Math.min(obj.count, (obj.progress || 0) + 1);
+                        if (obj.progress >= obj.count) completed = true;
+                    }
+                }
+                break;
+
+            case 'clipping_zone':
+                if (this.driftZones) {
+                    const zoneResult = this.driftZones.checkZones(vehicle);
+                    if (zoneResult.zone && zoneResult.zone.clippingType === 'inside' && driftAngleDeg >= obj.minAngle) {
+                        obj.progress = Math.min(obj.count, (obj.progress || 0) + 1);
+                        if (obj.progress >= obj.count) completed = true;
+                    }
+                }
+                break;
+
+            case 'tandem_proximity':
+                if (this.tandemLead?.enabled && this.tandemLead.position) {
+                    const dist = vehicle.position.distanceTo(this.tandemLead.position);
+                    if (dist <= obj.maxGap && driftAngleDeg >= obj.minAngle) {
+                        obj.proximityTime = (obj.proximityTime || 0) + delta;
+                        progress = Math.min(1, obj.proximityTime / obj.duration);
+                        if (obj.proximityTime >= obj.duration) {
+                            obj.progress = Math.min(obj.count, (obj.progress || 0) + 1);
+                            obj.proximityTime = 0;
+                            if (obj.progress >= obj.count) completed = true;
+                        }
+                    } else {
+                        obj.proximityTime = 0;
+                    }
+                }
+                break;
+
+            case 'lap_drift':
+                if (isDrifting) {
+                    obj.driftTime = (obj.driftTime || 0) + delta;
+                    obj.totalDriftAngle = (obj.totalDriftAngle || 0) + driftAngleDeg * delta;
+                    obj.driftDistance = (obj.driftDistance || 0) + speedKmh * delta / 3.6;
+                    
+                    // Check if completed a lap
+                    const track = this.tracks.getCurrentTrack();
+                    if (track && track.racingLine) {
+                        const progress = this.calculateTrackProgress(vehicle.position, track.cones || []);
+                        if (progress > 0.95 && obj.lapStartProgress !== undefined && progress < obj.lapStartProgress) {
+                            // Completed a lap
+                            const avgAngle = obj.totalDriftAngle / obj.driftTime;
+                            const avgSpeed = obj.driftDistance / obj.driftTime * 3.6;
+                            if (avgAngle >= obj.minAvgAngle && avgSpeed >= obj.minSpeed) {
+                                completed = true;
+                            }
+                            obj.lapStartProgress = progress;
+                            obj.driftTime = 0;
+                            obj.totalDriftAngle = 0;
+                            obj.driftDistance = 0;
+                        }
+                    }
+                }
+                break;
+        }
+
+        // Update progress display
+        if (progress > 0) {
+            this._updateDriftSchoolProgress(obj, progress);
+        }
+
+        if (completed) {
+            obj.completed = true;
+            this._completeDriftSchoolObjective(state, obj);
+        }
+    }
+
+    _updateDriftSchoolProgress(obj, progress) {
+        const pct = Math.round(progress * 100);
+        this.ui.showDriftMessage(`📚 Progress: ${pct}%`, 1000, 'info');
+    }
+
+    _completeDriftSchoolObjective(state, obj) {
+        this.ui.showDriftMessage(`✅ Objective Complete!`, 3000, 'success');
+        
+        // Move to next objective or complete lesson
+        state.currentObjectiveIndex++;
+        if (state.currentObjectiveIndex < state.objectives.length) {
+            this._showCurrentDriftSchoolObjective();
+        } else {
+            this._completeDriftSchoolLesson(state);
+        }
+    }
+
+    _completeDriftSchoolLesson(state) {
+        const lessons = this._getDriftSchoolLessons();
+        const lesson = lessons.find(l => l.id === state.lessonId);
+        
+        this.ui.showDriftMessage(`🏆 LESSON COMPLETE: ${lesson.name}!`, 5000, 'success');
+        
+        // Award rewards
+        if (lesson.reward) {
+            if (lesson.reward.money) {
+                this.career.addMoney(lesson.reward.money);
+            }
+            if (lesson.reward.exp) {
+                this.career.addExperience(lesson.reward.exp);
+            }
+            if (lesson.reward.car) {
+                this.career.unlockCar(lesson.reward.car);
+                this.ui.showDriftMessage(`🚗 Unlocked: ${this.cars.cars[lesson.reward.car]?.name || lesson.reward.car}!`, 5000, 'success');
+            }
+        }
+
+        // Update progress
+        this._driftSchoolProgress = lessons.findIndex(l => l.id === state.lessonId) + 1;
+        
+        // Auto-start next lesson
+        this._driftSchoolAutoStart = true;
+        this._driftSchoolLessonState = null;
+        
+        // Save progress
+        localStorage.setItem('driftGame_driftSchoolProgress', this._driftSchoolProgress.toString());
+    }
+
     updateDamageHUD() {
         const damageEl = document.getElementById('damage-value');
         if (!damageEl || !this.game.damageSystem) {
@@ -2149,6 +3910,134 @@ class DriftGame {
         }
     }
 
+    // ==========================================
+    // TIRE TEMPERATURE VISUALIZATION HUD
+    // ==========================================
+    updateTireTempHUD(vehicle) {
+        if (!vehicle || !vehicle.wheels) return;
+        
+        const wheels = ['fl', 'fr', 'rl', 'rr'];
+        const wheelLabels = ['FL', 'FR', 'RL', 'RR'];
+        
+        // Create tire temp HUD if it doesn't exist
+        let tempHUD = document.getElementById('tire-temp-hud');
+        if (!tempHUD) {
+            tempHUD = document.createElement('div');
+            tempHUD.id = 'tire-temp-hud';
+            tempHUD.style.cssText = `
+                position: fixed;
+                bottom: 280px;
+                right: 30px;
+                width: 200px;
+                pointer-events: none;
+                z-index: 1000;
+                font-family: 'JetBrains Mono', monospace;
+                background: rgba(10, 15, 25, 0.9);
+                border: 1px solid rgba(255,255,255,0.1);
+                border-radius: 8px;
+                padding: 12px;
+                backdrop-filter: blur(10px);
+            `;
+            
+            let html = `
+                <div style="font-size: 0.6rem; color: #888; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; text-align: center;">TIRE TEMPERATURES</div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">`;
+            
+            wheels.forEach((wheel, i) => {
+                const isFront = i < 2;
+                const isLeft = i % 2 === 0;
+                html += `
+                    <div id="tire-${wheel}" style="
+                        background: rgba(0,0,0,0.3);
+                        border-radius: 6px;
+                        padding: 8px;
+                        text-align: center;
+                        border: 1px solid rgba(255,255,255,0.05);
+                    ">
+                        <div style="font-size: 0.55rem; color: #aaa; text-transform: uppercase; margin-bottom: 2px;">${wheelLabels[i]}</div>
+                        <div id="tire-temp-${wheel}" style="font-size: 1.1rem; font-weight: 700; color: #00e5ff;">--°C</div>
+                        <div id="tire-wear-${wheel}" style="font-size: 0.5rem; color: #666; margin-top: 2px;">0% wear</div>
+                        <div id="tire-pressure-${wheel}" style="font-size: 0.5rem; color: #666;">-- PSI</div>
+                        <div id="tire-grip-${wheel}" style="font-size: 0.5rem; color: #44ff44; margin-top: 2px;">100% grip</div>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+            tempHUD.innerHTML = html;
+            document.body.appendChild(tempHUD);
+        }
+        
+        // Update tire data
+        wheels.forEach((wheel, i) => {
+            const tire = vehicle.wheels[wheel];
+            if (!tire) return;
+            
+            const tempEl = document.getElementById(`tire-temp-${wheel}`);
+            const wearEl = document.getElementById(`tire-wear-${wheel}`);
+            const pressureEl = document.getElementById(`tire-pressure-${wheel}`);
+            const gripEl = document.getElementById(`tire-grip-${wheel}`);
+            const tireEl = document.getElementById(`tire-${wheel}`);
+            
+            if (tempEl) {
+                const temp = tire.temperature || 80;
+                const wear = tire.wear || 0;
+                const pressure = tire.pressure || 32;
+                const grip = tire.gripMult || 1.0;
+                
+                tempEl.textContent = Math.round(temp) + '°C';
+                wearEl.textContent = Math.round(wear * 100) + '% wear';
+                pressureEl.textContent = Math.round(pressure) + ' PSI';
+                gripEl.textContent = Math.round(grip * 100) + '% grip';
+                
+                // Color code temperature
+                if (temp < 70) {
+                    tempEl.style.color = '#4488ff'; // Cold - blue
+                    tempEl.style.textShadow = '0 0 8px #4488ff';
+                } else if (temp <= 110) {
+                    tempEl.style.color = '#44ff44'; // Optimal - green
+                    tempEl.style.textShadow = '0 0 8px #44ff44';
+                } else if (temp <= 130) {
+                    tempEl.style.color = '#ffaa00'; // Hot - orange
+                    tempEl.style.textShadow = '0 0 8px #ffaa00';
+                } else {
+                    tempEl.style.color = '#ff4400'; // Overheated - red
+                    tempEl.style.textShadow = '0 0 8px #ff4400';
+                }
+                
+                // Wear color
+                if (wear > 0.7) {
+                    wearEl.style.color = '#ff4400';
+                } else if (wear > 0.4) {
+                    wearEl.style.color = '#ffaa00';
+                } else {
+                    wearEl.style.color = '#44ff44';
+                }
+                
+                // Grip color
+                if (grip < 0.7) {
+                    gripEl.style.color = '#ff4400';
+                } else if (grip < 0.9) {
+                    gripEl.style.color = '#ffaa00';
+                } else {
+                    gripEl.style.color = '#44ff44';
+                }
+                
+                // Highlight if slipping
+                if (tire.slipRatio && Math.abs(tire.slipRatio) > 0.15) {
+                    tireEl.style.boxShadow = '0 0 10px #ffaa00';
+                    tireEl.style.borderColor = '#ffaa00';
+                } else if (tire.slipAngle && Math.abs(tire.slipAngle) > 0.2) {
+                    tireEl.style.boxShadow = '0 0 10px #00e5ff';
+                    tireEl.style.borderColor = '#00e5ff';
+                } else {
+                    tireEl.style.boxShadow = 'none';
+                    tireEl.style.borderColor = 'rgba(255,255,255,0.05)';
+                }
+            }
+        });
+    }
+
     updateDriftCombo(delta, vehicle) {
         if (!vehicle) {
             return;
@@ -2214,11 +4103,37 @@ class DriftGame {
                 this.checkTandemProximityBonus(vehicle, driftAngle, speed, delta);
             }
 
+            // Update drift zones for D1-style competitive scoring
+            if (this.driftZones) {
+                const zoneResult = this.driftZones.checkZones(vehicle);
+                if (zoneResult.zone && zoneResult.score > 0) {
+                    // Add D1 zone score to game score
+                    this.game.score += zoneResult.score * delta * 60; // Scale per frame
+                    this.currentDriftRunScore += zoneResult.score * delta * 60;
+                }
+            }
+
             // Clipping zone / apex bonus
             this.checkClippingZoneBonus(vehicle, driftAngle, delta);
 
             // Wall tap bonus
             this.checkWallTapBonus(vehicle, driftAngle, delta);
+
+            // Tandem AI update
+            if (this.enhancedTandemAI && this.tandemLead?.enabled) {
+                const allVehicles = [vehicle];
+                if (this.tandemLead.position) {
+                    // Create a mock vehicle for the lead car
+                    allVehicles.push({
+                        position: this.tandemLead.position,
+                        velocity: this.tandemLead.velocity || new THREE.Vector3(),
+                        quaternion: this.tandemLead.quaternion || new THREE.Quaternion(),
+                        getDriftAngle: () => this.tandemLead.driftAngle || 0,
+                        getSpeedKmh: () => this.tandemLead.speedKmh || 0,
+                    });
+                }
+                this.enhancedTandemAI.update(delta, allVehicles);
+            }
 
             const scoreBefore = this.game.score || 0;
             this.game.addDriftPoints(driftAngle, speed, delta);
@@ -2759,6 +4674,292 @@ class DriftGame {
         }, 1500);
     }
 
+    // ==========================================
+    // COMPREHENSIVE DRIFT FEEDBACK SYSTEM
+    // ==========================================
+    updateDriftFeedback(vehicle, delta) {
+        if (!vehicle || !vehicle.isDrifting) {
+            this._driftFeedbackState = 'idle';
+            return;
+        }
+
+        const driftAngle = Math.abs(vehicle.getDriftAngle());
+        const speedKmh = vehicle.getSpeedKmh();
+        const driftAngleDeg = THREE.MathUtils.radToDeg(driftAngle);
+        const throttle = vehicle.throttle || 0;
+        const brake = vehicle.brake || 0;
+        const handbrake = vehicle.handbrake || false;
+        const steeringAngle = vehicle.steeringAngle || 0;
+        const yawRate = vehicle.yawRate || 0;
+        const lateralAccel = vehicle.lateralAccel || 0;
+        const rearSlipAngle = vehicle.rearSlipAngle || 0;
+        const frontSlipAngle = vehicle.frontSlipAngle || 0;
+
+        // Determine drift phase
+        let phase = 'hold';
+        if (this._prevDriftAngle !== undefined) {
+            const angleDelta = driftAngle - this._prevDriftAngle;
+            if (this._driftFeedbackState === 'idle' && driftAngleDeg > 15) {
+                phase = 'initiation';
+            } else if (Math.abs(angleDelta) > 0.05) {
+                phase = angleDelta > 0 ? 'building' : 'reducing';
+            } else if (driftAngleDeg > 50) {
+                phase = 'overdriven';
+            } else if (driftAngleDeg >= 25 && driftAngleDeg <= 50) {
+                phase = 'optimal';
+            }
+        }
+
+        // Store for next frame
+        this._prevDriftAngle = driftAngle;
+
+        // Update drift state for UI
+        this._driftFeedbackState = phase;
+        this._driftAngleDeg = driftAngleDeg;
+        this._driftSpeedKmh = speedKmh;
+
+        // Haptic feedback based on drift phase
+        if (this.forceFeedback && this.forceFeedback.isConnected) {
+            let hapticEvent = null;
+            let hapticStrength = 0;
+
+            switch (phase) {
+                case 'initiation':
+                    // Strong directional kick
+                    hapticEvent = 'driftInitiation';
+                    hapticStrength = handbrake ? 1.0 : 0.8;
+                    break;
+                case 'building':
+                    // Building vibration as angle increases
+                    hapticEvent = 'driftBuilding';
+                    hapticStrength = THREE.MathUtils.clamp(driftAngleDeg / 50, 0.3, 0.7);
+                    break;
+                case 'optimal':
+                    // Smooth, confident vibration
+                    hapticEvent = 'driftOptimal';
+                    hapticStrength = 0.4 + Math.sin(performance.now() * 0.008) * 0.1;
+                    break;
+                case 'overdriven':
+                    // Warning vibration - harsh
+                    hapticEvent = 'driftOverdriven';
+                    hapticStrength = 0.8 + Math.sin(performance.now() * 0.02) * 0.2;
+                    break;
+                case 'reducing':
+                    // Gentle fade
+                    hapticEvent = 'driftReducing';
+                    hapticStrength = 0.3;
+                    break;
+                case 'hold':
+                default:
+                    // Subtle maintenance vibration
+                    hapticEvent = 'driftHold';
+                    hapticStrength = 0.25 + Math.sin(performance.now() * 0.006) * 0.05;
+            }
+
+            if (hapticEvent && hapticStrength > 0) {
+                this.forceFeedback.triggerEvent(hapticEvent, {
+                    strength: hapticStrength,
+                    duration: delta,
+                    frequency: phase === 'optimal' ? 60 : phase === 'overdriven' ? 120 : 40,
+                });
+            }
+        }
+
+        // Audio feedback
+        if (this.game.audio) {
+            // Tire squeal intensity based on slip
+            const avgSlipAngle = (Math.abs(frontSlipAngle) + Math.abs(rearSlipAngle)) / 2;
+            const squealIntensity = THREE.MathUtils.clamp(avgSlipAngle / 0.5, 0, 1);
+            if (this.game.audio.setTireSqueal) {
+                this.game.audio.setTireSqueal(squealIntensity, driftAngleDeg);
+            }
+
+            // Engine note changes during drift - use new drift state API
+            if (this.game.audio.setDriftState) {
+                this.game.audio.setDriftState({
+                    driftAngle: vehicle.getDriftAngle?.() || 0,
+                    driftPhase: phase,
+                    driftInitiationMethod: vehicle._driftInitiationMethod || 'handbrake'
+                });
+            }
+            
+            // Also update engine state for audio
+            if (this.game.audio.setEngineState) {
+                this.game.audio.setEngineState({
+                    rpm: vehicle.engineRPM || 0,
+                    throttle: vehicle.throttle || 0,
+                    load: vehicle.engineLoad || 0,
+                    gear: vehicle.gear || 1,
+                    boost: vehicle.boostPressure || 0,
+                    antiLagActive: vehicle.antiLagActive || false,
+                    shifting: vehicle.shifting || false,
+                    flatShifting: vehicle.flatShifting || false,
+                });
+            }
+            
+            // Update tire state for audio
+            if (this.game.audio.setTireState) {
+                this.game.audio.setTireState({
+                    frontSlipAngle: vehicle.frontSlipAngle || 0,
+                    rearSlipAngle: vehicle.rearSlipAngle || 0,
+                    frontSlipRatio: vehicle.wheels?.fl?.slipRatio || 0,
+                    rearSlipRatio: vehicle.wheels?.rl?.slipRatio || 0,
+                    onCurb: vehicle.onCurb || false,
+                    curbType: vehicle.curbType || null,
+                    onRumbleStrip: vehicle.onRumbleStrip || false,
+                });
+            }
+            
+            // Update vehicle state for spatial audio
+            if (this.game.audio.setVehicleState) {
+                this.game.audio.setVehicleState({
+                    speed: vehicle.velocity?.length() || 0,
+                    position: vehicle.position,
+                    quaternion: vehicle.quaternion,
+                });
+            }
+        }
+
+        // Visual feedback - screen edge glow
+        this.updateDriftEdgeGlow(phase, driftAngleDeg);
+
+        // Update drift HUD with detailed feedback
+        this.updateDriftHUD(vehicle, phase, driftAngleDeg, speedKmh, yawRate);
+    }
+
+    updateDriftEdgeGlow(phase, driftAngleDeg) {
+        let edgeGlow = document.getElementById('drift-edge-glow');
+        if (!edgeGlow) {
+            edgeGlow = document.createElement('div');
+            edgeGlow.id = 'drift-edge-glow';
+            edgeGlow.style.cssText = `
+                position: fixed;
+                top: 0; left: 0; width: 100%; height: 100%;
+                pointer-events: none;
+                z-index: 999;
+                opacity: 0;
+                transition: opacity 0.1s, box-shadow 0.1s;
+                box-shadow: inset 0 0 0 0 transparent;
+            `;
+            document.body.appendChild(edgeGlow);
+        }
+
+        let glowColor = 'transparent';
+        let glowIntensity = 0;
+
+        switch (phase) {
+            case 'initiation':
+                glowColor = '#ff6600';
+                glowIntensity = 0.15;
+                break;
+            case 'building':
+                glowColor = '#ffaa00';
+                glowIntensity = 0.1 + (driftAngleDeg / 50) * 0.1;
+                break;
+            case 'optimal':
+                glowColor = '#44ff44';
+                glowIntensity = 0.08 + Math.sin(performance.now() * 0.008) * 0.02;
+                break;
+            case 'overdriven':
+                glowColor = '#ff4400';
+                glowIntensity = 0.15 + Math.sin(performance.now() * 0.02) * 0.05;
+                break;
+            case 'reducing':
+                glowColor = '#44ffff';
+                glowIntensity = 0.05;
+                break;
+            case 'hold':
+            default:
+                glowColor = '#4488ff';
+                glowIntensity = 0.03;
+        }
+
+        edgeGlow.style.boxShadow = `inset 0 0 ${100 * glowIntensity}px ${50 * glowIntensity}px ${glowColor}`;
+    }
+
+    updateDriftHUD(vehicle, phase, driftAngleDeg, speedKmh, yawRate) {
+        // Enhanced drift HUD now handled by canvas-based DriftHUD class
+        // This method kept for compatibility but no longer creates DOM elements
+    }
+
+    calculateDriftStyle(vehicle, phase, driftAngleDeg) {
+        let score = 50; // Base score
+        
+        // Phase bonus
+        const phaseScores = {
+            initiation: 60,
+            building: 70,
+            optimal: 100,
+            overdriven: 30,
+            reducing: 50,
+            hold: 80,
+            idle: 0
+        };
+        score = phaseScores[phase] || 50;
+        
+        // Smoothness - penalize rapid steering changes
+        if (vehicle._prevSteering !== undefined) {
+            const steerDelta = Math.abs((vehicle.targetSteering || 0) - vehicle._prevSteering);
+            score -= steerDelta * 100;
+        }
+        
+        // Angle consistency - bonus for holding steady angle
+        if (phase === 'optimal' || phase === 'hold') {
+            score += 10;
+        }
+        
+        // Speed bonus - faster drifts = more style
+        const speedKmh = vehicle.getSpeedKmh?.() || 0;
+        score += THREE.MathUtils.clamp(speedKmh / 10, 0, 20);
+        
+        // Counter-steer control - bonus for precise counter-steer
+        if (vehicle.isCounterSteering && phase === 'optimal') {
+            score += 15;
+        }
+        
+        return THREE.MathUtils.clamp(score, 0, 100);
+    }
+
+    // Drift transition feedback
+    triggerDriftTransitionFeedback(vehicle, fromAngle, toAngle) {
+        const angleChange = Math.abs(toAngle - fromAngle);
+        if (angleChange < 0.15) return; // Ignore small changes
+
+        const isTransition = Math.sign(toAngle) !== Math.sign(fromAngle);
+        
+        if (isTransition) {
+            // Major transition - left to right or vice versa
+            this.ui.showDriftMessage('TRANSITION!', 1500, 'transition');
+            
+            // Strong haptic pulse
+            if (this.forceFeedback) {
+                this.forceFeedback.triggerEvent('driftTransition', {
+                    strength: 1.0,
+                    duration: 0.2,
+                    frequency: 80,
+                });
+            }
+            
+            // Screen flash
+            this.flashScreen('#44ffff', 0.08);
+            
+            // Audio
+            if (this.game.audio && this.game.audio.triggerTransition) {
+                this.game.audio.triggerTransition();
+            }
+            
+            // Particle burst
+            if (this.game.particles && vehicle.position && vehicle.quaternion) {
+                const back = new THREE.Vector3(0, 0, -1).applyQuaternion(vehicle.quaternion);
+                const up = new THREE.Vector3(0, 1, 0);
+                const pos = vehicle.position.clone().addScaledVector(back, 1.3).addScaledVector(up, 0.2);
+                const vel = vehicle.velocity.clone().multiplyScalar(0.1).addScaledVector(up, 3);
+                
+                this.game.particles.spawnTireSmoke(pos, vel, 3.0, 150, 'drift');
+            }
+        }
+    }
+
     showDriftPointsPopup(points, driftAngle = 20) {
         if (!this._driftPopupTimer) {
             this._driftPopupTimer = 0;
@@ -2789,7 +4990,7 @@ class DriftGame {
         }
     }
 
-    startGame() {
+    async startGame() {
         try {
             // Clear error log for new session
             if (window.__dgErrs) {
@@ -3057,6 +5258,336 @@ class DriftGame {
         }
     }
 
+    updatePowertrainSystems(delta, now) {
+        const vehicle = this.game.physics.getVehicle();
+        if (!vehicle) return;
+
+        const speedKmh = vehicle.getSpeedKmh?.() || 0;
+        const speedMs = speedKmh / 3.6;
+        
+        // Prepare inputs for engine/transmission
+        const inputs = {
+            throttle: vehicle.throttle || 0,
+            brake: vehicle.brake || 0,
+            clutch: vehicle.clutch || 0,
+            handbrake: vehicle.handbrake || false,
+            shiftUp: vehicle.shiftUp || false,
+            shiftDown: vehicle.shiftDown || false,
+            vehicleSpeed: speedMs,
+        };
+
+        // Update Engine & Transmission
+        if (this.engineTransmission) {
+            const engineState = this.engineTransmission.update(delta, inputs);
+            
+            // Sync back to vehicle
+            vehicle.engineRPM = engineState.rpm;
+            vehicle.gear = engineState.gear;
+            vehicle.boost = engineState.boost;
+            vehicle.engineTorque = engineState.engineTorque;
+            vehicle.engineLoad = engineState.engineLoad;
+            vehicle.engineTemp = engineState.engineTemp;
+            vehicle.oilTemp = engineState.oilTemp;
+            vehicle.oilPressure = engineState.oilPressure;
+            
+            // Anti-lag state
+            vehicle.antiLagActive = engineState.antiLagActive;
+            
+            // Launch control
+            vehicle.launchActive = engineState.launchActive;
+        }
+
+        // Update Clutch System
+        if (this.clutchSystem) {
+            const clutchState = this.clutchSystem.update(
+                delta,
+                vehicle.engineRPM || 0,
+                vehicle.transmissionInputSpeed || 0,
+                vehicle.engineTorque || 0,
+                inputs.throttle,
+                inputs.gear || 1,
+                inputs.isShifting || false
+            );
+            
+            vehicle.clutchSlip = clutchState.slip;
+            vehicle.clutchTorque = clutchState.clutchTorque;
+            vehicle.clutchEngagement = clutchState.engagement;
+            vehicle.clutchTemp = clutchState.temperature;
+            vehicle.clutchWear = clutchState.wear;
+            vehicle.clutchPedalForce = clutchState.pedalForce;
+        }
+
+        // Update Differential
+        if (this.differential) {
+            // Get wheel speeds from vehicle
+            const wheelSpeeds = {
+                fl: vehicle.wheels?.fl?.angularVelocity || 0,
+                fr: vehicle.wheels?.fr?.angularVelocity || 0,
+                rl: vehicle.wheels?.rl?.angularVelocity || 0,
+                rr: vehicle.wheels?.rr?.angularVelocity || 0,
+            };
+            
+            const avgRearSpeed = (wheelSpeeds.rl + wheelSpeeds.rr) * 0.5;
+            const avgFrontSpeed = (wheelSpeeds.fl + wheelSpeeds.fr) * 0.5;
+            
+            // Drift mode detection
+            const driftAngle = Math.abs(vehicle.getDriftAngle?.() || 0);
+            const isDrifting = driftAngle > 0.2 && speedKmh > 20;
+            this.differential.setDriftMode(isDrifting);
+            
+            const diffState = this.differential.update(
+                delta,
+                avgFrontSpeed,
+                avgRearSpeed,
+                vehicle.engineTorque || 0,
+                inputs.throttle,
+                inputs.brake,
+                inputs.handbrake,
+                vehicle.lateralAccel || 0,
+                vehicle.yawRate || 0
+            );
+            
+            vehicle.diffLockTorque = diffState.lockTorque;
+            vehicle.diffLockRatio = diffState.lockRatio;
+            vehicle.diffBiasRatio = diffState.biasRatio;
+        }
+
+        // Update Aerodynamics
+        if (this.aerodynamics) {
+            // Get ride heights from suspension
+            const rideHeightFront = vehicle.wheels?.fl?.suspensionLength || 0.09;
+            const rideHeightRear = vehicle.wheels?.rl?.suspensionLength || 0.11;
+            
+            this.aerodynamics.setRideHeights(rideHeightFront, rideHeightRear);
+            
+            const aeroState = this.aerodynamics.update(delta, {
+                speed: speedMs,
+                yawAngle: vehicle.getDriftAngle?.() || 0,
+                rideHeightFront,
+                rideHeightRear,
+                steeringAngle: vehicle.steeringAngle || 0,
+                throttle: inputs.throttle,
+                brake: inputs.brake,
+            });
+            
+            vehicle.dragForce = aeroState.drag;
+            vehicle.downforceFront = aeroState.downforceFront;
+            vehicle.downforceRear = aeroState.downforceRear;
+            vehicle.totalDownforce = aeroState.totalDownforce;
+            vehicle.aeroBalance = aeroState.balance;
+            vehicle.aeroEfficiency = aeroState.efficiency;
+            
+            // Apply downforce to vehicle physics
+            if (vehicle.chassisBody) {
+                const downforceVector = new THREE.Vector3(0, -aeroState.totalDownforce, 0);
+                vehicle.chassisBody.applyForce(downforceVector);
+            }
+        }
+
+        // Sync clutch position to vehicle for physics
+        if (this.clutchSystem && vehicle.clutchSystem) {
+            vehicle.clutchPosition = this.clutchSystem.targetPedalPosition || 0;
+        }
+
+        // Handle launch control activation (clutch + brake + full throttle at standstill)
+        if (this.engineTransmission && speedKmh < 5 && inputs.throttle > 0.9 && inputs.brake > 0.5 && inputs.clutch < 0.1) {
+            if (!this.engineTransmission.launchActive) {
+                this.engineTransmission.activateLaunchControl();
+            }
+        }
+
+        // Handle anti-lag (lift-off at high RPM with throttle blip)
+        if (this.engineTransmission && this.engineTransmission.options.antiLagEnabled) {
+            if (inputs.throttle < 0.1 && vehicle.engineRPM > 4000 && vehicle.prevThrottle > 0.5) {
+                this.engineTransmission.setAntiLag(true);
+            } else if (inputs.throttle > 0.3) {
+                this.engineTransmission.setAntiLag(false);
+            }
+        }
+        
+        // Update Suspension Kinematics
+        if (this.suspensionKinematics) {
+            const kinematicsState = this.suspensionKinematics.update(delta, {
+                rideHeightFront: vehicle.wheels?.fl?.suspensionLength || 0.09,
+                rideHeightRear: vehicle.wheels?.rl?.suspensionLength || 0.11,
+                steeringAngle: vehicle.steeringAngle || 0,
+                chassisRoll: vehicle.chassisRoll || 0,
+                chassisPitch: vehicle.chassisPitch || 0,
+                lateralAccel: vehicle.lateralAccel || 0,
+                longitudinalAccel: vehicle.longitudinalAccel || 0,
+            });
+            
+            vehicle.frontCamber = kinematicsState.front.camber;
+            vehicle.frontToe = kinematicsState.front.toe;
+            vehicle.frontCaster = kinematicsState.front.caster;
+            vehicle.rearCamber = kinematicsState.rear.camber;
+            vehicle.rearToe = kinematicsState.rear.toe;
+            vehicle.frontRollCenter = kinematicsState.front.rollCenter;
+            vehicle.rearRollCenter = kinematicsState.rear.rollCenter;
+            vehicle.frontInstantCenter = kinematicsState.front.instantCenter;
+            vehicle.rearInstantCenter = kinematicsState.rear.instantCenter;
+            vehicle.frontForcePoint = kinematicsState.front.forcePoint;
+            vehicle.rearForcePoint = kinematicsState.rear.forcePoint;
+            
+            // Apply camber to tire models for grip calculation
+            if (vehicle.tireModels) {
+                const camberDeg = THREE.MathUtils.radToDeg(Math.abs(kinematicsState.front.camber));
+                const rearCamberDeg = THREE.MathUtils.radToDeg(Math.abs(kinematicsState.rear.camber));
+                
+                // Optimal camber for drift is ~3-5 degrees negative
+                const optimalCamber = 4 * Math.PI / 180; // 4 degrees
+                const frontCamberFactor = 1 - Math.abs(Math.abs(kinematicsState.front.camber) - optimalCamber) * 0.3;
+                const rearCamberFactor = 1 - Math.abs(Math.abs(kinematicsState.rear.camber) - optimalCamber) * 0.3;
+                
+                if (vehicle.tireModels.fl) vehicle.tireModels.fl.camberFactor = THREE.MathUtils.clamp(frontCamberFactor, 0.7, 1.05);
+                if (vehicle.tireModels.fr) vehicle.tireModels.fr.camberFactor = THREE.MathUtils.clamp(frontCamberFactor, 0.7, 1.05);
+                if (vehicle.tireModels.rl) vehicle.tireModels.rl.camberFactor = THREE.MathUtils.clamp(rearCamberFactor, 0.7, 1.05);
+                if (vehicle.tireModels.rr) vehicle.tireModels.rr.camberFactor = THREE.MathUtils.clamp(rearCamberFactor, 0.7, 1.05);
+            }
+        }
+
+        // Update Track Surface Detail
+        if (this.trackSurfaceDetail && this.trackSurfaceDetail.surfaceDetail) {
+            const trackTransform = this.tracks.getCurrentTrack()?.transform || new THREE.Matrix4();
+            
+            // Get surface properties at each wheel
+            const wheelPositions = {
+                fl: vehicle.wheels?.fl?.position || new THREE.Vector3(-0.8, 0, 1.2),
+                fr: vehicle.wheels?.fr?.position || new THREE.Vector3(0.8, 0, 1.2),
+                rl: vehicle.wheels?.rl?.position || new THREE.Vector3(-0.8, 0, -1.2),
+                rr: vehicle.wheels?.rr?.position || new THREE.Vector3(0.8, 0, -1.2),
+            };
+            
+            // Transform to world if needed
+            const worldWheelPositions = {};
+            for (const [key, pos] of Object.entries(wheelPositions)) {
+                worldWheelPositions[key] = pos.clone().applyMatrix4(vehicle.chassisBody?.matrixWorld || new THREE.Matrix4());
+            }
+            
+            const surfaceData = {};
+            for (const [key, pos] of Object.entries(worldWheelPositions)) {
+                surfaceData[key] = this.trackSurfaceDetail.surfaceDetail.getSurfaceAt(pos, trackTransform);
+            }
+            
+            vehicle.surfaceData = surfaceData;
+            vehicle.onCurb = surfaceData.fl?.onCurb || surfaceData.fr?.onCurb || surfaceData.rl?.onCurb || surfaceData.rr?.onCurb;
+            vehicle.curbType = surfaceData.fl?.curbType || surfaceData.fr?.curbType;
+            vehicle.onRumbleStrip = surfaceData.fl?.surfaceType === 'rumble_strip' || surfaceData.fr?.surfaceType === 'rumble_strip';
+            
+            // Average grip from all wheels
+            const avgGrip = (surfaceData.fl?.grip + surfaceData.fr?.grip + surfaceData.rl?.grip + surfaceData.rr?.grip) / 4;
+            vehicle.surfaceGrip = avgGrip;
+            vehicle.surfaceRoughness = (surfaceData.fl?.roughness + surfaceData.fr?.roughness + surfaceData.rl?.roughness + surfaceData.rr?.roughness) / 4;
+            
+            // Add rubber deposit on driven wheels when drifting
+            const driftAngle = Math.abs(vehicle.getDriftAngle?.() || 0);
+            if (driftAngle > 0.2 && speedKmh > 30) {
+                for (const key of ['rl', 'rr']) {
+                    if (worldWheelPositions[key]) {
+                        this.trackSurfaceDetail.surfaceDetail.addRubberDeposit(worldWheelPositions[key], 0.01 * delta, trackTransform);
+                    }
+                }
+            }
+            
+            // Add marbles off racing line
+            if (driftAngle > 0.3 && speedKmh > 50) {
+                for (const key of ['fl', 'fr']) {
+                    if (worldWheelPositions[key]) {
+                        this.trackSurfaceDetail.surfaceDetail.addMarbleDeposit(worldWheelPositions[key], 0.005 * delta, trackTransform);
+                    }
+                }
+            }
+            
+            this.trackSurfaceDetail.surfaceDetail.update(delta);
+        }
+
+        // Update Enhanced Force Feedback
+        if (this.enhancedForceFeedback) {
+            const ffbState = this.enhancedForceFeedback.update(delta, {
+                steeringAngle: vehicle.steeringAngle || 0,
+                steeringVelocity: vehicle.steeringVelocity || 0,
+                steeringAcceleration: vehicle.steeringAcceleration || 0,
+                aligningMoment: vehicle.aligningMoment || 0,
+                pneumaticTrail: vehicle.pneumaticTrail || 0.02,
+                verticalLoad: vehicle.verticalLoad || [3000, 3000, 3000, 3000],
+                frontSlipAngle: vehicle.frontSlipAngle || 0,
+                rearSlipAngle: vehicle.rearSlipAngle || 0,
+                frontSlipRatio: vehicle.frontSlipRatio || 0,
+                rearSlipRatio: vehicle.rearSlipRatio || 0,
+                surfaceRoughness: vehicle.surfaceRoughness || 0.002,
+                onCurb: vehicle.onCurb || false,
+                curbType: vehicle.curbType || null,
+                onRumbleStrip: vehicle.onRumbleStrip || false,
+                speed: speedKmh,
+                curbContact: vehicle.curbContact || { fl: false, fr: false, rl: false, rr: false },
+                curbDepth: vehicle.curbDepth || { fl: 0, fr: 0, rl: 0, rr: 0 },
+                flatSpotActive: vehicle.flatSpotActive || false,
+                flatSpotFrequency: vehicle.flatSpotFrequency || 0,
+                flatSpotAmplitude: vehicle.flatSpotAmplitude || 0,
+                engineRPM: vehicle.engineRPM || 0,
+                isDrifting: vehicle.isDrifting || false,
+                driftAngle: vehicle.driftAngle || 0,
+                transitioning: vehicle.transitioning || false,
+                transitionDirection: vehicle.transitionDirection || 0,
+            });
+            
+            vehicle.ffbTorque = ffbState.torque;
+            vehicle.ffbComponents = ffbState.components;
+        }
+
+        // Update Advanced Audio
+        if (this.advancedAudio && this.advancedAudio.initialized) {
+            this.advancedAudio.setEngineState({
+                rpm: vehicle.engineRPM || 0,
+                throttle: inputs.throttle,
+                load: vehicle.engineLoad || 0,
+                gear: vehicle.gear || 1,
+                boost: vehicle.boost || 0,
+                antiLagActive: vehicle.antiLagActive || false,
+                shifting: vehicle.shifting || false,
+                flatShifting: vehicle.flatShifting || false,
+            });
+            
+            this.advancedAudio.setTireState({
+                frontSlipAngle: vehicle.frontSlipAngle || 0,
+                rearSlipAngle: vehicle.rearSlipAngle || 0,
+                frontSlipRatio: vehicle.frontSlipRatio || 0,
+                rearSlipRatio: vehicle.rearSlipRatio || 0,
+                onCurb: vehicle.onCurb || false,
+                curbType: vehicle.curbType || null,
+                onRumbleStrip: vehicle.onRumbleStrip || false,
+            });
+            
+            this.advancedAudio.setVehicleState({
+                speed: speedKmh,
+                position: vehicle.position,
+                quaternion: vehicle.quaternion,
+            });
+        }
+
+        // Update TPMS
+        if (this.tpmSystem) {
+            const tireData = {};
+            for (const key of ['fl', 'fr', 'rl', 'rr']) {
+                const tire = vehicle.tireModels?.[key];
+                if (tire) {
+                    tireData[key] = {
+                        pressure: tire.pressure || 2.2,
+                        temp: tire.temperature || 80,
+                    };
+                }
+            }
+            this.tpmSystem.update(delta, tireData);
+            
+            // Update UI with TPMS status
+            if (this.ui && this.ui.updateTPMS) {
+                this.ui.updateTPMS(this.tpmSystem.getStatus());
+            }
+        }
+
+        vehicle.prevThrottle = inputs.throttle;
+    }
+
     // ============================================================================
     // DRIFT SCHOOL - Step-by-step tutorial system for learning to drift
     // ============================================================================
@@ -3312,6 +5843,9 @@ class DriftGame {
             const isCurrent = i === completed && completed < lessons.length;
             const isLocked = i > completed;
 
+            const tips = lesson.tips || [];
+            const detailedDesc = lesson.detailedDesc || '';
+
             html += `
                 <button class="lesson-btn ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''} ${isLocked ? 'locked' : ''}"
                         data-lesson="${lesson.id}"
@@ -3332,12 +5866,30 @@ class DriftGame {
                             ${isCompleted ? '✓ COMPLETE' : isCurrent ? '► START' : isLocked ? '🔒 LOCKED' : 'AVAILABLE'}
                         </div>
                     </div>
-                    <div style="font-size: 0.85rem; color: #888; margin-bottom: 12px;">${lesson.description}</div>
-                    <div style="font-size: 0.75rem; color: #666;">
+                    <div style="font-size: 0.85rem; color: #888; margin-bottom: 8px;">${lesson.description}</div>
+                    ${detailedDesc ? `<div style="font-size: 0.75rem; color: #aaa; font-style: italic; margin-bottom: 10px;">${detailedDesc}</div>` : ''}
+                    <div style="font-size: 0.75rem; color: #666; margin-bottom: 8px;">
                         ${lesson.objectives.map(o => `• ${o.desc}`).join(' | ')}
                     </div>
+                    ${tips.length > 0 ? `
+                        <details style="margin-top: 10px;">
+                            <summary style="font-size: 0.75rem; color: #ffaa00; cursor: pointer;">💡 Tips & Technique</summary>
+                            <ul style="font-size: 0.7rem; color: #888; margin: 8px 0 0 16px; padding: 0;">
+                                ${tips.map(tip => `<li>${tip}</li>`).join('')}
+                            </ul>
+                        </details>
+                    ` : ''}
                     <div style="font-size: 0.7rem; color: #ffaa00; margin-top: 8px;">
-                        Reward: ${lesson.reward.xp} XP + ${lesson.reward.unlock} preset
+                        ${(() => {
+                            const r = lesson.reward;
+                            const parts = [];
+                            if (r.money) parts.push(`$${r.money.toLocaleString()}`);
+                            if (r.xp) parts.push(`${r.xp} XP`);
+                            if (r.exp) parts.push(`${r.exp} XP`);
+                            if (r.car) parts.push(`🚗 ${r.car}`);
+                            if (r.unlock) parts.push(`Unlock: ${r.unlock}`);
+                            return 'Reward: ' + parts.join(' + ');
+                        })()}
                     </div>
                 </button>
             `;
@@ -4347,6 +6899,32 @@ class DriftGame {
                     });
                     this.forceFeedback.init(this.game.physics.vehicle, this.game.physics);
                 }
+
+                // Re-initialize tire visualizer for new car
+                if (this.tireVisualizer) {
+                    this.tireVisualizer.dispose();
+                }
+                const vehicle = this.game.physics.getVehicle();
+                if (vehicle && vehicle.tireModels) {
+                    const carMesh = this.cars.getCarMesh();
+                    if (carMesh) {
+                        this.tireVisualizer = createTireDeformationVisualizer(carMesh, vehicle.tireModels);
+                    }
+                }
+
+                // Re-initialize smoke system for new car
+                if (this.smokeSystem) {
+                    this.smokeSystem.dispose();
+                }
+                if (vehicle) {
+                    const { smokeSystem, update: updateSmoke } = createSmokeSystemForVehicle(vehicle, this.game.scene);
+                    this.smokeSystem = smokeSystem;
+                    this.updateSmoke = updateSmoke;
+                }
+
+                // Apply car details to new car mesh
+                this.applyCarDetails();
+
             }
         }
 
@@ -4418,6 +6996,13 @@ class DriftGame {
         if (track && this.game.physics.trackSurfaceManager) {
             this.game.physics.trackSurfaceManager.init(track.id);
         }
+        
+        // Reinitialize drift zones for new track
+        if (this.driftZones) {
+            this.driftZones.destroy();
+        }
+        this.driftZones = new DriftZones(this.game.scene, track.id);
+        this.driftZones.game = this;
 
         // Re-initialize track evolution for new track
         if (this.trackEvolution && this.DynamicTrackEvolution) {

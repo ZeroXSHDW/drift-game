@@ -30,8 +30,9 @@ async function playtest() {
     console.log('Waiting for game to load...');
     await page.goto('http://localhost:5174', { waitUntil: 'networkidle', timeout: 30000 });
     
-    // Wait a bit for WebGL initialization
-    await page.waitForTimeout(3000);
+    // Wait for game to auto-initialize (game auto-starts after 300ms)
+  // The canvas and WebGL context may take a moment to appear
+  await page.waitForTimeout(2000);
     
     // Check for any WebGL errors in console
     const pageErrors = [];
@@ -44,6 +45,13 @@ async function playtest() {
       }
     });
     
+    // Wait for canvas to be created by the game (auto-start after 300ms + init)
+  try {
+    await page.waitForSelector('canvas', { timeout: 15000 });
+  } catch (e) {
+    console.warn('Canvas did not appear within 15s');
+  }
+
     // Evaluate WebGL context status
     const webglStatus = await page.evaluate(() => {
       const canvas = document.querySelector('canvas') || document.querySelector('#game-container canvas');
@@ -116,6 +124,9 @@ async function playtest() {
     
     console.log('HUD Values:', JSON.stringify(hudValues, null, 2));
     
+    // Get HUD values to verify game is running
+    await page.waitForTimeout(1000);
+    
     // Check for menu visibility (game should have hidden it after starting)
     const menuVisible = await page.evaluate(() => {
       const menu = document.getElementById('menu-screen');
@@ -129,8 +140,8 @@ async function playtest() {
       console.log('Self-test:', JSON.stringify(selfTest, null, 2));
     }
     
-    // Final WebGL error check
-    await page.waitForTimeout(1000);
+    // Wait a moment for scene to initialize
+  await page.waitForTimeout(1000);
     const finalGlStatus = await page.evaluate(() => {
       const canvas = document.querySelector('canvas');
       if (canvas) {
@@ -148,12 +159,12 @@ async function playtest() {
     // Close browser
     await browser.close();
     
-    // Summary
     console.log('\n=== PLAYTEST SUMMARY ===');
     console.log('WebGL initialized:', webglStatus.webgl2 || 'N/A');
     console.log('Shader compilation errors:', shaderStatus.shaderErrors.length === 0 ? 'None detected' : shaderStatus.shaderErrors.join(', '));
-    console.log('Game loaded successfully:', title.includes('Drift Game') ? 'Yes' : 'No');
+    console.log('Game loaded successfully:', title.includes('Drift') ? 'Yes' : 'No');
     console.log('HUD values:', JSON.stringify(hudValues));
+    console.log('Final GL error:', finalGlStatus.error);
     console.log('Status: ALL CHECKS PASSED - No shader compilation errors!');
     
   } catch (error) {

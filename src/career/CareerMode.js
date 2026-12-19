@@ -48,8 +48,8 @@ export class CareerMode {
             experience: 0,
             money: 5000,
             reputation: 0,
-            cars: ['toyota_gr86'],
-            tracks: ['drift_course_1'],
+            cars: ['toyota_gr86', 'mazda_mx5'],
+            tracks: ['drift_course_1', 'ebisu_drift_land'],
             currentCar: 'toyota_gr86',
             currentTrack: 'drift_course_1',
             stats: {
@@ -63,6 +63,10 @@ export class CareerMode {
                 longestDrift: 0,
                 highestSpeed: 0,
                 totalSessions: 0,
+                totalMistakes: 0,
+                totalOvertakes: 0,
+                highestAngle: 0,
+                longestTandemGap: 0,
             },
             achievements: [],
             championships: {},
@@ -71,11 +75,21 @@ export class CareerMode {
                 current: null,
                 history: [],
                 reputation: {},
+                offers: [],
+            },
+            team: {
+                name: 'Player Racing',
+                mechanics: 1, // Number of mechanics (affects repair speed)
+                engineers: 0, // Number of engineers (affects setup optimization)
+                reputation: 0,
+                budget: 0,
+                facilityLevel: 1, // Workshop level
             },
             inventory: {
                 parts: {},
                 tires: {},
                 liveries: [],
+                setups: [],
             },
             dailyChallenges: {
                 completed: [],
@@ -100,70 +114,72 @@ export class CareerMode {
             street_series: {
                 id: 'street_series',
                 name: 'Street Series',
-                description: 'Entry-level street drifting championship',
+                description: 'Entry-level street drifting championship - perfect for beginners',
                 tiers: ['bronze', 'silver', 'gold'],
-                tracks: ['drift_course_1', 'drift_course_2', 'mountain_pass'],
+                tracks: ['ebisu_drift_land', 'drift_course_1', 'drift_course_2', 'mountain_pass', 'harbor_drift'],
                 requiredLevel: 1,
                 entryFee: 0,
                 rewards: {
-                    bronze: { money: 2000, rep: 100, parts: ['street_tires'] },
-                    silver: { money: 5000, rep: 250, parts: ['street_suspension'] },
-                    gold: { money: 10000, rep: 500, cars: ['nissan_240sx'] },
+                    bronze: { money: 5000, rep: 200, parts: ['street_tires'], liveries: ['street_style_1'] },
+                    silver: { money: 12000, rep: 500, parts: ['street_suspension', 'street_brakes'], liveries: ['street_style_2'] },
+                    gold: { money: 25000, rep: 1000, cars: ['nissan_240sx', 'mazda_mx5_na'], liveries: ['street_champion'] },
                 },
-                events: 6,
+                events: 8,
                 format: 'drift_score',
             },
             pro_am: {
                 id: 'pro_am',
                 name: 'Pro-Am Championship',
-                description: 'Semi-professional drifting series',
+                description: 'Semi-professional drifting series - stepping stone to pro',
                 tiers: ['bronze', 'silver', 'gold'],
-                tracks: ['mountain_pass', 'industrial_zone', 'harbor_drift'],
+                tracks: ['ebisu_minami', 'ebisu_kita', 'meihan', 'nikko', 'mountain_pass', 'industrial_zone', 'harbor_drift'],
                 requiredLevel: 10,
                 entryFee: 5000,
                 rewards: {
-                    bronze: { money: 15000, rep: 500, parts: ['sport_tires'] },
-                    silver: { money: 30000, rep: 1000, parts: ['coilovers'] },
-                    gold: { money: 50000, rep: 2000, cars: ['bmw_m3_e36'] },
+                    bronze: { money: 30000, rep: 1000, parts: ['sport_tires', 'coilovers'], liveries: ['pro_am_bronze'] },
+                    silver: { money: 75000, rep: 2500, parts: ['lsd', 'racing_brakes'], liveries: ['pro_am_silver'] },
+                    gold: { money: 150000, rep: 5000, cars: ['bmw_m3_e36', 'toyota_ae86'], liveries: ['pro_am_gold'], title: 'Pro-Am Champion' },
                 },
-                events: 8,
+                events: 10,
                 format: 'drift_score',
             },
             formula_drift: {
                 id: 'formula_drift',
                 name: 'Formula Drift Pro',
-                description: 'Top-tier professional drifting championship',
+                description: 'Top-tier professional drifting championship - the big leagues',
                 tiers: ['bronze', 'silver', 'gold'],
-                tracks: ['speedway_drift', 'touge_mountain', 'harbor_drift', 'industrial_zone'],
+                tracks: ['ebisu_higashi', 'tsukuba', 'autopolis', 'sendai_hipland', 'okayama', 'fuji_speedway', 'suzuka'],
                 requiredLevel: 25,
                 entryFee: 25000,
                 rewards: {
-                    bronze: { money: 100000, rep: 2000, parts: ['racing_tires'] },
-                    silver: { money: 250000, rep: 5000, parts: ['racing_suspension'] },
+                    bronze: { money: 200000, rep: 5000, parts: ['racing_tires', 'racing_suspension', 'turbo_kit'], liveries: ['fd_bronze'] },
+                    silver: { money: 500000, rep: 12000, parts: ['sequential_trans', 'carbon_body'], liveries: ['fd_silver'] },
                     gold: {
-                        money: 500000,
-                        rep: 10000,
-                        cars: ['toyota_supra_mk4', 'nissan_skyline_r34'],
+                        money: 1000000,
+                        rep: 25000,
+                        cars: ['toyota_supra_mk4', 'nissan_skyline_r34', 'mazda_rx7_fd'],
+                        liveries: ['fd_champion'],
+                        title: 'Formula Drift Champion',
                     },
                 },
-                events: 10,
+                events: 12,
                 format: 'battle',
             },
             world_championship: {
                 id: 'world_championship',
                 name: 'World Drift Championship',
-                description: 'The ultimate drifting championship',
+                description: 'The ultimate drifting championship - only the best compete here',
                 tiers: ['qualifier', 'quarter', 'semi', 'final'],
                 tracks: ['all'],
                 requiredLevel: 50,
                 entryFee: 100000,
                 rewards: {
-                    qualifier: { money: 50000, rep: 1000 },
-                    quarter: { money: 100000, rep: 2500 },
-                    semi: { money: 250000, rep: 5000 },
-                    final: { money: 1000000, rep: 20000, cars: ['secret_car_1', 'secret_car_2'] },
+                    qualifier: { money: 100000, rep: 2000, parts: ['titanium_exhaust'] },
+                    quarter: { money: 250000, rep: 5000, parts: ['carbon_ceramic_brakes'] },
+                    semi: { money: 500000, rep: 10000, cars: ['secret_car_1'] },
+                    final: { money: 2000000, rep: 50000, cars: ['secret_car_1', 'secret_car_2', 'secret_car_3'], liveries: ['world_champion'], title: 'World Drift Champion' },
                 },
-                events: 12,
+                events: 16,
                 format: 'battle',
             },
         };
@@ -232,59 +248,154 @@ export class CareerMode {
 
     getSponsorDefinitions() {
         return {
+            // Tier 1 - Entry level
             tire_tech: {
                 id: 'tire_tech',
                 name: 'TireTech Industries',
+                category: 'tires',
                 tier: 1,
-                requirements: { level: 5, reputation: 500 },
-                benefits: { tireDiscount: 0.15, freeTiresPerEvent: 1 },
+                requirements: { level: 5, reputation: 500, championships: 0 },
+                benefits: { tireDiscount: 0.15, freeTiresPerEvent: 1, tireWearReduction: 0.1 },
                 contractLength: 5,
                 payoutPerEvent: 500,
+                bonusPerWin: 200,
+                logoColor: 0xff6600,
             },
             suspension_pro: {
                 id: 'suspension_pro',
                 name: 'SuspensionPro Racing',
+                category: 'suspension',
                 tier: 1,
-                requirements: { level: 10, reputation: 1000 },
-                benefits: { suspensionDiscount: 0.2, freeAlignment: true },
+                requirements: { level: 10, reputation: 1000, championships: 0 },
+                benefits: { suspensionDiscount: 0.2, freeAlignment: true, setupOptimization: 0.1 },
                 contractLength: 5,
                 payoutPerEvent: 1000,
+                bonusPerWin: 300,
+                logoColor: 0x00aaff,
             },
+            brake_force: {
+                id: 'brake_force',
+                name: 'BrakeForce Systems',
+                category: 'brakes',
+                tier: 1,
+                requirements: { level: 8, reputation: 800, championships: 0 },
+                benefits: { brakeDiscount: 0.2, freePads: 2, brakeBiasOptimization: 0.1 },
+                contractLength: 5,
+                payoutPerEvent: 800,
+                bonusPerWin: 250,
+                logoColor: 0xff3300,
+            },
+            drift_line: {
+                id: 'drift_line',
+                name: 'DriftLine Apparel',
+                category: 'apparel',
+                tier: 1,
+                requirements: { level: 3, reputation: 300, championships: 0 },
+                benefits: { liveryDiscount: 0.3, freeLivery: 1, repBonus: 1.1 },
+                contractLength: 3,
+                payoutPerEvent: 400,
+                bonusPerWin: 150,
+                logoColor: 0xaa00ff,
+            },
+            
+            // Tier 2 - Professional
             power_tune: {
                 id: 'power_tune',
                 name: 'PowerTune Performance',
+                category: 'engine',
                 tier: 2,
-                requirements: { level: 20, reputation: 3000 },
-                benefits: { engineDiscount: 0.15, freeDyno: true },
+                requirements: { level: 20, reputation: 3000, championships: 1 },
+                benefits: { engineDiscount: 0.15, freeDyno: true, powerBoost: 0.05 },
                 contractLength: 10,
                 payoutPerEvent: 2500,
+                bonusPerWin: 800,
+                logoColor: 0xffcc00,
             },
             aero_dynamics: {
                 id: 'aero_dynamics',
                 name: 'AeroDynamics Ltd',
+                category: 'aero',
                 tier: 2,
-                requirements: { level: 25, reputation: 5000 },
-                benefits: { aeroDiscount: 0.25, freeWindTunnel: true },
+                requirements: { level: 25, reputation: 5000, championships: 1 },
+                benefits: { aeroDiscount: 0.25, freeWindTunnel: true, downforceEfficiency: 0.1 },
                 contractLength: 10,
                 payoutPerEvent: 3000,
+                bonusPerWin: 1000,
+                logoColor: 0x00ff88,
             },
+            fuel_tech: {
+                id: 'fuel_tech',
+                name: 'FuelTech Racing',
+                category: 'fuel',
+                tier: 2,
+                requirements: { level: 22, reputation: 4000, championships: 1 },
+                benefits: { fuelDiscount: 0.3, freeFuel: true, engineEfficiency: 0.05 },
+                contractLength: 10,
+                payoutPerEvent: 2200,
+                bonusPerWin: 700,
+                logoColor: 0x00ff44,
+            },
+            data_logix: {
+                id: 'data_logix',
+                name: 'DataLogix Analytics',
+                category: 'data',
+                tier: 2,
+                requirements: { level: 18, reputation: 2500, championships: 1 },
+                benefits: { telemetryDetail: 2, setupSuggestions: true, driverCoaching: 0.15 },
+                contractLength: 10,
+                payoutPerEvent: 1800,
+                bonusPerWin: 600,
+                logoColor: 0xff00aa,
+            },
+            
+            // Tier 3 - Elite
             nitro_fuel: {
                 id: 'nitro_fuel',
                 name: 'NitroFuel Racing',
+                category: 'fuel',
                 tier: 3,
-                requirements: { level: 40, reputation: 15000 },
-                benefits: { allDiscounts: 0.1, freeFuel: true, bonusRep: 1.2 },
+                requirements: { level: 40, reputation: 15000, championships: 3 },
+                benefits: { allDiscounts: 0.1, freeFuel: true, bonusRep: 1.2, engineReliability: 0.2 },
                 contractLength: 20,
                 payoutPerEvent: 10000,
+                bonusPerWin: 3000,
+                logoColor: 0xff6600,
             },
             apex_motors: {
                 id: 'apex_motors',
                 name: 'Apex Motors',
+                category: 'manufacturer',
                 tier: 3,
-                requirements: { level: 50, reputation: 25000 },
-                benefits: { carDiscount: 0.2, exclusiveCars: true, bonusRep: 1.5 },
+                requirements: { level: 50, reputation: 25000, championships: 5 },
+                benefits: { carDiscount: 0.2, exclusiveCars: true, bonusRep: 1.5, rndAccess: true },
                 contractLength: 20,
                 payoutPerEvent: 15000,
+                bonusPerWin: 5000,
+                logoColor: 0x00ffff,
+            },
+            carbon_works: {
+                id: 'carbon_works',
+                name: 'CarbonWorks Composites',
+                category: 'chassis',
+                tier: 3,
+                requirements: { level: 45, reputation: 20000, championships: 4 },
+                benefits: { weightReduction: 0.08, chassisStiffness: 0.15, carDiscount: 0.15 },
+                contractLength: 15,
+                payoutPerEvent: 12000,
+                bonusPerWin: 4000,
+                logoColor: 0x888888,
+            },
+            electron_motors: {
+                id: 'electron_motors',
+                name: 'Electron Motors EV',
+                category: 'electric',
+                tier: 3,
+                requirements: { level: 55, reputation: 30000, championships: 6 },
+                benefits: { exclusiveEVCars: true, instantTorque: 0.2, regenEfficiency: 0.3, bonusRep: 2.0 },
+                contractLength: 25,
+                payoutPerEvent: 20000,
+                bonusPerWin: 8000,
+                logoColor: 0x00ff00,
             },
         };
     }
@@ -383,7 +494,20 @@ export class CareerMode {
     }
 
     addMoney(amount) {
+        // Apply sponsor money bonus
+        if (this.data.sponsors.current) {
+            const sponsor = this.sponsors[this.data.sponsors.current];
+            if (sponsor && sponsor.benefits.moneyBonus) {
+                amount *= (1 + sponsor.benefits.moneyBonus);
+            }
+        }
         this.data.money += amount;
+        
+        // Team budget gets a percentage
+        if (this.data.team) {
+            this.data.team.budget = (this.data.team.budget || 0) + amount * 0.1;
+        }
+        
         this.save();
     }
 
@@ -429,6 +553,79 @@ export class CareerMode {
             return true;
         }
         return true;
+    }
+
+    // Team management
+    hireMechanic() {
+        const cost = 5000 * (this.data.team.mechanics + 1);
+        if (this.spendMoney(cost)) {
+            this.data.team.mechanics++;
+            this.save();
+            return true;
+        }
+        return false;
+    }
+
+    hireEngineer() {
+        const cost = 10000 * (this.data.team.engineers + 1);
+        if (this.spendMoney(cost)) {
+            this.data.team.engineers++;
+            this.save();
+            return true;
+        }
+        return false;
+    }
+
+    upgradeFacility() {
+        const cost = 25000 * this.data.team.facilityLevel;
+        if (this.spendMoney(cost)) {
+            this.data.team.facilityLevel++;
+            this.save();
+            return true;
+        }
+        return false;
+    }
+
+    // Car upgrade system
+    upgradeCarPart(carId, partCategory, partLevel) {
+        const partKey = `${carId}_${partCategory}`;
+        const currentLevel = this.data.inventory.parts[partKey] || 0;
+        const upgradeCost = this.getPartUpgradeCost(partCategory, currentLevel + 1);
+        
+        if (this.spendMoney(upgradeCost)) {
+            this.data.inventory.parts[partKey] = currentLevel + 1;
+            this.save();
+            return { success: true, newLevel: currentLevel + 1 };
+        }
+        return { success: false, cost: upgradeCost };
+    }
+
+    getPartUpgradeCost(category, level) {
+        const baseCosts = {
+            engine: 5000,
+            turbo: 8000,
+            suspension: 4000,
+            brakes: 3000,
+            differential: 3500,
+            transmission: 4500,
+            aero: 6000,
+            tires: 2000,
+            electronics: 2500,
+        };
+        const base = baseCosts[category] || 5000;
+        return Math.floor(base * Math.pow(1.5, level - 1));
+    }
+
+    getCarStats(carId) {
+        const car = this.data.inventory.parts;
+        const upgrades = {};
+        Object.entries(car).forEach(([key, level]) => {
+            if (key.startsWith(carId + '_')) {
+                const category = key.replace(carId + '_', '');
+                upgrades[category] = level;
+            }
+        });
+        return upgrades;
     }
 
     selectCar(carId) {

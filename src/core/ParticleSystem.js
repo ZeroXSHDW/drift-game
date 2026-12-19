@@ -571,6 +571,52 @@ export class ParticleSystem {
         }
     }
 
+    spawnComboBurst(position, comboMultiplier) {
+        // Emit combo burst particles based on current combo level
+        let count = 5; // base particle count
+        let color = 0xffa500; // default orange
+        let size = 2;
+        let life = 1.2;
+
+        if (comboMultiplier >= 7.0) {
+            // Overdrive combo - maximum effect
+            count = 15;
+            color = 0xff00ff; // magenta
+            size = 3;
+            life = 1.8;
+        } else if (comboMultiplier >= 3.0) {
+            // Hot combo - strong effect
+            count = 10;
+            color = 0xff6b00; // orange-red
+            size = 2.5;
+            life = 1.5;
+        } else if (comboMultiplier >= 1.5) {
+            // Warm combo - moderate effect
+            count = 6;
+            color = 0xffff00; // yellow
+            size = 2;
+            life = 1.2;
+        } else {
+            // Cold combo - light effect
+            count = 3;
+            color = 0x00bfff; // cold blue
+            size = 1.5;
+            life = 0.8;
+        }
+
+        const basePos = new THREE.Vector3(position.x, position.y + 1, position.z);
+
+        for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+            const speed = new THREE.Vector3(
+                Math.cos(angle) * (0.5 + Math.random()),
+                0.5 + Math.random() * 0.5,
+                Math.sin(angle) * (0.5 + Math.random())
+            );
+            this.spawn(basePos, speed, color, size, life);
+        }
+    }
+
     update(delta) {
         if (this.count === 0) {
             return;

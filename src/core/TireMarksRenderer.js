@@ -127,7 +127,16 @@ export class TireMarksRenderer {
         const sz = prevZ !== null ? prevZ : z - dz;
 
         const currentTime = this.clock.getElapsedTime();
-        const alphaStrength = THREE.MathUtils.clamp(0.42 + intensity * 0.52, 0.25, 0.92);
+        // Hotter tires (harder slides) = darker, more opaque marks
+        const tempNorm = THREE.MathUtils.clamp((_temp - 60) / 90, 0, 1);
+        const alphaStrength = THREE.MathUtils.clamp(0.36 + intensity * 0.52 + tempNorm * 0.22, 0.22, 0.96);
+
+        // Color: cool slides leave blue-grey film, hot drifts leave deep black rubber
+        const coolR = 0.055, coolG = 0.06, coolB = 0.08;
+        const hotR = 0.03, hotG = 0.03, hotB = 0.035;
+        const r = THREE.MathUtils.lerp(coolR, hotR, tempNorm);
+        const g = THREE.MathUtils.lerp(coolG, hotG, tempNorm);
+        const b = THREE.MathUtils.lerp(coolB, hotB, tempNorm);
 
         const mark = {
             x0: sx + nx,
@@ -138,9 +147,9 @@ export class TireMarksRenderer {
             z2: z - nz,
             x3: x + nx,
             z3: z + nz,
-            r: 0.04,
-            g: 0.04,
-            b: 0.05,
+            r,
+            g,
+            b,
             alpha: alphaStrength,
             time: currentTime,
             life: this.markLength,

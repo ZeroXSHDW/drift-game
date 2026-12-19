@@ -1249,11 +1249,41 @@ body {
     box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
 }
 
+.drift-combo-pill {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--accent-amber);
+    background: rgba(255, 179, 0, 0.12);
+    border: 1px solid rgba(255, 179, 0, 0.35);
+    padding: 2px 9px;
+    border-radius: 6px;
+}
+
+.drift-combo-pill.cold {
+    color: var(--accent-blue);
+    background: rgba(0, 122, 255, 0.12);
+    border-color: rgba(0, 122, 255, 0.35);
+}
+
+.drift-combo-pill.warm {
+    color: var(--accent-amber);
+    background: rgba(255, 179, 0, 0.12);
+    border-color: rgba(255, 179, 0, 0.35);
+}
+
 .drift-combo-pill.hot {
     background: linear-gradient(135deg, rgba(255, 107, 26, 0.32), rgba(255, 23, 68, 0.28));
     border-color: rgba(255, 179, 0, 0.75);
     color: #ffd54f;
     box-shadow: 0 0 14px rgba(255, 107, 26, 0.4);
+}
+
+.drift-combo-pill.overdrive {
+    background: linear-gradient(135deg, rgba(255, 0, 128, 0.32), rgba(180, 0, 255, 0.28));
+    border-color: rgba(255, 0, 128, 0.75);
+    color: #ffaaff;
+    box-shadow: 0 0 14px rgba(255, 0, 128, 0.4);
 }
 
 .tandem-prox-pill {

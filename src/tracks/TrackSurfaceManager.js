@@ -262,6 +262,106 @@ export class TrackSurfaceManager {
                     },
                 ],
             },
+            // Japanese drift tracks
+            ebisu_minami: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-200, -200], max: [200, 200] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-80, -80], max: [80, 80] }, surface: 'asphalt_new' },
+                ],
+                shoulder: 'gravel',
+            },
+            ebisu_kita: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-250, -250], max: [250, 250] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-60, -60], max: [60, 60] }, surface: 'concrete_smooth' },
+                ],
+                shoulder: 'gravel',
+            },
+            ebisu_higashi: {
+                default: 'asphalt_new',
+                zones: [
+                    { bounds: { min: [-300, -300], max: [300, 300] }, surface: 'asphalt_new' },
+                    { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'concrete_polished' },
+                ],
+                shoulder: 'gravel',
+            },
+            ebisu_drift_land: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-200, -200], max: [200, 200] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-50, -50], max: [50, 50] }, surface: 'concrete_polished' },
+                ],
+                shoulder: 'gravel',
+            },
+            tsukuba: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-300, -300], max: [300, 300] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-80, -80], max: [80, 80] }, surface: 'concrete_smooth' },
+                    { bounds: { min: [-40, -40], max: [40, 40] }, surface: 'asphalt_new' },
+                ],
+                shoulder: 'gravel',
+            },
+            meihan: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-250, -250], max: [250, 250] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-70, -70], max: [70, 70] }, surface: 'asphalt_new' },
+                ],
+                shoulder: 'gravel',
+            },
+            autopolis: {
+                default: 'asphalt_new',
+                zones: [
+                    { bounds: { min: [-400, -400], max: [400, 400] }, surface: 'asphalt_new' },
+                    { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'concrete_smooth' },
+                ],
+                shoulder: 'gravel',
+            },
+            nikko: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-200, -200], max: [200, 200] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-50, -50], max: [50, 50] }, surface: 'concrete_rough' },
+                ],
+                shoulder: 'gravel',
+            },
+            sendai_hipland: {
+                default: 'asphalt_new',
+                zones: [
+                    { bounds: { min: [-300, -300], max: [300, 300] }, surface: 'asphalt_new' },
+                    { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'concrete_polished' },
+                ],
+                shoulder: 'gravel',
+            },
+            okayama: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-300, -300], max: [300, 300] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-80, -80], max: [80, 80] }, surface: 'concrete_smooth' },
+                ],
+                shoulder: 'gravel',
+            },
+            fuji_speedway: {
+                default: 'asphalt_new',
+                zones: [
+                    { bounds: { min: [-500, -500], max: [500, 500] }, surface: 'asphalt_new' },
+                    { bounds: { min: [-150, -150], max: [150, 150] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-60, -60], max: [60, 60] }, surface: 'concrete_polished' },
+                ],
+                shoulder: 'gravel',
+            },
+            suzuka: {
+                default: 'asphalt_worn',
+                zones: [
+                    { bounds: { min: [-400, -400], max: [400, 400] }, surface: 'asphalt_worn' },
+                    { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'asphalt_new' },
+                    { bounds: { min: [-80, -80], max: [80, 80] }, surface: 'concrete_smooth' },
+                ],
+                shoulder: 'gravel',
+            },
         };
 
         this.currentTrackId = null;

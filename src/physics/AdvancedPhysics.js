@@ -118,13 +118,13 @@ export class PacejkaTireModel {
             },
             drift: {
                 grip: 0.95,
-                wearRate: 1.8,
-                tempOptimal: 90,
+                wearRate: 1.6,        // Slightly less wear for longer sessions
+                tempOptimal: 95,      // Higher optimal temp for sustained drifting
                 stiffness: 1.0,
-                warmupRate: 2.0,
-                heatCapacity: 0.9,
-                coolingRate: 1.1,
-                driftGripRetention: 0.85, // % of peak grip maintained at high slip
+                warmupRate: 2.5,      // Faster warmup
+                heatCapacity: 0.85,
+                coolingRate: 1.15,
+                driftGripRetention: 0.92, // Better grip retention at extreme slip angles
             },
         };
 
@@ -224,19 +224,22 @@ export class PacejkaTireModel {
     calculateLateral(alpha, gamma, Fz, dfz) {
         const c = this.coeff;
         const mod = this.compoundModifiers[this.compound];
+        const isDriftCompound = this.compound === 'drift';
 
-        // Shape factor (1.32 gives progressive, predictable drift breakaway)
-        const Cy = 1.32;
+        // Shape factor - drift compound gets wider, more progressive peak (1.15 vs 1.32)
+        const Cy = isDriftCompound ? 1.15 : 1.32;
 
-        // Peak lateral grip force in Newtons
-        const Dy = Math.max(100, (c.pDy1 + 0.18 + c.pDy2 * dfz * 0.5) * Fz * mod.grip);
+        // Peak lateral grip force in Newtons - drift compound has slightly higher peak
+        const peakMult = isDriftCompound ? 1.08 : 1.0;
+        const Dy = Math.max(100, (c.pDy1 + 0.18 + c.pDy2 * dfz * 0.5) * Fz * mod.grip * peakMult);
 
-        // Cornering stiffness scaled properly by normal load Fz (fixes missing * Fz bug!)
-        // Reduced stiffness for more forgiving, progressive breakaway
-        const Ky = Fz * Math.max(5.0, Math.abs(c.pKy1) * 0.45);
+        // Cornering stiffness - drift compound has lower initial stiffness for smoother breakaway
+        const stiffnessMult = isDriftCompound ? 0.38 : 0.45;
+        const Ky = Fz * Math.max(5.0, Math.abs(c.pKy1) * stiffnessMult);
         const By = Ky / (Cy * Dy + 1e-6);
 
-        const Ey = 0.25;
+        // Ey controls curve width - higher = wider peak, more gradual dropoff
+        const Ey = isDriftCompound ? 0.18 : 0.25;
         const ark = By * alpha;
         // Negative sign: positive lateral slip velocity (+vRight) produces opposing (-wheelRight) restoring force
         const Fy = -Dy * Math.sin(Cy * Math.atan(ark - Ey * (ark - Math.atan(ark))));
@@ -263,6 +266,7 @@ export class PacejkaTireModel {
     }
     combineSlip(kappa, alpha, Fx0, Fy0, Fz, _dfz) {
         const _c = this.coeff;
+        const mod = this.compoundModifiers[this.compound];
 
         // Slip magnitude
         const sigma = Math.sqrt(kappa * kappa + alpha * alpha);
@@ -270,20 +274,23 @@ export class PacejkaTireModel {
             return { Fx: Fx0, Fy: Fy0 };
         }
 
+        // Drift compound gets special combined slip handling - retains more lateral grip at high slip
+        const isDriftCompound = this.compound === 'drift';
+        const driftRetention = isDriftCompound ? (mod.driftGripRetention || 0.92) : 0.35;
+
         // MF 6.1 combined slip reduction factors - TUNED FOR DRIFTING
-        // Gx: Lateral slip reduces longitudinal - reduced from 0.9 to 0.6 for better power-over
-        // Gy: Longitudinal slip reduces lateral - reduced from 0.8 to 0.55 for sustained drift angle
-        // Minimum raised from 0.15 to 0.35 for both to maintain drive/lateral force during extreme slides
-        const Gx = Math.max(0.35, 1 - Math.abs(alpha) * 0.6);
-        const Gy = Math.max(0.35, 1 - Math.abs(kappa) * 0.55);
+        // Gx: Lateral slip reduces longitudinal - drift compound maintains drive force better
+        // Gy: Longitudinal slip reduces lateral - drift compound retains lateral grip at high slip
+        const Gx = Math.max(isDriftCompound ? 0.5 : 0.35, 1 - Math.abs(alpha) * (isDriftCompound ? 0.45 : 0.6));
+        const Gy = Math.max(driftRetention, 1 - Math.abs(kappa) * (isDriftCompound ? 0.4 : 0.55));
 
         // MF 6.1 combined slip: pure forces reduced by Gx, Gy directly
         const Fx_combined = Fx0 * Gx;
         const Fy_combined = Fy0 * Gy;
 
-        // Elliptical friction circle normalization - increased max force from 1.2 to 1.4 for more grip headroom
+        // Elliptical friction circle normalization - drift compound gets higher limit
         const frictionLimit = Math.sqrt(Fx_combined * Fx_combined + Fy_combined * Fy_combined);
-        const maxForce = Fz * 1.4;
+        const maxForce = Fz * (isDriftCompound ? 1.5 : 1.4);
 
         if (frictionLimit > maxForce) {
             const scale = maxForce / frictionLimit;
