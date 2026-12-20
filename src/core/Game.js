@@ -1488,7 +1488,8 @@ export class Game {
             if (this.driftAnalytics.lastDriftStart === 0) {
                 this.driftAnalytics.lastDriftStart = this.envTime || performance.now();
             }
-            this.driftAnalytics.driftDuration = (this.envTime || performance.now()) - this.driftAnalytics.lastDriftStart;
+            this.driftAnalytics.driftDuration =
+                (this.envTime || performance.now()) - this.driftAnalytics.lastDriftStart;
 
             // Accumulate drift score points continuously while drifting
             this.addDriftPoints(driftAngle, speed, delta);
@@ -1527,7 +1528,9 @@ export class Game {
         });
 
         // Remove marked cones
-        this.physics.coneBodies = this.physics.coneBodies.filter(c => !c.userData?.markedForRemoval);
+        this.physics.coneBodies = this.physics.coneBodies.filter(
+            c => !c.userData?.markedForRemoval
+        );
 
         // Barrier/wall collisions matched to 340m arena wall (with 450ms cooldown to prevent multi-frame spike)
         const trackRadius = 336;

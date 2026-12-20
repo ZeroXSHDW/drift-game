@@ -118,10 +118,10 @@ export class PacejkaTireModel {
             },
             drift: {
                 grip: 0.95,
-                wearRate: 1.6,        // Slightly less wear for longer sessions
-                tempOptimal: 95,      // Higher optimal temp for sustained drifting
+                wearRate: 1.6, // Slightly less wear for longer sessions
+                tempOptimal: 95, // Higher optimal temp for sustained drifting
                 stiffness: 1.0,
-                warmupRate: 2.5,      // Faster warmup
+                warmupRate: 2.5, // Faster warmup
                 heatCapacity: 0.85,
                 coolingRate: 1.15,
                 driftGripRetention: 0.92, // Better grip retention at extreme slip angles
@@ -276,12 +276,15 @@ export class PacejkaTireModel {
 
         // Drift compound gets special combined slip handling - retains more lateral grip at high slip
         const isDriftCompound = this.compound === 'drift';
-        const driftRetention = isDriftCompound ? (mod.driftGripRetention || 0.92) : 0.35;
+        const driftRetention = isDriftCompound ? mod.driftGripRetention || 0.92 : 0.35;
 
         // MF 6.1 combined slip reduction factors - TUNED FOR DRIFTING
         // Gx: Lateral slip reduces longitudinal - drift compound maintains drive force better
         // Gy: Longitudinal slip reduces lateral - drift compound retains lateral grip at high slip
-        const Gx = Math.max(isDriftCompound ? 0.5 : 0.35, 1 - Math.abs(alpha) * (isDriftCompound ? 0.45 : 0.6));
+        const Gx = Math.max(
+            isDriftCompound ? 0.5 : 0.35,
+            1 - Math.abs(alpha) * (isDriftCompound ? 0.45 : 0.6)
+        );
         const Gy = Math.max(driftRetention, 1 - Math.abs(kappa) * (isDriftCompound ? 0.4 : 0.55));
 
         // MF 6.1 combined slip: pure forces reduced by Gx, Gy directly
@@ -1591,10 +1594,17 @@ export class SteeringSystem {
         this.driftAngle = 0;
     }
 
-    update(deltaTime, inputAngle, vehicleSpeed, aligningTorque, isDrifting = false, driftAngle = 0) {
+    update(
+        deltaTime,
+        inputAngle,
+        vehicleSpeed,
+        aligningTorque,
+        isDrifting = false,
+        driftAngle = 0
+    ) {
         this.isDrifting = isDrifting;
         this.driftAngle = driftAngle;
-        
+
         // Speed-sensitive steering ratio
         let ratio = this.steeringRatio;
         if (this.speedSensitivity) {
@@ -1617,7 +1627,11 @@ export class SteeringSystem {
             // Add assist in direction of drift to help catch the slide
             const assistAngle = this.driftAngle * this.driftAssistStrength;
             this.targetAngle += assistAngle;
-            this.targetAngle = THREE.MathUtils.clamp(this.targetAngle, -this.maxAngle, this.maxAngle);
+            this.targetAngle = THREE.MathUtils.clamp(
+                this.targetAngle,
+                -this.maxAngle,
+                this.maxAngle
+            );
         }
 
         // Steering dynamics (first order lag) - faster response during drift

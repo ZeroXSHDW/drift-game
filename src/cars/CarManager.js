@@ -113,12 +113,13 @@ export class CarManager {
                     gearRatios: [3.36, 2.07, 1.43, 1.0, 0.74, 0.58],
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'muscle_momentum',
-                    driftStyle: 'High torque, heavy momentum. Initiate with clutch-kick or handbrake flick, hold with massive throttle. Slow to rotate but unstoppable once sideways.',
-                    initMethod: 'clutch_kick',      // best initiation: clutch-kick > handbrake > power-over
-                    holdMethod: 'throttle',         // hold angle with: throttle > counter-steer > brake
-                    transitionSpeed: 0.6,           // how fast it changes direction (0-1)
-                    angleStability: 0.85,           // how well it holds angle (0-1)
-                    entrySpeed: 'high',             // 'low' | 'medium' | 'high'
+                    driftStyle:
+                        'High torque, heavy momentum. Initiate with clutch-kick or handbrake flick, hold with massive throttle. Slow to rotate but unstoppable once sideways.',
+                    initMethod: 'clutch_kick', // best initiation: clutch-kick > handbrake > power-over
+                    holdMethod: 'throttle', // hold angle with: throttle > counter-steer > brake
+                    transitionSpeed: 0.6, // how fast it changes direction (0-1)
+                    angleStability: 0.85, // how well it holds angle (0-1)
+                    entrySpeed: 'high', // 'low' | 'medium' | 'high'
                 },
                 color: 0x000000,
                 secondaryColor: 0x660000,
@@ -200,7 +201,8 @@ export class CarManager {
                     gearRatios: [3.5, 2.2, 1.5, 1.1, 0.85, 0.7],
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'short_wheelbase_flick',
-                    driftStyle: 'Short wheelbase = instant rotation. Flick it in with handbrake, catch with counter-steer. Low polar moment = snappy transitions but needs quick hands.',
+                    driftStyle:
+                        'Short wheelbase = instant rotation. Flick it in with handbrake, catch with counter-steer. Low polar moment = snappy transitions but needs quick hands.',
                     initMethod: 'handbrake_flick',
                     holdMethod: 'counter_steer',
                     transitionSpeed: 0.95,
@@ -218,7 +220,8 @@ export class CarManager {
                     clearcoat: 1.0,
                     clearcoatRoughness: 0.14,
                 },
-                description: 'Classic Z-car. High-revving NA V6, legendary drift pedigree. Short wheelbase = quick rotation.',
+                description:
+                    'Classic Z-car. High-revving NA V6, legendary drift pedigree. Short wheelbase = quick rotation.',
                 engineSound: {
                     type: 'v6',
                     cylinders: 6,
@@ -286,7 +289,8 @@ export class CarManager {
                     gearRatios: [3.6, 2.1, 1.45, 1.05, 0.8, 0.68],
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'balanced_precision',
-                    driftStyle: 'Perfect 50:50 balance. Does everything well - handbrake, clutch-kick, power-over. Forgiving but rewards precision. The benchmark drift car.',
+                    driftStyle:
+                        'Perfect 50:50 balance. Does everything well - handbrake, clutch-kick, power-over. Forgiving but rewards precision. The benchmark drift car.',
                     initMethod: 'any',
                     holdMethod: 'any',
                     transitionSpeed: 0.85,
@@ -304,7 +308,8 @@ export class CarManager {
                     clearcoat: 1.0,
                     clearcoatRoughness: 0.16,
                 },
-                description: 'Lightweight, balanced, affordable. The modern drift king. 50:50 weight dist, boxer rumble, infinite angle.',
+                description:
+                    'Lightweight, balanced, affordable. The modern drift king. 50:50 weight dist, boxer rumble, infinite angle.',
                 engineSound: {
                     type: 'boxer4',
                     cylinders: 4,
@@ -372,7 +377,8 @@ export class CarManager {
                     gearRatios: [3.5, 2.0, 1.4, 1.0, 0.75, 0.6],
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'momentum_feather',
-                    driftStyle: 'Ultra-light (1060kg). No torque - you MUST carry momentum. Brake late, turn in hard, never lift. If you stop sliding, you stop. Pure momentum drifting.',
+                    driftStyle:
+                        'Ultra-light (1060kg). No torque - you MUST carry momentum. Brake late, turn in hard, never lift. If you stop sliding, you stop. Pure momentum drifting.',
                     initMethod: 'braking_flick',
                     holdMethod: 'momentum',
                     transitionSpeed: 1.0,
@@ -426,7 +432,8 @@ export class CarManager {
                     torsionalRigidity: 28000,
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'awd_grip_slide',
-                    driftStyle: 'AWD with rear bias. Launch hard, front pulls you straight, rear pushes wide. Drift with throttle vectoring - not angle, but speed through corners. Different discipline entirely.',
+                    driftStyle:
+                        'AWD with rear bias. Launch hard, front pulls you straight, rear pushes wide. Drift with throttle vectoring - not angle, but speed through corners. Different discipline entirely.',
                     initMethod: 'power_over',
                     holdMethod: 'throttle_vectoring',
                     transitionSpeed: 0.5,
@@ -476,7 +483,8 @@ export class CarManager {
                     torsionalRigidity: 20000,
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'turbo_torque_monster',
-                    driftStyle: '2JZ torque hits like a hammer. Lag then BANG - rear snaps loose. Manage the boost, catch the snap, ride the wave. Violent but infinitely controllable once you learn the rhythm.',
+                    driftStyle:
+                        '2JZ torque hits like a hammer. Lag then BANG - rear snaps loose. Manage the boost, catch the snap, ride the wave. Violent but infinitely controllable once you learn the rhythm.',
                     initMethod: 'power_over',
                     holdMethod: 'boost_modulation',
                     transitionSpeed: 0.65,
@@ -558,7 +566,8 @@ export class CarManager {
                     gearRatios: [3.5, 2.0, 1.4, 1.0, 0.78, 0.65],
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'rotary_razor',
-                    driftStyle: '13B rotary - no torque, infinite revs. Keep it screaming at 7000+ RPM. Feather-light front end turns on a thought. Zero polar moment = telepathic transitions. The scalpel of drift cars.',
+                    driftStyle:
+                        '13B rotary - no torque, infinite revs. Keep it screaming at 7000+ RPM. Feather-light front end turns on a thought. Zero polar moment = telepathic transitions. The scalpel of drift cars.',
                     initMethod: 'braking_flick',
                     holdMethod: 'revs_and_steer',
                     transitionSpeed: 1.0,
@@ -576,7 +585,8 @@ export class CarManager {
                     clearcoat: 1.0,
                     clearcoatRoughness: 0.13,
                 },
-                description: 'Rotary engine wail. Lightweight, balanced, perfect drift machine. 13B-REW, 50:50, infinite angle.',
+                description:
+                    'Rotary engine wail. Lightweight, balanced, perfect drift machine. 13B-REW, 50:50, infinite angle.',
                 engineSound: {
                     type: 'rotary',
                     cylinders: 2,
@@ -644,7 +654,8 @@ export class CarManager {
                     gearRatios: [3.5, 2.0, 1.4, 1.0, 0.8, 0.65],
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'momentum_legend',
-                    driftStyle: 'The ORIGINAL. 940kg, 128hp, zero assists. You drift this with BRAKING and COMMITMENT. No handbrake crutch, no torque bailout. Enter hot, brake late, turn in, NEVER LIFT. If you spin, you spun. Pure driver skill.',
+                    driftStyle:
+                        'The ORIGINAL. 940kg, 128hp, zero assists. You drift this with BRAKING and COMMITMENT. No handbrake crutch, no torque bailout. Enter hot, brake late, turn in, NEVER LIFT. If you spin, you spun. Pure driver skill.',
                     initMethod: 'braking_commitment',
                     holdMethod: 'faith_and_momentum',
                     transitionSpeed: 0.95,
@@ -726,7 +737,8 @@ export class CarManager {
                     gearRatios: [3.5, 2.1, 1.45, 1.05, 0.8, 0.68],
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'pro_staple',
-                    driftStyle: 'The competition standard. SR20DET hits boost at 3000 RPM. Massive angle, 2-way LSD locks instantly. Enter on boost, hold on boost, transition on boost. Forgiving enough for practice, sharp enough for Formula Drift.',
+                    driftStyle:
+                        'The competition standard. SR20DET hits boost at 3000 RPM. Massive angle, 2-way LSD locks instantly. Enter on boost, hold on boost, transition on boost. Forgiving enough for practice, sharp enough for Formula Drift.',
                     initMethod: 'boost_flick',
                     holdMethod: 'boost_management',
                     transitionSpeed: 0.8,
@@ -781,7 +793,8 @@ export class CarManager {
                     torsionalRigidity: 25000,
                     // === DRIFT CHARACTER ===
                     driftCharacter: 'v8_precision',
-                    driftStyle: 'S65 V8 - 414hp at 8300 RPM. Linear power, no turbo lag. Perfect 50:50. Turn-in is surgical, mid-corner adjustable on throttle. Not the most angle, but the CLEANEST lines. German engineering at its drift finest.',
+                    driftStyle:
+                        'S65 V8 - 414hp at 8300 RPM. Linear power, no turbo lag. Perfect 50:50. Turn-in is surgical, mid-corner adjustable on throttle. Not the most angle, but the CLEANEST lines. German engineering at its drift finest.',
                     initMethod: 'power_over',
                     holdMethod: 'throttle_modulation',
                     transitionSpeed: 0.7,
@@ -1217,24 +1230,24 @@ export class CarManager {
         ctx.fillStyle = '#065f46';
         ctx.font = 'bold 24px monospace';
         ctx.textAlign = 'center';
-        
+
         // Car-specific license plates
         const plates = {
-            'toyota_ae86': { top: 'INITIAL D', bottom: '13-954' },
-            'nissan_silvia': { top: 'S15 SPEC-R', bottom: '24-07' },
-            'toyota_gr86': { top: 'GR86', bottom: '86-86' },
-            'nissan_180sx': { top: '180SX', bottom: 'SR-20' },
-            'mazda_rx7': { top: 'RX-7 FD', bottom: '13B-REW' },
-            'nissan_r32': { top: 'GT-R R32', bottom: 'RB26' },
-            'toyota_supra': { top: 'SUPRA MK4', bottom: '2JZ-GTE' },
-            'nissan_370z': { top: '370Z NISMO', bottom: 'VQ37' },
-            'bmw_m3': { top: 'M3 E92', bottom: 'S65' },
-            'bmw_e30': { top: 'M3 E30', bottom: 'S14' },
-            'honda_s2000': { top: 'S2000 CR', bottom: 'F20C' },
-            'charger': { top: '69 CHARGER', bottom: '426 HEMI' },
-            'audi_s3': { top: 'S3 SPORTBACK', bottom: 'TFSI' },
-            'mazda_mx5': { top: 'MX-5 ND', bottom: 'JINBA' },
-            'toyota_ke70': { top: 'KE70', bottom: '4K-C' },
+            toyota_ae86: { top: 'INITIAL D', bottom: '13-954' },
+            nissan_silvia: { top: 'S15 SPEC-R', bottom: '24-07' },
+            toyota_gr86: { top: 'GR86', bottom: '86-86' },
+            nissan_180sx: { top: '180SX', bottom: 'SR-20' },
+            mazda_rx7: { top: 'RX-7 FD', bottom: '13B-REW' },
+            nissan_r32: { top: 'GT-R R32', bottom: 'RB26' },
+            toyota_supra: { top: 'SUPRA MK4', bottom: '2JZ-GTE' },
+            nissan_370z: { top: '370Z NISMO', bottom: 'VQ37' },
+            bmw_m3: { top: 'M3 E92', bottom: 'S65' },
+            bmw_e30: { top: 'M3 E30', bottom: 'S14' },
+            honda_s2000: { top: 'S2000 CR', bottom: 'F20C' },
+            charger: { top: '69 CHARGER', bottom: '426 HEMI' },
+            audi_s3: { top: 'S3 SPORTBACK', bottom: 'TFSI' },
+            mazda_mx5: { top: 'MX-5 ND', bottom: 'JINBA' },
+            toyota_ke70: { top: 'KE70', bottom: '4K-C' },
         };
         const plate = plates[carId] || { top: 'DRIFT', bottom: '35-86' };
         ctx.fillText(plate.top, 128, 36);
@@ -1347,8 +1360,13 @@ export class CarManager {
 
         // Primary glossy automotive basecoat-clearcoat body shell with high-quality paint shader
         const bodyGeo = this.createBodyGeometry(car.bodyType, car.id);
-        const paint = car.paint || { metallic: 0.34, roughness: 0.22, clearcoat: 0.88, clearcoatRoughness: 0.08 };
-        
+        const paint = car.paint || {
+            metallic: 0.34,
+            roughness: 0.22,
+            clearcoat: 0.88,
+            clearcoatRoughness: 0.08,
+        };
+
         // Enhanced paint material with car-specific flake properties
         const carFlakeProps = this.getCarFlakeProperties(car.id);
         const bodyMat = carVisuals.createPaintMaterial(car.color, {
@@ -1378,7 +1396,7 @@ export class CarManager {
             clearcoat: 0.5,
             clearcoatRoughness: 0.25,
         });
-        
+
         // Forged carbon fiber material for high-end parts
         const forgedCarbonMat = new THREE.MeshPhysicalMaterial({
             color: 0x1a1a1a,
@@ -1730,7 +1748,10 @@ export class CarManager {
         chassisGroup.add(rearGarnish);
 
         // Printed JDM rear & offset front license plates (per-car custom plate)
-        const plateTex = this._plateTextures?.[car.id] || this._sharedPlateTex || this.createLicensePlateTexture(car.id);
+        const plateTex =
+            this._plateTextures?.[car.id] ||
+            this._sharedPlateTex ||
+            this.createLicensePlateTexture(car.id);
         const plateMat = new THREE.MeshStandardMaterial({
             map: plateTex,
             roughness: 0.35,
@@ -1874,14 +1895,18 @@ export class CarManager {
             rearSpoiler.position.set(0, groundY + dims.roofH + 0.15, -halfL - 0.15);
             rearSpoiler.name = 'rearSpoiler';
             chassisGroup.add(rearSpoiler);
-            
+
             // Spoiler endplates
             [-1, 1].forEach(side => {
                 const endplate = new THREE.Mesh(
                     new THREE.BoxGeometry(0.015, 0.12, 0.35),
                     carbonMat
                 );
-                endplate.position.set(side * halfW * 0.8, groundY + dims.roofH + 0.06, -halfL - 0.15);
+                endplate.position.set(
+                    side * halfW * 0.8,
+                    groundY + dims.roofH + 0.06,
+                    -halfL - 0.15
+                );
                 endplate.name = `spoilerEndplate_${side > 0 ? 'r' : 'l'}`;
                 chassisGroup.add(endplate);
             });
@@ -1889,16 +1914,27 @@ export class CarManager {
 
         // Wastegate actuator (visual on turbo cars)
         let wastegateActuator = null;
-        const isTurbo = ['nissan_silvia', 'toyota_supra', 'nissan_gt_r', 'nissan_370z', 'bmw_m3', 'nissan_r32'].includes(car.id);
+        const isTurbo = [
+            'nissan_silvia',
+            'toyota_supra',
+            'nissan_gt_r',
+            'nissan_370z',
+            'bmw_m3',
+            'nissan_r32',
+        ].includes(car.id);
         if (isTurbo) {
-            const wgMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 0.8, roughness: 0.2 });
+            const wgMat = new THREE.MeshStandardMaterial({
+                color: 0x333333,
+                metalness: 0.8,
+                roughness: 0.2,
+            });
             const wgBody = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 12), wgMat);
             wgBody.rotation.z = Math.PI / 2;
             wgBody.position.set(halfW * 0.6, groundY + dims.hoodH - 0.15, frontAxleZ + 0.5);
             wgBody.name = 'wastegateActuator';
             chassisGroup.add(wgBody);
             wastegateActuator = wgBody;
-            
+
             // Wastegate pipe
             const wgPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.15, 8), wgMat);
             wgPipe.rotation.z = Math.PI / 2;
@@ -1913,10 +1949,17 @@ export class CarManager {
         fuelFlap.position.set(halfW + 0.006, groundY + 0.35, -halfL * 0.3);
         fuelFlap.name = 'fuelFlap';
         chassisGroup.add(fuelFlap);
-        
+
         // Fuel cap detail
-        const fuelCapMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.8, roughness: 0.2 });
-        const fuelCap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 16), fuelCapMat);
+        const fuelCapMat = new THREE.MeshStandardMaterial({
+            color: 0x888888,
+            metalness: 0.8,
+            roughness: 0.2,
+        });
+        const fuelCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.03, 0.03, 0.01, 16),
+            fuelCapMat
+        );
         fuelCap.rotation.x = Math.PI / 2;
         fuelCap.position.set(halfW + 0.02, groundY + 0.35, -halfL * 0.3);
         fuelCap.name = 'fuelCap';
@@ -1924,9 +1967,24 @@ export class CarManager {
 
         // Antenna (whip or shark fin base for whip)
         let antenna = null;
-        const hasWhipAntenna = !['audi_s3', 'bmw_m3', 'toyota_gr86', 'nissan_silvia', 'toyota_supra', 'nissan_gt_r', 'nissan_r32', 'nissan_370z', 'honda_s2000', 'mazda_rx8'].includes(car.id);
+        const hasWhipAntenna = ![
+            'audi_s3',
+            'bmw_m3',
+            'toyota_gr86',
+            'nissan_silvia',
+            'toyota_supra',
+            'nissan_gt_r',
+            'nissan_r32',
+            'nissan_370z',
+            'honda_s2000',
+            'mazda_rx8',
+        ].includes(car.id);
         if (hasWhipAntenna && car.bodyType !== 'roadster') {
-            const whipMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, metalness: 0.3, roughness: 0.7 });
+            const whipMat = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                metalness: 0.3,
+                roughness: 0.7,
+            });
             const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.001, 0.45, 6), whipMat);
             whip.position.set(-halfW * 0.38, groundY + dims.roofH + 0.25, cabinLen * 0.35);
             whip.name = 'antenna';
@@ -1970,7 +2028,7 @@ export class CarManager {
             this._hollowTireGeo = lathe;
         }
         const tireGeo = this._hollowTireGeo;
-        
+
         // Tire material with realistic sidewall markings
         const tireMat = carVisuals.createTireMaterialDynamic({
             wear: 0.0,
@@ -1988,9 +2046,16 @@ export class CarManager {
             boltMetallic: 0.92,
             boltRoughness: 0.05,
         });
-        
+
         // Deep-dish inner barrel
-        const innerBarrelGeo = new THREE.CylinderGeometry(wheelSetup.rimRadius, wheelSetup.rimRadius, wheelWidth * 0.95, 32, 1, true);
+        const innerBarrelGeo = new THREE.CylinderGeometry(
+            wheelSetup.rimRadius,
+            wheelSetup.rimRadius,
+            wheelWidth * 0.95,
+            32,
+            1,
+            true
+        );
         innerBarrelGeo.rotateZ(Math.PI / 2);
         const innerBarrelMat = new THREE.MeshStandardMaterial({
             color: 0x1a1e2a,
@@ -1998,7 +2063,7 @@ export class CarManager {
             roughness: 0.25,
             side: THREE.DoubleSide,
         });
-        
+
         // Cross-drilled brake rotor with realistic surface
         const discMat = new THREE.MeshStandardMaterial({
             map: this._sharedRotorTex || this.createBrakeRotorTexture(),
@@ -2006,7 +2071,7 @@ export class CarManager {
             metalness: 0.9,
             roughness: 0.2,
         });
-        
+
         // Brake caliper - car-specific color and size
         const caliperSetup = this.getCaliperSetup(car.id);
         const caliperMat = carVisuals.createCaliperMaterialCustom(caliperSetup.color);
@@ -2066,7 +2131,11 @@ export class CarManager {
 
             // 6-spoke design scaled to wheel size
             const spokeLength = wheelSetup.rimRadius * 0.85;
-            const spokeGeo = new THREE.BoxGeometry(wheelWidth * 0.1, spokeLength, wheelWidth * 0.18);
+            const spokeGeo = new THREE.BoxGeometry(
+                wheelWidth * 0.1,
+                spokeLength,
+                wheelWidth * 0.18
+            );
             for (let s = 0; s < 6; s++) {
                 const spoke = new THREE.Mesh(spokeGeo, rimMat);
                 const ang = (s / 6) * Math.PI * 2;
@@ -2080,7 +2149,7 @@ export class CarManager {
             // Cross-drilled ventilated brake rotor + thermal glow ring (car-specific size)
             const discRadius = isFront ? wheelSetup.rimRadius * 0.85 : wheelSetup.rimRadius * 0.78;
             const discThickness = wheelWidth * 0.11;
-            
+
             // Main rotor with cross-drilling
             const disc = new THREE.Mesh(
                 new THREE.CylinderGeometry(discRadius, discRadius, discThickness, 32),
@@ -2089,12 +2158,17 @@ export class CarManager {
             disc.rotation.z = Math.PI / 2;
             disc.position.x = outSign * (discRadius * 0.36);
             spinGroup.add(disc);
-            
+
             // Cross-drilled holes in rotor (visual)
             const holeCount = 24;
             const holeRadius = discRadius * 0.08;
             const holeMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
-            const holeGeo = new THREE.CylinderGeometry(holeRadius, holeRadius, discThickness * 1.1, 8);
+            const holeGeo = new THREE.CylinderGeometry(
+                holeRadius,
+                holeRadius,
+                discThickness * 1.1,
+                8
+            );
             for (let h = 0; h < holeCount; h++) {
                 const angle = (h / holeCount) * Math.PI * 2;
                 const radius = discRadius * 0.65;
@@ -2107,7 +2181,7 @@ export class CarManager {
                 );
                 spinGroup.add(hole);
             }
-            
+
             // Rotor outer ring
             const rotorRingGeo = new THREE.TorusGeometry(discRadius, discThickness * 0.05, 8, 32);
             const rotorRingMat = new THREE.MeshStandardMaterial({
@@ -2127,7 +2201,12 @@ export class CarManager {
                 opacity: 0,
             });
             const glow = new THREE.Mesh(
-                new THREE.CylinderGeometry(discRadius * 1.01, discRadius * 1.01, wheelWidth * 0.12, 24),
+                new THREE.CylinderGeometry(
+                    discRadius * 1.01,
+                    discRadius * 1.01,
+                    wheelWidth * 0.12,
+                    24
+                ),
                 brakeGlowMat
             );
             glow.rotation.z = Math.PI / 2;
@@ -2141,29 +2220,34 @@ export class CarManager {
             const caliperWidth = isFront ? wheelWidth * 0.24 : wheelWidth * 0.2;
             const caliperHeight = isFront ? wheelWidth * 0.48 : wheelWidth * 0.4;
             const caliperDepth = wheelWidth * 0.32;
-            
+
             // Main caliper body
             const caliperBody = new THREE.Mesh(
                 new THREE.BoxGeometry(caliperWidth, caliperHeight, caliperDepth),
                 caliperMat
             );
-            
+
             // Caliper pistons (visible on the side)
             const pistonRadius = wheelWidth * 0.025;
-            const pistonGeo = new THREE.CylinderGeometry(pistonRadius, pistonRadius, caliperDepth * 0.15, 12);
+            const pistonGeo = new THREE.CylinderGeometry(
+                pistonRadius,
+                pistonRadius,
+                caliperDepth * 0.15,
+                12
+            );
             const pistonMat = new THREE.MeshStandardMaterial({
                 color: 0x333333,
                 metalness: 0.9,
                 roughness: 0.1,
             });
-            
+
             const caliperGroup = new THREE.Group();
             caliperGroup.add(caliperBody);
-            
+
             // Add pistons on both sides of caliper
             const pistonSpacing = caliperHeight / (pistonCount + 1);
             const pistonStartY = -caliperHeight * 0.5 + pistonSpacing;
-            
+
             for (let p = 0; p < pistonCount; p++) {
                 // Outer pistons
                 const pistonOuter = new THREE.Mesh(pistonGeo, pistonMat);
@@ -2174,9 +2258,14 @@ export class CarManager {
                     0
                 );
                 caliperGroup.add(pistonOuter);
-                
+
                 // Inner pistons (smaller)
-                const innerPistonGeo = new THREE.CylinderGeometry(pistonRadius * 0.8, pistonRadius * 0.8, caliperDepth * 0.12, 10);
+                const innerPistonGeo = new THREE.CylinderGeometry(
+                    pistonRadius * 0.8,
+                    pistonRadius * 0.8,
+                    caliperDepth * 0.12,
+                    10
+                );
                 const pistonInner = new THREE.Mesh(innerPistonGeo, pistonMat);
                 pistonInner.rotation.x = Math.PI / 2;
                 pistonInner.position.set(
@@ -2186,17 +2275,21 @@ export class CarManager {
                 );
                 caliperGroup.add(pistonInner);
             }
-            
+
             // Caliper bridge (top)
-            const bridgeGeo = new THREE.BoxGeometry(caliperWidth * 0.6, caliperDepth * 0.1, caliperHeight * 0.9);
+            const bridgeGeo = new THREE.BoxGeometry(
+                caliperWidth * 0.6,
+                caliperDepth * 0.1,
+                caliperHeight * 0.9
+            );
             const bridge = new THREE.Mesh(bridgeGeo, caliperMat);
             bridge.position.set(0, 0, 0);
             caliperGroup.add(bridge);
-            
+
             const caliperX = outSign * (discRadius * 0.38 + caliperWidth * 0.5);
             const caliperZ = isFront ? -caliperDepth * 0.8 : caliperDepth * 0.8;
             caliperGroup.position.set(caliperX, wheelWidth * 0.12, caliperZ);
-            
+
             spinGroup.add(caliperGroup);
 
             // Lug nuts (5-lug pattern) - scaled to wheel
@@ -2208,15 +2301,24 @@ export class CarManager {
                 envMapIntensity: 1.5,
             });
             const lugRadius = wheelSetup.rimRadius * 0.42;
-            const lugGeo = new THREE.CylinderGeometry(wheelWidth * 0.05, wheelWidth * 0.05, wheelWidth * 0.03, 12);
+            const lugGeo = new THREE.CylinderGeometry(
+                wheelWidth * 0.05,
+                wheelWidth * 0.05,
+                wheelWidth * 0.03,
+                12
+            );
             for (let l = 0; l < 5; l++) {
                 const lang = (l / 5) * Math.PI * 2;
                 const lug = new THREE.Mesh(lugGeo, lugMat);
                 lug.rotation.z = Math.PI / 2;
-                lug.position.set(outSign * (wheelSetup.rimRadius * 0.5), Math.cos(lang) * lugRadius, Math.sin(lang) * lugRadius);
+                lug.position.set(
+                    outSign * (wheelSetup.rimRadius * 0.5),
+                    Math.cos(lang) * lugRadius,
+                    Math.sin(lang) * lugRadius
+                );
                 spinGroup.add(lug);
             }
-            
+
             wheelPivot.add(spinGroup);
             wheelPivot.position.set(pos[0], pos[1], pos[2]);
             wheelPivot.name = `wheel_${i}`;
@@ -2237,10 +2339,7 @@ export class CarManager {
             envMapIntensity: 0.82,
         });
         [-1, 1].forEach(side => {
-            const handle = new THREE.Mesh(
-                new THREE.BoxGeometry(0.08, 0.025, 0.03),
-                handleMat
-            );
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.03), handleMat);
             handle.position.set(
                 side * (halfW + 0.015),
                 groundY + dims.hoodH - 0.02,
@@ -2276,7 +2375,18 @@ export class CarManager {
         }
 
         // Roof antenna (shark fin on modern, whip on classics)
-        const hasSharkFin = ['audi_s3', 'bmw_m3', 'toyota_gr86', 'nissan_silvia', 'toyota_supra', 'nissan_gt_r', 'nissan_r32', 'nissan_370z', 'honda_s2000', 'mazda_rx8'].includes(car.id);
+        const hasSharkFin = [
+            'audi_s3',
+            'bmw_m3',
+            'toyota_gr86',
+            'nissan_silvia',
+            'toyota_supra',
+            'nissan_gt_r',
+            'nissan_r32',
+            'nissan_370z',
+            'honda_s2000',
+            'mazda_rx8',
+        ].includes(car.id);
         if (hasSharkFin) {
             const finGeo = new THREE.BoxGeometry(0.12, 0.05, 0.18);
             const fin = new THREE.Mesh(finGeo, bodyMat);
@@ -2284,46 +2394,64 @@ export class CarManager {
             fin.rotation.x = 0.35;
             chassisGroup.add(fin);
         } else if (car.bodyType !== 'roadster') {
-            const whipMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, metalness: 0.3, roughness: 0.7 });
+            const whipMat = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                metalness: 0.3,
+                roughness: 0.7,
+            });
             const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.001, 0.45, 6), whipMat);
             whip.position.set(-halfW * 0.38, groundY + dims.roofH + 0.25, cabinLen * 0.35);
             chassisGroup.add(whip);
         }
 
         // Front tow hook
-        const towHookMat = new THREE.MeshStandardMaterial({ color: 0xff2a1a, metalness: 0.8, roughness: 0.2 });
-        const frontHook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 16, Math.PI), towHookMat);
+        const towHookMat = new THREE.MeshStandardMaterial({
+            color: 0xff2a1a,
+            metalness: 0.8,
+            roughness: 0.2,
+        });
+        const frontHook = new THREE.Mesh(
+            new THREE.TorusGeometry(0.045, 0.012, 8, 16, Math.PI),
+            towHookMat
+        );
         frontHook.rotation.x = Math.PI / 2;
         frontHook.rotation.z = Math.PI / 2;
         frontHook.position.set(-halfW * 0.38, groundY + 0.2, halfL + 0.05);
         chassisGroup.add(frontHook);
 
         // Rear tow hook
-        const rearHook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 16, Math.PI), towHookMat);
+        const rearHook = new THREE.Mesh(
+            new THREE.TorusGeometry(0.045, 0.012, 8, 16, Math.PI),
+            towHookMat
+        );
         rearHook.rotation.x = Math.PI / 2;
         rearHook.rotation.z = -Math.PI / 2;
         rearHook.position.set(-halfW * 0.38, groundY + 0.2, -halfL - 0.05);
         chassisGroup.add(rearHook);
 
         // Interior steering wheel (detailed for cockpit view)
-        const steeringMat = new THREE.MeshStandardMaterial({ color: 0x101218, roughness: 0.6, metalness: 0.1 });
+        const steeringMat = new THREE.MeshStandardMaterial({
+            color: 0x101218,
+            roughness: 0.6,
+            metalness: 0.1,
+        });
         const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.016, 16, 32), steeringMat);
         wheel.rotation.x = Math.PI / 2;
         wheel.position.set(-0.36, groundY + dims.hoodH + 0.28, -0.05);
         wheel.name = 'steeringWheel';
         chassisGroup.add(wheel);
-        const wheelCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.018, 16), steeringMat);
+        const wheelCenter = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.035, 0.018, 16),
+            steeringMat
+        );
         wheelCenter.rotation.x = Math.PI / 2;
         wheelCenter.position.set(-0.36, groundY + dims.hoodH + 0.28, -0.05);
         wheelCenter.name = 'steeringHub';
         chassisGroup.add(wheelCenter);
-        
+
         // Steering wheel spokes
         for (let i = 0; i < 3; i++) {
-            const spoke = new THREE.Mesh(
-                new THREE.BoxGeometry(0.018, 0.12, 0.012),
-                steeringMat
-            );
+            const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.12, 0.012), steeringMat);
             spoke.rotation.x = Math.PI / 2;
             spoke.rotation.z = (i / 3) * Math.PI * 2;
             spoke.position.set(-0.36, groundY + dims.hoodH + 0.28, -0.05);
@@ -2332,11 +2460,20 @@ export class CarManager {
         }
 
         // Steering wheel buttons (modern cars)
-        const hasButtons = ['nissan_gt_r', 'bmw_m3', 'toyota_gr86', 'toyota_supra'].includes(car.id);
+        const hasButtons = ['nissan_gt_r', 'bmw_m3', 'toyota_gr86', 'toyota_supra'].includes(
+            car.id
+        );
         if (hasButtons) {
-            const btnMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.4, metalness: 0.3 });
+            const btnMat = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                roughness: 0.4,
+                metalness: 0.3,
+            });
             [-1, 1].forEach(side => {
-                const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12), btnMat);
+                const btn = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12),
+                    btnMat
+                );
                 btn.rotation.x = Math.PI / 2;
                 btn.position.set(-0.36 + side * 0.09, groundY + dims.hoodH + 0.28, -0.12);
                 chassisGroup.add(btn);
@@ -2344,10 +2481,10 @@ export class CarManager {
         }
 
         // Driver hands on steering wheel (animated for cockpit view)
-        const handMat = new THREE.MeshStandardMaterial({ 
-            color: 0x8b7355, 
-            roughness: 0.8, 
-            metalness: 0.05 
+        const handMat = new THREE.MeshStandardMaterial({
+            color: 0x8b7355,
+            roughness: 0.8,
+            metalness: 0.05,
         });
         const leftHand = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), handMat);
         leftHand.position.set(-0.48, groundY + dims.hoodH + 0.28, -0.02);
@@ -2361,10 +2498,10 @@ export class CarManager {
         chassisGroup.add(rightHand);
 
         // Driver head (for cockpit view)
-        const headMat = new THREE.MeshStandardMaterial({ 
-            color: 0x1a1a1a, 
-            roughness: 0.5, 
-            metalness: 0.1 
+        const headMat = new THREE.MeshStandardMaterial({
+            color: 0x1a1a1a,
+            roughness: 0.5,
+            metalness: 0.1,
         });
         const driverHead = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), headMat);
         driverHead.position.set(-0.36, groundY + dims.hoodH + 0.55, -0.05);
@@ -2389,12 +2526,19 @@ export class CarManager {
         chassisGroup.add(visor);
 
         // Shift knob
-        const shiftMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.3, metalness: 0.6 });
+        const shiftMat = new THREE.MeshStandardMaterial({
+            color: 0x1a1a2e,
+            roughness: 0.3,
+            metalness: 0.6,
+        });
         const shiftKnob = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), shiftMat);
         shiftKnob.position.set(-0.15, groundY + dims.hoodH + 0.18, 0.12);
         shiftKnob.name = 'shiftKnob';
         chassisGroup.add(shiftKnob);
-        const shiftBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.05, 12), handMat);
+        const shiftBoot = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.035, 0.028, 0.05, 12),
+            handMat
+        );
         shiftBoot.position.set(-0.15, groundY + dims.hoodH + 0.14, 0.12);
         shiftBoot.name = 'shiftBoot';
         chassisGroup.add(shiftBoot);
@@ -2407,14 +2551,25 @@ export class CarManager {
         chassisGroup.add(cluster);
         const clusterGlass = new THREE.Mesh(
             new THREE.PlaneGeometry(0.21, 0.085),
-            new THREE.MeshPhysicalMaterial({ color: 0x001122, metalness: 0.05, roughness: 0.1, transmission: 0.9, transparent: true, opacity: 0.9 })
+            new THREE.MeshPhysicalMaterial({
+                color: 0x001122,
+                metalness: 0.05,
+                roughness: 0.1,
+                transmission: 0.9,
+                transparent: true,
+                opacity: 0.9,
+            })
         );
         clusterGlass.position.set(-0.36, groundY + dims.hoodH + 0.4, -0.18);
         clusterGlass.rotation.x = -0.1;
         chassisGroup.add(clusterGlass);
 
         // Pedals (visible in cockpit)
-        const pedalMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.7, roughness: 0.3 });
+        const pedalMat = new THREE.MeshStandardMaterial({
+            color: 0x888888,
+            metalness: 0.7,
+            roughness: 0.3,
+        });
         ['brake', 'throttle', 'clutch'].forEach((pedalName, i) => {
             const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.14), pedalMat);
             pedal.rotation.x = -0.15;
@@ -2431,13 +2586,24 @@ export class CarManager {
         chassisGroup.add(console);
 
         // Handbrake lever
-        const hbMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4, metalness: 0.5 });
+        const hbMat = new THREE.MeshStandardMaterial({
+            color: 0x1a1a1a,
+            roughness: 0.4,
+            metalness: 0.5,
+        });
         const hbLever = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.28, 8), hbMat);
         hbLever.position.set(-0.08, groundY + 0.32, 0.18);
         hbLever.name = 'handbrakeLever';
         hbLever.userData = { baseRotation: 0, maxRotation: -0.8 };
         chassisGroup.add(hbLever);
-        const hbButton = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), new THREE.MeshStandardMaterial({ color: 0xff3300, emissive: 0xff3300, emissiveIntensity: 0.5 }));
+        const hbButton = new THREE.Mesh(
+            new THREE.SphereGeometry(0.02, 8, 8),
+            new THREE.MeshStandardMaterial({
+                color: 0xff3300,
+                emissive: 0xff3300,
+                emissiveIntensity: 0.5,
+            })
+        );
         hbButton.position.set(-0.08, groundY + 0.38, 0.18);
         hbButton.name = 'handbrakeButton';
         chassisGroup.add(hbButton);
@@ -2468,8 +2634,15 @@ export class CarManager {
             roughness: 0.3,
         });
         [-1, 1].forEach(side => {
-            const frontMarker = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.015), markerMat);
-            frontMarker.position.set(side * (halfW + 0.02), groundY + dims.frontH - 0.05, halfL * 0.6);
+            const frontMarker = new THREE.Mesh(
+                new THREE.BoxGeometry(0.06, 0.025, 0.015),
+                markerMat
+            );
+            frontMarker.position.set(
+                side * (halfW + 0.02),
+                groundY + dims.frontH - 0.05,
+                halfL * 0.6
+            );
             chassisGroup.add(frontMarker);
         });
 
@@ -2479,46 +2652,69 @@ export class CarManager {
             roughness: 0.3,
         });
         [-1, 1].forEach(side => {
-            const rearMarker = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.025, 0.015), rearMarkerMat);
-            rearMarker.position.set(side * (halfW * 0.85), groundY + dims.trunkH - 0.08, -halfL + 0.1);
+            const rearMarker = new THREE.Mesh(
+                new THREE.BoxGeometry(0.06, 0.025, 0.015),
+                rearMarkerMat
+            );
+            rearMarker.position.set(
+                side * (halfW * 0.85),
+                groundY + dims.trunkH - 0.08,
+                -halfL + 0.1
+            );
             chassisGroup.add(rearMarker);
         });
 
         // ============================================================
         // HIGH-FIDELITY CAR DETAILS (from CarDetails module)
         // ============================================================
-        
+
         // Exhaust tips (car-specific)
         const exhaustTips = carDetails.createExhaustTips(car, dims, groundY, car.color);
-        if (exhaustTips) chassisGroup.add(exhaustTips);
-        
+        if (exhaustTips) {
+            chassisGroup.add(exhaustTips);
+        }
+
         // Side mirrors (detailed with glass, turn signals)
         const sideMirrors = carDetails.createSideMirrors(car, dims, groundY, bodyMat, carbonMat);
-        if (sideMirrors) chassisGroup.add(sideMirrors);
-        
+        if (sideMirrors) {
+            chassisGroup.add(sideMirrors);
+        }
+
         // Shark fin antenna (for cars with it)
         const sharkFin = carDetails.createSharkFin(car, dims, groundY, bodyMat);
-        if (sharkFin) chassisGroup.add(sharkFin);
-        
+        if (sharkFin) {
+            chassisGroup.add(sharkFin);
+        }
+
         // Wipers
         const wipers = carDetails.createWipers(car, dims, groundY);
-        if (wipers) chassisGroup.add(wipers);
-        
+        if (wipers) {
+            chassisGroup.add(wipers);
+        }
+
         // Door handles (flared, paint-matched)
         const doorHandles = carDetails.createDoorHandles(car, dims, groundY, bodyMat);
-        if (doorHandles) chassisGroup.add(doorHandles);
-        
+        if (doorHandles) {
+            chassisGroup.add(doorHandles);
+        }
+
         // License plates
         const licensePlates = carDetails.createLicensePlates(car, dims, groundY);
-        if (licensePlates) chassisGroup.add(licensePlates);
-        
+        if (licensePlates) {
+            chassisGroup.add(licensePlates);
+        }
+
         // Tow hook
         const towHook = carDetails.createTowHook(car, dims, groundY);
-        if (towHook) chassisGroup.add(towHook);
-        
+        if (towHook) {
+            chassisGroup.add(towHook);
+        }
+
         // Roof rails
         const roofRails = carDetails.createRoofRails(car, dims, groundY);
-        if (roofRails) chassisGroup.add(roofRails);
+        if (roofRails) {
+            chassisGroup.add(roofRails);
+        }
 
         // Keep userData pure JSON-safe so baseMesh.clone() for AI cars never hits circular Object3D refs!
         group.userData = { carId: car.id, brakeGlowIntensity: 0 };
@@ -2602,68 +2798,316 @@ export class CarManager {
     getCarFlakeProperties(carId) {
         const flakeProps = {
             // Nissan Silvia S15 - Classic metallic with subtle pearl
-            nissan_silvia: { density: 0.22, scale: 55.0, flipFlop: 0.3, pearlescent: 0.15, pearlColor: 0x88ccff },
+            nissan_silvia: {
+                density: 0.22,
+                scale: 55.0,
+                flipFlop: 0.3,
+                pearlescent: 0.15,
+                pearlColor: 0x88ccff,
+            },
             // Toyota Supra MK4 - Deep metallic with strong flip-flop
-            toyota_supra: { density: 0.28, scale: 45.0, flipFlop: 0.45, pearlescent: 0.25, pearlColor: 0xffaa00 },
+            toyota_supra: {
+                density: 0.28,
+                scale: 45.0,
+                flipFlop: 0.45,
+                pearlescent: 0.25,
+                pearlColor: 0xffaa00,
+            },
             // Mazda RX-7 FD - Light metallic with pearl shift
-            mazda_rx7: { density: 0.2, scale: 60.0, flipFlop: 0.35, pearlescent: 0.2, pearlColor: 0xff88cc },
+            mazda_rx7: {
+                density: 0.2,
+                scale: 60.0,
+                flipFlop: 0.35,
+                pearlescent: 0.2,
+                pearlColor: 0xff88cc,
+            },
             // Toyota AE86 - Simple metallic (classic 80s paint)
-            toyota_ae86: { density: 0.12, scale: 70.0, flipFlop: 0.15, pearlescent: 0.05, pearlColor: 0xffffff },
+            toyota_ae86: {
+                density: 0.12,
+                scale: 70.0,
+                flipFlop: 0.15,
+                pearlescent: 0.05,
+                pearlColor: 0xffffff,
+            },
             // Nissan GT-R R35 - High-tech ceramic metallic
-            nissan_gt_r: { density: 0.35, scale: 40.0, flipFlop: 0.5, pearlescent: 0.3, pearlColor: 0x00ffff },
+            nissan_gt_r: {
+                density: 0.35,
+                scale: 40.0,
+                flipFlop: 0.5,
+                pearlescent: 0.3,
+                pearlColor: 0x00ffff,
+            },
             // BMW M3 E92 - Premium metallic with subtle pearl
-            bmw_m3: { density: 0.25, scale: 50.0, flipFlop: 0.4, pearlescent: 0.18, pearlColor: 0x88aaff },
+            bmw_m3: {
+                density: 0.25,
+                scale: 50.0,
+                flipFlop: 0.4,
+                pearlescent: 0.18,
+                pearlColor: 0x88aaff,
+            },
             // Nissan 370Z - Strong metallic with color shift
-            nissan_370z: { density: 0.3, scale: 48.0, flipFlop: 0.42, pearlescent: 0.22, pearlColor: 0xff66aa },
+            nissan_370z: {
+                density: 0.3,
+                scale: 48.0,
+                flipFlop: 0.42,
+                pearlescent: 0.22,
+                pearlColor: 0xff66aa,
+            },
             // Dodge Charger - Muscle car metallic
-            charger: { density: 0.2, scale: 65.0, flipFlop: 0.25, pearlescent: 0.12, pearlColor: 0xff8844 },
+            charger: {
+                density: 0.2,
+                scale: 65.0,
+                flipFlop: 0.25,
+                pearlescent: 0.12,
+                pearlColor: 0xff8844,
+            },
             // Mazda MX-5 - Light metallic
-            mazda_mx5: { density: 0.18, scale: 75.0, flipFlop: 0.2, pearlescent: 0.1, pearlColor: 0x88ff88 },
+            mazda_mx5: {
+                density: 0.18,
+                scale: 75.0,
+                flipFlop: 0.2,
+                pearlescent: 0.1,
+                pearlColor: 0x88ff88,
+            },
             // Toyota GR86 - Modern metallic with subtle pearl
-            toyota_gr86: { density: 0.22, scale: 58.0, flipFlop: 0.3, pearlescent: 0.15, pearlColor: 0xffaa88 },
+            toyota_gr86: {
+                density: 0.22,
+                scale: 58.0,
+                flipFlop: 0.3,
+                pearlescent: 0.15,
+                pearlColor: 0xffaa88,
+            },
         };
-        return flakeProps[carId] || { density: 0.2, scale: 60.0, flipFlop: 0.25, pearlescent: 0.1, pearlColor: 0xffffff };
+        return (
+            flakeProps[carId] || {
+                density: 0.2,
+                scale: 60.0,
+                flipFlop: 0.25,
+                pearlescent: 0.1,
+                pearlColor: 0xffffff,
+            }
+        );
     }
 
     // Car-specific wheel setups for authentic drift fitments
     getWheelSetup(carId) {
         const setups = {
             // Nissan Silvia S15 - 18x9.5 +35 square (Volk TE37 spec)
-            nissan_silvia: { radius: 0.345, width: 0.235, rimRadius: 0.22, trackOffset: 0.055, rimStyle: 'te37', rimColor: 0xc0a060, caliperColor: 0xff2200, caliperPistons: 4, caliperBrand: 'Brembo' },
+            nissan_silvia: {
+                radius: 0.345,
+                width: 0.235,
+                rimRadius: 0.22,
+                trackOffset: 0.055,
+                rimStyle: 'te37',
+                rimColor: 0xc0a060,
+                caliperColor: 0xff2200,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Toyota Supra MK4 - 18x10 +25 rear staggered (BBS LM spec)
-            toyota_supra: { radius: 0.35, width: 0.25, rimRadius: 0.225, trackOffset: 0.05, rimStyle: 'bbs_lm', rimColor: 0x1a1a2e, caliperColor: 0xcc0000, caliperPistons: 6, caliperBrand: 'Brembo' },
+            toyota_supra: {
+                radius: 0.35,
+                width: 0.25,
+                rimRadius: 0.225,
+                trackOffset: 0.05,
+                rimStyle: 'bbs_lm',
+                rimColor: 0x1a1a2e,
+                caliperColor: 0xcc0000,
+                caliperPistons: 6,
+                caliperBrand: 'Brembo',
+            },
             // Mazda RX-7 FD - 18x9.5 +38 (Work Meister S1 spec)
-            mazda_rx7: { radius: 0.34, width: 0.23, rimRadius: 0.22, trackOffset: 0.055, rimStyle: 'work_meister', rimColor: 0xd4a853, caliperColor: 0x0066cc, caliperPistons: 4, caliperBrand: 'Brembo' },
+            mazda_rx7: {
+                radius: 0.34,
+                width: 0.23,
+                rimRadius: 0.22,
+                trackOffset: 0.055,
+                rimStyle: 'work_meister',
+                rimColor: 0xd4a853,
+                caliperColor: 0x0066cc,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Toyota AE86 - 15x8 +0 (Watanabe RS-8 spec)
-            toyota_ae86: { radius: 0.3, width: 0.205, rimRadius: 0.19, trackOffset: 0.065, rimStyle: 'watanabe', rimColor: 0xffffff, caliperColor: 0xff6600, caliperPistons: 4, caliperBrand: 'Wilwood' },
+            toyota_ae86: {
+                radius: 0.3,
+                width: 0.205,
+                rimRadius: 0.19,
+                trackOffset: 0.065,
+                rimStyle: 'watanabe',
+                rimColor: 0xffffff,
+                caliperColor: 0xff6600,
+                caliperPistons: 4,
+                caliperBrand: 'Wilwood',
+            },
             // Nissan GT-R R35 - 20x10.5 +30 (RAYS Volk ZE40 spec)
-            nissan_gt_r: { radius: 0.365, width: 0.265, rimRadius: 0.25, trackOffset: 0.045, rimStyle: 'ze40', rimColor: 0x1a1a2e, caliperColor: 0xff0000, caliperPistons: 6, caliperBrand: 'Brembo' },
+            nissan_gt_r: {
+                radius: 0.365,
+                width: 0.265,
+                rimRadius: 0.25,
+                trackOffset: 0.045,
+                rimStyle: 'ze40',
+                rimColor: 0x1a1a2e,
+                caliperColor: 0xff0000,
+                caliperPistons: 6,
+                caliperBrand: 'Brembo',
+            },
             // BMW M3 E92 - 19x9.5 +22 (BBS FI-R spec)
-            bmw_m3: { radius: 0.355, width: 0.24, rimRadius: 0.238, trackOffset: 0.05, rimStyle: 'bbs_fir', rimColor: 0x2a2a3e, caliperColor: 0x0044aa, caliperPistons: 6, caliperBrand: 'Brembo' },
+            bmw_m3: {
+                radius: 0.355,
+                width: 0.24,
+                rimRadius: 0.238,
+                trackOffset: 0.05,
+                rimStyle: 'bbs_fir',
+                rimColor: 0x2a2a3e,
+                caliperColor: 0x0044aa,
+                caliperPistons: 6,
+                caliperBrand: 'Brembo',
+            },
             // Nissan 370Z - 19x9.5 +20 (Volk TE37SL spec)
-            nissan_370z: { radius: 0.35, width: 0.24, rimRadius: 0.235, trackOffset: 0.055, rimStyle: 'te37sl', rimColor: 0x3a3a4e, caliperColor: 0xcc2200, caliperPistons: 4, caliperBrand: 'Brembo' },
+            nissan_370z: {
+                radius: 0.35,
+                width: 0.24,
+                rimRadius: 0.235,
+                trackOffset: 0.055,
+                rimStyle: 'te37sl',
+                rimColor: 0x3a3a4e,
+                caliperColor: 0xcc2200,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Dodge Charger - 20x10 +15 (Forgeline GA1R spec)
-            charger: { radius: 0.365, width: 0.26, rimRadius: 0.25, trackOffset: 0.05, rimStyle: 'forgeline', rimColor: 0x1a1a1a, caliperColor: 0xff3300, caliperPistons: 6, caliperBrand: 'Brembo' },
+            charger: {
+                radius: 0.365,
+                width: 0.26,
+                rimRadius: 0.25,
+                trackOffset: 0.05,
+                rimStyle: 'forgeline',
+                rimColor: 0x1a1a1a,
+                caliperColor: 0xff3300,
+                caliperPistons: 6,
+                caliperBrand: 'Brembo',
+            },
             // Mazda MX-5 - 17x9 +35 (Enkei RPF1 spec)
-            mazda_mx5: { radius: 0.325, width: 0.22, rimRadius: 0.215, trackOffset: 0.06, rimStyle: 'rpf1', rimColor: 0xb08d57, caliperColor: 0x00aa44, caliperPistons: 4, caliperBrand: 'Wilwood' },
+            mazda_mx5: {
+                radius: 0.325,
+                width: 0.22,
+                rimRadius: 0.215,
+                trackOffset: 0.06,
+                rimStyle: 'rpf1',
+                rimColor: 0xb08d57,
+                caliperColor: 0x00aa44,
+                caliperPistons: 4,
+                caliperBrand: 'Wilwood',
+            },
             // Toyota GR86 - 18x9.5 +40 (Enkei NT03+M spec)
-            toyota_gr86: { radius: 0.34, width: 0.235, rimRadius: 0.225, trackOffset: 0.055, rimStyle: 'nt03', rimColor: 0x1a1a2e, caliperColor: 0xff2200, caliperPistons: 4, caliperBrand: 'Brembo' },
+            toyota_gr86: {
+                radius: 0.34,
+                width: 0.235,
+                rimRadius: 0.225,
+                trackOffset: 0.055,
+                rimStyle: 'nt03',
+                rimColor: 0x1a1a2e,
+                caliperColor: 0xff2200,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Nissan 180SX - 17x9 +30 (Work Equip 03 spec)
-            nissan_180sx: { radius: 0.335, width: 0.225, rimRadius: 0.215, trackOffset: 0.055, rimStyle: 'equip03', rimColor: 0xc0a060, caliperColor: 0xff2200, caliperPistons: 4, caliperBrand: 'Brembo' },
+            nissan_180sx: {
+                radius: 0.335,
+                width: 0.225,
+                rimRadius: 0.215,
+                trackOffset: 0.055,
+                rimStyle: 'equip03',
+                rimColor: 0xc0a060,
+                caliperColor: 0xff2200,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // BMW E30 - 16x9 +15 (BBS RS spec)
-            bmw_e30: { radius: 0.32, width: 0.225, rimRadius: 0.2, trackOffset: 0.055, rimStyle: 'bbs_rs', rimColor: 0x444444, caliperColor: 0x0044aa, caliperPistons: 4, caliperBrand: 'Brembo' },
+            bmw_e30: {
+                radius: 0.32,
+                width: 0.225,
+                rimRadius: 0.2,
+                trackOffset: 0.055,
+                rimStyle: 'bbs_rs',
+                rimColor: 0x444444,
+                caliperColor: 0x0044aa,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Mazda RX-8 - 18x9.5 +38 (Enkei RPF1 spec)
-            mazda_rx8: { radius: 0.34, width: 0.235, rimRadius: 0.22, trackOffset: 0.055, rimStyle: 'rpf1', rimColor: 0x333333, caliperColor: 0x0066cc, caliperPistons: 4, caliperBrand: 'Brembo' },
+            mazda_rx8: {
+                radius: 0.34,
+                width: 0.235,
+                rimRadius: 0.22,
+                trackOffset: 0.055,
+                rimStyle: 'rpf1',
+                rimColor: 0x333333,
+                caliperColor: 0x0066cc,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Honda S2000 - 17x9 +45 (Volk TE37 spec)
-            honda_s2000: { radius: 0.33, width: 0.225, rimRadius: 0.215, trackOffset: 0.06, rimStyle: 'te37', rimColor: 0x333333, caliperColor: 0xffff00, caliperPistons: 4, caliperBrand: 'Brembo' },
+            honda_s2000: {
+                radius: 0.33,
+                width: 0.225,
+                rimRadius: 0.215,
+                trackOffset: 0.06,
+                rimStyle: 'te37',
+                rimColor: 0x333333,
+                caliperColor: 0xffff00,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Nissan R32 - 18x9.5 +30 (Volk TE37 spec)
-            nissan_r32: { radius: 0.345, width: 0.235, rimRadius: 0.22, trackOffset: 0.055, rimStyle: 'te37', rimColor: 0x0a0a0a, caliperColor: 0x003366, caliperPistons: 4, caliperBrand: 'Brembo' },
+            nissan_r32: {
+                radius: 0.345,
+                width: 0.235,
+                rimRadius: 0.22,
+                trackOffset: 0.055,
+                rimStyle: 'te37',
+                rimColor: 0x0a0a0a,
+                caliperColor: 0x003366,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Toyota KE70 - 14x7 +0 (Panasonic spec)
-            toyota_ke70: { radius: 0.29, width: 0.185, rimRadius: 0.178, trackOffset: 0.065, rimStyle: 'panasonic', rimColor: 0x555555, caliperColor: 0xff6600, caliperPistons: 4, caliperBrand: 'Wilwood' },
+            toyota_ke70: {
+                radius: 0.29,
+                width: 0.185,
+                rimRadius: 0.178,
+                trackOffset: 0.065,
+                rimStyle: 'panasonic',
+                rimColor: 0x555555,
+                caliperColor: 0xff6600,
+                caliperPistons: 4,
+                caliperBrand: 'Wilwood',
+            },
             // Audi S3 - 19x8.5 +35 (Rotiform SPEC-V spec)
-            audi_s3: { radius: 0.35, width: 0.215, rimRadius: 0.24, trackOffset: 0.055, rimStyle: 'rotiform', rimColor: 0x333333, caliperColor: 0x3399ff, caliperPistons: 4, caliperBrand: 'Brembo' },
+            audi_s3: {
+                radius: 0.35,
+                width: 0.215,
+                rimRadius: 0.24,
+                trackOffset: 0.055,
+                rimStyle: 'rotiform',
+                rimColor: 0x333333,
+                caliperColor: 0x3399ff,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
             // Default
-            default: { radius: 0.35, width: 0.235, rimRadius: 0.232, trackOffset: 0.06, rimStyle: 'generic', rimColor: 0xd4a853, caliperColor: 0xff2200, caliperPistons: 4, caliperBrand: 'Brembo' },
+            default: {
+                radius: 0.35,
+                width: 0.235,
+                rimRadius: 0.232,
+                trackOffset: 0.06,
+                rimStyle: 'generic',
+                rimColor: 0xd4a853,
+                caliperColor: 0xff2200,
+                caliperPistons: 4,
+                caliperBrand: 'Brembo',
+            },
         };
         return setups[carId] || setups.default;
     }
@@ -2675,7 +3119,11 @@ export class CarManager {
 
     getCaliperSetup(carId) {
         const setup = this.getWheelSetup(carId);
-        return { color: setup.caliperColor || 0xff2200, pistons: setup.caliperPistons || 4, brand: setup.caliperBrand || 'Brembo' };
+        return {
+            color: setup.caliperColor || 0xff2200,
+            pistons: setup.caliperPistons || 4,
+            brand: setup.caliperBrand || 'Brembo',
+        };
     }
 
     // Car-specific body shape profiles for distinct silhouettes
@@ -2725,7 +3173,7 @@ export class CarManager {
 
             // Superellipse rounded automotive cross-section (power < 1 rounds corners into smooth sheet-metal curves)
             const expX = shapeProfile.expX || 0.42;
-            const expY = sn >= 0 ? (shapeProfile.expYTop || 0.48) : (shapeProfile.expYBottom || 0.36);
+            const expY = sn >= 0 ? shapeProfile.expYTop || 0.48 : shapeProfile.expYBottom || 0.36;
             const u = Math.sign(c) * Math.pow(Math.abs(c), expX);
             const vNorm = Math.sign(sn) * Math.pow(Math.abs(sn), expY);
             const v = (vNorm + 1.0) * 0.5;
@@ -2789,7 +3237,9 @@ export class CarManager {
             const dRear = (zBase - rearAxleZ) / 0.58;
             const archBell = Math.sin(Math.min(1, v * 1.25) * Math.PI * 0.78);
             widthScale +=
-                (Math.exp(-dFront * dFront) * 0.08 + Math.exp(-dRear * dRear) * 0.095) * archBell * shoulderWidth;
+                (Math.exp(-dFront * dFront) * 0.08 + Math.exp(-dRear * dRear) * 0.095) *
+                archBell *
+                shoulderWidth;
 
             // Fender flare enhancement at wheel arches
             const flareFront = Math.exp(-dFront * dFront) * fenderFlare * archBell;
@@ -2803,7 +3253,7 @@ export class CarManager {
                     : v < 0.18
                       ? 0.93 + (v / 0.18) * 0.07
                       : 1.0;
-            
+
             // Roof width affects upper body
             const roofTaper = v > 0.7 ? roofWidth : 1.0;
             const crown = (1.0 - u * u) * (s > 0.12 ? 0.04 : 0.025) * Math.pow(v, 1.5) * roofTaper;
@@ -3129,7 +3579,7 @@ export class CarManager {
                         const brakeTemp = vehicle.brakeTemp ? vehicle.brakeTemp[i] : 40;
                         const glowIntensity = Math.min(1.0, Math.max(0, (brakeTemp - 180) / 480));
                         glow.material.opacity = glowIntensity * 0.85;
-                        
+
                         // Dynamic color based on temperature
                         if (brakeTemp > 600) {
                             glow.material.color.setHex(0xffffff); // White hot
@@ -3143,7 +3593,7 @@ export class CarManager {
                             glow.material.color.setHex(0xff4400); // Default red
                         }
                     }
-                    
+
                     // Update caliper temperature glow (subtle)
                     const caliperGroup = wp.caliperGroup;
                     if (caliperGroup) {
@@ -3151,7 +3601,11 @@ export class CarManager {
                         if (brakeTemp > 200) {
                             const caliperGlowIntensity = Math.min(0.3, (brakeTemp - 200) / 800);
                             caliperGroup.traverse(child => {
-                                if (child.isMesh && child.material && child.material.metalness > 0.5) {
+                                if (
+                                    child.isMesh &&
+                                    child.material &&
+                                    child.material.metalness > 0.5
+                                ) {
                                     child.material.emissiveIntensity = caliperGlowIntensity;
                                     child.material.emissive.setHex(0xff4400);
                                 }
@@ -3160,13 +3614,24 @@ export class CarManager {
                     }
 
                     // Update tire visuals based on physics state
-                    const tireMesh = wp.tire || wp.spinGroup?.children?.find(c => c.geometry && c.geometry.type === 'LatheGeometry');
+                    const tireMesh =
+                        wp.tire ||
+                        wp.spinGroup?.children?.find(
+                            c => c.geometry && c.geometry.type === 'LatheGeometry'
+                        );
                     if (tireMesh && tireMesh.material) {
                         const tire = vehicle.wheels[key];
                         const wear = tire?.wear ?? 0;
                         const temperature = tire?.temperature ?? 80;
-                        const gripLevel = tire?.slipRatio ? Math.max(0, 1 - Math.abs(tire.slipRatio) * 2) : 1;
-                        carVisuals.updateTireMaterial(tireMesh.material, wear, temperature, gripLevel);
+                        const gripLevel = tire?.slipRatio
+                            ? Math.max(0, 1 - Math.abs(tire.slipRatio) * 2)
+                            : 1;
+                        carVisuals.updateTireMaterial(
+                            tireMesh.material,
+                            wear,
+                            temperature,
+                            gripLevel
+                        );
                     }
 
                     // Dynamic tire deformation visualization - REAL MESH DEFORMATION
@@ -3175,40 +3640,65 @@ export class CarManager {
                         if (tire) {
                             // Get tire model for detailed contact patch data
                             const tireModel = vehicle.tireModels?.[key];
-                            
+
                             // Sidewall bulge based on lateral load and slip
                             const latLoad = Math.abs(tire.slipAngle) * (tire.load || 1000) * 0.001;
                             const targetBulge = THREE.MathUtils.clamp(latLoad * 0.02, 0, 0.04);
-                            tireMesh.scale.y = THREE.MathUtils.lerp(tireMesh.scale.y, 1.0 - targetBulge, 0.15);
-                            
+                            tireMesh.scale.y = THREE.MathUtils.lerp(
+                                tireMesh.scale.y,
+                                1.0 - targetBulge,
+                                0.15
+                            );
+
                             // Contact patch flattening (scale Z slightly)
                             const longLoad = Math.abs(tire.slipRatio) * (tire.load || 1000) * 0.001;
                             const targetFlatten = THREE.MathUtils.clamp(longLoad * 0.015, 0, 0.03);
-                            tireMesh.scale.z = THREE.MathUtils.lerp(tireMesh.scale.z, 1.0 - targetFlatten, 0.1);
-                            
+                            tireMesh.scale.z = THREE.MathUtils.lerp(
+                                tireMesh.scale.z,
+                                1.0 - targetFlatten,
+                                0.1
+                            );
+
                             // Tire rotation skew for slip angle visualization
-                            if (i < 2) { // Front wheels
-                                tireMesh.rotation.z = THREE.MathUtils.lerp(tireMesh.rotation.z || 0, tire.slipAngle * 0.3, 0.2);
+                            if (i < 2) {
+                                // Front wheels
+                                tireMesh.rotation.z = THREE.MathUtils.lerp(
+                                    tireMesh.rotation.z || 0,
+                                    tire.slipAngle * 0.3,
+                                    0.2
+                                );
                             }
-                            
+
                             // REAL MESH DEFORMATION using contact patch pressure data
                             if (tireModel && tireModel.contactPressure && tireMesh.geometry) {
                                 this.deformTireMesh(tireMesh, tireModel, tire);
                             }
-                            
+
                             // Flat spot vibration
                             if (tire.hasFlatSpot && tire.flatSpotDepth > 0.1) {
                                 const vibeAmp = tire.flatSpotDepth * 0.005;
-                                tireMesh.position.y = THREE.MathUtils.lerp(tireMesh.position.y, vibeAmp * Math.sin(performance.now() * 0.001 * 50), 0.3);
+                                tireMesh.position.y = THREE.MathUtils.lerp(
+                                    tireMesh.position.y,
+                                    vibeAmp * Math.sin(performance.now() * 0.001 * 50),
+                                    0.3
+                                );
                             }
-                            
+
                             // Temperature-based color update (handled by material)
                             // Graining/blistering visual indicators
                             if (tire.grainingLevel > 0.3) {
-                                tireMesh.material.emissiveIntensity = THREE.MathUtils.lerp(tireMesh.material.emissiveIntensity || 0, tire.grainingLevel * 0.1, 0.1);
+                                tireMesh.material.emissiveIntensity = THREE.MathUtils.lerp(
+                                    tireMesh.material.emissiveIntensity || 0,
+                                    tire.grainingLevel * 0.1,
+                                    0.1
+                                );
                                 tireMesh.material.emissive.setHex(0xff8800);
                             } else if (tire.blisteringLevel > 0.3) {
-                                tireMesh.material.emissiveIntensity = THREE.MathUtils.lerp(tireMesh.material.emissiveIntensity || 0, tire.blisteringLevel * 0.15, 0.1);
+                                tireMesh.material.emissiveIntensity = THREE.MathUtils.lerp(
+                                    tireMesh.material.emissiveIntensity || 0,
+                                    tire.blisteringLevel * 0.15,
+                                    0.1
+                                );
                                 tireMesh.material.emissive.setHex(0xff4400);
                             }
                         }
@@ -3241,10 +3731,12 @@ export class CarManager {
             const steeringAngle = vehicle.steeringAngle || 0;
             const speedKmh = vehicle.getSpeedKmh?.() || 0;
             const driftAngle = vehicle.getDriftAngle?.() || 0;
-            const lateralG = vehicle.forces ? Math.abs(vehicle.forces.x) / (vehicle.mass * 9.81) : 0;
+            const lateralG = vehicle.forces
+                ? Math.abs(vehicle.forces.x) / (vehicle.mass * 9.81)
+                : 0;
             const groundY = ud.groundY || -0.5;
             const dims = ud.dims || { hoodH: 0.7, roofH: 1.2 };
-            
+
             // Steering wheel rotation
             const steeringWheel = ud.chassisGroup?.getObjectByName('steeringWheel');
             const steeringHub = ud.chassisGroup?.getObjectByName('steeringHub');
@@ -3252,18 +3744,22 @@ export class CarManager {
             const rightHand = ud.chassisGroup?.getObjectByName('rightHand');
             const driverHead = ud.chassisGroup?.getObjectByName('driverHead');
             const shiftKnob = ud.chassisGroup?.getObjectByName('shiftKnob');
-            
+
             if (steeringWheel) {
                 steeringWheel.rotation.z = -steeringAngle * 1.2; // 1.2x for quick rack
-                if (steeringHub) steeringHub.rotation.z = -steeringAngle * 1.2;
-                
+                if (steeringHub) {
+                    steeringHub.rotation.z = -steeringAngle * 1.2;
+                }
+
                 // Steering wheel spokes
                 for (let i = 0; i < 3; i++) {
                     const spoke = ud.chassisGroup?.getObjectByName(`steeringSpoke_${i}`);
-                    if (spoke) spoke.rotation.z = (i / 3) * Math.PI * 2 - steeringAngle * 1.2;
+                    if (spoke) {
+                        spoke.rotation.z = (i / 3) * Math.PI * 2 - steeringAngle * 1.2;
+                    }
                 }
             }
-            
+
             // Driver hands follow steering wheel
             const handRadius = 0.14;
             if (leftHand) {
@@ -3278,19 +3774,19 @@ export class CarManager {
                 rightHand.position.z = -0.05 + Math.cos(handAngle) * handRadius;
                 rightHand.rotation.z = handAngle - Math.PI / 2;
             }
-            
+
             // Driver head movement - looks into corners, leans with G-forces
             if (driverHead) {
                 const lookAhead = THREE.MathUtils.clamp(steeringAngle * 0.3, -0.15, 0.15);
                 const lean = THREE.MathUtils.clamp(lateralG * 0.1, -0.08, 0.08);
                 const driftLean = THREE.MathUtils.clamp(driftAngle * 0.05, -0.06, 0.06);
-                
+
                 driverHead.position.x = -0.36 + lookAhead + lean + driftLean;
                 driverHead.position.y = groundY + dims.hoodH + 0.45 + Math.abs(lean) * 0.5;
                 driverHead.rotation.z = lean * 0.5;
                 driverHead.rotation.y = lookAhead * 0.5;
             }
-            
+
             // Shift knob animation
             if (shiftKnob && vehicle.gear !== undefined) {
                 const gear = vehicle.gear;
@@ -3305,7 +3801,7 @@ export class CarManager {
                 const targetPos = gearPositions[gear] || gearPositions[1];
                 shiftKnob.position.x = THREE.MathUtils.lerp(shiftKnob.position.x, targetPos.x, 0.3);
                 shiftKnob.position.z = THREE.MathUtils.lerp(shiftKnob.position.z, targetPos.z, 0.3);
-                
+
                 // Shift boot stretches with knob
                 const shiftBoot = ud.chassisGroup?.getObjectByName('shiftBoot');
                 if (shiftBoot) {
@@ -3322,15 +3818,27 @@ export class CarManager {
             const pedalThrottle = ud.chassisGroup?.getObjectByName('pedal_throttle');
             const pedalBrake = ud.chassisGroup?.getObjectByName('pedal_brake');
             const pedalClutch = ud.chassisGroup?.getObjectByName('pedal_clutch');
-            
+
             if (pedalThrottle) {
-                pedalThrottle.rotation.x = THREE.MathUtils.lerp(pedalThrottle.rotation.x, -0.15 - throttle * 0.5, 0.2);
+                pedalThrottle.rotation.x = THREE.MathUtils.lerp(
+                    pedalThrottle.rotation.x,
+                    -0.15 - throttle * 0.5,
+                    0.2
+                );
             }
             if (pedalBrake) {
-                pedalBrake.rotation.x = THREE.MathUtils.lerp(pedalBrake.rotation.x, -0.15 - brake * 0.6, 0.2);
+                pedalBrake.rotation.x = THREE.MathUtils.lerp(
+                    pedalBrake.rotation.x,
+                    -0.15 - brake * 0.6,
+                    0.2
+                );
             }
             if (pedalClutch) {
-                pedalClutch.rotation.x = THREE.MathUtils.lerp(pedalClutch.rotation.x, -0.15 - clutch * 0.6, 0.2);
+                pedalClutch.rotation.x = THREE.MathUtils.lerp(
+                    pedalClutch.rotation.x,
+                    -0.15 - clutch * 0.6,
+                    0.2
+                );
             }
 
             // Handbrake lever animation
@@ -3409,24 +3917,42 @@ export class CarManager {
             }
 
             // Dynamic spoiler/active aero (for cars with active aero)
-            const hasActiveAero = ['nissan_gt_r', 'bmw_m3', 'toyota_supra'].includes(this.currentCarId);
+            const hasActiveAero = ['nissan_gt_r', 'bmw_m3', 'toyota_supra'].includes(
+                this.currentCarId
+            );
             if (hasActiveAero && ud.rearSpoiler) {
                 const speedKmh = vehicle.getSpeedKmh?.() || 0;
                 const driftAngle = Math.abs(vehicle.getDriftAngle?.() || 0);
-                const aeroAngle = THREE.MathUtils.lerp(0, Math.PI / 4, THREE.MathUtils.clamp(speedKmh / 250, 0, 1));
+                const aeroAngle = THREE.MathUtils.lerp(
+                    0,
+                    Math.PI / 4,
+                    THREE.MathUtils.clamp(speedKmh / 250, 0, 1)
+                );
                 const driftAeroBoost = THREE.MathUtils.clamp(driftAngle / 0.7, 0, 1) * 0.3;
-                ud.rearSpoiler.rotation.x = THREE.MathUtils.lerp(ud.rearSpoiler.rotation.x, -aeroAngle - driftAeroBoost, 0.1);
+                ud.rearSpoiler.rotation.x = THREE.MathUtils.lerp(
+                    ud.rearSpoiler.rotation.x,
+                    -aeroAngle - driftAeroBoost,
+                    0.1
+                );
             }
 
             // Turbo flutter visualization (wastegate)
             if (ud.wastegateActuator && vehicle.wastegateDuty) {
                 const duty = vehicle.wastegateDuty || 0;
-                ud.wastegateActuator.position.x = THREE.MathUtils.lerp(ud.wastegateActuator.position.x, duty * 0.02, 0.15);
+                ud.wastegateActuator.position.x = THREE.MathUtils.lerp(
+                    ud.wastegateActuator.position.x,
+                    duty * 0.02,
+                    0.15
+                );
             }
 
             // Fuel flap animation (opens during pit stops)
             if (ud.fuelFlap && vehicle.pitStopActive) {
-                ud.fuelFlap.rotation.y = THREE.MathUtils.lerp(ud.fuelFlap.rotation.y, Math.PI / 2, 0.1);
+                ud.fuelFlap.rotation.y = THREE.MathUtils.lerp(
+                    ud.fuelFlap.rotation.y,
+                    Math.PI / 2,
+                    0.1
+                );
             } else if (ud.fuelFlap) {
                 ud.fuelFlap.rotation.y = THREE.MathUtils.lerp(ud.fuelFlap.rotation.y, 0, 0.1);
             }
@@ -3436,67 +3962,91 @@ export class CarManager {
                 const speedKmh = vehicle.getSpeedKmh?.() || 0;
                 const latG = lateralG;
                 const bend = THREE.MathUtils.clamp(speedKmh / 300 + latG * 0.5, 0, 1);
-                ud.antenna.rotation.x = THREE.MathUtils.lerp(ud.antenna.rotation.x, -bend * 0.5, 0.1);
-                ud.antenna.rotation.z = THREE.MathUtils.lerp(ud.antenna.rotation.z, latG * 0.3, 0.1);
+                ud.antenna.rotation.x = THREE.MathUtils.lerp(
+                    ud.antenna.rotation.x,
+                    -bend * 0.5,
+                    0.1
+                );
+                ud.antenna.rotation.z = THREE.MathUtils.lerp(
+                    ud.antenna.rotation.z,
+                    latG * 0.3,
+                    0.1
+                );
             }
         }
     }
 
     // Real-time tire mesh deformation using contact patch pressure data
     deformTireMesh(tireMesh, tireModel, tire) {
-        if (!tireMesh.geometry || !tireMesh.geometry.attributes.position) return;
-        
+        if (!tireMesh.geometry || !tireMesh.geometry.attributes.position) {
+            return;
+        }
+
         const positions = tireMesh.geometry.attributes.position.array;
         const vertexCount = positions.length / 3;
-        
+
         // Tire parameters
         const tireRadius = tireModel.config?.radius || 0.35;
         const tireWidth = tireModel.config?.width || 0.27;
         const contactLength = tireModel.state?.contactPatchLength || 0.18;
         const contactWidth = tireModel.state?.contactPatchWidth || 0.22;
         const contactPressure = tireModel.state?.contactPressure;
-        
-        if (!contactPressure) return;
-        
+
+        if (!contactPressure) {
+            return;
+        }
+
         // Deform vertices in contact patch area
         for (let i = 0; i < vertexCount; i++) {
             const x = positions[i * 3];
             const y = positions[i * 3 + 1];
             const z = positions[i * 3 + 2];
-            
+
             // Check if vertex is in contact patch region (bottom of tire, near center laterally)
             const distFromCenter = Math.sqrt(x * x + z * z);
             const isBottom = y < -tireRadius * 0.6;
             const isInContactWidth = Math.abs(x) < contactWidth * 0.5;
             const isInContactLength = z > -contactLength * 0.5 && z < contactLength * 0.5;
-            
+
             if (isBottom && isInContactWidth && isInContactLength) {
                 // Calculate contact patch coordinates
                 const xi = THREE.MathUtils.clamp(z / (contactLength * 0.5), -1, 1);
                 const yj = THREE.MathUtils.clamp(x / (contactWidth * 0.5), -1, 1);
-                
+
                 const res = contactPressure.length;
-                const patchI = Math.floor(THREE.MathUtils.clamp((xi + 1) * 0.5 * (res - 1), 0, res - 1));
-                const patchJ = Math.floor(THREE.MathUtils.clamp((yj + 1) * 0.5 * (res - 1), 0, res - 1));
-                
+                const patchI = Math.floor(
+                    THREE.MathUtils.clamp((xi + 1) * 0.5 * (res - 1), 0, res - 1)
+                );
+                const patchJ = Math.floor(
+                    THREE.MathUtils.clamp((yj + 1) * 0.5 * (res - 1), 0, res - 1)
+                );
+
                 const cell = contactPressure[patchI]?.[patchJ];
                 if (cell && cell.pressure > 0) {
                     // Depress vertex based on pressure
                     const maxDepression = tireRadius * 0.12; // Max 12% of radius
-                    const depression = THREE.MathUtils.clamp(cell.pressure / 200000 * maxDepression, 0, maxDepression);
-                    
+                    const depression = THREE.MathUtils.clamp(
+                        (cell.pressure / 200000) * maxDepression,
+                        0,
+                        maxDepression
+                    );
+
                     // Apply depression along Y axis (downward)
                     positions[i * 3 + 1] = y - depression;
-                    
+
                     // Also add slight lateral displacement for slip
                     if (tire.slipAngle !== 0 && Math.abs(tire.slipAngle) > 0.1) {
-                        const lateralDisp = THREE.MathUtils.clamp(tire.slipAngle * 0.02, -0.01, 0.01);
+                        const lateralDisp = THREE.MathUtils.clamp(
+                            tire.slipAngle * 0.02,
+                            -0.01,
+                            0.01
+                        );
                         positions[i * 3] = x + lateralDisp;
                     }
                 }
             }
         }
-        
+
         tireMesh.geometry.attributes.position.needsUpdate = true;
         tireMesh.geometry.computeVertexNormals();
     }

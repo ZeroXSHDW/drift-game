@@ -101,7 +101,9 @@ export class DriftHUD {
     }
 
     updateContainerPosition() {
-        if (!this.container) return;
+        if (!this.container) {
+            return;
+        }
         const scale = this.options.scale;
         switch (this.options.position) {
             case 'bottom-center':
@@ -146,7 +148,9 @@ export class DriftHUD {
     }
 
     update(deltaTime, vehicleState) {
-        if (!this.options.enabled) return;
+        if (!this.options.enabled) {
+            return;
+        }
 
         // Update drift state
         this.driftAngle = vehicleState.driftAngle || 0;
@@ -175,8 +179,16 @@ export class DriftHUD {
         }
 
         // Smooth animations
-        this.angleArcAngle = THREE.MathUtils.lerp(this.angleArcAngle, this.driftAngleDeg, deltaTime * 15);
-        this.styleMeterValue = THREE.MathUtils.lerp(this.styleMeterValue, this.styleScore, deltaTime * 8);
+        this.angleArcAngle = THREE.MathUtils.lerp(
+            this.angleArcAngle,
+            this.driftAngleDeg,
+            deltaTime * 15
+        );
+        this.styleMeterValue = THREE.MathUtils.lerp(
+            this.styleMeterValue,
+            this.styleScore,
+            deltaTime * 8
+        );
 
         // Update display strings
         this.updateDisplayStrings();
@@ -185,25 +197,25 @@ export class DriftHUD {
     updateDisplayStrings() {
         // Initiation method
         const methodNames = {
-            'handbrake': 'HANDBRAKE',
-            'clutch_kick': 'CLUTCH KICK',
-            'power_over': 'POWER OVER',
-            'scandinavian_flick': 'SCANDINAVIAN FLICK',
-            'braking_entry': 'BRAKING ENTRY',
-            'lift_off': 'LIFT-OFF',
+            handbrake: 'HANDBRAKE',
+            clutch_kick: 'CLUTCH KICK',
+            power_over: 'POWER OVER',
+            scandinavian_flick: 'SCANDINAVIAN FLICK',
+            braking_entry: 'BRAKING ENTRY',
+            lift_off: 'LIFT-OFF',
         };
         this.initMethodDisplay = methodNames[this.driftInitiationMethod] || 'HANDBRAKE';
 
         // Phase label
         const phaseNames = {
-            'idle': 'IDLE',
-            'initiation': 'INITIATING',
-            'building': 'BUILDING',
-            'optimal': 'OPTIMAL',
-            'overdriven': 'OVERDRIVEN!',
-            'reducing': 'REDUCING',
-            'hold': 'HOLDING',
-            'exit': 'EXITING',
+            idle: 'IDLE',
+            initiation: 'INITIATING',
+            building: 'BUILDING',
+            optimal: 'OPTIMAL',
+            overdriven: 'OVERDRIVEN!',
+            reducing: 'REDUCING',
+            hold: 'HOLDING',
+            exit: 'EXITING',
         };
         this.phaseDisplay = phaseNames[this.driftPhase] || 'IDLE';
 
@@ -216,7 +228,9 @@ export class DriftHUD {
     }
 
     render() {
-        if (!this.options.enabled || !this.ctx) return;
+        if (!this.options.enabled || !this.ctx) {
+            return;
+        }
 
         const ctx = this.ctx;
         const w = this.width;
@@ -277,7 +291,7 @@ export class DriftHUD {
     drawBackgroundPanel(ctx, w, h, scale) {
         const padding = 20 * scale;
         const radius = 16 * scale;
-        
+
         ctx.save();
         ctx.fillStyle = this.colors.bg;
         ctx.strokeStyle = this.colors.border;
@@ -314,7 +328,13 @@ export class DriftHUD {
 
         // Background arc (full range)
         ctx.beginPath();
-        ctx.arc(0, 0, radius, -Math.PI / 2 - Math.PI * maxAngle / 180, -Math.PI / 2 + Math.PI * maxAngle / 180);
+        ctx.arc(
+            0,
+            0,
+            radius,
+            -Math.PI / 2 - (Math.PI * maxAngle) / 180,
+            -Math.PI / 2 + (Math.PI * maxAngle) / 180
+        );
         ctx.lineWidth = lineWidth;
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
         ctx.lineCap = 'round';
@@ -324,26 +344,44 @@ export class DriftHUD {
         const optStart = 25;
         const optEnd = 55;
         ctx.beginPath();
-        ctx.arc(0, 0, radius + lineWidth / 2, -Math.PI / 2 - Math.PI * optStart / 180, -Math.PI / 2 + Math.PI * optStart / 180);
+        ctx.arc(
+            0,
+            0,
+            radius + lineWidth / 2,
+            -Math.PI / 2 - (Math.PI * optStart) / 180,
+            -Math.PI / 2 + (Math.PI * optStart) / 180
+        );
         ctx.lineWidth = 4 * scale;
         ctx.strokeStyle = 'rgba(57, 255, 20, 0.3)';
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(0, 0, radius + lineWidth / 2, -Math.PI / 2 + Math.PI * optEnd / 180, -Math.PI / 2 + Math.PI * optEnd / 180);
+        ctx.arc(
+            0,
+            0,
+            radius + lineWidth / 2,
+            -Math.PI / 2 + (Math.PI * optEnd) / 180,
+            -Math.PI / 2 + (Math.PI * optEnd) / 180
+        );
         ctx.stroke();
 
         // Fill optimal zone
         ctx.beginPath();
-        ctx.arc(0, 0, radius, -Math.PI / 2 - Math.PI * optStart / 180, -Math.PI / 2 + Math.PI * optEnd / 180);
+        ctx.arc(
+            0,
+            0,
+            radius,
+            -Math.PI / 2 - (Math.PI * optStart) / 180,
+            -Math.PI / 2 + (Math.PI * optEnd) / 180
+        );
         ctx.lineWidth = lineWidth;
         ctx.strokeStyle = 'rgba(57, 255, 20, 0.15)';
         ctx.stroke();
 
         // Current angle arc
         const currentAngle = Math.min(this.angleArcAngle, maxAngle);
-        const angleRad = currentAngle * Math.PI / 180;
-        
+        const angleRad = (currentAngle * Math.PI) / 180;
+
         // Determine color based on angle
         let arcColor = this.colors.accent;
         if (currentAngle >= 25 && currentAngle <= 55) {
@@ -361,13 +399,16 @@ export class DriftHUD {
 
         // Angle tick marks
         for (let i = 0; i <= maxAngle; i += 10) {
-            const tickRad = -Math.PI / 2 + (i / maxAngle) * Math.PI * 2 * maxAngle / 180;
+            const tickRad = -Math.PI / 2 + ((i / maxAngle) * Math.PI * 2 * maxAngle) / 180;
             const isMajor = i % 20 === 0;
             const tickLen = isMajor ? 18 * scale : 10 * scale;
             const tickWidth = isMajor ? 2 * scale : 1 * scale;
-            
+
             ctx.beginPath();
-            ctx.moveTo(Math.cos(tickRad) * (radius - tickLen), Math.sin(tickRad) * (radius - tickLen));
+            ctx.moveTo(
+                Math.cos(tickRad) * (radius - tickLen),
+                Math.sin(tickRad) * (radius - tickLen)
+            );
             ctx.lineTo(Math.cos(tickRad) * radius, Math.sin(tickRad) * radius);
             ctx.lineWidth = tickWidth;
             ctx.strokeStyle = isMajor ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.15)';
@@ -421,7 +462,14 @@ export class DriftHUD {
         grad.addColorStop(1, this.colors.optimal);
 
         ctx.fillStyle = grad;
-        this.roundRect(ctx, meterX + 3 * scale, meterY + meterH - fillHeight - 3 * scale, meterW - 6 * scale, fillHeight, 12 * scale);
+        this.roundRect(
+            ctx,
+            meterX + 3 * scale,
+            meterY + meterH - fillHeight - 3 * scale,
+            meterW - 6 * scale,
+            fillHeight,
+            12 * scale
+        );
         ctx.fill();
 
         // Tick marks
@@ -444,7 +492,11 @@ export class DriftHUD {
         // Value
         ctx.font = `bold ${18 * scale}px ${this.fontFamily}`;
         ctx.fillStyle = this.colors.optimal;
-        ctx.fillText(`${Math.round(this.styleMeterValue)}%`, meterX + meterW / 2, meterY - 8 * scale);
+        ctx.fillText(
+            `${Math.round(this.styleMeterValue)}%`,
+            meterX + meterW / 2,
+            meterY - 8 * scale
+        );
 
         ctx.restore();
     }
@@ -467,7 +519,7 @@ export class DriftHUD {
 
         // Method icon based on type
         const icons = {
-            'HANDBRAKE': '🔧',
+            HANDBRAKE: '🔧',
             'CLUTCH KICK': '⚡',
             'POWER OVER': '💨',
             'SCANDINAVIAN FLICK': '🔄',
@@ -486,7 +538,7 @@ export class DriftHUD {
 
         // Control hint
         const hints = {
-            'HANDBRAKE': 'SPACE',
+            HANDBRAKE: 'SPACE',
             'CLUTCH KICK': 'SHIFT TAP',
             'POWER OVER': 'FULL THROTTLE',
             'SCANDINAVIAN FLICK': 'FLICK OPPOSITE',
@@ -520,11 +572,11 @@ export class DriftHUD {
             const fillRatio = Math.min(this.counterSteerAngle / 0.7, 1.0);
             const fillW = fillRatio * barW;
             const isLeft = this.steeringAngle * this.driftAngle < 0;
-            
+
             const grad = ctx.createLinearGradient(0, 0, barW, 0);
             grad.addColorStop(0, isLeft ? this.colors.accent : this.colors.accent2);
             grad.addColorStop(1, this.colors.optimal);
-            
+
             ctx.fillStyle = grad;
             if (isLeft) {
                 this.roundRect(ctx, centerX - barW / 2, centerY, fillW, barH, 8 * scale);
@@ -548,7 +600,11 @@ export class DriftHUD {
         ctx.textAlign = 'left';
         ctx.fillText('COUNTER-STEER', centerX - barW / 2, centerY - 6 * scale);
         ctx.textAlign = 'right';
-        ctx.fillText(`${Math.round(this.counterSteerAngle * 57.3)}°`, centerX + barW / 2, centerY - 6 * scale);
+        ctx.fillText(
+            `${Math.round(this.counterSteerAngle * 57.3)}°`,
+            centerX + barW / 2,
+            centerY - 6 * scale
+        );
 
         ctx.restore();
     }
@@ -560,13 +616,18 @@ export class DriftHUD {
         ctx.save();
         ctx.font = `bold ${18 * scale}px ${this.fontFamily}`;
         ctx.textAlign = 'center';
-        
+
         // Phase color
         let phaseColor = this.colors.textDim;
-        if (this.driftPhase === 'optimal') phaseColor = this.colors.optimal;
-        else if (this.driftPhase === 'overdriven') phaseColor = this.colors.danger;
-        else if (this.driftPhase === 'initiation' || this.driftPhase === 'building') phaseColor = this.colors.accent;
-        else if (this.driftPhase === 'hold') phaseColor = this.colors.warning;
+        if (this.driftPhase === 'optimal') {
+            phaseColor = this.colors.optimal;
+        } else if (this.driftPhase === 'overdriven') {
+            phaseColor = this.colors.danger;
+        } else if (this.driftPhase === 'initiation' || this.driftPhase === 'building') {
+            phaseColor = this.colors.accent;
+        } else if (this.driftPhase === 'hold') {
+            phaseColor = this.colors.warning;
+        }
 
         // Pulsing effect for overdriven
         if (this.driftPhase === 'overdriven') {
@@ -603,7 +664,7 @@ export class DriftHUD {
         positions.forEach((pos, i) => {
             const x = startX + i * (boxW + gap);
             const y = startY;
-            const tire = this.tireData[pos];
+            const tire = this.tireData[pos] || {};
 
             // Background
             ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -619,9 +680,13 @@ export class DriftHUD {
             // Temperature with color coding
             const temp = tire.temp || 80;
             let tempColor = this.colors.tireCold;
-            if (temp >= 70 && temp <= 110) tempColor = this.colors.tireOptimal;
-            else if (temp > 110 && temp <= 130) tempColor = this.colors.tireHot;
-            else if (temp > 130) tempColor = this.colors.tireOverheated;
+            if (temp >= 70 && temp <= 110) {
+                tempColor = this.colors.tireOptimal;
+            } else if (temp > 110 && temp <= 130) {
+                tempColor = this.colors.tireHot;
+            } else if (temp > 130) {
+                tempColor = this.colors.tireOverheated;
+            }
 
             ctx.font = `bold ${20 * scale}px ${this.fontFamily}`;
             ctx.fillStyle = tempColor;
@@ -633,11 +698,11 @@ export class DriftHUD {
             const barH = 6 * scale;
             const barX = x + 10 * scale;
             const barY = y + 56 * scale;
-            
+
             ctx.fillStyle = 'rgba(255,255,255,0.1)';
             this.roundRect(ctx, barX, barY, boxW - 20 * scale, barH, 3 * scale);
             ctx.fill();
-            
+
             ctx.fillStyle = tempColor;
             this.roundRect(ctx, barX, barY, barW, barH, 3 * scale);
             ctx.fill();
@@ -661,7 +726,14 @@ export class DriftHUD {
 
             // Compound
             const compound = tire.compound || 'medium';
-            const compoundLabels = { soft: 'Soft', medium: 'Medium', hard: 'Hard', wet: 'Wet', drift: 'Drift', semiSlick: 'Semi-Slick' };
+            const compoundLabels = {
+                soft: 'Soft',
+                medium: 'Medium',
+                hard: 'Hard',
+                wet: 'Wet',
+                drift: 'Drift',
+                semiSlick: 'Semi-Slick',
+            };
             const compoundLabel = compoundLabels[compound] || compound;
             ctx.font = `${9 * scale}px ${this.fontFamily}`;
             ctx.fillStyle = this.colors.textDim;
@@ -674,7 +746,12 @@ export class DriftHUD {
 
             // Grip level
             const grip = tire.grip || 1.0;
-            const gripColor = grip > 0.8 ? this.colors.optimal : grip > 0.5 ? this.colors.warning : this.colors.danger;
+            const gripColor =
+                grip > 0.8
+                    ? this.colors.optimal
+                    : grip > 0.5
+                      ? this.colors.warning
+                      : this.colors.danger;
             ctx.textAlign = 'left';
             ctx.fillStyle = gripColor;
             ctx.font = `bold ${14 * scale}px ${this.fontFamily}`;
@@ -687,7 +764,11 @@ export class DriftHUD {
                 ctx.fillStyle = this.colors.accent2;
                 ctx.font = `${9 * scale}px ${this.fontFamily}`;
                 ctx.textAlign = 'right';
-                ctx.fillText(`SA: ${Math.round(slipAngle * 57.3)}°`, x + boxW - 10 * scale, y + 102 * scale);
+                ctx.fillText(
+                    `SA: ${Math.round(slipAngle * 57.3)}°`,
+                    x + boxW - 10 * scale,
+                    y + 102 * scale
+                );
             }
         });
 
@@ -719,7 +800,12 @@ export class DriftHUD {
         this.roundRect(ctx, barX, barY, barW, barH, 4 * scale);
         ctx.fill();
 
-        const rpmColor = rpmRatio > 0.9 ? this.colors.danger : rpmRatio > 0.75 ? this.colors.warning : this.colors.accent;
+        const rpmColor =
+            rpmRatio > 0.9
+                ? this.colors.danger
+                : rpmRatio > 0.75
+                  ? this.colors.warning
+                  : this.colors.accent;
         ctx.fillStyle = rpmColor;
         this.roundRect(ctx, barX, barY, barW * rpmRatio, barH, 4 * scale);
         ctx.fill();
