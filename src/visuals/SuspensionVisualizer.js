@@ -11,7 +11,7 @@ export class SuspensionVisualizer {
             showDampers: true,
             showTravelIndicators: true,
             showBumpStops: true,
-            
+
             // Spring visualization
             springCoilCount: 8,
             springWireRadius: 0.006,
@@ -19,24 +19,24 @@ export class SuspensionVisualizer {
             springColor: 0xcccccc,
             springColorCompressed: 0xffaa00,
             springColorExtended: 0x88ccff,
-            
+
             // Damper visualization
             damperBodyRadius: 0.018,
             damperShaftRadius: 0.008,
             damperColor: 0x333333,
             damperShaftColor: 0xcccccc,
-            
+
             // Travel indicator
             indicatorHeight: 0.004,
             indicatorWidth: 0.05,
-            
+
             // Physics reference
             maxTravel: 0.15, // meters
             staticSag: 0.04, // meters at rest
-            
+
             // Animation
             smoothRate: 15,
-            
+
             ...options,
         };
 
@@ -46,7 +46,9 @@ export class SuspensionVisualizer {
 
     // Register suspension for a wheel
     registerSuspension(wheelId, suspensionPivot, wheelPivot, isFront = true, vehicle) {
-        if (!suspensionPivot || !wheelPivot) return;
+        if (!suspensionPivot || !wheelPivot) {
+            return;
+        }
 
         const group = new THREE.Group();
         group.name = 'suspensionVisuals';
@@ -135,21 +137,19 @@ export class SuspensionVisualizer {
         const points = [];
         const coils = springCoilCount;
         const turns = coils;
-        
+
         for (let i = 0; i <= coils * 20; i++) {
             const t = i / (coils * 20);
             const angle = t * turns * Math.PI * 2;
             const y = t * height;
-            points.push(new THREE.Vector3(
-                Math.cos(angle) * springRadius,
-                y,
-                Math.sin(angle) * springRadius
-            ));
+            points.push(
+                new THREE.Vector3(Math.cos(angle) * springRadius, y, Math.sin(angle) * springRadius)
+            );
         }
 
         const curve = new THREE.CatmullRomCurve3(points);
         const geometry = new THREE.TubeGeometry(curve, coils * 20, springWireRadius, 8, false);
-        
+
         const material = new THREE.MeshStandardMaterial({
             color: springColor,
             metalness: 0.8,
@@ -161,7 +161,7 @@ export class SuspensionVisualizer {
         mesh.name = 'springVisual';
         mesh.position.y = specs.staticSag;
         mesh.rotation.x = Math.PI / 2; // Point upward
-        
+
         return mesh;
     }
 
@@ -173,7 +173,12 @@ export class SuspensionVisualizer {
         group.name = 'damperVisual';
 
         // Damper body (outer tube)
-        const bodyGeo = new THREE.CylinderGeometry(damperBodyRadius, damperBodyRadius, height * 0.7, 12);
+        const bodyGeo = new THREE.CylinderGeometry(
+            damperBodyRadius,
+            damperBodyRadius,
+            height * 0.7,
+            12
+        );
         const bodyMat = new THREE.MeshStandardMaterial({
             color: damperColor,
             metalness: 0.9,
@@ -184,7 +189,12 @@ export class SuspensionVisualizer {
         group.add(bodyMesh);
 
         // Damper shaft (inner rod)
-        const shaftGeo = new THREE.CylinderGeometry(damperShaftRadius, damperShaftRadius, height, 8);
+        const shaftGeo = new THREE.CylinderGeometry(
+            damperShaftRadius,
+            damperShaftRadius,
+            height,
+            8
+        );
         const shaftMat = new THREE.MeshStandardMaterial({
             color: damperShaftColor,
             metalness: 1.0,
@@ -196,7 +206,12 @@ export class SuspensionVisualizer {
         group.add(shaftMesh);
 
         // Reservoir (piggyback)
-        const resGeo = new THREE.CylinderGeometry(damperBodyRadius * 0.7, damperBodyRadius * 0.7, height * 0.25, 8);
+        const resGeo = new THREE.CylinderGeometry(
+            damperBodyRadius * 0.7,
+            damperBodyRadius * 0.7,
+            height * 0.25,
+            8
+        );
         const resMesh = new THREE.Mesh(resGeo, bodyMat);
         resMesh.position.set(damperBodyRadius * 1.3, height * 0.7, 0);
         group.add(resMesh);
@@ -214,30 +229,39 @@ export class SuspensionVisualizer {
 
         // Full travel line
         const lineGeo = new THREE.BufferGeometry();
-        const linePositions = new Float32Array([
-            0, 0, 0,
-            0, specs.maxTravel, 0,
-        ]);
+        const linePositions = new Float32Array([0, 0, 0, 0, specs.maxTravel, 0]);
         lineGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
-        
-        const lineMat = new THREE.LineBasicMaterial({ 
-            color: 0x444444, 
-            transparent: true, 
-            opacity: 0.3 
+
+        const lineMat = new THREE.LineBasicMaterial({
+            color: 0x444444,
+            transparent: true,
+            opacity: 0.3,
         });
         const line = new THREE.Line(lineGeo, lineMat);
         group.add(line);
 
         // Static sag marker
         const sagGeo = new THREE.BoxGeometry(indicatorWidth, indicatorHeight, indicatorWidth);
-        const sagMat = new THREE.MeshBasicMaterial({ color: 0x00ff00, transparent: true, opacity: 0.6 });
+        const sagMat = new THREE.MeshBasicMaterial({
+            color: 0x00ff00,
+            transparent: true,
+            opacity: 0.6,
+        });
         const sagMarker = new THREE.Mesh(sagGeo, sagMat);
         sagMarker.position.y = specs.staticSag;
         group.add(sagMarker);
 
         // Bump stop marker
-        const bumpGeo = new THREE.BoxGeometry(indicatorWidth * 1.2, indicatorHeight, indicatorWidth * 1.2);
-        const bumpMat = new THREE.MeshBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.6 });
+        const bumpGeo = new THREE.BoxGeometry(
+            indicatorWidth * 1.2,
+            indicatorHeight,
+            indicatorWidth * 1.2
+        );
+        const bumpMat = new THREE.MeshBasicMaterial({
+            color: 0xff0000,
+            transparent: true,
+            opacity: 0.6,
+        });
         const bumpMarker = new THREE.Mesh(bumpGeo, bumpMat);
         bumpMarker.position.y = specs.maxTravel - specs.bumpStopStart;
         group.add(bumpMarker);
@@ -258,12 +282,12 @@ export class SuspensionVisualizer {
             transparent: true,
             opacity: 0,
         });
-        
+
         const mesh = new THREE.Mesh(geo, mat);
         mesh.name = 'bumpStopVisual';
         mesh.position.y = specs.maxTravel - bumpHeight / 2;
         mesh.rotation.x = Math.PI / 2;
-        
+
         return mesh;
     }
 
@@ -271,7 +295,9 @@ export class SuspensionVisualizer {
     update(deltaTime, vehicle, time) {
         this.time = time;
 
-        if (!vehicle || !vehicle.wheels) return;
+        if (!vehicle || !vehicle.wheels) {
+            return;
+        }
 
         for (const [wheelId, susp] of this.suspensions) {
             this.updateSuspension(susp, vehicle, wheelId, deltaTime);
@@ -280,12 +306,21 @@ export class SuspensionVisualizer {
 
     updateSuspension(susp, vehicle, wheelId, deltaTime) {
         const wheel = vehicle.wheels[wheelId];
-        if (!wheel) return;
+        if (!wheel) {
+            return;
+        }
 
-        const { 
-            springMesh, damperMesh, travelIndicator, bumpStopMesh,
-            suspensionSpecs, currentTravel, targetTravel, 
-            compressionVelocity, bumpStopContact, bumpStopIntensity 
+        const {
+            springMesh,
+            damperMesh,
+            travelIndicator,
+            bumpStopMesh,
+            suspensionSpecs,
+            currentTravel,
+            targetTravel,
+            compressionVelocity,
+            bumpStopContact,
+            bumpStopIntensity,
         } = susp;
 
         // Calculate current suspension travel from wheel position relative to chassis
@@ -293,13 +328,17 @@ export class SuspensionVisualizer {
         const chassisHeight = vehicle.chassisBody?.position?.y || 0.3;
         const wheelPos = wheel.position || new THREE.Vector3();
         const wheelRadius = suspensionSpecs.wheelRadius;
-        
+
         // Estimate travel from wheel load and vehicle dynamics
         const estimatedTravel = this.estimateTravel(wheel, vehicle, suspensionSpecs);
         susp.targetTravel = estimatedTravel;
 
         // Smooth travel
-        const newTravel = THREE.MathUtils.lerp(currentTravel, estimatedTravel, Math.min(1, deltaTime * this.options.smoothRate));
+        const newTravel = THREE.MathUtils.lerp(
+            currentTravel,
+            estimatedTravel,
+            Math.min(1, deltaTime * this.options.smoothRate)
+        );
         susp.currentTravel = newTravel;
         susp.compressionVelocity = (newTravel - currentTravel) / deltaTime;
 
@@ -315,26 +354,36 @@ export class SuspensionVisualizer {
 
         // Update bump stop
         if (bumpStopMesh) {
-            this.updateBumpStopVisual(bumpStopMesh, newTravel, suspensionSpecs, compressionVelocity);
+            this.updateBumpStopVisual(
+                bumpStopMesh,
+                newTravel,
+                suspensionSpecs,
+                compressionVelocity
+            );
             susp.bumpStopContact = newTravel > suspensionSpecs.bumpStopStart;
         }
 
         // Update travel indicator
         if (travelIndicator) {
-            this.updateTravelIndicator(travelIndicator, newTravel, suspensionSpecs, compressionVelocity);
+            this.updateTravelIndicator(
+                travelIndicator,
+                newTravel,
+                suspensionSpecs,
+                compressionVelocity
+            );
         }
     }
 
     estimateTravel(wheel, vehicle, specs) {
         // Estimate suspension travel from wheel load and vehicle state
         // This is a simplified model - real implementation would use physics engine data
-        
-        const Fz = wheel.Fz || (vehicle.mass * 9.81 / 4); // Load on this wheel
-        const staticLoad = vehicle.mass * 9.81 / 4;
+
+        const Fz = wheel.Fz || (vehicle.mass * 9.81) / 4; // Load on this wheel
+        const staticLoad = (vehicle.mass * 9.81) / 4;
         const loadRatio = Fz / staticLoad;
 
         // Base travel from static sag + load deflection
-        let travel = specs.staticSag + (specs.staticSag * (loadRatio - 1) * 0.5);
+        let travel = specs.staticSag + specs.staticSag * (loadRatio - 1) * 0.5;
 
         // Add aerodynamic load at speed
         if (vehicle.aeroDownforce) {
@@ -343,13 +392,15 @@ export class SuspensionVisualizer {
 
         // Add lateral load transfer during cornering
         if (vehicle.lateralAccel) {
-            const latTransfer = Math.abs(vehicle.lateralAccel) * vehicle.mass * 0.5 / 2 / specs.springRate;
+            const latTransfer =
+                (Math.abs(vehicle.lateralAccel) * vehicle.mass * 0.5) / 2 / specs.springRate;
             travel += latTransfer;
         }
 
         // Add longitudinal load transfer (brake dive / accel squat)
         if (vehicle.longitudinalAccel) {
-            const longTransfer = vehicle.longitudinalAccel * vehicle.mass * 0.5 / 2 / specs.springRate;
+            const longTransfer =
+                (vehicle.longitudinalAccel * vehicle.mass * 0.5) / 2 / specs.springRate;
             travel += longTransfer;
         }
 
@@ -365,7 +416,7 @@ export class SuspensionVisualizer {
 
         // Scale spring vertically
         springMesh.scale.y = compressedLength / extendedLength;
-        
+
         // Move spring base
         springMesh.position.y = specs.staticSag + (extendedLength - compressedLength);
 
@@ -384,17 +435,11 @@ export class SuspensionVisualizer {
             } else if (compressionRatio < 0.2) {
                 // Extended - cool color
                 const t = (0.2 - compressionRatio) / 0.2;
-                mat.color.lerp(
-                    new THREE.Color(this.options.springColorExtended),
-                    Math.min(1, t)
-                );
+                mat.color.lerp(new THREE.Color(this.options.springColorExtended), Math.min(1, t));
                 mat.emissiveIntensity = 0;
             } else {
                 // Normal - neutral
-                mat.color.lerp(
-                    new THREE.Color(this.options.springColor),
-                    0.1
-                );
+                mat.color.lerp(new THREE.Color(this.options.springColor), 0.1);
                 mat.emissiveIntensity = 0;
             }
         }
@@ -408,7 +453,9 @@ export class SuspensionVisualizer {
 
     updateDamperVisual(damperMesh, travel, specs) {
         const shaft = damperMesh.getObjectByName('damperShaft');
-        if (!shaft) return;
+        if (!shaft) {
+            return;
+        }
 
         const compressionRatio = travel / specs.maxTravel;
         const extendedLength = specs.maxTravel - specs.staticSag;
@@ -424,7 +471,9 @@ export class SuspensionVisualizer {
 
     updateBumpStopVisual(bumpStopMesh, travel, specs, compressionVelocity) {
         const mat = bumpStopMesh.material;
-        if (!mat) return;
+        if (!mat) {
+            return;
+        }
 
         if (travel > specs.bumpStopStart) {
             // Bump stop engaged
@@ -433,7 +482,7 @@ export class SuspensionVisualizer {
             const intensity = THREE.MathUtils.clamp(penetration / maxPenetration, 0, 1);
 
             mat.opacity = THREE.MathUtils.lerp(mat.opacity, 0.6 + intensity * 0.4, 0.2);
-            
+
             // Color shifts from rubber black to glowing red under extreme load
             if (intensity > 0.5) {
                 mat.color.lerp(new THREE.Color(0xff3300), (intensity - 0.5) * 2);
@@ -500,12 +549,12 @@ export class SuspensionVisualizer {
 // Factory function
 export function createSuspensionVisualizer(carMesh, vehicle, options = {}) {
     const system = new SuspensionVisualizer(options);
-    
+
     const wheelNames = ['fl', 'fr', 'rl', 'rr'];
     wheelNames.forEach((wheelName, i) => {
         const wheelPivot = carMesh.getObjectByName(`wheel_${wheelName}`);
         const suspensionPivot = wheelPivot?.getObjectByName('suspensionPivot') || wheelPivot;
-        
+
         if (suspensionPivot && wheelPivot) {
             const isFront = i < 2;
             system.registerSuspension(wheelName, suspensionPivot, wheelPivot, isFront, vehicle);

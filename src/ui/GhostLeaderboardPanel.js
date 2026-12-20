@@ -21,11 +21,14 @@ export class GhostLeaderboardPanel {
     }
 
     create() {
-        if (this.container) return this.container;
+        if (this.container) {
+            return this.container;
+        }
 
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
         this.container.className = 'ghost-leaderboard-panel';
+        this.container.classList.add('hidden'); // start closed; opened via shortcut/button
 
         this.render();
         document.body.appendChild(this.container);
@@ -38,7 +41,7 @@ export class GhostLeaderboardPanel {
         this.currentTrackId = track?.id;
 
         let leaderboardHtml = '<div class="leaderboard-empty">No track selected</div>';
-        
+
         if (this.currentTrackId && this.options.ghostLeaderboards) {
             const lb = this.options.ghostLeaderboards.getLeaderboard(this.currentTrackId, {
                 type: this.currentLeaderboardType,
@@ -54,7 +57,7 @@ export class GhostLeaderboardPanel {
                     const timeSec = (entry.time / 1000).toFixed(3);
                     const isOwn = entry.isOwn ? ' (YOU)' : '';
                     const verifiedBadge = entry.verified ? '✅' : '⚠️';
-                    
+
                     rowsHtml += `
                         <tr class="lb-row ${entry.isOwn ? 'own' : ''}" data-ghost-id="${entry.ghostId}">
                             <td class="lb-rank">#${entry.rank}</td>
@@ -97,7 +100,7 @@ export class GhostLeaderboardPanel {
             }
         }
 
-        let html = `
+        const html = `
             <div class="ghost-lb-header">
                 <h2>👻 Ghost Leaderboards</h2>
                 <button class="lb-close" onclick="this.closest('.ghost-leaderboard-panel').classList.add('hidden')">×</button>
@@ -114,13 +117,13 @@ export class GhostLeaderboardPanel {
                     <div class="filter-group">
                         <label>Type</label>
                         <select onchange="window.ghostLeaderboardPanel.setType(this.value)">
-                            <option value="global" ${this.currentLeaderboardType==='global'?'selected':''}>Global</option>
-                            <option value="regional" ${this.currentLeaderboardType==='regional'?'selected':''}>Regional</option>
-                            <option value="car" ${this.currentLeaderboardType==='car'?'selected':''}>By Car</option>
-                            <option value="weekly" ${this.currentLeaderboardType==='weekly'?'selected':''}>Weekly</option>
-                            <option value="monthly" ${this.currentLeaderboardType==='monthly'?'selected':''}>Monthly</option>
-                            <option value="allTime" ${this.currentLeaderboardType==='allTime'?'selected':''}>All Time</option>
-                            <option value="friends" ${this.currentLeaderboardType==='friends'?'selected':''}>Friends</option>
+                            <option value="global" ${this.currentLeaderboardType === 'global' ? 'selected' : ''}>Global</option>
+                            <option value="regional" ${this.currentLeaderboardType === 'regional' ? 'selected' : ''}>Regional</option>
+                            <option value="car" ${this.currentLeaderboardType === 'car' ? 'selected' : ''}>By Car</option>
+                            <option value="weekly" ${this.currentLeaderboardType === 'weekly' ? 'selected' : ''}>Weekly</option>
+                            <option value="monthly" ${this.currentLeaderboardType === 'monthly' ? 'selected' : ''}>Monthly</option>
+                            <option value="allTime" ${this.currentLeaderboardType === 'allTime' ? 'selected' : ''}>All Time</option>
+                            <option value="friends" ${this.currentLeaderboardType === 'friends' ? 'selected' : ''}>Friends</option>
                         </select>
                     </div>
                     <div class="filter-group">
@@ -185,7 +188,9 @@ export class GhostLeaderboardPanel {
     }
 
     injectStyles() {
-        if (document.getElementById('ghost-lb-panel-styles')) return;
+        if (document.getElementById('ghost-lb-panel-styles')) {
+            return;
+        }
 
         const style = document.createElement('style');
         style.id = 'ghost-lb-panel-styles';
@@ -365,11 +370,17 @@ export class GhostLeaderboardPanel {
     }
 
     toggle() {
-        if (this.isVisible) this.hide(); else this.show();
+        if (this.isVisible) {
+            this.hide();
+        } else {
+            this.show();
+        }
     }
 
     refresh() {
-        if (!this.isVisible) return;
+        if (!this.isVisible) {
+            return;
+        }
         this.container.querySelector('.leaderboard-container').innerHTML = this.renderLeaderboard();
     }
 
@@ -390,7 +401,7 @@ export class GhostLeaderboardPanel {
             return '<div class="leaderboard-empty">No times recorded yet</div>';
         }
 
-        let rowsHtml = '';
+        const rowsHtml = '';
         lb.entries.forEach(entry => {
             const timeSec = (entry.time / 1000).toFixed(3);
             const isOwn = entry.isOwn ? ' (YOU)' : '';
@@ -426,7 +437,9 @@ export class GhostLeaderboardPanel {
                     </tr>
                 </thead>
                 <tbody>
-                    ${lb.entries.map(entry => `
+                    ${lb.entries
+                        .map(
+                            entry => `
                         <tr class="lb-row ${entry.isOwn ? 'own' : ''}" data-ghost-id="${entry.ghostId}">
                             <td class="lb-rank">#${entry.rank}</td>
                             <td class="lb-name">${entry.driverName}${entry.isOwn ? ' (YOU)' : ''}</td>
@@ -439,7 +452,9 @@ export class GhostLeaderboardPanel {
                                 <button class="lb-btn lb-btn-secondary" onclick="window.ghostLeaderboardPanel.downloadGhost('${entry.ghostId}')">⬇️</button>
                             </td>
                         </tr>
-                    `).join('')}
+                    `
+                        )
+                        .join('')}
                 </tbody>
             </table>
             <div class="leaderboard-pagination">
@@ -504,18 +519,24 @@ export class GhostLeaderboardPanel {
     async downloadGhost(ghostId) {
         const ghost = await this.options.ghostLeaderboards?.downloadGhost(ghostId);
         if (ghost) {
-            this.options.ui?.showDriftMessage('Ghost downloaded and ready to race!', 3000, 'success');
+            this.options.ui?.showDriftMessage(
+                'Ghost downloaded and ready to race!',
+                3000,
+                'success'
+            );
         }
     }
 
     raceWR() {
         const track = this.options.game?.tracks?.getCurrentTrack?.();
         if (track && this.options.ghostLeaderboards) {
-            this.options.ghostLeaderboards.getGhostForRace(track.id, { rank: 1 })
-                .then(ghost => {
-                    if (ghost) this.raceGhost(ghost.ghostId);
-                    else this.options.ui?.showDriftMessage('No WR ghost available', 3000, 'warning');
-                });
+            this.options.ghostLeaderboards.getGhostForRace(track.id, { rank: 1 }).then(ghost => {
+                if (ghost) {
+                    this.raceGhost(ghost.ghostId);
+                } else {
+                    this.options.ui?.showDriftMessage('No WR ghost available', 3000, 'warning');
+                }
+            });
         }
     }
 
@@ -537,19 +558,22 @@ export class GhostLeaderboardPanel {
         if (this.options.ghostLeaderboards) {
             const track = this.options.game?.tracks?.getCurrentTrack?.();
             if (track) {
-                this.options.ghostLeaderboards.getFriendGhosts(track.id)
-                    .then(friends => {
-                        if (friends.length > 0) {
-                            // Show friend selector
-                            let msg = 'Friends with ghosts:\n';
-                            friends.forEach((f, i) => {
-                                msg += `${i + 1}. ${f.friendName} - ${(f.time / 1000).toFixed(3)}s\n`;
-                            });
-                            this.options.ui?.showDriftMessage(msg, 5000, 'info');
-                        } else {
-                            this.options.ui?.showDriftMessage('No friends with ghosts on this track', 3000, 'info');
-                        }
-                    });
+                this.options.ghostLeaderboards.getFriendGhosts(track.id).then(friends => {
+                    if (friends.length > 0) {
+                        // Show friend selector
+                        let msg = 'Friends with ghosts:\n';
+                        friends.forEach((f, i) => {
+                            msg += `${i + 1}. ${f.friendName} - ${(f.time / 1000).toFixed(3)}s\n`;
+                        });
+                        this.options.ui?.showDriftMessage(msg, 5000, 'info');
+                    } else {
+                        this.options.ui?.showDriftMessage(
+                            'No friends with ghosts on this track',
+                            3000,
+                            'info'
+                        );
+                    }
+                });
             }
         }
     }
@@ -558,7 +582,7 @@ export class GhostLeaderboardPanel {
         if (this.options.replaySystem && this.options.replaySystem.frames.length > 0) {
             const track = this.options.game?.tracks?.getCurrentTrack?.();
             const car = this.options.game?.cars?.getCurrentCar?.();
-            
+
             const metadata = {
                 trackId: track?.id || 'unknown',
                 carId: car?.id || 'unknown',
@@ -568,22 +592,32 @@ export class GhostLeaderboardPanel {
                 lapTime: this.options.game?.lapTime || 0,
             };
 
-            this.options.ghostLeaderboards?.submitGhost({
-                trackId: track?.id,
-                carId: car?.id,
-                driverName: 'Player',
-                time: this.options.game?.lapTime || 0,
-                driftScore: this.options.game?.driftScore || 0,
-                frames: this.options.replaySystem.frames,
-                metadata,
-            }).then(result => {
-                if (result.success) {
-                    this.options.ui?.showDriftMessage('Replay submitted to leaderboards!', 3000, 'success');
-                    this.refresh();
-                } else {
-                    this.options.ui?.showDriftMessage('Submission failed: ' + result.error, 3000, 'error');
-                }
-            });
+            this.options.ghostLeaderboards
+                ?.submitGhost({
+                    trackId: track?.id,
+                    carId: car?.id,
+                    driverName: 'Player',
+                    time: this.options.game?.lapTime || 0,
+                    driftScore: this.options.game?.driftScore || 0,
+                    frames: this.options.replaySystem.frames,
+                    metadata,
+                })
+                .then(result => {
+                    if (result.success) {
+                        this.options.ui?.showDriftMessage(
+                            'Replay submitted to leaderboards!',
+                            3000,
+                            'success'
+                        );
+                        this.refresh();
+                    } else {
+                        this.options.ui?.showDriftMessage(
+                            'Submission failed: ' + result.error,
+                            3000,
+                            'error'
+                        );
+                    }
+                });
         } else {
             this.options.ui?.showDriftMessage('No replay to submit', 3000, 'warning');
         }
@@ -607,10 +641,16 @@ export class GhostLeaderboardPanel {
     }
 
     toggle() {
-        if (this.isVisible) this.hide(); else this.show();
+        if (this.isVisible) {
+            this.hide();
+        } else {
+            this.show();
+        }
     }
 
     destroy() {
-        if (this.container) this.container.remove();
+        if (this.container) {
+            this.container.remove();
+        }
     }
 }

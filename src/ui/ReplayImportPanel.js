@@ -11,30 +11,33 @@ export class ReplayImportPanel {
             ui: null,
             ...options,
         };
-        
+
         this.container = null;
         this.isVisible = false;
         this.importHistory = [];
     }
 
     create() {
-        if (this.container) return this.container;
-        
+        if (this.container) {
+            return this.container;
+        }
+
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
         this.container.className = 'replay-import-panel';
-        
+        this.container.classList.add('hidden'); // start closed; opened via shortcut/button
+
         this.render();
         document.body.appendChild(this.container);
-        
+
         // Check URL for shared content
         this.checkURLForShare();
-        
+
         return this.container;
     }
 
     render() {
-        let html = `
+        const html = `
             <div class="import-header">
                 <h2>📥 Import Shared Content</h2>
                 <button class="import-close" onclick="this.closest('.replay-import-panel').classList.add('hidden')">×</button>
@@ -89,17 +92,19 @@ export class ReplayImportPanel {
                 </div>
             </div>
         `;
-        
+
         this.container.innerHTML = html;
         this.injectStyles();
-        
+
         // Make globally accessible
         window.replayImportPanel = this;
     }
 
     injectStyles() {
-        if (document.getElementById('replay-import-styles')) return;
-        
+        if (document.getElementById('replay-import-styles')) {
+            return;
+        }
+
         const style = document.createElement('style');
         style.id = 'replay-import-styles';
         style.textContent = `
@@ -320,13 +325,13 @@ export class ReplayImportPanel {
         // Check if URL has share parameter
         const params = new URLSearchParams(window.location.search);
         const shareCode = params.get('share');
-        
+
         if (shareCode && this.options.sharingSystem) {
             // Auto-import from URL
             setTimeout(() => {
                 const decoded = decodeURIComponent(shareCode);
                 this.importShareCode(decoded, true);
-                
+
                 // Clean URL
                 window.history.replaceState({}, document.title, window.location.pathname);
             }, 500);
@@ -338,27 +343,30 @@ export class ReplayImportPanel {
         if (input && !fromURL) {
             input.value = code;
         }
-        
+
         if (!this.options.sharingSystem) {
             this.showToast('Sharing system not initialized', 'error');
             return;
         }
-        
+
         if (!code) {
             this.showToast('No share code provided', 'error');
             return;
         }
-        
+
         try {
             // Try replay first
             let result = this.options.sharingSystem.importReplay(code);
             if (result.valid) {
                 this.handleImportedReplay(result);
                 this.addToHistory('replay', result.metadata);
-                this.showToast(`Replay imported: ${result.metadata.trackId} / ${result.metadata.carId}`, 'success');
+                this.showToast(
+                    `Replay imported: ${result.metadata.trackId} / ${result.metadata.carId}`,
+                    'success'
+                );
                 return;
             }
-            
+
             // Try setup
             result = this.options.sharingSystem.importSetup(code);
             if (result.valid) {
@@ -367,7 +375,7 @@ export class ReplayImportPanel {
                 this.showToast(`Setup imported: ${result.metadata.carId}`, 'success');
                 return;
             }
-            
+
             this.showToast('Invalid share code format', 'error');
         } catch (e) {
             console.error('Import failed:', e);
@@ -378,16 +386,16 @@ export class ReplayImportPanel {
     importFromURL() {
         const input = document.getElementById('import-url');
         const url = input.value.trim();
-        
+
         if (!url) {
             this.showToast('No URL provided', 'error');
             return;
         }
-        
+
         try {
             const parsed = new URL(url);
             const shareCode = parsed.searchParams.get('share');
-            
+
             if (shareCode) {
                 this.importShareCode(decodeURIComponent(shareCode), true);
                 input.value = '';
@@ -400,19 +408,21 @@ export class ReplayImportPanel {
     }
 
     importFromFile(file) {
-        if (!file) return;
-        
+        if (!file) {
+            return;
+        }
+
         const fileNameEl = document.getElementById('import-file-name');
         fileNameEl.textContent = file.name;
-        
+
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = e => {
             try {
                 const content = e.target.result;
-                
+
                 if (file.name.endsWith('.json')) {
                     const data = JSON.parse(content);
-                    
+
                     if (data.type === 'replay') {
                         // Import replay
                         if (this.options.sharingSystem) {
@@ -450,9 +460,9 @@ export class ReplayImportPanel {
         if (this.options.replaySystem && result.frames) {
             this.options.replaySystem.frames = result.frames;
             this.options.replaySystem.sessionData = result.metadata;
-            
+
             this.options.ui?.showDriftMessage(
-                `Replay loaded: ${result.frames.length} frames (${(result.frames.length/60).toFixed(1)}s)`,
+                `Replay loaded: ${result.frames.length} frames (${(result.frames.length / 60).toFixed(1)}s)`,
                 5000,
                 'success'
             );
@@ -463,8 +473,10 @@ export class ReplayImportPanel {
         if (this.options.setupManager && result.setup) {
             const carId = result.metadata.carId || 'unknown';
             this.options.setupManager.importSetup(carId, JSON.stringify(result.setup));
-            this.options.setupManager.applyToVehicle(this.options.setupManager.game?.physics?.vehicle);
-            
+            this.options.setupManager.applyToVehicle(
+                this.options.setupManager.game?.physics?.vehicle
+            );
+
             if (this.options.ui) {
                 this.options.ui.showDriftMessage(`Setup applied for ${carId}`, 3000, 'success');
             }
@@ -476,15 +488,15 @@ export class ReplayImportPanel {
             this.showToast('Systems not ready', 'error');
             return;
         }
-        
+
         if (this.options.replaySystem.frames.length === 0) {
             this.showToast('No replay data to export', 'warning');
             return;
         }
-        
+
         const track = this.options.replaySystem.game?.tracks?.getCurrentTrack?.();
         const car = this.options.replaySystem.game?.cars?.getCurrentCar?.();
-        
+
         const metadata = {
             trackId: track?.id || 'unknown',
             carId: car?.id || 'unknown',
@@ -493,12 +505,12 @@ export class ReplayImportPanel {
             driftScore: this.options.replaySystem.game?.driftScore || 0,
             lapTime: this.options.replaySystem.game?.lapTime || 0,
         };
-        
+
         const result = this.options.sharingSystem.exportReplay(
             this.options.replaySystem.getReplayData(),
             metadata
         );
-        
+
         this.copyToClipboard(result.code);
         this.showToast(`Replay code copied! (${result.code.length} chars)`, 'success');
     }
@@ -508,22 +520,22 @@ export class ReplayImportPanel {
             this.showToast('Systems not ready', 'error');
             return;
         }
-        
+
         const car = this.options.setupManager.game?.cars?.getCurrentCar?.();
         const track = this.options.replaySystem?.game?.tracks?.getCurrentTrack?.();
-        
+
         try {
             const setupData = this.options.setupManager.exportSetup(car?.id || 'unknown');
-            
+
             const metadata = {
                 carId: car?.id || 'unknown',
                 trackId: track?.id || 'any',
                 driverName: 'Player',
                 notes: `Setup for ${car?.name || car?.id}`,
             };
-            
+
             const result = this.options.sharingSystem.exportSetup(setupData, metadata);
-            
+
             this.copyToClipboard(result.code);
             this.showToast(`Setup code copied!`, 'success');
         } catch (e) {
@@ -536,19 +548,24 @@ export class ReplayImportPanel {
             this.showToast('Systems not ready', 'error');
             return;
         }
-        
+
         try {
             const telemetryData = {
                 metadata: {
-                    trackId: this.options.replaySystem?.game?.tracks?.getCurrentTrack?.()?.id || 'unknown',
-                    carId: this.options.replaySystem?.game?.cars?.getCurrentCar?.()?.id || 'unknown',
+                    trackId:
+                        this.options.replaySystem?.game?.tracks?.getCurrentTrack?.()?.id ||
+                        'unknown',
+                    carId:
+                        this.options.replaySystem?.game?.cars?.getCurrentCar?.()?.id || 'unknown',
                     timestamp: Date.now(),
                 },
-                frames: this.options.telemetry.getAllFrames ? this.options.telemetry.getAllFrames() : [],
+                frames: this.options.telemetry.getAllFrames
+                    ? this.options.telemetry.getAllFrames()
+                    : [],
             };
-            
+
             const result = this.options.sharingSystem.exportTelemetry(telemetryData, 'csv');
-            
+
             // Download CSV
             const blob = new Blob([result], { type: 'text/csv' });
             const url = URL.createObjectURL(blob);
@@ -557,7 +574,7 @@ export class ReplayImportPanel {
             a.download = `telemetry_${Date.now()}.csv`;
             a.click();
             URL.revokeObjectURL(url);
-            
+
             this.showToast('Telemetry CSV downloaded!', 'success');
         } catch (e) {
             this.showToast('Export failed: ' + e.message, 'error');
@@ -570,32 +587,37 @@ export class ReplayImportPanel {
             metadata,
             timestamp: Date.now(),
         };
-        
+
         this.importHistory.unshift(entry);
-        if (this.importHistory.length > 20) this.importHistory.pop();
-        
+        if (this.importHistory.length > 20) {
+            this.importHistory.pop();
+        }
+
         this.renderHistory();
-        
+
         // Save to localStorage
         localStorage.setItem('driftGame_importHistory', JSON.stringify(this.importHistory));
     }
 
     renderHistory() {
         const list = document.getElementById('import-history-list');
-        if (!list) return;
-        
+        if (!list) {
+            return;
+        }
+
         if (this.importHistory.length === 0) {
             list.innerHTML = '<div class="history-empty">No imports yet</div>';
             return;
         }
-        
-        list.innerHTML = this.importHistory.map(entry => {
-            const meta = entry.metadata;
-            const time = new Date(entry.timestamp).toLocaleTimeString();
-            const typeIcon = entry.type === 'replay' ? '🎬' : '🔧';
-            const typeLabel = entry.type === 'replay' ? 'Replay' : 'Setup';
-            
-            return `
+
+        list.innerHTML = this.importHistory
+            .map(entry => {
+                const meta = entry.metadata;
+                const time = new Date(entry.timestamp).toLocaleTimeString();
+                const typeIcon = entry.type === 'replay' ? '🎬' : '🔧';
+                const typeLabel = entry.type === 'replay' ? 'Replay' : 'Setup';
+
+                return `
                 <div class="history-item">
                     <div class="history-info">
                         <span class="history-type">${typeIcon} ${typeLabel}</span>
@@ -607,13 +629,16 @@ export class ReplayImportPanel {
                     </div>
                 </div>
             `;
-        }).join('');
+            })
+            .join('');
     }
 
     loadHistoryEntry(index) {
         const entry = this.importHistory[index];
-        if (!entry) return;
-        
+        if (!entry) {
+            return;
+        }
+
         // Re-import from saved data
         if (this.options.sharingSystem) {
             const code = this.options.sharingSystem.encodeShareCode({
@@ -624,11 +649,19 @@ export class ReplayImportPanel {
                 frames: entry.frames,
                 setup: entry.setup,
             });
-            
+
             if (entry.type === 'replay') {
-                this.handleImportedReplay({ valid: true, frames: entry.frames, metadata: entry.metadata });
+                this.handleImportedReplay({
+                    valid: true,
+                    frames: entry.frames,
+                    metadata: entry.metadata,
+                });
             } else {
-                this.handleImportedSetup({ valid: true, setup: entry.setup, metadata: entry.metadata });
+                this.handleImportedSetup({
+                    valid: true,
+                    setup: entry.setup,
+                    metadata: entry.metadata,
+                });
             }
         }
     }
@@ -663,7 +696,7 @@ export class ReplayImportPanel {
         toast.className = `import-toast import-toast-${type}`;
         toast.textContent = message;
         document.body.appendChild(toast);
-        
+
         setTimeout(() => toast.classList.add('show'), 10);
         setTimeout(() => {
             toast.classList.remove('show');
@@ -682,10 +715,16 @@ export class ReplayImportPanel {
     }
 
     toggle() {
-        if (this.isVisible) this.hide(); else this.show();
+        if (this.isVisible) {
+            this.hide();
+        } else {
+            this.show();
+        }
     }
 
     destroy() {
-        if (this.container) this.container.remove();
+        if (this.container) {
+            this.container.remove();
+        }
     }
 }

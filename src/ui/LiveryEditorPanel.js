@@ -18,11 +18,14 @@ export class LiveryEditorPanel {
     }
 
     create() {
-        if (this.container) return this.container;
+        if (this.container) {
+            return this.container;
+        }
 
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
         this.container.className = 'livery-editor-panel';
+        this.container.classList.add('hidden'); // start closed; opened via shortcut/button
 
         this.render();
         document.body.appendChild(this.container);
@@ -31,7 +34,7 @@ export class LiveryEditorPanel {
     }
 
     render() {
-        let html = `
+        const html = `
             <div class="livery-header">
                 <h2>🎨 Livery Editor</h2>
                 <div class="livery-header-actions">
@@ -100,16 +103,24 @@ export class LiveryEditorPanel {
                             <label>Roughness: ${(layer.roughness || 0).toFixed(2)}</label>
                             <input type="range" min="0" max="1" step="0.01" value="${layer.roughness || 0}" oninput="window.liveryEditorPanel.updateLayer(${index}, 'roughness', parseFloat(this.value))">
                         </div>
-                        ${layer.flipColor ? `
+                        ${
+                            layer.flipColor
+                                ? `
                         <div class="control-row">
                             <label>Flip Color</label>
                             <input type="color" value="${layer.flipColor}" onchange="window.liveryEditorPanel.updateLayer(${index}, 'flipColor', this.value)">
-                        </div>` : ''}
-                        ${layer.flakeSize ? `
+                        </div>`
+                                : ''
+                        }
+                        ${
+                            layer.flakeSize
+                                ? `
                         <div class="control-row">
                             <label>Flake Size: ${(layer.flakeSize || 0).toFixed(3)}</label>
                             <input type="range" min="0.001" max="0.05" step="0.001" value="${layer.flakeSize || 0.01}" oninput="window.liveryEditorPanel.updateLayer(${index}, 'flakeSize', parseFloat(this.value))">
-                        </div>` : ''}
+                        </div>`
+                                : ''
+                        }
                     </div>
                 </div>
             `;
@@ -152,20 +163,20 @@ export class LiveryEditorPanel {
                 <div class="control-group">
                     <label>Style</label>
                     <select onchange="window.liveryEditorPanel.setRimStyle(this.value)">
-                        <option value="mesh" ${rims.style==='mesh'?'selected':''}>Mesh</option>
-                        <option value="spoke" ${rims.style==='spoke'?'selected':''}>Spoke</option>
-                        <option value="dish" ${rims.style==='dish'?'selected':''}>Deep Dish</option>
-                        <option value="steel" ${rims.style==='steel'?'selected':''}>Steel</option>
+                        <option value="mesh" ${rims.style === 'mesh' ? 'selected' : ''}>Mesh</option>
+                        <option value="spoke" ${rims.style === 'spoke' ? 'selected' : ''}>Spoke</option>
+                        <option value="dish" ${rims.style === 'dish' ? 'selected' : ''}>Deep Dish</option>
+                        <option value="steel" ${rims.style === 'steel' ? 'selected' : ''}>Steel</option>
                     </select>
                 </div>
                 <div class="control-group">
                     <label>Finish</label>
                     <select onchange="window.liveryEditorPanel.setRimFinish(this.value)">
-                        <option value="painted" ${rims.finish==='painted'?'selected':''}>Painted</option>
-                        <option value="chrome" ${rims.finish==='chrome'?'selected':''}>Chrome</option>
-                        <option value="polished" ${rims.finish==='polished'?'selected':''}>Polished</option>
-                        <option value="anodized" ${rims.finish==='anodized'?'selected':''}>Anodized</option>
-                        <option value="carbon" ${rims.finish==='carbon'?'selected':''}>Carbon</option>
+                        <option value="painted" ${rims.finish === 'painted' ? 'selected' : ''}>Painted</option>
+                        <option value="chrome" ${rims.finish === 'chrome' ? 'selected' : ''}>Chrome</option>
+                        <option value="polished" ${rims.finish === 'polished' ? 'selected' : ''}>Polished</option>
+                        <option value="anodized" ${rims.finish === 'anodized' ? 'selected' : ''}>Anodized</option>
+                        <option value="carbon" ${rims.finish === 'carbon' ? 'selected' : ''}>Carbon</option>
                     </select>
                 </div>
                 <div class="control-group">
@@ -231,11 +242,11 @@ export class LiveryEditorPanel {
                 <div class="control-group">
                     <label>Pattern</label>
                     <select onchange="window.liveryEditorPanel.setNeon({pattern: this.value})">
-                        <option value="solid" ${neon.pattern==='solid'?'selected':''}>Solid</option>
-                        <option value="pulse" ${neon.pattern==='pulse'?'selected':''}>Pulse</option>
-                        <option value="strobe" ${neon.pattern==='strobe'?'selected':''}>Strobe</option>
-                        <option value="rainbow" ${neon.pattern==='rainbow'?'selected':''}>Rainbow</option>
-                        <option value="chase" ${neon.pattern==='chase'?'selected':''}>Chase</option>
+                        <option value="solid" ${neon.pattern === 'solid' ? 'selected' : ''}>Solid</option>
+                        <option value="pulse" ${neon.pattern === 'pulse' ? 'selected' : ''}>Pulse</option>
+                        <option value="strobe" ${neon.pattern === 'strobe' ? 'selected' : ''}>Strobe</option>
+                        <option value="rainbow" ${neon.pattern === 'rainbow' ? 'selected' : ''}>Rainbow</option>
+                        <option value="chase" ${neon.pattern === 'chase' ? 'selected' : ''}>Chase</option>
                     </select>
                 </div>
                 <div class="control-group">
@@ -245,10 +256,10 @@ export class LiveryEditorPanel {
                 <div class="control-group">
                     <label>Position</label>
                     <select onchange="window.liveryEditorPanel.setNeon({position: this.value})">
-                        <option value="under" ${neon.position==='under'?'selected':''}>Underbody</option>
-                        <option value="side" ${neon.position==='side'?'selected':''}>Sides</option>
-                        <option value="wheel" ${neon.position==='wheel'?'selected':''}>Wheels</option>
-                        <option value="full" ${neon.position==='full'?'selected':''}>Full Body</option>
+                        <option value="under" ${neon.position === 'under' ? 'selected' : ''}>Underbody</option>
+                        <option value="side" ${neon.position === 'side' ? 'selected' : ''}>Sides</option>
+                        <option value="wheel" ${neon.position === 'wheel' ? 'selected' : ''}>Wheels</option>
+                        <option value="full" ${neon.position === 'full' ? 'selected' : ''}>Full Body</option>
                     </select>
                 </div>
             </div>
@@ -260,13 +271,28 @@ export class LiveryEditorPanel {
         const mods = [
             { key: 'widebody', label: 'Widebody Kit', type: 'checkbox', sub: 'widebodyWidth' },
             { key: 'frontSplitter', label: 'Front Splitter', type: 'checkbox' },
-            { key: 'rearWing', label: 'Rear Wing', type: 'select', options: ['stock','gt','adjustable','remove'] },
+            {
+                key: 'rearWing',
+                label: 'Rear Wing',
+                type: 'select',
+                options: ['stock', 'gt', 'adjustable', 'remove'],
+            },
             { key: 'sideSkirts', label: 'Side Skirts', type: 'checkbox' },
             { key: 'rearDiffuser', label: 'Rear Diffuser', type: 'checkbox' },
             { key: 'hoodVents', label: 'Hood Vents', type: 'checkbox' },
             { key: 'roofScoop', label: 'Roof Scoop', type: 'checkbox' },
-            { key: 'exhaustType', label: 'Exhaust', type: 'select', options: ['stock','single','dual','quad','remove'] },
-            { key: 'exhaustTip', label: 'Exhaust Tip', type: 'select', options: ['round','oval','square','diamond'] },
+            {
+                key: 'exhaustType',
+                label: 'Exhaust',
+                type: 'select',
+                options: ['stock', 'single', 'dual', 'quad', 'remove'],
+            },
+            {
+                key: 'exhaustTip',
+                label: 'Exhaust Tip',
+                type: 'select',
+                options: ['round', 'oval', 'square', 'diamond'],
+            },
             { key: 'towHook', label: 'Tow Hook', type: 'checkbox' },
             { key: 'licensePlate', label: 'License Plate', type: 'checkbox' },
         ];
@@ -290,7 +316,12 @@ export class LiveryEditorPanel {
                     `;
                 }
             } else if (mod.type === 'select') {
-                let optionsHtml = mod.options.map(opt => `<option value="${opt}" ${value===opt?'selected':''}>${opt.charAt(0).toUpperCase()+opt.slice(1)}</option>`).join('');
+                const optionsHtml = mod.options
+                    .map(
+                        opt =>
+                            `<option value="${opt}" ${value === opt ? 'selected' : ''}>${opt.charAt(0).toUpperCase() + opt.slice(1)}</option>`
+                    )
+                    .join('');
                 modsHtml += `
                     <div class="control-group">
                         <label>${mod.label}</label>
@@ -310,7 +341,9 @@ export class LiveryEditorPanel {
     }
 
     injectStyles() {
-        if (document.getElementById('livery-editor-panel-styles')) return;
+        if (document.getElementById('livery-editor-panel-styles')) {
+            return;
+        }
 
         const style = document.createElement('style');
         style.id = 'livery-editor-panel-styles';
@@ -534,8 +567,12 @@ export class LiveryEditorPanel {
 
         // Layer selection
         this.container.querySelectorAll('.layer-item').forEach(item => {
-            item.addEventListener('click', (e) => {
-                if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SELECT') {
+            item.addEventListener('click', e => {
+                if (
+                    e.target.tagName !== 'INPUT' &&
+                    e.target.tagName !== 'BUTTON' &&
+                    e.target.tagName !== 'SELECT'
+                ) {
                     this.selectLayer(parseInt(item.dataset.index));
                 }
             });
@@ -544,8 +581,12 @@ export class LiveryEditorPanel {
 
     switchTab(tabName) {
         this.activeTab = tabName;
-        this.container.querySelectorAll('.livery-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
-        this.container.querySelectorAll('.livery-tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
+        this.container
+            .querySelectorAll('.livery-tab')
+            .forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+        this.container
+            .querySelectorAll('.livery-tab-panel')
+            .forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
     }
 
     selectLayer(index) {
@@ -571,7 +612,13 @@ export class LiveryEditorPanel {
 
     addPaintLayer() {
         if (this.options.liveryEditor) {
-            this.options.liveryEditor.addPaintLayer({ name: `Layer ${this.options.liveryEditor.paintLayers.length + 1}`, type: 'color', color: '#ff0000', visible: true, opacity: 1 });
+            this.options.liveryEditor.addPaintLayer({
+                name: `Layer ${this.options.liveryEditor.paintLayers.length + 1}`,
+                type: 'color',
+                color: '#ff0000',
+                visible: true,
+                opacity: 1,
+            });
             this.refresh();
         }
     }
@@ -601,31 +648,45 @@ export class LiveryEditorPanel {
 
     // Rim settings
     setRimStyle(style) {
-        if (this.options.liveryEditor) this.options.liveryEditor.setRimStyle(style);
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.setRimStyle(style);
+        }
     }
     setRimFinish(finish) {
-        if (this.options.liveryEditor) this.options.liveryEditor.setRimFinish(finish);
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.setRimFinish(finish);
+        }
     }
     setRimColor(color) {
-        if (this.options.liveryEditor) this.options.liveryEditor.setRimColor(color);
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.setRimColor(color);
+        }
     }
     setRimSpecs(specs) {
-        if (this.options.liveryEditor) this.options.liveryEditor.setRimSpecs(specs);
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.setRimSpecs(specs);
+        }
     }
 
     // Window tint
     setWindowTint(options) {
-        if (this.options.liveryEditor) this.options.liveryEditor.setWindowTint(options);
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.setWindowTint(options);
+        }
     }
 
     // Neon
     setNeon(options) {
-        if (this.options.liveryEditor) this.options.liveryEditor.setNeon(options);
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.setNeon(options);
+        }
     }
 
     // Body mods
     setBodyMod(key, value) {
-        if (this.options.liveryEditor) this.options.liveryEditor.setBodyMod(key, value);
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.setBodyMod(key, value);
+        }
     }
 
     applyPreset(presetName) {
@@ -639,16 +700,24 @@ export class LiveryEditorPanel {
         if (this.options.liveryEditor) {
             const code = this.options.liveryEditor.exportLivery('share');
             navigator.clipboard.writeText(code).then(() => {
-                this.options.ui?.showDriftMessage('Livery code copied to clipboard!', 3000, 'success');
+                this.options.ui?.showDriftMessage(
+                    'Livery code copied to clipboard!',
+                    3000,
+                    'success'
+                );
             });
         }
     }
 
     undo() {
-        if (this.options.liveryEditor) this.options.liveryEditor.undo();
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.undo();
+        }
     }
     redo() {
-        if (this.options.liveryEditor) this.options.liveryEditor.redo();
+        if (this.options.liveryEditor) {
+            this.options.liveryEditor.redo();
+        }
     }
 
     refresh() {
@@ -667,6 +736,10 @@ export class LiveryEditorPanel {
     }
 
     toggle() {
-        if (this.isVisible) this.hide(); else this.show();
+        if (this.isVisible) {
+            this.hide();
+        } else {
+            this.show();
+        }
     }
 }

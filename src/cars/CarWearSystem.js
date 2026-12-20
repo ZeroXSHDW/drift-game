@@ -87,6 +87,19 @@ export class CarWearSystem {
         return this.sessionDistance;
     }
 
+    getCompoundWearMult(compound) {
+        const mults = {
+            soft: 1.8,
+            medium: 1.0,
+            hard: 0.6,
+            drift: 1.2,
+            street: 0.8,
+            semislick: 1.5,
+            slick: 2.0,
+        };
+        return mults[compound] || 1.0;
+    }
+
     update(delta, vehicle, physics) {
         if (!this.options.wearEnabled) {
             return;

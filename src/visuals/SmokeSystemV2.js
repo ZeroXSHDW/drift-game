@@ -16,11 +16,11 @@ export class SmokeSystemV2 {
             enableCompoundColors: options.enableCompoundColors !== false,
             quality: options.quality || 'high', // 'low', 'medium', 'high'
         };
-        
+
         // Compound-specific smoke properties
         this.compoundSmoke = {
             soft: {
-                color: [0.95, 0.95, 1.0],     // Bright white with blue tint
+                color: [0.95, 0.95, 1.0], // Bright white with blue tint
                 density: 1.5,
                 expansion: 1.6,
                 buoyancy: 1.4,
@@ -38,7 +38,7 @@ export class SmokeSystemV2 {
                 billowFactor: 1.3,
             },
             medium: {
-                color: [0.92, 0.92, 0.98],    // White with slight blue
+                color: [0.92, 0.92, 0.98], // White with slight blue
                 density: 1.2,
                 expansion: 1.4,
                 buoyancy: 1.1,
@@ -54,7 +54,7 @@ export class SmokeSystemV2 {
                 billowFactor: 1.2,
             },
             hard: {
-                color: [0.88, 0.88, 0.93],    // Clean off-white
+                color: [0.88, 0.88, 0.93], // Clean off-white
                 density: 0.9,
                 expansion: 1.2,
                 buoyancy: 0.9,
@@ -70,7 +70,7 @@ export class SmokeSystemV2 {
                 billowFactor: 1.1,
             },
             drift: {
-                color: [1.0, 1.0, 1.0],       // Pure white - maximum visibility
+                color: [1.0, 1.0, 1.0], // Pure white - maximum visibility
                 density: 2.2,
                 expansion: 2.2,
                 buoyancy: 1.8,
@@ -86,7 +86,7 @@ export class SmokeSystemV2 {
                 billowFactor: 1.5,
             },
             semislick: {
-                color: [0.9, 0.9, 0.95],      // Clean white
+                color: [0.9, 0.9, 0.95], // Clean white
                 density: 1.3,
                 expansion: 1.5,
                 buoyancy: 1.2,
@@ -106,7 +106,7 @@ export class SmokeSystemV2 {
         // Drift-specific smoke enhancement
         this.driftSmokeMode = false;
         this.driftSmokeIntensity = 0;
-        
+
         // Particle system
         this.particles = [];
         this.particlePool = [];
@@ -114,31 +114,62 @@ export class SmokeSystemV2 {
         this.material = null;
         this.mesh = null;
         this.scene = null;
-        
+
         // Wind
         this.windVelocity = new THREE.Vector3(0, 0, 0);
         this.windTurbulence = 0;
-        
+
         // Emission state per wheel
         this.wheelEmission = {
-            fl: { active: false, rate: 0, compound: 'drift', temp: 80, slip: 0, position: new THREE.Vector3(), velocity: new THREE.Vector3() },
-            fr: { active: false, rate: 0, compound: 'drift', temp: 80, slip: 0, position: new THREE.Vector3(), velocity: new THREE.Vector3() },
-            rl: { active: false, rate: 0, compound: 'drift', temp: 80, slip: 0, position: new THREE.Vector3(), velocity: new THREE.Vector3() },
-            rr: { active: false, rate: 0, compound: 'drift', temp: 80, slip: 0, position: new THREE.Vector3(), velocity: new THREE.Vector3() },
+            fl: {
+                active: false,
+                rate: 0,
+                compound: 'drift',
+                temp: 80,
+                slip: 0,
+                position: new THREE.Vector3(),
+                velocity: new THREE.Vector3(),
+            },
+            fr: {
+                active: false,
+                rate: 0,
+                compound: 'drift',
+                temp: 80,
+                slip: 0,
+                position: new THREE.Vector3(),
+                velocity: new THREE.Vector3(),
+            },
+            rl: {
+                active: false,
+                rate: 0,
+                compound: 'drift',
+                temp: 80,
+                slip: 0,
+                position: new THREE.Vector3(),
+                velocity: new THREE.Vector3(),
+            },
+            rr: {
+                active: false,
+                rate: 0,
+                compound: 'drift',
+                temp: 80,
+                slip: 0,
+                position: new THREE.Vector3(),
+                velocity: new THREE.Vector3(),
+            },
         };
-        
+
         // Performance
         this.lastEmissionTime = 0;
         this.frameCount = 0;
         this.time = 0; // For noise animation
-        
+
         // Simplex noise permutation table
         this.perm = new Uint8Array(512);
         this.permMod12 = new Uint8Array(512);
         this.grad3 = new Float32Array([
-            1,1,0, -1,1,0, 1,-1,0, -1,-1,0,
-            1,0,1, -1,0,1, 1,0,-1, -1,0,-1,
-            0,1,1, 0,-1,1, 0,1,-1, 0,-1,-1
+            1, 1, 0, -1, 1, 0, 1, -1, 0, -1, -1, 0, 1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, -1, 0, 1, 1,
+            0, -1, 1, 0, 1, -1, 0, -1, -1,
         ]);
         for (let i = 0; i < 256; i++) {
             this.perm[i] = this.perm[i + 256] = i;
@@ -152,24 +183,24 @@ export class SmokeSystemV2 {
             this.permMod12[i] = this.perm[i] % 12;
         }
     }
-    
+
     init(scene) {
         this.scene = scene;
         this.createParticleSystem();
     }
-    
+
     createParticleSystem() {
         const maxParticles = this.options.maxParticles;
-        
+
         // Geometry with instanced attributes
         this.geometry = new THREE.InstancedBufferGeometry();
-        
+
         // Base quad geometry (2 triangles)
         const baseGeo = new THREE.PlaneGeometry(1, 1);
         this.geometry.index = baseGeo.index;
         this.geometry.attributes.position = baseGeo.attributes.position;
         this.geometry.attributes.uv = baseGeo.attributes.uv;
-        
+
         // Instanced attributes
         const positions = new Float32Array(maxParticles * 3);
         const colors = new Float32Array(maxParticles * 4);
@@ -178,15 +209,30 @@ export class SmokeSystemV2 {
         const velocities = new Float32Array(maxParticles * 3);
         const rotations = new Float32Array(maxParticles * 2); // current, speed
         const expansions = new Float32Array(maxParticles); // expansion rate
-        
-        this.geometry.setAttribute('instancePosition', new THREE.InstancedBufferAttribute(positions, 3));
+
+        this.geometry.setAttribute(
+            'instancePosition',
+            new THREE.InstancedBufferAttribute(positions, 3)
+        );
         this.geometry.setAttribute('instanceColor', new THREE.InstancedBufferAttribute(colors, 4));
         this.geometry.setAttribute('instanceSize', new THREE.InstancedBufferAttribute(sizes, 1));
-        this.geometry.setAttribute('instanceLifetime', new THREE.InstancedBufferAttribute(lifetimes, 2));
-        this.geometry.setAttribute('instanceVelocity', new THREE.InstancedBufferAttribute(velocities, 3));
-        this.geometry.setAttribute('instanceRotation', new THREE.InstancedBufferAttribute(rotations, 2));
-        this.geometry.setAttribute('instanceExpansion', new THREE.InstancedBufferAttribute(expansions, 1));
-        
+        this.geometry.setAttribute(
+            'instanceLifetime',
+            new THREE.InstancedBufferAttribute(lifetimes, 2)
+        );
+        this.geometry.setAttribute(
+            'instanceVelocity',
+            new THREE.InstancedBufferAttribute(velocities, 3)
+        );
+        this.geometry.setAttribute(
+            'instanceRotation',
+            new THREE.InstancedBufferAttribute(rotations, 2)
+        );
+        this.geometry.setAttribute(
+            'instanceExpansion',
+            new THREE.InstancedBufferAttribute(expansions, 1)
+        );
+
         // Shader material for volumetric smoke with enhanced lighting
         this.material = new THREE.ShaderMaterial({
             uniforms: {
@@ -215,49 +261,60 @@ export class SmokeSystemV2 {
             blending: THREE.NormalBlending,
             side: THREE.DoubleSide,
         });
-        
+
         this.mesh = new THREE.Mesh(this.geometry, this.material);
         this.mesh.frustumCulled = false; // Smoke particles can be large
         this.scene.add(this.mesh);
-        
+
         // Initialize particle pool
         for (let i = 0; i < maxParticles; i++) {
             this.particlePool.push(i);
         }
     }
-    
+
     getQualityValue() {
         switch (this.options.quality) {
-            case 'low': return 0.5;
-            case 'medium': return 0.75;
-            case 'high': return 1.0;
-            default: return 1.0;
+            case 'low':
+                return 0.5;
+            case 'medium':
+                return 0.75;
+            case 'high':
+                return 1.0;
+            default:
+                return 1.0;
         }
     }
-    
+
     createSmokeTexture() {
         const size = 128;
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
         const ctx = canvas.getContext('2d');
-        
+
         // Create soft circular gradient for volumetric smoke
-        const gradient = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+        const gradient = ctx.createRadialGradient(
+            size / 2,
+            size / 2,
+            0,
+            size / 2,
+            size / 2,
+            size / 2
+        );
         gradient.addColorStop(0, 'rgba(255,255,255,1)');
         gradient.addColorStop(0.3, 'rgba(255,255,255,0.8)');
         gradient.addColorStop(0.6, 'rgba(255,255,255,0.4)');
         gradient.addColorStop(1, 'rgba(255,255,255,0)');
-        
+
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, size, size);
-        
+
         const texture = new THREE.CanvasTexture(canvas);
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         return texture;
     }
-    
+
     getVertexShader() {
         return `
             attribute vec3 instancePosition;
@@ -392,7 +449,7 @@ export class SmokeSystemV2 {
             }
         `;
     }
-    
+
     getFragmentShader() {
         return `
             uniform sampler2D uParticleTexture;
@@ -475,12 +532,14 @@ export class SmokeSystemV2 {
             }
         `;
     }
-    
+
     // Update wheel emission state
     updateWheelEmission(wheelId, data) {
         const emission = this.wheelEmission[wheelId];
-        if (!emission) return;
-        
+        if (!emission) {
+            return;
+        }
+
         const {
             slipRatio = 0,
             slipAngle = 0,
@@ -492,34 +551,38 @@ export class SmokeSystemV2 {
             velocity,
             isSlipping = false,
         } = data;
-        
+
         // Combined slip magnitude
         const combinedSlip = Math.sqrt(slipRatio * slipRatio + slipAngle * slipAngle);
-        
+
         // Only emit when slipping significantly
         const slipThreshold = 0.1;
         emission.active = combinedSlip > slipThreshold && speed > 5 && Fz > 500;
-        
+
         if (emission.active) {
             // Emission rate based on slip, load, and compound
             const compoundData = this.compoundSmoke[compound] || this.compoundSmoke.drift;
-            
+
             emission.rate = Math.min(
                 this.options.emissionRate * compoundData.density,
                 combinedSlip * 200 * compoundData.density * (Fz / 4000)
             );
-            
+
             emission.compound = compound;
             emission.temp = temperature;
             emission.slip = combinedSlip;
-            
-            if (position) emission.position.copy(position);
-            if (velocity) emission.velocity.copy(velocity);
+
+            if (position) {
+                emission.position.copy(position);
+            }
+            if (velocity) {
+                emission.velocity.copy(velocity);
+            }
         } else {
             emission.rate = 0;
         }
     }
-    
+
     // Emit particles from active wheels - DUAL LAYER: dense contact patch + billowing volume
     emitParticles(deltaTime) {
         const positions = this.geometry.attributes.instancePosition.array;
@@ -529,16 +592,22 @@ export class SmokeSystemV2 {
         const velocities = this.geometry.attributes.instanceVelocity.array;
         const rotations = this.geometry.attributes.instanceRotation.array;
         const expansions = this.geometry.attributes.instanceExpansion.array;
-        
+
         // Smooth drift smoke intensity
-        this.driftSmokeIntensity = THREE.MathUtils.lerp(this.driftSmokeIntensity, this.driftSmokeMode ? 1.0 : 0.0, deltaTime * 4);
-        
+        this.driftSmokeIntensity = THREE.MathUtils.lerp(
+            this.driftSmokeIntensity,
+            this.driftSmokeMode ? 1.0 : 0.0,
+            deltaTime * 4
+        );
+
         for (const [wheelId, emission] of Object.entries(this.wheelEmission)) {
-            if (!emission.active || emission.rate <= 0) continue;
-            
+            if (!emission.active || emission.rate <= 0) {
+                continue;
+            }
+
             const compoundData = this.compoundSmoke[emission.compound] || this.compoundSmoke.drift;
             const isRear = wheelId === 'rl' || wheelId === 'rr';
-            
+
             // Get drift-specific multipliers from compound data
             const driftDensityMult = compoundData.driftDensityMult || 1.0;
             const driftSizeMult = compoundData.driftSizeMult || 1.0;
@@ -547,31 +616,38 @@ export class SmokeSystemV2 {
             const turbulenceStrength = compoundData.turbulenceStrength || 0.7;
             const billowFactor = compoundData.billowFactor || 1.2;
             const groundHug = compoundData.groundHug || 0.9;
-            
+
             // Drift smoke multiplier - rear tires produce more smoke during drift
-            const driftMultiplier = this.driftSmokeMode && isRear ? (driftDensityMult + this.driftSmokeIntensity * (driftDensityMult * 1.0)) : 1.0;
-            
+            const driftMultiplier =
+                this.driftSmokeMode && isRear
+                    ? driftDensityMult + this.driftSmokeIntensity * (driftDensityMult * 1.0)
+                    : 1.0;
+
             // Additional slip-based multiplier for more responsive smoke
             const slipMultiplier = Math.min(3.0, 1.0 + emission.slip * 2.5);
             const totalMultiplier = driftMultiplier * slipMultiplier;
-            
+
             // Billowing effect - more particles during sustained drifts
             const billowMultiplier = this.driftSmokeMode && isRear ? billowFactor : 1.0;
             const finalMultiplier = totalMultiplier * billowMultiplier;
-            
+
             // Additional multiplier based on slip intensity
             const slipMult = Math.min(3.0, 1.0 + emission.slip * 2.5);
-            const particlesToEmit = Math.floor(emission.rate * deltaTime * finalMultiplier * slipMult);
-            
+            const particlesToEmit = Math.floor(
+                emission.rate * deltaTime * finalMultiplier * slipMult
+            );
+
             // === DUAL LAYER EMISSION ===
             // Layer 1: Dense contact patch smoke (low, fast, short-lived)
             // Layer 2: Billowing volume smoke (higher, slower, longer-lived)
             const layer1Ratio = 0.6; // 60% dense layer
             const layer2Ratio = 0.4; // 40% billowing layer
-            
+
             for (let layer = 0; layer < 2; layer++) {
                 const isLayer1 = layer === 0;
-                const layerParticles = Math.floor(particlesToEmit * (isLayer1 ? layer1Ratio : layer2Ratio));
+                const layerParticles = Math.floor(
+                    particlesToEmit * (isLayer1 ? layer1Ratio : layer2Ratio)
+                );
                 const layerSpreadMult = isLayer1 ? spreadMult * 0.5 : spreadMult * 1.5;
                 const layerHeightOffset = isLayer1 ? -0.02 : 0.1;
                 const layerHeightRange = isLayer1 ? 0.08 : 0.4;
@@ -580,31 +656,33 @@ export class SmokeSystemV2 {
                 const layerSizeMult = isLayer1 ? 0.8 : 1.3;
                 const layerAlphaMult = isLayer1 ? 1.3 : 0.7;
                 const layerExpansionMult = isLayer1 ? 0.7 : 1.4;
-                
+
                 for (let i = 0; i < layerParticles; i++) {
-                    if (this.particlePool.length === 0) break;
-                    
+                    if (this.particlePool.length === 0) {
+                        break;
+                    }
+
                     const idx = this.particlePool.pop();
                     this.particles.push(idx);
-                    
+
                     // Position - dual layer height distribution
                     const spreadMult = this.driftSmokeMode && isRear ? driftSpreadMult : 1.0;
                     const offsetX = (Math.random() - 0.5) * 0.25 * layerSpreadMult;
                     const offsetY = layerHeightOffset + Math.random() * layerHeightRange;
                     const offsetZ = (Math.random() - 0.5) * 0.2 * layerSpreadMult;
-                    
+
                     positions[idx * 3] = emission.position.x + offsetX;
                     positions[idx * 3 + 1] = emission.position.y + offsetY;
                     positions[idx * 3 + 2] = emission.position.z + offsetZ;
-                    
+
                     // Color - compound base color with temperature shift
                     const tempFactor = Math.min(1.0, (emission.temp - 60) / 80);
                     const tempShift = compoundData.tempColorShift * tempFactor;
-                    
+
                     let r = compoundData.color[0];
                     let g = compoundData.color[1];
                     let b = compoundData.color[2];
-                    
+
                     // Temperature color shift: white -> yellow -> orange -> red
                     if (tempFactor > 0.5) {
                         const hotFactor = (tempFactor - 0.5) * 2;
@@ -612,78 +690,96 @@ export class SmokeSystemV2 {
                         g = Math.max(0.3, g - hotFactor * 0.4);
                         b = Math.max(0.1, b - hotFactor * 0.5);
                     }
-                    
+
                     // Drift smoke gets slightly blue-tinted for "cold" tire smoke look
                     if (this.driftSmokeMode && isRear) {
                         b = Math.min(1.0, b + 0.05);
                     }
-                    
+
                     // Layer 2 (billowing) gets slightly cooler/bluer tone
                     if (!isLayer1) {
                         b = Math.min(1.0, b + 0.08);
                         r = Math.max(0.7, r - 0.05);
                     }
-                    
+
                     // Alpha based on slip intensity - higher for drift
                     const baseAlpha = Math.min(1.0, 0.3 + emission.slip * 1.0);
-                    const alpha = (this.driftSmokeMode && isRear ? Math.min(1.0, baseAlpha * 1.5) : baseAlpha) * layerAlphaMult;
-                    
+                    const alpha =
+                        (this.driftSmokeMode && isRear
+                            ? Math.min(1.0, baseAlpha * 1.5)
+                            : baseAlpha) * layerAlphaMult;
+
                     colors[idx * 4] = r;
                     colors[idx * 4 + 1] = g;
                     colors[idx * 4 + 2] = b;
                     colors[idx * 4 + 3] = alpha * compoundData.density * 0.9;
-                    
+
                     // Size - dual layer sizing
-                    const sizeMult = (this.driftSmokeMode && isRear ? driftSizeMult : 1.0) * layerSizeMult;
+                    const sizeMult =
+                        (this.driftSmokeMode && isRear ? driftSizeMult : 1.0) * layerSizeMult;
                     sizes[idx] = compoundData.particleSize * sizeMult * (0.7 + Math.random() * 0.6);
-                    
+
                     // Lifetime - dual layer lifetime
-                    const lifeMult = (this.driftSmokeMode && isRear ? driftLifetimeMult : 1.0) * layerLifeMult;
+                    const lifeMult =
+                        (this.driftSmokeMode && isRear ? driftLifetimeMult : 1.0) * layerLifeMult;
                     lifetimes[idx * 2] = 0;
-                    lifetimes[idx * 2 + 1] = compoundData.lifetime * lifeMult * (0.6 + Math.random() * 0.8);
-                    
+                    lifetimes[idx * 2 + 1] =
+                        compoundData.lifetime * lifeMult * (0.6 + Math.random() * 0.8);
+
                     // Velocity - dual layer behavior
-                    const slipDirX = isRear ? Math.sign(emission.slip) * 1.0 : Math.sign(emission.slip) * 0.6;
+                    const slipDirX = isRear
+                        ? Math.sign(emission.slip) * 1.0
+                        : Math.sign(emission.slip) * 0.6;
                     const slipDirZ = -1.0;
-                    
+
                     const baseVel = new THREE.Vector3().copy(emission.velocity);
                     baseVel.multiplyScalar(this.driftSmokeMode && isRear ? 0.15 : 0.25);
-                    
+
                     const randomVel = new THREE.Vector3(
-                        (Math.random() - 0.5) * (this.driftSmokeMode && isRear ? 4.0 : 2.5) * layerVelMult,
-                        Math.random() * (this.driftSmokeMode && isRear ? 3.0 : 2.0) * (isLayer1 ? 1.0 : 1.5),
-                        (Math.random() - 0.5) * (this.driftSmokeMode && isRear ? 4.0 : 2.5) * layerVelMult
+                        (Math.random() - 0.5) *
+                            (this.driftSmokeMode && isRear ? 4.0 : 2.5) *
+                            layerVelMult,
+                        Math.random() *
+                            (this.driftSmokeMode && isRear ? 3.0 : 2.0) *
+                            (isLayer1 ? 1.0 : 1.5),
+                        (Math.random() - 0.5) *
+                            (this.driftSmokeMode && isRear ? 4.0 : 2.5) *
+                            layerVelMult
                     );
-                    
+
                     // Add turbulent velocity for more dynamic smoke
                     const turbulenceVel = new THREE.Vector3(
                         (Math.random() - 0.5) * emission.slip * 3 * layerVelMult,
                         Math.random() * emission.slip * 2 * (isLayer1 ? 0.8 : 1.2),
                         (Math.random() - 0.5) * emission.slip * 3 * layerVelMult
                     );
-                    
+
                     const slipVel = new THREE.Vector3(
                         slipDirX * emission.slip * 6 * layerVelMult,
                         Math.random() * emission.slip * 1.5 * (isLayer1 ? 0.7 : 1.3),
                         slipDirZ * emission.slip * 6 * layerVelMult
                     );
-                    
-                    const finalVel = new THREE.Vector3().addVectors(baseVel, randomVel).add(slipVel).add(turbulenceVel);
-                    
+
+                    const finalVel = new THREE.Vector3()
+                        .addVectors(baseVel, randomVel)
+                        .add(slipVel)
+                        .add(turbulenceVel);
+
                     velocities[idx * 3] = finalVel.x;
                     velocities[idx * 3 + 1] = finalVel.y;
                     velocities[idx * 3 + 2] = finalVel.z;
-                    
+
                     // Rotation
                     rotations[idx * 2] = Math.random() * Math.PI * 2;
                     rotations[idx * 2 + 1] = (Math.random() - 0.5) * 2;
-                    
+
                     // Expansion rate - dual layer
-                    expansions[idx] = compoundData.expansion * layerExpansionMult * (0.5 + Math.random() * 0.5);
+                    expansions[idx] =
+                        compoundData.expansion * layerExpansionMult * (0.5 + Math.random() * 0.5);
                 }
             }
         }
-        
+
         // Mark attributes as needing update
         this.geometry.attributes.instancePosition.needsUpdate = true;
         this.geometry.attributes.instanceColor.needsUpdate = true;
@@ -693,7 +789,7 @@ export class SmokeSystemV2 {
         this.geometry.attributes.instanceRotation.needsUpdate = true;
         this.geometry.attributes.instanceExpansion.needsUpdate = true;
     }
-    
+
     // Update particle simulation
     updateParticles(deltaTime) {
         const positions = this.geometry.attributes.instancePosition.array;
@@ -703,59 +799,74 @@ export class SmokeSystemV2 {
         const colors = this.geometry.attributes.instanceColor.array;
         const sizes = this.geometry.attributes.instanceSize.array;
         const expansions = this.geometry.attributes.instanceExpansion.array;
-        
+
         let aliveCount = 0;
-        
+
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const idx = this.particles[i];
-            
+
             // Update lifetime
             lifetimes[idx * 2] += deltaTime;
             const life = lifetimes[idx * 2];
             const maxLife = lifetimes[idx * 2 + 1];
-            
+
             if (life >= maxLife) {
                 // Particle dead - return to pool
                 this.particles.splice(i, 1);
                 this.particlePool.push(idx);
-                
+
                 // Reset alpha
                 colors[idx * 4 + 3] = 0;
                 continue;
             }
-            
+
             aliveCount++;
-            
+
             const lifeRatio = life / maxLife;
-            
+
             // Update position with velocity
             positions[idx * 3] += velocities[idx * 3] * deltaTime;
             positions[idx * 3 + 1] += velocities[idx * 3 + 1] * deltaTime;
             positions[idx * 3 + 2] += velocities[idx * 3 + 2] * deltaTime;
-            
+
             // Wind interaction - stronger for more realistic behavior
             const windInfluence = 1.0 - lifeRatio * 0.2;
             velocities[idx * 3] += this.windVelocity.x * windInfluence * deltaTime * 0.15;
             velocities[idx * 3 + 1] += this.windVelocity.y * windInfluence * deltaTime * 0.15;
             velocities[idx * 3 + 2] += this.windVelocity.z * windInfluence * deltaTime * 0.15;
-            
+
             // Turbulence - add noise based on position and time with higher frequency
             if (this.windTurbulence > 0) {
                 const noiseScale = 0.4;
-                const noiseX = this.simplexNoise(positions[idx * 3] * noiseScale, positions[idx * 3 + 1] * noiseScale, positions[idx * 3 + 2] * noiseScale + this.time * 0.15);
-                const noiseY = this.simplexNoise(positions[idx * 3] * noiseScale + 100, positions[idx * 3 + 1] * noiseScale + 100, positions[idx * 3 + 2] * noiseScale + 200);
-                const noiseZ = this.simplexNoise(positions[idx * 3] * noiseScale + 200, positions[idx * 3 + 1] * noiseScale + 200, positions[idx * 3 + 2] * noiseScale + 300);
-                
+                const noiseX = this.simplexNoise(
+                    positions[idx * 3] * noiseScale,
+                    positions[idx * 3 + 1] * noiseScale,
+                    positions[idx * 3 + 2] * noiseScale + this.time * 0.15
+                );
+                const noiseY = this.simplexNoise(
+                    positions[idx * 3] * noiseScale + 100,
+                    positions[idx * 3 + 1] * noiseScale + 100,
+                    positions[idx * 3 + 2] * noiseScale + 200
+                );
+                const noiseZ = this.simplexNoise(
+                    positions[idx * 3] * noiseScale + 200,
+                    positions[idx * 3 + 1] * noiseScale + 200,
+                    positions[idx * 3 + 2] * noiseScale + 300
+                );
+
                 const turbulenceScale = 0.8 + lifeRatio * 0.4; // More turbulence as particle ages
-                velocities[idx * 3] += noiseX * this.windTurbulence * deltaTime * 0.7 * turbulenceScale;
-                velocities[idx * 3 + 1] += noiseY * this.windTurbulence * deltaTime * 0.7 * turbulenceScale;
-                velocities[idx * 3 + 2] += noiseZ * this.windTurbulence * deltaTime * 0.7 * turbulenceScale;
+                velocities[idx * 3] +=
+                    noiseX * this.windTurbulence * deltaTime * 0.7 * turbulenceScale;
+                velocities[idx * 3 + 1] +=
+                    noiseY * this.windTurbulence * deltaTime * 0.7 * turbulenceScale;
+                velocities[idx * 3 + 2] +=
+                    noiseZ * this.windTurbulence * deltaTime * 0.7 * turbulenceScale;
             }
-            
+
             // Enhanced buoyancy - smoke rises faster initially, then slows
             const buoyancy = 0.5 + lifeRatio * 1.0; // Stronger initial rise
             velocities[idx * 3 + 1] += deltaTime * buoyancy;
-            
+
             // Ground collision with better physics
             if (positions[idx * 3 + 1] < 0.03) {
                 positions[idx * 3 + 1] = 0.03;
@@ -766,24 +877,24 @@ export class SmokeSystemV2 {
                 const spread = 0.85 + lifeRatio * 0.1; // Less spread as particle ages
                 velocities[idx * 3] *= spread;
                 velocities[idx * 3 + 2] *= spread;
-                
+
                 // Add slight vertical turbulence on ground contact
                 velocities[idx * 3 + 1] += (Math.random() - 0.5) * 0.5;
             }
-            
+
             // Drag - increases with age and size
             const drag = 0.98 - lifeRatio * 0.03;
             velocities[idx * 3] *= drag;
             velocities[idx * 3 + 1] *= drag * 0.95; // Slightly less vertical drag
             velocities[idx * 3 + 2] *= drag;
-            
+
             // Enhanced vortex shedding for billowing effect
             const vortexStrength = 0.1 + lifeRatio * 0.2;
             const vortexX = -velocities[idx * 3 + 2] * vortexStrength;
             const vortexZ = velocities[idx * 3] * vortexStrength;
             velocities[idx * 3] += vortexX * deltaTime;
             velocities[idx * 3 + 2] += vortexZ * deltaTime;
-            
+
             // Add billowing - particles move in expanding rings
             const billowStrength = 0.05 * (1.0 - lifeRatio);
             const angle = Math.atan2(velocities[idx * 3], velocities[idx * 3 + 2]);
@@ -791,54 +902,63 @@ export class SmokeSystemV2 {
             const billowZ = Math.sin(angle) * billowStrength;
             velocities[idx * 3] += billowX * deltaTime;
             velocities[idx * 3 + 2] += billowZ * deltaTime;
-            
+
             // Rotation with turbulence
             rotations[idx * 2] += rotations[idx * 2 + 1] * deltaTime;
             if (this.windTurbulence > 0) {
-                rotations[idx * 2 + 1] += (Math.random() - 0.5) * this.windTurbulence * deltaTime * 0.7;
+                rotations[idx * 2 + 1] +=
+                    (Math.random() - 0.5) * this.windTurbulence * deltaTime * 0.7;
             }
-            
+
             // Enhanced expansion over lifetime - more volumetric
             const baseSize = sizes[idx];
             const expansionRate = expansions[idx];
             sizes[idx] = baseSize * (1.0 + expansionRate * life * 2.5);
-            
+
             // Fade color over lifetime - non-linear fade for more realistic dissipation
             const fadeRate = 0.2 + lifeRatio * 0.5;
-            colors[idx * 4 + 3] *= (1.0 - fadeRate * deltaTime);
-            
+            colors[idx * 4 + 3] *= 1.0 - fadeRate * deltaTime;
+
             // Color shift over lifetime - smoke turns more gray/blue as it cools
             if (lifeRatio > 0.5) {
                 const coolFactor = (lifeRatio - 0.5) * 2;
                 colors[idx * 4] = THREE.MathUtils.lerp(colors[idx * 4], 0.7, coolFactor * 0.02);
-                colors[idx * 4 + 1] = THREE.MathUtils.lerp(colors[idx * 4 + 1], 0.75, coolFactor * 0.02);
-                colors[idx * 4 + 2] = THREE.MathUtils.lerp(colors[idx * 4 + 2], 0.85, coolFactor * 0.02);
+                colors[idx * 4 + 1] = THREE.MathUtils.lerp(
+                    colors[idx * 4 + 1],
+                    0.75,
+                    coolFactor * 0.02
+                );
+                colors[idx * 4 + 2] = THREE.MathUtils.lerp(
+                    colors[idx * 4 + 2],
+                    0.85,
+                    coolFactor * 0.02
+                );
             }
         }
-        
+
         this.geometry.attributes.instancePosition.needsUpdate = true;
         this.geometry.attributes.instanceLifetime.needsUpdate = true;
         this.geometry.attributes.instanceVelocity.needsUpdate = true;
         this.geometry.attributes.instanceRotation.needsUpdate = true;
         this.geometry.attributes.instanceColor.needsUpdate = true;
         this.geometry.attributes.instanceSize.needsUpdate = true;
-        
+
         return aliveCount;
     }
-    
+
     // Simplex 3D noise for turbulence
     simplexNoise(x, y, z) {
         const perm = this.perm;
         const permMod12 = this.permMod12;
         const grad3 = this.grad3;
-        
+
         // Skew the input space to determine which simplex cell we're in
         const F3 = 1.0 / 3.0;
         const s = (x + y + z) * F3;
         const i = Math.floor(x + s);
         const j = Math.floor(y + s);
         const k = Math.floor(z + s);
-        
+
         const G3 = 1.0 / 6.0;
         const t = (i + j + k) * G3;
         const X0 = i - t;
@@ -847,20 +967,58 @@ export class SmokeSystemV2 {
         const x0 = x - X0;
         const y0 = y - Y0;
         const z0 = z - Z0;
-        
+
         // Determine which simplex we are in
         let i1, j1, k1;
         let i2, j2, k2;
         if (x0 >= y0) {
-            if (y0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=1; k2=0; }
-            else if (x0 >= z0) { i1=1; j1=0; k1=0; i2=1; j2=0; k2=1; }
-            else { i1=0; j1=0; k1=1; i2=1; j2=0; k2=1; }
+            if (y0 >= z0) {
+                i1 = 1;
+                j1 = 0;
+                k1 = 0;
+                i2 = 1;
+                j2 = 1;
+                k2 = 0;
+            } else if (x0 >= z0) {
+                i1 = 1;
+                j1 = 0;
+                k1 = 0;
+                i2 = 1;
+                j2 = 0;
+                k2 = 1;
+            } else {
+                i1 = 0;
+                j1 = 0;
+                k1 = 1;
+                i2 = 1;
+                j2 = 0;
+                k2 = 1;
+            }
         } else {
-            if (y0 < z0) { i1=0; j1=0; k1=1; i2=0; j2=1; k2=1; }
-            else if (x0 < z0) { i1=0; j1=1; k1=0; i2=0; j2=1; k2=1; }
-            else { i1=0; j1=1; k1=0; i2=1; j2=1; k2=0; }
+            if (y0 < z0) {
+                i1 = 0;
+                j1 = 0;
+                k1 = 1;
+                i2 = 0;
+                j2 = 1;
+                k2 = 1;
+            } else if (x0 < z0) {
+                i1 = 0;
+                j1 = 1;
+                k1 = 0;
+                i2 = 0;
+                j2 = 1;
+                k2 = 1;
+            } else {
+                i1 = 0;
+                j1 = 1;
+                k1 = 0;
+                i2 = 1;
+                j2 = 1;
+                k2 = 0;
+            }
         }
-        
+
         const x1 = x0 - i1 + G3;
         const y1 = y0 - j1 + G3;
         const z1 = z0 - k1 + G3;
@@ -870,87 +1028,91 @@ export class SmokeSystemV2 {
         const x3 = x0 - 1.0 + 3.0 * G3;
         const y3 = y0 - 1.0 + 3.0 * G3;
         const z3 = z0 - 1.0 + 3.0 * G3;
-        
+
         const ii = i & 255;
         const jj = j & 255;
         const kk = k & 255;
-        
+
         const gi0 = permMod12[ii + perm[jj + perm[kk]]] * 3;
         const gi1 = permMod12[ii + i1 + perm[jj + j1 + perm[kk + k1]]] * 3;
         const gi2 = permMod12[ii + i2 + perm[jj + j2 + perm[kk + k2]]] * 3;
         const gi3 = permMod12[ii + 1 + perm[jj + 1 + perm[kk + 1]]] * 3;
-        
+
         // Calculate contributions from four corners
         let n0, n1, n2, n3;
-        let t0 = 0.6 - x0*x0 - y0*y0 - z0*z0;
-        if (t0 < 0) n0 = 0.0;
-        else {
+        let t0 = 0.6 - x0 * x0 - y0 * y0 - z0 * z0;
+        if (t0 < 0) {
+            n0 = 0.0;
+        } else {
             t0 *= t0;
-            n0 = t0 * t0 * (grad3[gi0] * x0 + grad3[gi0+1] * y0 + grad3[gi0+2] * z0);
+            n0 = t0 * t0 * (grad3[gi0] * x0 + grad3[gi0 + 1] * y0 + grad3[gi0 + 2] * z0);
         }
-        
-        let t1 = 0.6 - x1*x1 - y1*y1 - z1*z1;
-        if (t1 < 0) n1 = 0.0;
-        else {
+
+        let t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
+        if (t1 < 0) {
+            n1 = 0.0;
+        } else {
             t1 *= t1;
-            n1 = t1 * t1 * (grad3[gi1] * x1 + grad3[gi1+1] * y1 + grad3[gi1+2] * z1);
+            n1 = t1 * t1 * (grad3[gi1] * x1 + grad3[gi1 + 1] * y1 + grad3[gi1 + 2] * z1);
         }
-        
-        let t2 = 0.6 - x2*x2 - y2*y2 - z2*z2;
-        if (t2 < 0) n2 = 0.0;
-        else {
+
+        let t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
+        if (t2 < 0) {
+            n2 = 0.0;
+        } else {
             t2 *= t2;
-            n2 = t2 * t2 * (grad3[gi2] * x2 + grad3[gi2+1] * y2 + grad3[gi2+2] * z2);
+            n2 = t2 * t2 * (grad3[gi2] * x2 + grad3[gi2 + 1] * y2 + grad3[gi2 + 2] * z2);
         }
-        
-        let t3 = 0.6 - x3*x3 - y3*y3 - z3*z3;
-        if (t3 < 0) n3 = 0.0;
-        else {
+
+        let t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
+        if (t3 < 0) {
+            n3 = 0.0;
+        } else {
             t3 *= t3;
-            n3 = t3 * t3 * (grad3[gi3] * x3 + grad3[gi3+1] * y3 + grad3[gi3+2] * z3);
+            n3 = t3 * t3 * (grad3[gi3] * x3 + grad3[gi3 + 1] * y3 + grad3[gi3 + 2] * z3);
         }
-        
+
         return 32.0 * (n0 + n1 + n2 + n3);
     }
-    
+
     // Main update
     update(deltaTime, time, vehicle) {
         // Update time for noise animation
         this.time += deltaTime;
-        
+
         // Update wind (could be from weather system)
         this.updateWind(deltaTime, vehicle);
-        
+
         // Update drift mode based on vehicle state
         if (vehicle) {
             this.updateDriftMode(vehicle);
         }
-        
+
         // Emit new particles
         this.emitParticles(deltaTime);
-        
+
         // Update existing particles
         const aliveCount = this.updateParticles(deltaTime);
-        
+
         // Update shader uniforms
         this.material.uniforms.uTime.value = time;
         this.material.uniforms.uWindVelocity.value.copy(this.windVelocity);
         this.material.uniforms.uWindTurbulence.value = this.windTurbulence;
-        
+
         // Update camera position for billboarding
         if (this.scene && this.scene.camera) {
             this.material.uniforms.uCameraPos.value.copy(this.scene.camera.position);
-            
+
             // Sun direction from scene (if available)
             if (this.scene.sunDirection) {
                 this.material.uniforms.uSunDirection.value.copy(this.scene.sunDirection);
             }
-            
+
             // Sun properties from scene weather/time of day
             if (this.scene.weather) {
                 const sunAlt = this.scene.weather.sunAltitude || 0.5;
                 this.material.uniforms.uSunAltitude.value = sunAlt;
-                
+
                 // Sun color changes with time of day
                 const sunColor = new THREE.Color();
                 if (sunAlt > 0.3) {
@@ -961,38 +1123,44 @@ export class SmokeSystemV2 {
                     sunColor.setHex(0xff8844);
                 }
                 this.material.uniforms.uSunColor.value.copy(sunColor);
-                this.material.uniforms.uSunIntensity.value = THREE.MathUtils.clamp(sunAlt * 1.5, 0.3, 1.5);
-                
+                this.material.uniforms.uSunIntensity.value = THREE.MathUtils.clamp(
+                    sunAlt * 1.5,
+                    0.3,
+                    1.5
+                );
+
                 // Ambient color
                 const ambient = new THREE.Color(0x445566);
                 ambient.multiplyScalar(THREE.MathUtils.clamp(sunAlt * 0.8 + 0.3, 0.3, 1.0));
                 this.material.uniforms.uAmbientColor.value.copy(ambient);
-                
+
                 // Fog
                 if (this.scene.weather.fogDensity !== undefined) {
                     this.material.uniforms.uFogDensity.value = this.scene.weather.fogDensity;
-                    this.material.uniforms.uFogColor.value.copy(this.scene.weather.fogColor || new THREE.Color(0x8899aa));
+                    this.material.uniforms.uFogColor.value.copy(
+                        this.scene.weather.fogColor || new THREE.Color(0x8899aa)
+                    );
                 }
             }
         }
-        
+
         return {
             aliveParticles: aliveCount,
             poolSize: this.particlePool.length,
             totalParticles: this.options.maxParticles,
         };
     }
-    
+
     updateWind(deltaTime, vehicle) {
         // Simple wind simulation - could be replaced with weather system
         this.windTurbulence = 0.3 + Math.sin(Date.now() * 0.001) * 0.2;
-        
+
         // Slowly varying wind direction
         const windAngle = Date.now() * 0.0001;
         this.windVelocity.x = Math.cos(windAngle) * 1.5;
         this.windVelocity.z = Math.sin(windAngle) * 1.5;
         this.windVelocity.y = 0.2;
-        
+
         // Add vehicle-speed-based wind (headwind)
         if (vehicle && vehicle.getSpeedKmh) {
             const speedKmh = vehicle.getSpeedKmh();
@@ -1002,28 +1170,30 @@ export class SmokeSystemV2 {
                 const headwindStrength = Math.min(speedKmh * 0.02, 5.0);
                 this.windVelocity.x -= forward.x * headwindStrength;
                 this.windVelocity.z -= forward.z * headwindStrength;
-                
+
                 // Increase turbulence at speed
                 this.windTurbulence += Math.min(speedKmh * 0.001, 0.5);
             }
         }
     }
-    
+
     updateDriftMode(vehicle) {
         // Determine if we're in a sustained drift for enhanced smoke
         const driftAngle = Math.abs(vehicle.getDriftAngle ? vehicle.getDriftAngle() : 0);
         const speedKmh = vehicle.getSpeedKmh ? vehicle.getSpeedKmh() : 0;
-        const rearSlip = vehicle.wheels ? Math.max(
-            Math.abs(vehicle.wheels.rl?.slipRatio || 0),
-            Math.abs(vehicle.wheels.rr?.slipRatio || 0)
-        ) : 0;
-        
+        const rearSlip = vehicle.wheels
+            ? Math.max(
+                  Math.abs(vehicle.wheels.rl?.slipRatio || 0),
+                  Math.abs(vehicle.wheels.rr?.slipRatio || 0)
+              )
+            : 0;
+
         // Drift mode: sustained high-angle drift at speed
         // Lower angle threshold (0.22 rad ≈ 12.5°) so smoke appears earlier in drift
         // Also require significant rear slip for realistic smoke physics
         const wasDriftMode = this.driftSmokeMode;
         this.driftSmokeMode = driftAngle > 0.22 && speedKmh > 25 && rearSlip > 0.12;
-        
+
         // Smooth transition with burst on drift initiation
         if (this.driftSmokeMode !== wasDriftMode) {
             if (this.driftSmokeMode) {
@@ -1033,24 +1203,24 @@ export class SmokeSystemV2 {
             }
         }
     }
-    
+
     // Set wind from external source (weather system)
     setWind(velocity, turbulence = 0.3) {
         this.windVelocity.copy(velocity);
         this.windTurbulence = turbulence;
     }
-    
+
     // Set quality at runtime
     setQuality(quality) {
         this.options.quality = quality;
         this.material.uniforms.uQuality.value = this.getQualityValue();
     }
-    
+
     // Enable/disable drift smoke mode for dramatic tire smoke during sustained drifts
     setDriftSmokeMode(enabled) {
         this.driftSmokeMode = enabled;
     }
-    
+
     // Get stats for debugging
     getStats() {
         return {
@@ -1062,7 +1232,7 @@ export class SmokeSystemV2 {
             driftSmokeIntensity: this.driftSmokeIntensity,
         };
     }
-    
+
     // Cleanup
     dispose() {
         if (this.mesh) {
@@ -1088,9 +1258,9 @@ export function createSmokeSystemForVehicle(vehicle, scene) {
         maxParticles: 8000,
         quality: 'high',
     });
-    
+
     smokeSystem.init(scene);
-    
+
     // Wheel position offsets relative to vehicle center (FL, FR, RL, RR)
     const wheelOffsets = {
         fl: new THREE.Vector3(-0.9, 0.35, 1.35),
@@ -1098,53 +1268,62 @@ export function createSmokeSystemForVehicle(vehicle, scene) {
         rl: new THREE.Vector3(-0.9, 0.35, -1.35),
         rr: new THREE.Vector3(0.9, 0.35, -1.35),
     };
-    
+
     // Update function to call each frame
     const update = (deltaTime, time) => {
         // Get wheel states from vehicle
         const wheels = vehicle.wheels || {};
-        
+
         // Enable drift smoke mode when vehicle is drifting at high angle
         const driftAngle = Math.abs(vehicle.getDriftAngle?.() || 0);
-        const speedKmh = vehicle.getSpeedKmh ? vehicle.getSpeedKmh() : vehicle.velocity.length() * 3.6;
+        const speedKmh = vehicle.getSpeedKmh
+            ? vehicle.getSpeedKmh()
+            : vehicle.velocity.length() * 3.6;
         const isDrifting = vehicle.isDrifting && driftAngle > 0.35 && speedKmh > 40; // ~20 deg at speed
         smokeSystem.setDriftSmokeMode(isDrifting);
-        
+
         for (const [wheelId, wheel] of Object.entries(wheels)) {
             if (smokeSystem.wheelEmission[wheelId]) {
                 // Compute world position of wheel contact patch
                 const offset = wheelOffsets[wheelId];
                 if (offset && vehicle.position && vehicle.quaternion) {
-                    const worldPos = offset.clone()
+                    const worldPos = offset
+                        .clone()
                         .applyQuaternion(vehicle.quaternion)
                         .add(vehicle.position);
                     worldPos.y = 0.05; // Slightly above ground
-                    
+
                     // Compute world velocity at wheel contact patch
                     const worldVel = vehicle.velocity.clone();
                     if (vehicle.angularVelocity) {
                         const rWorld = offset.clone().applyQuaternion(vehicle.quaternion);
-                        const tangentialVel = new THREE.Vector3().crossVectors(vehicle.angularVelocity, rWorld);
+                        const tangentialVel = new THREE.Vector3().crossVectors(
+                            vehicle.angularVelocity,
+                            rWorld
+                        );
                         worldVel.add(tangentialVel);
                     }
-                    
+
                     smokeSystem.updateWheelEmission(wheelId, {
                         slipRatio: wheel.slipRatio || 0,
                         slipAngle: wheel.slipAngle || 0,
-                        speed: vehicle.getSpeedKmh ? vehicle.getSpeedKmh() : vehicle.velocity.length() * 3.6,
+                        speed: vehicle.getSpeedKmh
+                            ? vehicle.getSpeedKmh()
+                            : vehicle.velocity.length() * 3.6,
                         Fz: wheel.load || 0,
                         temperature: wheel.temperature || 80,
                         compound: wheel.compound || wheel.compoundName || 'drift',
                         position: worldPos,
                         velocity: worldVel,
-                        isSlipping: (Math.abs(wheel.slipRatio) > 0.1 || Math.abs(wheel.slipAngle) > 0.1),
+                        isSlipping:
+                            Math.abs(wheel.slipRatio) > 0.1 || Math.abs(wheel.slipAngle) > 0.1,
                     });
                 }
             }
         }
-        
+
         return smokeSystem.update(deltaTime, time);
     };
-    
+
     return { smokeSystem, update };
 }

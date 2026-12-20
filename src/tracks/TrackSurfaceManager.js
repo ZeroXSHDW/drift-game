@@ -283,7 +283,10 @@ export class TrackSurfaceManager {
                 default: 'asphalt_new',
                 zones: [
                     { bounds: { min: [-300, -300], max: [300, 300] }, surface: 'asphalt_new' },
-                    { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'concrete_polished' },
+                    {
+                        bounds: { min: [-100, -100], max: [100, 100] },
+                        surface: 'concrete_polished',
+                    },
                 ],
                 shoulder: 'gravel',
             },
@@ -332,7 +335,10 @@ export class TrackSurfaceManager {
                 default: 'asphalt_new',
                 zones: [
                     { bounds: { min: [-300, -300], max: [300, 300] }, surface: 'asphalt_new' },
-                    { bounds: { min: [-100, -100], max: [100, 100] }, surface: 'concrete_polished' },
+                    {
+                        bounds: { min: [-100, -100], max: [100, 100] },
+                        surface: 'concrete_polished',
+                    },
                 ],
                 shoulder: 'gravel',
             },
@@ -500,7 +506,9 @@ export class TrackSurfaceManager {
 
         for (let i = 0; i < sampledPoints.length; i++) {
             const s = sampledPoints[i];
-            if (!s || !s.pt) continue;
+            if (!s || !s.pt) {
+                continue;
+            }
 
             const dx = x - s.pt.x;
             const dz = z - s.pt.z;

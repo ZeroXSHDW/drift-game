@@ -7,31 +7,31 @@ export class BrakeRotorGlow {
     constructor(options = {}) {
         this.options = {
             // Temperature thresholds for color transitions (Celsius)
-            coldTemp: 100,       // No visible glow
-            dullRedTemp: 350,    // Dark red
-            brightRedTemp: 550,  // Bright red
-            orangeTemp: 750,     // Orange
-            yellowTemp: 950,     // Yellow
-            whiteTemp: 1150,     // White hot
-            maxTemp: 1300,       // Max simulation temp
-            
+            coldTemp: 100, // No visible glow
+            dullRedTemp: 350, // Dark red
+            brightRedTemp: 550, // Bright red
+            orangeTemp: 750, // Orange
+            yellowTemp: 950, // Yellow
+            whiteTemp: 1150, // White hot
+            maxTemp: 1300, // Max simulation temp
+
             // Visual settings
             baseOpacity: 0.0,
             maxOpacity: 0.95,
             glowThickness: 0.025, // meters
-            rotorRadius: 0.16,    // meters
-            
+            rotorRadius: 0.16, // meters
+
             // Thermal dynamics
-            heatRatePerKW: 0.5,   // °C per kW of braking power per second
-            coolingRate: 0.02,    // °C per second per °C above ambient (natural convection)
+            heatRatePerKW: 0.5, // °C per kW of braking power per second
+            coolingRate: 0.02, // °C per second per °C above ambient (natural convection)
             airCoolingMult: 0.15, // Additional cooling per m/s vehicle speed
-            heatSoakRate: 0.005,  // Heat transfer between rotors (rear-to-front bias)
-            
+            heatSoakRate: 0.005, // Heat transfer between rotors (rear-to-front bias)
+
             // Visual quality
             enableBloom: true,
             enableHeatDistortion: true,
             particleSparks: true,
-            
+
             ...options,
         };
 
@@ -43,7 +43,9 @@ export class BrakeRotorGlow {
 
     // Register a brake rotor for a wheel
     registerRotor(wheelId, rotorMesh, isFront = true) {
-        if (!rotorMesh) return;
+        if (!rotorMesh) {
+            return;
+        }
 
         // Create glow mesh if not exists
         let glowMesh = rotorMesh.getObjectByName('brakeGlow');
@@ -53,7 +55,7 @@ export class BrakeRotorGlow {
                 this.options.rotorRadius + this.options.glowThickness,
                 32
             );
-            
+
             const glowMaterial = new THREE.MeshBasicMaterial({
                 color: 0x000000,
                 transparent: true,
@@ -96,7 +98,7 @@ export class BrakeRotorGlow {
     createSparkEmitter(parentMesh) {
         const geometry = new THREE.BufferGeometry();
         const maxSparks = 50;
-        
+
         const positions = new Float32Array(maxSparks * 3);
         const velocities = new Float32Array(maxSparks * 3);
         const lifetimes = new Float32Array(maxSparks);
@@ -139,7 +141,9 @@ export class BrakeRotorGlow {
     // Update rotor temperature based on braking
     updateRotorTemperature(wheelId, brakeForce, deltaTime) {
         const rotor = this.rotors.get(wheelId);
-        if (!rotor) return;
+        if (!rotor) {
+            return;
+        }
 
         const { isFront, temperature, targetTemp, lastBrakeForce } = rotor;
 
@@ -154,11 +158,18 @@ export class BrakeRotorGlow {
         // Cooling - natural convection + forced air cooling
         const tempDiff = temperature - this.ambientTemp;
         const naturalCooling = tempDiff * this.options.coolingRate * deltaTime;
-        const forcedCooling = tempDiff * this.options.airCoolingMult * (this.vehicleSpeed / 50) * deltaTime;
+        const forcedCooling =
+            tempDiff * this.options.airCoolingMult * (this.vehicleSpeed / 50) * deltaTime;
         const totalCooling = naturalCooling + forcedCooling;
 
         // Heat soak from adjacent rotors (front/rear bias)
-        const otherWheelId = isFront ? (wheelId === 'fl' ? 'rl' : 'rr') : (wheelId === 'fl' ? 'fr' : 'fl');
+        const otherWheelId = isFront
+            ? wheelId === 'fl'
+                ? 'rl'
+                : 'rr'
+            : wheelId === 'fl'
+              ? 'fr'
+              : 'fl';
         const otherRotor = this.rotors.get(otherWheelId);
         let heatSoak = 0;
         if (otherRotor) {
@@ -184,13 +195,13 @@ export class BrakeRotorGlow {
         if (vehicle && vehicle.brakeTemp) {
             const brakeTemps = vehicle.brakeTemp;
             const wheelKeys = ['fl', 'fr', 'rl', 'rr'];
-            
+
             wheelKeys.forEach((key, i) => {
                 const rotor = this.rotors.get(key);
                 if (rotor) {
                     // Use physics engine temperature as target
                     rotor.targetTemp = brakeTemps[i] || this.ambientTemp;
-                    
+
                     // Smooth towards target
                     const diff = rotor.targetTemp - rotor.temperature;
                     rotor.temperature += diff * Math.min(1, deltaTime * 2.0);
@@ -206,21 +217,33 @@ export class BrakeRotorGlow {
 
     updateRotorVisual(rotor, deltaTime) {
         const { glowMesh, glowMaterial, temperature, sparkEmitter } = rotor;
-        if (!glowMesh || !glowMaterial) return;
+        if (!glowMesh || !glowMaterial) {
+            return;
+        }
 
         // Calculate color and intensity from temperature using black-body radiation approximation
         const { color, intensity, opacity } = this.temperatureToColor(temperature);
-        
+
         // Smooth color transitions
         glowMaterial.color.lerp(color, Math.min(1, deltaTime * 10));
-        glowMaterial.opacity = THREE.MathUtils.lerp(glowMaterial.opacity, opacity, Math.min(1, deltaTime * 8));
+        glowMaterial.opacity = THREE.MathUtils.lerp(
+            glowMaterial.opacity,
+            opacity,
+            Math.min(1, deltaTime * 8)
+        );
 
         // Pulsing effect at high temps
         if (temperature > this.options.brightRedTemp) {
-            const pulseFreq = THREE.MathUtils.mapLinear(temperature, this.options.brightRedTemp, this.options.whiteTemp, 8, 25);
+            const pulseFreq = THREE.MathUtils.mapLinear(
+                temperature,
+                this.options.brightRedTemp,
+                this.options.whiteTemp,
+                8,
+                25
+            );
             const pulse = Math.sin(this.time * pulseFreq) * 0.1 + 1.0;
             glowMaterial.opacity *= pulse;
-            
+
             // Scale glow mesh slightly for breathing effect
             const scalePulse = 1.0 + (pulse - 1.0) * 0.5;
             glowMesh.scale.setScalar(scalePulse);
@@ -245,7 +268,7 @@ export class BrakeRotorGlow {
 
     temperatureToColor(temp) {
         const opts = this.options;
-        let color = new THREE.Color(0x000000);
+        const color = new THREE.Color(0x000000);
         let intensity = 0;
         let opacity = 0;
 
@@ -291,25 +314,40 @@ export class BrakeRotorGlow {
             opacity = 0.95;
         }
 
-        return { 
-            color, 
-            intensity: THREE.MathUtils.clamp(intensity, 0, 1), 
-            opacity: THREE.MathUtils.clamp(opacity, 0, opts.maxOpacity) 
+        return {
+            color,
+            intensity: THREE.MathUtils.clamp(intensity, 0, 1),
+            opacity: THREE.MathUtils.clamp(opacity, 0, opts.maxOpacity),
         };
     }
 
     updateSparks(sparkEmitter, rotor, deltaTime) {
-        const { geometry, positions, velocities, lifetimes, sizes, colors, maxSparks, activeCount } = sparkEmitter;
+        const {
+            geometry,
+            positions,
+            velocities,
+            lifetimes,
+            sizes,
+            colors,
+            maxSparks,
+            activeCount,
+        } = sparkEmitter;
         const temp = rotor.temperature;
         const isFront = rotor.isFront;
-        
+
         // Emission rate increases with temperature
-        const emissionRate = THREE.MathUtils.mapLinear(temp, this.options.yellowTemp, this.options.maxTemp, 5, 100);
+        const emissionRate = THREE.MathUtils.mapLinear(
+            temp,
+            this.options.yellowTemp,
+            this.options.maxTemp,
+            5,
+            100
+        );
         const spawnCount = Math.floor(emissionRate * deltaTime);
 
         for (let i = 0; i < spawnCount; i++) {
             const idx = (activeCount + i) % maxSparks;
-            
+
             // Spawn at rotor edge
             const angle = Math.random() * Math.PI * 2;
             const radius = this.options.rotorRadius * (0.8 + Math.random() * 0.2);
@@ -345,11 +383,14 @@ export class BrakeRotorGlow {
 
         // Update existing sparks
         for (let i = 0; i < sparkEmitter.activeCount; i++) {
-            if (lifetimes[i] < 0) continue;
-            
+            if (lifetimes[i] < 0) {
+                continue;
+            }
+
             lifetimes[i] += deltaTime;
-            
-            if (lifetimes[i] > 0.5) { // Max spark lifetime 0.5s
+
+            if (lifetimes[i] > 0.5) {
+                // Max spark lifetime 0.5s
                 lifetimes[i] = -1;
                 sizes[i] = 0;
                 continue;
@@ -362,7 +403,7 @@ export class BrakeRotorGlow {
 
             // Gravity
             velocities[i * 3 + 1] -= 9.81 * deltaTime * 0.5;
-            
+
             // Air drag
             velocities[i * 3] *= 0.98;
             velocities[i * 3 + 1] *= 0.98;
@@ -370,10 +411,10 @@ export class BrakeRotorGlow {
 
             // Fade out
             const lifeRatio = lifetimes[i] / 0.5;
-            sizes[i] *= (1 - lifeRatio * 0.5);
-            colors[i * 3] *= (1 - lifeRatio);
-            colors[i * 3 + 1] *= (1 - lifeRatio);
-            colors[i * 3 + 2] *= (1 - lifeRatio);
+            sizes[i] *= 1 - lifeRatio * 0.5;
+            colors[i * 3] *= 1 - lifeRatio;
+            colors[i * 3 + 1] *= 1 - lifeRatio;
+            colors[i * 3 + 2] *= 1 - lifeRatio;
         }
 
         // Update geometry attributes
@@ -389,8 +430,10 @@ export class BrakeRotorGlow {
         let stillActive = 0;
 
         for (let i = 0; i < activeCount; i++) {
-            if (lifetimes[i] < 0) continue;
-            
+            if (lifetimes[i] < 0) {
+                continue;
+            }
+
             lifetimes[i] += deltaTime;
             if (lifetimes[i] > 0.5) {
                 lifetimes[i] = -1;
@@ -399,12 +442,14 @@ export class BrakeRotorGlow {
             }
 
             const lifeRatio = lifetimes[i] / 0.5;
-            sizes[i] *= (1 - lifeRatio * 0.8);
-            colors[i * 3] *= (1 - lifeRatio * 0.8);
-            colors[i * 3 + 1] *= (1 - lifeRatio * 0.8);
-            colors[i * 3 + 2] *= (1 - lifeRatio * 0.8);
-            
-            if (sizes[i] > 0.001) stillActive++;
+            sizes[i] *= 1 - lifeRatio * 0.8;
+            colors[i * 3] *= 1 - lifeRatio * 0.8;
+            colors[i * 3 + 1] *= 1 - lifeRatio * 0.8;
+            colors[i * 3 + 2] *= 1 - lifeRatio * 0.8;
+
+            if (sizes[i] > 0.001) {
+                stillActive++;
+            }
         }
 
         sparkEmitter.activeCount = stillActive;
@@ -445,26 +490,35 @@ export class BrakeRotorGlow {
 // Factory function for easy integration
 export function createBrakeRotorGlowSystem(carMesh, options = {}) {
     const system = new BrakeRotorGlow(options);
-    
+
     // Find wheel meshes and their rotors
     const wheelNames = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
-    
+
     wheelNames.forEach((wheelName, i) => {
         const wheelMesh = carMesh.getObjectByName(wheelName);
         if (wheelMesh) {
             // Find rotor mesh (usually named 'rotor' or 'disc' inside wheel)
             let rotorMesh = null;
             wheelMesh.traverse(child => {
-                if (child.isMesh && (child.name.includes('rotor') || child.name.includes('disc') || child.name.includes('brake'))) {
+                if (
+                    child.isMesh &&
+                    (child.name.includes('rotor') ||
+                        child.name.includes('disc') ||
+                        child.name.includes('brake'))
+                ) {
                     rotorMesh = child;
                 }
             });
-            
+
             // If no specific rotor mesh, check for cylinder geometry
             if (!rotorMesh) {
                 wheelMesh.traverse(child => {
-                    if (child.isMesh && child.geometry && 
-                        (child.geometry.type === 'CylinderGeometry' || child.geometry.type === 'CircleGeometry')) {
+                    if (
+                        child.isMesh &&
+                        child.geometry &&
+                        (child.geometry.type === 'CylinderGeometry' ||
+                            child.geometry.type === 'CircleGeometry')
+                    ) {
                         rotorMesh = child;
                     }
                 });

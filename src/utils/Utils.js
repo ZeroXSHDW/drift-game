@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // Utility functions
 export class MathUtils {
     static lerp(a, b, t) {

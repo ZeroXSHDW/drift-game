@@ -38,7 +38,7 @@ export class UIManager {
         const update = () => {
             // Only update HUD elements when menu is visible to avoid
             // unnecessary DOM queries and RAF loops in background
-            if (this.ui.menuVisible) {
+            if (this.menuVisible) {
                 const weatherEl = document.getElementById('weather-value');
                 const careerEl = document.getElementById('career-value');
                 if (weatherEl && this.game.weather) {
@@ -92,7 +92,7 @@ export class UIManager {
         // Get tire data from TireModelV2 or legacy
         const tires = vehicle.wheels || {};
         const tireKeys = ['fl', 'fr', 'rl', 'rr'];
-        
+
         // Create/update telemetry elements
         this.ensureTelemetryElements();
 
@@ -103,14 +103,15 @@ export class UIManager {
                 // Temperature
                 const temp = wheel.temperature || 80;
                 this.setTelemetryClass(`tire-${key}-temp`, temp);
-                
+
                 // Wear
                 const wear = wheel.wear || 0;
                 const wearEl = document.getElementById(`tire-${key}-wear`);
                 if (wearEl) {
                     const wearPct = Math.round(wear * 100);
                     wearEl.textContent = wearPct + '%';
-                    wearEl.style.color = wearPct > 80 ? '#ff4444' : wearPct > 50 ? '#ffcc00' : '#44ff44';
+                    wearEl.style.color =
+                        wearPct > 80 ? '#ff4444' : wearPct > 50 ? '#ffcc00' : '#44ff44';
                 }
 
                 // Pressure
@@ -136,16 +137,23 @@ export class UIManager {
                 if (gripEl && wheel.gripMult !== undefined) {
                     const gripPct = Math.round(wheel.gripMult * 100);
                     gripEl.textContent = gripPct + '%';
-                    gripEl.style.color = gripPct > 90 ? '#44ff44' : gripPct > 70 ? '#ffcc00' : '#ff4444';
+                    gripEl.style.color =
+                        gripPct > 90 ? '#44ff44' : gripPct > 70 ? '#ffcc00' : '#ff4444';
                 }
 
                 // Damage indicators
                 const damageEl = document.getElementById(`tire-${key}-damage`);
                 if (damageEl) {
                     const damages = [];
-                    if (wheel.hasFlatSpot) damages.push('FLAT');
-                    if (wheel.grainingLevel > 0.3) damages.push('GRAIN');
-                    if (wheel.blisteringLevel > 0.3) damages.push('BLIST');
+                    if (wheel.hasFlatSpot) {
+                        damages.push('FLAT');
+                    }
+                    if (wheel.grainingLevel > 0.3) {
+                        damages.push('GRAIN');
+                    }
+                    if (wheel.blisteringLevel > 0.3) {
+                        damages.push('BLIST');
+                    }
                     damageEl.textContent = damages.join(', ') || 'OK';
                     damageEl.style.color = damages.length > 0 ? '#ff4444' : '#44ff44';
                 }
@@ -174,7 +182,7 @@ export class UIManager {
                     hydroEl.style.fontSize = isHydroplaning ? '11px' : '10px';
                 }
             });
-            
+
             // Water depth display
             const waterDepths = wetPhysics.getWaterDepthData?.(vehicle) || {};
             tireKeys.forEach(key => {
@@ -182,7 +190,8 @@ export class UIManager {
                 if (depthEl) {
                     const depthMm = (waterDepths[key] || 0) * 1000;
                     depthEl.textContent = depthMm.toFixed(1) + 'mm';
-                    depthEl.style.color = depthMm > 3 ? '#ff0044' : depthMm > 1 ? '#ffcc00' : '#44ff44';
+                    depthEl.style.color =
+                        depthMm > 3 ? '#ff0044' : depthMm > 1 ? '#ffcc00' : '#44ff44';
                 }
             });
         }

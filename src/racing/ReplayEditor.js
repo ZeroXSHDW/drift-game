@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // Replay Editor - Full replay editing, camera keyframing, slow-motion, video export
 // Features: Timeline scrubbing, camera paths, speed control, MP4/WebM export via MediaRecorder
 
@@ -16,15 +17,15 @@ export class ReplayEditor {
         this.duration = 0;
         this.isPlaying = false;
         this.playbackSpeed = 1.0;
-        
+
         // Camera keyframes
         this.cameraKeyframes = []; // { time, position, target, fov, roll, interpolation }
         this.selectedKeyframe = -1;
-        
+
         // Camera path (splined)
         this.cameraPath = null;
         this.pathResolution = 60; // points per second
-        
+
         // Export
         this.isExporting = false;
         this.exportProgress = 0;
@@ -32,12 +33,12 @@ export class ReplayEditor {
         this.recordedChunks = [];
         this.exportCanvas = null;
         this.exportContext = null;
-        
+
         // UI state
         this.scrubbing = false;
         this.loopMode = false;
         this.showPath = true;
-        
+
         // Callbacks
         this.onTimeChange = null;
         this.onKeyframeChange = null;
@@ -48,15 +49,15 @@ export class ReplayEditor {
     // Load replay data
     loadReplay(replayData) {
         this.replayData = replayData;
-        this.duration = replayData.duration || (replayData.frames?.length / 60) || 0;
+        this.duration = replayData.duration || replayData.frames?.length / 60 || 0;
         this.currentTime = 0;
         this.cameraKeyframes = [];
         this.cameraPath = null;
-        
+
         // Add default keyframes at start and end
         this.addCameraKeyframe(0, this.getDefaultCameraState());
         this.addCameraKeyframe(this.duration, this.getDefaultCameraState());
-        
+
         this.rebuildCameraPath();
     }
 
@@ -74,13 +75,13 @@ export class ReplayEditor {
         if (!this.cameraPath || this.cameraKeyframes.length < 2) {
             return this.getDefaultCameraState();
         }
-        
+
         const path = this.cameraPath;
         const t = Math.min(1, Math.max(0, time / this.duration));
         const index = t * (path.positions.length - 1);
         const i = Math.floor(index);
         const localT = index - i;
-        
+
         if (i >= path.positions.length - 1) {
             return {
                 position: path.positions[path.positions.length - 1].clone(),
@@ -89,9 +90,9 @@ export class ReplayEditor {
                 roll: path.rolls[path.rolls.length - 1],
             };
         }
-        
+
         const next = Math.min(i + 1, path.positions.length - 1);
-        
+
         // Use cubic interpolation for smooth camera motion
         const position = this.cubicInterpolate(
             path.positions[Math.max(0, i - 1)],
@@ -100,7 +101,7 @@ export class ReplayEditor {
             path.positions[Math.min(path.positions.length - 1, next + 1)],
             localT
         );
-        
+
         const target = this.cubicInterpolate(
             path.targets[Math.max(0, i - 1)],
             path.targets[i],
@@ -108,17 +109,17 @@ export class ReplayEditor {
             path.targets[Math.min(path.targets.length - 1, next + 1)],
             localT
         );
-        
+
         const fov = THREE.MathUtils.lerp(path.fovs[i], path.fovs[next], this.smoothstep(localT));
         const roll = THREE.MathUtils.lerp(path.rolls[i], path.rolls[next], this.smoothstep(localT));
-        
+
         return { position, target, fov, roll };
     }
 
     cubicInterpolate(p0, p1, p2, p3, t) {
         const t2 = t * t;
         const t3 = t2 * t;
-        
+
         return new THREE.Vector3(
             this.catmullRom(p0.x, p1.x, p2.x, p3.x, t),
             this.catmullRom(p0.y, p1.y, p2.y, p3.y, t),
@@ -129,12 +130,13 @@ export class ReplayEditor {
     catmullRom(p0, p1, p2, p3, t) {
         const t2 = t * t;
         const t3 = t2 * t;
-        
-        return 0.5 * (
-            (2 * p1) +
-            (-p0 + p2) * t +
-            (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
-            (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+
+        return (
+            0.5 *
+            (2 * p1 +
+                (-p0 + p2) * t +
+                (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+                (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
         );
     }
 
@@ -152,7 +154,7 @@ export class ReplayEditor {
             roll: state.roll,
             interpolation: 'catmull-rom',
         };
-        
+
         // Insert in sorted order
         const index = this.cameraKeyframes.findIndex(k => k.time > keyframe.time);
         if (index === -1) {
@@ -160,51 +162,67 @@ export class ReplayEditor {
         } else {
             this.cameraKeyframes.splice(index, 0, keyframe);
         }
-        
+
         this.rebuildCameraPath();
         this.selectedKeyframe = this.cameraKeyframes.indexOf(keyframe);
-        
-        if (this.onKeyframeChange) this.onKeyframeChange(this.cameraKeyframes);
-        
+
+        if (this.onKeyframeChange) {
+            this.onKeyframeChange(this.cameraKeyframes);
+        }
+
         return keyframe;
     }
 
     removeCameraKeyframe(index) {
-        if (this.cameraKeyframes.length <= 2) return false; // Keep at least start/end
-        if (index < 0 || index >= this.cameraKeyframes.length) return false;
-        if (index === 0 || index === this.cameraKeyframes.length - 1) return false; // Don't remove start/end
-        
+        if (this.cameraKeyframes.length <= 2) {
+            return false;
+        } // Keep at least start/end
+        if (index < 0 || index >= this.cameraKeyframes.length) {
+            return false;
+        }
+        if (index === 0 || index === this.cameraKeyframes.length - 1) {
+            return false;
+        } // Don't remove start/end
+
         this.cameraKeyframes.splice(index, 1);
         this.rebuildCameraPath();
         this.selectedKeyframe = Math.min(this.selectedKeyframe, this.cameraKeyframes.length - 1);
-        
-        if (this.onKeyframeChange) this.onKeyframeChange(this.cameraKeyframes);
+
+        if (this.onKeyframeChange) {
+            this.onKeyframeChange(this.cameraKeyframes);
+        }
         return true;
     }
 
     updateCameraKeyframe(index, state) {
-        if (index < 0 || index >= this.cameraKeyframes.length) return;
-        
+        if (index < 0 || index >= this.cameraKeyframes.length) {
+            return;
+        }
+
         const kf = this.cameraKeyframes[index];
         kf.position = state.position.clone();
         kf.target = state.target.clone();
         kf.fov = state.fov;
         kf.roll = state.roll;
-        
+
         this.rebuildCameraPath();
-        if (this.onKeyframeChange) this.onKeyframeChange(this.cameraKeyframes);
+        if (this.onKeyframeChange) {
+            this.onKeyframeChange(this.cameraKeyframes);
+        }
     }
 
     rebuildCameraPath() {
-        if (this.cameraKeyframes.length < 2) return;
-        
+        if (this.cameraKeyframes.length < 2) {
+            return;
+        }
+
         const positions = [];
         const targets = [];
         const fovs = [];
         const rolls = [];
-        
+
         const numPoints = Math.ceil(this.duration * this.pathResolution);
-        
+
         for (let i = 0; i <= numPoints; i++) {
             const time = (i / numPoints) * this.duration;
             const state = this.getCameraStateAtTimeRaw(time);
@@ -213,28 +231,38 @@ export class ReplayEditor {
             fovs.push(state.fov);
             rolls.push(state.roll);
         }
-        
+
         this.cameraPath = { positions, targets, fovs, rolls };
     }
 
     getCameraStateAtTimeRaw(time) {
         // Find surrounding keyframes
         const keyframes = this.cameraKeyframes;
-        if (keyframes.length === 0) return this.getDefaultCameraState();
-        if (keyframes.length === 1) return { ...keyframes[0] };
-        
-        if (time <= keyframes[0].time) return { ...keyframes[0] };
-        if (time >= keyframes[keyframes.length - 1].time) return { ...keyframes[keyframes.length - 1] };
-        
+        if (keyframes.length === 0) {
+            return this.getDefaultCameraState();
+        }
+        if (keyframes.length === 1) {
+            return { ...keyframes[0] };
+        }
+
+        if (time <= keyframes[0].time) {
+            return { ...keyframes[0] };
+        }
+        if (time >= keyframes[keyframes.length - 1].time) {
+            return { ...keyframes[keyframes.length - 1] };
+        }
+
         let i = 0;
-        while (i < keyframes.length - 1 && keyframes[i + 1].time < time) i++;
-        
+        while (i < keyframes.length - 1 && keyframes[i + 1].time < time) {
+            i++;
+        }
+
         const kf0 = keyframes[i];
         const kf1 = keyframes[i + 1];
-        
+
         const localT = (time - kf0.time) / (kf1.time - kf0.time);
         const smoothT = this.smoothstep(localT);
-        
+
         return {
             position: new THREE.Vector3().lerpVectors(kf0.position, kf1.position, smoothT),
             target: new THREE.Vector3().lerpVectors(kf0.target, kf1.target, smoothT),
@@ -244,18 +272,36 @@ export class ReplayEditor {
     }
 
     // Playback controls
-    play() { this.isPlaying = true; }
-    pause() { this.isPlaying = false; }
-    stop() { this.isPlaying = false; this.currentTime = 0; }
-    setTime(time) { this.currentTime = THREE.MathUtils.clamp(time, 0, this.duration); if (this.onTimeChange) this.onTimeChange(this.currentTime); }
-    setSpeed(speed) { this.playbackSpeed = THREE.MathUtils.clamp(speed, 0.01, 8.0); }
-    toggleLoop() { this.loopMode = !this.loopMode; }
+    play() {
+        this.isPlaying = true;
+    }
+    pause() {
+        this.isPlaying = false;
+    }
+    stop() {
+        this.isPlaying = false;
+        this.currentTime = 0;
+    }
+    setTime(time) {
+        this.currentTime = THREE.MathUtils.clamp(time, 0, this.duration);
+        if (this.onTimeChange) {
+            this.onTimeChange(this.currentTime);
+        }
+    }
+    setSpeed(speed) {
+        this.playbackSpeed = THREE.MathUtils.clamp(speed, 0.01, 8.0);
+    }
+    toggleLoop() {
+        this.loopMode = !this.loopMode;
+    }
 
     update(deltaTime) {
-        if (!this.isPlaying) return;
-        
+        if (!this.isPlaying) {
+            return;
+        }
+
         this.currentTime += deltaTime * this.playbackSpeed;
-        
+
         if (this.currentTime >= this.duration) {
             if (this.loopMode) {
                 this.currentTime = 0;
@@ -264,73 +310,83 @@ export class ReplayEditor {
                 this.pause();
             }
         }
-        
-        if (this.onTimeChange) this.onTimeChange(this.currentTime);
+
+        if (this.onTimeChange) {
+            this.onTimeChange(this.currentTime);
+        }
     }
 
     // Export to video
     async exportVideo(game, options = {}) {
-        if (this.isExporting) return { success: false, error: 'Already exporting' };
-        
+        if (this.isExporting) {
+            return { success: false, error: 'Already exporting' };
+        }
+
         const opts = {
             duration: this.duration,
             quality: this.options.exportQuality,
             format: this.options.exportFormat,
             ...options,
         };
-        
+
         this.isExporting = true;
         this.exportProgress = 0;
-        
+
         try {
             // Create offscreen canvas for recording
             const canvas = game.renderer.domElement;
             const stream = canvas.captureStream(60);
-            
+
             const mimeType = opts.format === 'mp4' ? 'video/mp4' : 'video/webm;codecs=vp9';
             const bitsPerSecond = this.getBitrate(opts.quality);
-            
+
             this.mediaRecorder = new MediaRecorder(stream, { mimeType, bitsPerSecond });
             this.recordedChunks = [];
-            
-            this.mediaRecorder.ondataavailable = (e) => {
-                if (e.data.size > 0) this.recordedChunks.push(e.data);
+
+            this.mediaRecorder.ondataavailable = e => {
+                if (e.data.size > 0) {
+                    this.recordedChunks.push(e.data);
+                }
             };
-            
+
             return new Promise((resolve, reject) => {
                 this.mediaRecorder.onstop = async () => {
                     const blob = new Blob(this.recordedChunks, { type: mimeType });
                     const url = URL.createObjectURL(blob);
-                    
+
                     this.isExporting = false;
                     this.exportProgress = 100;
-                    
-                    if (this.onExportComplete) this.onExportComplete({ url, blob, duration: this.duration });
-                    
+
+                    if (this.onExportComplete) {
+                        this.onExportComplete({ url, blob, duration: this.duration });
+                    }
+
                     resolve({ success: true, url, blob, duration: this.duration });
                 };
-                
-                this.mediaRecorder.onerror = (e) => {
+
+                this.mediaRecorder.onerror = e => {
                     this.isExporting = false;
                     reject({ success: false, error: e.error });
                 };
-                
+
                 this.mediaRecorder.start(100); // Collect data every 100ms
-                
+
                 // Play through replay at high speed for recording
                 const originalSpeed = this.playbackSpeed;
                 this.playbackSpeed = opts.recordingSpeed || 1.0;
                 this.setTime(0);
                 this.play();
-                
+
                 // Stop after duration
-                setTimeout(() => {
-                    this.pause();
-                    this.playbackSpeed = originalSpeed;
-                    this.mediaRecorder.stop();
-                }, (this.duration / (opts.recordingSpeed || 1.0)) * 1000 + 1000);
+                setTimeout(
+                    () => {
+                        this.pause();
+                        this.playbackSpeed = originalSpeed;
+                        this.mediaRecorder.stop();
+                    },
+                    (this.duration / (opts.recordingSpeed || 1.0)) * 1000 + 1000
+                );
             });
-            
         } catch (e) {
             this.isExporting = false;
             return { success: false, error: e.message };
@@ -360,10 +416,12 @@ export class ReplayEditor {
                 roll: kf.roll,
             })),
             loopMode: this.loopMode,
-            replayData: this.replayData ? {
-                frames: this.replayData.frames,
-                sessionData: this.replayData.sessionData,
-            } : null,
+            replayData: this.replayData
+                ? {
+                      frames: this.replayData.frames,
+                      sessionData: this.replayData.sessionData,
+                  }
+                : null,
         };
     }
 
@@ -381,7 +439,9 @@ export class ReplayEditor {
         this.loopMode = project.loopMode || false;
         this.duration = project.duration || 0;
         this.rebuildCameraPath();
-        if (this.onKeyframeChange) this.onKeyframeChange(this.cameraKeyframes);
+        if (this.onKeyframeChange) {
+            this.onKeyframeChange(this.cameraKeyframes);
+        }
     }
 
     // Get data for UI
@@ -411,6 +471,8 @@ export class ReplayEditor {
     }
 
     destroy() {
-        if (this.mediaRecorder) this.mediaRecorder.stop();
+        if (this.mediaRecorder) {
+            this.mediaRecorder.stop();
+        }
     }
 }

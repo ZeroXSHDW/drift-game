@@ -45,7 +45,9 @@ export class ReplaySystem {
             this.sessionData.duration = this.frames.length / 60; // Approximate seconds
             // Auto-save as best replay if this is a time trial or drift session with good score
             if (this.sessionData.trackId && this.sessionData.carId) {
-                const saved = localStorage.getItem(`driftGame_replay_${this.sessionData.trackId}_${this.sessionData.carId}`);
+                const saved = localStorage.getItem(
+                    `driftGame_replay_${this.sessionData.trackId}_${this.sessionData.carId}`
+                );
                 let isBest = true;
                 if (saved) {
                     try {
@@ -63,6 +65,28 @@ export class ReplaySystem {
             }
         }
         return this.getReplayData();
+    }
+
+    // Persist the most recent session data to localStorage.
+    // 'last' -> most recent recorded session; 'best' -> best replay for the session's track/car
+    saveToLocalStorage(name = 'last') {
+        try {
+            if (name === 'last') {
+                if (this.sessionData) {
+                    const payload = { ...this.sessionData, frameCount: this.frames.length };
+                    localStorage.setItem('driftGame_replay_last', JSON.stringify(payload));
+                }
+                return this.sessionData;
+            }
+            if (name === 'best' && this.sessionData?.trackId && this.sessionData?.carId) {
+                this.saveAsBestReplay(this.sessionData.trackId, this.sessionData.carId);
+                return this.sessionData;
+            }
+            return null;
+        } catch (e) {
+            console.warn('[ReplaySystem] saveToLocalStorage failed:', e);
+            return null;
+        }
     }
 
     recordFrame(vehicle, input, delta, gameState = {}) {
@@ -101,18 +125,22 @@ export class ReplaySystem {
             handbrake: vehicle.handbrake,
             steering: vehicle.steeringAngle,
             boostPressure: vehicle.boostPressure,
-            tireTemps: vehicle.wheels ? {
-                fl: vehicle.wheels.fl?.temperature,
-                fr: vehicle.wheels.fr?.temperature,
-                rl: vehicle.wheels.rl?.temperature,
-                rr: vehicle.wheels.rr?.temperature,
-            } : {},
-            tireWear: vehicle.wheels ? {
-                fl: vehicle.wheels.fl?.wear,
-                fr: vehicle.wheels.fr?.wear,
-                rl: vehicle.wheels.rl?.wear,
-                rr: vehicle.wheels.rr?.wear,
-            } : {},
+            tireTemps: vehicle.wheels
+                ? {
+                      fl: vehicle.wheels.fl?.temperature,
+                      fr: vehicle.wheels.fr?.temperature,
+                      rl: vehicle.wheels.rl?.temperature,
+                      rr: vehicle.wheels.rr?.temperature,
+                  }
+                : {},
+            tireWear: vehicle.wheels
+                ? {
+                      fl: vehicle.wheels.fl?.wear,
+                      fr: vehicle.wheels.fr?.wear,
+                      rl: vehicle.wheels.rl?.wear,
+                      rr: vehicle.wheels.rr?.wear,
+                  }
+                : {},
             tireCompound: vehicle.currentTireCompound,
             score: gameState.score,
             driftScore: gameState.driftScore,
@@ -142,7 +170,7 @@ export class ReplaySystem {
         // Create ghost meshes with enhanced visuals
         this.ghostMeshes = carMeshes.map(mesh => {
             const ghost = mesh.clone(true);
-            
+
             // Enhance ghost materials with drift-specific visuals
             ghost.traverse(child => {
                 if (child.isMesh) {
@@ -150,7 +178,7 @@ export class ReplaySystem {
                     child.material.transparent = true;
                     child.material.opacity = options.opacity || 0.35;
                     child.material.depthWrite = false;
-                    
+
                     // Color based on ghost type
                     if (options.type === 'player') {
                         child.material.color.setHex(0x00ccff);
@@ -165,24 +193,24 @@ export class ReplaySystem {
                         child.material.emissive = new THREE.Color(0x004400);
                         child.material.emissiveIntensity = 0.3;
                     }
-                    
+
                     // Add subtle glow effect
                     child.material.emissiveMap = child.material.map;
-                    
+
                     // Disable shadows for ghost
                     child.castShadow = false;
                     child.receiveShadow = false;
                 }
             });
-            
+
             ghost.visible = true;
             ghost.name = `replay_ghost_${options.type || 'player'}`;
-            
+
             // Add drift visualization components
             ghost.driftTrail = [];
             ghost.maxTrailLength = 20;
             ghost.smokeParticles = [];
-            
+
             return ghost;
         });
 
@@ -198,8 +226,10 @@ export class ReplaySystem {
     }
 
     createGhostHUD() {
-        if (document.getElementById('ghost-hud')) return;
-        
+        if (document.getElementById('ghost-hud')) {
+            return;
+        }
+
         const hud = document.createElement('div');
         hud.id = 'ghost-hud';
         hud.style.cssText = `
@@ -212,7 +242,7 @@ export class ReplaySystem {
             z-index: 1000;
             font-family: 'JetBrains Mono', monospace;
         `;
-        
+
         hud.innerHTML = `
             <div style="
                 background: rgba(10, 15, 25, 0.95);
@@ -261,7 +291,7 @@ export class ReplaySystem {
                 </div>
             </div>
         `;
-        
+
         document.body.appendChild(hud);
     }
 
@@ -299,7 +329,7 @@ export class ReplaySystem {
 
             ghost.position.copy(pos);
             ghost.quaternion.copy(rot);
-            
+
             // Update ghost visual effects
             this.updateGhostVisuals(ghost, frame, nextFrame, t, delta);
         });
@@ -312,15 +342,19 @@ export class ReplaySystem {
 
     updateGhostVisuals(ghost, frame, nextFrame, t, delta) {
         // Extract frame data
-        const driftAngle = THREE.MathUtils.lerp(frame.driftAngle || 0, nextFrame.driftAngle || 0, t);
+        const driftAngle = THREE.MathUtils.lerp(
+            frame.driftAngle || 0,
+            nextFrame.driftAngle || 0,
+            t
+        );
         const speedKmh = THREE.MathUtils.lerp(frame.speed || 0, nextFrame.speed || 0, t);
         const throttle = THREE.MathUtils.lerp(frame.throttle || 0, nextFrame.throttle || 0, t);
         const handbrake = THREE.MathUtils.lerp(frame.handbrake || 0, nextFrame.handbrake || 0, t);
-        
+
         const isDrifting = Math.abs(driftAngle) > 0.2 && speedKmh > 20;
         const driftAngleDeg = Math.abs(driftAngle) * (180 / Math.PI);
         const driftIntensity = THREE.MathUtils.clamp(driftAngleDeg / 60, 0, 1);
-        
+
         // Update ghost material with enhanced visual effects
         ghost.traverse(child => {
             if (child.isMesh && child.material) {
@@ -329,18 +363,22 @@ export class ReplaySystem {
                     child.material.transparent = true;
                     child.material.depthWrite = false;
                 }
-                
+
                 if (isDrifting) {
                     // Pulse opacity during drift - more intense for higher angles
                     const pulseSpeed = 0.01 + driftIntensity * 0.02;
-                    const pulse = 0.35 + Math.sin(performance.now() * pulseSpeed) * 0.1 * driftIntensity;
+                    const pulse =
+                        0.35 + Math.sin(performance.now() * pulseSpeed) * 0.1 * driftIntensity;
                     child.material.opacity = THREE.MathUtils.clamp(pulse, 0.2, 0.5);
-                    
+
                     // Emissive pulse - color based on drift phase
                     const hue = driftAngleDeg > 50 ? 0.02 : driftAngleDeg > 35 ? 0.1 : 0.55; // Red/Orange/Blue
-                    if (!child.material.emissive) child.material.emissive = new THREE.Color();
+                    if (!child.material.emissive) {
+                        child.material.emissive = new THREE.Color();
+                    }
                     child.material.emissive.setHSL(hue, 1.0, 0.3 + driftIntensity * 0.3);
-                    child.material.emissiveIntensity = 0.4 + Math.sin(performance.now() * 0.015) * 0.2 * driftIntensity;
+                    child.material.emissiveIntensity =
+                        0.4 + Math.sin(performance.now() * 0.015) * 0.2 * driftIntensity;
                 } else {
                     child.material.opacity = 0.35;
                     if (child.material.emissive) {
@@ -348,14 +386,14 @@ export class ReplaySystem {
                         child.material.emissiveIntensity = 0.3;
                     }
                 }
-                
+
                 // Add subtle glow to edges
                 if (child.material.edgeGlow === undefined) {
                     child.material.edgeGlow = true;
                 }
             }
         });
-        
+
         // Add drift trail with enhanced data
         if (isDrifting && speedKmh > 30) {
             ghost.driftTrail.push({
@@ -366,57 +404,65 @@ export class ReplaySystem {
                 speedKmh: speedKmh,
                 time: performance.now(),
             });
-            
+
             // Limit trail length based on drift intensity
             ghost.maxTrailLength = 30 + Math.round(driftIntensity * 20);
             if (ghost.driftTrail.length > ghost.maxTrailLength) {
                 ghost.driftTrail.shift();
             }
         }
-        
+
         // Spawn ghost tire smoke (delegated to smoke system if available)
         if (isDrifting && speedKmh > 35 && ghostManager && ghostManager.scene) {
             this.spawnGhostSmoke(ghost, frame, nextFrame, t, ghostManager.scene);
         }
-        
+
         // Update ghost smoke particles
         this.updateGhostSmokeParticles(ghost, delta);
-        
+
         // Clean up old trail points
         const now = performance.now();
         ghost.driftTrail = ghost.driftTrail.filter(p => now - p.time < 3000);
     }
 
     spawnGhostSmoke(ghost, frame, nextFrame, t, scene) {
-        if (!scene || Math.random() > 0.4) return; // Rate limit
-        
+        if (!scene || Math.random() > 0.4) {
+            return;
+        } // Rate limit
+
         // Get rear wheel positions
         const back = new THREE.Vector3(0, 0, -1).applyQuaternion(ghost.quaternion);
         const left = new THREE.Vector3(-1, 0, 0).applyQuaternion(ghost.quaternion);
         const right = left.clone().negate();
         const up = new THREE.Vector3(0, 1, 0);
-        
+
         // Spawn from both rear tires for more volume
         const tirePositions = [
-            ghost.position.clone()
+            ghost.position
+                .clone()
                 .addScaledVector(back, 1.3)
                 .addScaledVector(left, 0.9)
                 .addScaledVector(up, 0.15),
-            ghost.position.clone()
+            ghost.position
+                .clone()
                 .addScaledVector(back, 1.3)
                 .addScaledVector(right, 0.9)
                 .addScaledVector(up, 0.15),
         ];
-        
+
         // Drift angle affects smoke color
-        const driftAngle = THREE.MathUtils.lerp(frame.driftAngle || 0, nextFrame.driftAngle || 0, t);
+        const driftAngle = THREE.MathUtils.lerp(
+            frame.driftAngle || 0,
+            nextFrame.driftAngle || 0,
+            t
+        );
         const driftAngleDeg = Math.abs(driftAngle) * (180 / Math.PI);
         const driftIntensity = THREE.MathUtils.clamp(driftAngleDeg / 60, 0, 1);
-        
+
         // Color shifts from blue (cold) to white/blue-white (hot drift)
         const hue = 0.55 + driftIntensity * 0.05; // Blue to slightly cyan
         const smokeColor = new THREE.Color().setHSL(hue, 1.0, 0.8);
-        
+
         tirePositions.forEach((tirePos, tireIndex) => {
             const smokeGeo = new THREE.PlaneGeometry(1, 1);
             const smokeMat = new THREE.MeshBasicMaterial({
@@ -426,27 +472,29 @@ export class ReplaySystem {
                 depthWrite: false,
                 blending: THREE.AdditiveBlending,
             });
-            
+
             const smoke = new THREE.Mesh(smokeGeo, smokeMat);
             smoke.position.copy(tirePos);
-            
+
             // Add slight random offset
-            smoke.position.add(new THREE.Vector3(
-                (Math.random() - 0.5) * 0.3,
-                Math.random() * 0.2,
-                (Math.random() - 0.5) * 0.3
-            ));
-            
+            smoke.position.add(
+                new THREE.Vector3(
+                    (Math.random() - 0.5) * 0.3,
+                    Math.random() * 0.2,
+                    (Math.random() - 0.5) * 0.3
+                )
+            );
+
             smoke.lookAt(scene.camera?.position || new THREE.Vector3());
             const startScale = 0.4 + Math.random() * 0.4 + driftIntensity * 0.3;
             smoke.scale.setScalar(startScale);
-            
+
             // Add velocity for animation
             const velocity = ghost.velocity?.clone() || new THREE.Vector3();
             // Add lateral slip velocity
             const slipDir = driftAngle > 0 ? left : right;
             velocity.addScaledVector(slipDir, Math.abs(driftAngle) * 5);
-            
+
             smoke.userData = {
                 velocity: velocity,
                 lifetime: 0,
@@ -454,22 +502,24 @@ export class ReplaySystem {
                 startSize: startScale,
                 startOpacity: 0.5,
             };
-            
+
             // Store camera reference for billboarding
             if (scene.camera) {
                 smoke.userData.camera = scene.camera;
             }
-            
+
             scene.add(smoke);
             ghost.smokeParticles.push(smoke);
         });
-        
+
         // Limit particles
         if (ghost.smokeParticles.length > 80) {
             const toRemove = ghost.smokeParticles.length - 80;
             for (let i = 0; i < toRemove; i++) {
                 const old = ghost.smokeParticles.shift();
-                if (old.parent) old.parent.remove(old);
+                if (old.parent) {
+                    old.parent.remove(old);
+                }
                 old.geometry?.dispose();
                 old.material?.dispose();
             }
@@ -478,41 +528,51 @@ export class ReplaySystem {
 
     // Update ghost smoke particle animation
     updateGhostSmokeParticles(ghost, delta) {
-        if (!ghost.smokeParticles || ghost.smokeParticles.length === 0) return;
-        
+        if (!ghost.smokeParticles || ghost.smokeParticles.length === 0) {
+            return;
+        }
+
         const now = performance.now();
-        
+
         for (let i = ghost.smokeParticles.length - 1; i >= 0; i--) {
             const smoke = ghost.smokeParticles[i];
             const data = smoke.userData;
-            
-            if (!data) continue;
-            
+
+            if (!data) {
+                continue;
+            }
+
             data.lifetime += delta;
-            
+
             if (data.lifetime >= data.maxLife) {
                 // Remove expired particle
-                if (smoke.parent) smoke.parent.remove(smoke);
+                if (smoke.parent) {
+                    smoke.parent.remove(smoke);
+                }
                 smoke.geometry?.dispose();
                 smoke.material?.dispose();
                 ghost.smokeParticles.splice(i, 1);
                 continue;
             }
-            
+
             const lifeRatio = data.lifetime / data.maxLife;
-            
+
             // Expand and rise
             smoke.scale.setScalar(data.startSize * (1 + lifeRatio * 3));
-            
+
             // Move with wind + velocity
             smoke.position.addScaledVector(data.velocity, delta * 0.3);
             smoke.position.y += delta * 0.5 * (1 + lifeRatio); // Rising
-            
+
             // Fade out
             if (smoke.material) {
-                smoke.material.opacity = THREE.MathUtils.clamp(data.startOpacity * (1 - lifeRatio * 1.2), 0, data.startOpacity);
+                smoke.material.opacity = THREE.MathUtils.clamp(
+                    data.startOpacity * (1 - lifeRatio * 1.2),
+                    0,
+                    data.startOpacity
+                );
             }
-            
+
             // Rotate to face camera
             if (smoke.parent && smoke.parent.userData && smoke.parent.userData.camera) {
                 smoke.lookAt(smoke.parent.userData.camera.position);
@@ -522,41 +582,62 @@ export class ReplaySystem {
 
     updateGhostHUD(frame, nextFrame, t, playerVehicle) {
         const hud = document.getElementById('ghost-hud');
-        if (!hud) return;
-        
+        if (!hud) {
+            return;
+        }
+
         const speedKmh = THREE.MathUtils.lerp(frame.speed || 0, nextFrame.speed || 0, t);
-        const driftAngle = THREE.MathUtils.lerp(frame.driftAngle || 0, nextFrame.driftAngle || 0, t);
+        const driftAngle = THREE.MathUtils.lerp(
+            frame.driftAngle || 0,
+            nextFrame.driftAngle || 0,
+            t
+        );
         const driftAngleDeg = Math.abs(driftAngle) * (180 / Math.PI);
-        const score = Math.round(THREE.MathUtils.lerp(frame.driftScore || 0, nextFrame.driftScore || 0, t));
-        const combo = THREE.MathUtils.lerp(frame.comboMultiplier || 1, nextFrame.comboMultiplier || 1, t);
-        
+        const score = Math.round(
+            THREE.MathUtils.lerp(frame.driftScore || 0, nextFrame.driftScore || 0, t)
+        );
+        const combo = THREE.MathUtils.lerp(
+            frame.comboMultiplier || 1,
+            nextFrame.comboMultiplier || 1,
+            t
+        );
+
         // Update HUD elements
         const speedEl = document.getElementById('ghost-speed');
         const angleEl = document.getElementById('ghost-angle');
         const scoreEl = document.getElementById('ghost-score-value');
         const gapEl = document.getElementById('ghost-gap-value');
-        
-        if (speedEl) speedEl.textContent = Math.round(speedKmh);
+
+        if (speedEl) {
+            speedEl.textContent = Math.round(speedKmh);
+        }
         if (angleEl) {
             angleEl.textContent = Math.round(driftAngleDeg);
-            angleEl.style.color = driftAngleDeg > 50 ? '#ff4400' : 
-                                  driftAngleDeg > 35 ? '#ffaa00' : 
-                                  driftAngleDeg > 20 ? '#44ff44' : '#00ccff';
+            angleEl.style.color =
+                driftAngleDeg > 50
+                    ? '#ff4400'
+                    : driftAngleDeg > 35
+                      ? '#ffaa00'
+                      : driftAngleDeg > 20
+                        ? '#44ff44'
+                        : '#00ccff';
         }
-        if (scoreEl) scoreEl.textContent = score.toLocaleString();
-        
+        if (scoreEl) {
+            scoreEl.textContent = score.toLocaleString();
+        }
+
         // Calculate gap to player vehicle
         if (playerVehicle && playerVehicle.position) {
-            const ghostPos = new THREE.Vector3().fromArray(frame.pos).lerp(
-                new THREE.Vector3().fromArray(nextFrame.pos), t
-            );
+            const ghostPos = new THREE.Vector3()
+                .fromArray(frame.pos)
+                .lerp(new THREE.Vector3().fromArray(nextFrame.pos), t);
             const gap = ghostPos.distanceTo(playerVehicle.position);
             if (gapEl) {
                 gapEl.textContent = gap.toFixed(1) + 'm';
                 gapEl.style.color = gap < 3 ? '#ff4400' : gap < 6 ? '#ffaa00' : '#44ff44';
             }
         }
-        
+
         // Update combo display
         const comboEl = document.getElementById('ghost-combo');
         if (!comboEl) {
@@ -565,7 +646,8 @@ export class ReplaySystem {
             if (gapDiv) {
                 const comboDiv = document.createElement('div');
                 comboDiv.id = 'ghost-combo';
-                comboDiv.style.cssText = 'text-align: center; margin-top: 8px; padding: 8px; background: rgba(0,0,0,0.3); border-radius: 4px;';
+                comboDiv.style.cssText =
+                    'text-align: center; margin-top: 8px; padding: 8px; background: rgba(0,0,0,0.3); border-radius: 4px;';
                 comboDiv.innerHTML = `
                     <div style="font-size: 0.6rem; color: #888; text-transform: uppercase; margin-bottom: 4px;">COMBO</div>
                     <div id="ghost-combo-value" style="font-size: 1.2rem; font-weight: 700; color: #ffaa00;">x1.0</div>
@@ -587,11 +669,11 @@ export class ReplaySystem {
             this.cinematicCamera.enabled = false;
         }
     }
-    
+
     // ==========================================
     // CINEMATIC REPLAY CAMERA SYSTEM
     // ==========================================
-    
+
     enableCinematicCamera(scene, camera) {
         this.cinematicCamera = {
             enabled: true,
@@ -609,7 +691,7 @@ export class ReplaySystem {
             lastDriftAngle: 0,
             modeHistory: [],
         };
-        
+
         // Cinematic camera modes
         this.cinematicCamera.modes = [
             { name: 'drift_chase', weight: 40, minDuration: 3, maxDuration: 8 },
@@ -619,32 +701,37 @@ export class ReplaySystem {
             { name: 'helicopter', weight: 5, minDuration: 3, maxDuration: 6 },
             { name: 'drift_inside', weight: 5, minDuration: 2, maxDuration: 4 },
         ];
-        
+
         this._selectNextCinematicMode();
         return this.cinematicCamera;
     }
-    
+
     _selectNextCinematicMode() {
-        if (!this.cinematicCamera) return;
-        
+        if (!this.cinematicCamera) {
+            return;
+        }
+
         // Weighted random selection, avoiding recent modes
-        const modes = this.cinematicCamera.modes.filter(m => 
-            this.cinematicCamera.modeHistory.slice(-3).indexOf(m.name) === -1
+        const modes = this.cinematicCamera.modes.filter(
+            m => this.cinematicCamera.modeHistory.slice(-3).indexOf(m.name) === -1
         );
-        
+
         if (modes.length === 0) {
             this.cinematicCamera.modeHistory = [];
             return this._selectNextCinematicMode();
         }
-        
+
         const totalWeight = modes.reduce((sum, m) => sum + m.weight, 0);
         let random = Math.random() * totalWeight;
-        
+
         for (const mode of modes) {
             random -= mode.weight;
             if (random <= 0) {
                 this.cinematicCamera.currentMode = mode.name;
-                this.cinematicCamera.modeDuration = THREE.MathUtils.randFloat(mode.minDuration, mode.maxDuration);
+                this.cinematicCamera.modeDuration = THREE.MathUtils.randFloat(
+                    mode.minDuration,
+                    mode.maxDuration
+                );
                 this.cinematicCamera.modeTimer = 0;
                 this.cinematicCamera.modeHistory.push(mode.name);
                 if (this.cinematicCamera.modeHistory.length > 5) {
@@ -654,59 +741,63 @@ export class ReplaySystem {
             }
         }
     }
-    
+
     updateCinematicCamera(delta, vehicle, ghostVehicle = null) {
-        if (!this.cinematicCamera || !this.cinematicCamera.enabled) return;
-        
+        if (!this.cinematicCamera || !this.cinematicCamera.enabled) {
+            return;
+        }
+
         const cc = this.cinematicCamera;
         const targetVehicle = ghostVehicle || vehicle;
-        if (!targetVehicle || !targetVehicle.position) return;
-        
+        if (!targetVehicle || !targetVehicle.position) {
+            return;
+        }
+
         cc.modeTimer += delta;
-        
+
         // Switch modes periodically
         if (cc.modeTimer >= cc.modeDuration) {
             this._selectNextCinematicMode();
         }
-        
+
         const driftAngle = Math.abs(targetVehicle.getDriftAngle?.() || 0);
         const speedKmh = targetVehicle.getSpeedKmh?.() || 0;
         const isDrifting = driftAngle > 0.2 && speedKmh > 20;
-        
+
         // Add shake for dramatic moments
         if (isDrifting && Math.abs(driftAngle - cc.lastDriftAngle) > 0.3) {
             cc.shakeIntensity = Math.min(1.0, cc.shakeIntensity + 0.3);
             cc.shakeTimer = 0.3;
         }
         cc.lastDriftAngle = driftAngle;
-        
+
         if (cc.shakeTimer > 0) {
             cc.shakeTimer -= delta;
             cc.shakeIntensity *= 0.9;
         }
-        
+
         // Calculate target position based on mode
         this._updateCinematicMode(delta, targetVehicle, isDrifting, driftAngle, speedKmh);
-        
+
         // Apply shake
         const shakeOffset = new THREE.Vector3(
             (Math.random() - 0.5) * cc.shakeIntensity * 0.15,
             (Math.random() - 0.5) * cc.shakeIntensity * 0.1,
             (Math.random() - 0.5) * cc.shakeIntensity * 0.15
         );
-        
+
         // Smooth camera movement
         const lerpFactor = 1.0 - Math.exp(-delta * 3.0);
         cc.currentPosition.lerp(cc.targetPosition.add(shakeOffset), lerpFactor);
         cc.currentLookAt.lerp(cc.targetLookAt, lerpFactor);
-        
+
         // Apply to camera
         if (cc.camera) {
             cc.camera.position.copy(cc.currentPosition);
             cc.camera.lookAt(cc.currentLookAt);
         }
     }
-    
+
     _updateCinematicMode(delta, vehicle, isDrifting, driftAngle, speedKmh) {
         const cc = this.cinematicCamera;
         const pos = vehicle.position.clone();
@@ -714,49 +805,58 @@ export class ReplaySystem {
         const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(vehicle.quaternion);
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(vehicle.quaternion);
         const up = new THREE.Vector3(0, 1, 0);
-        
+
         const speedFactor = THREE.MathUtils.clamp(speedKmh / 150, 0, 1);
         const driftFactor = THREE.MathUtils.clamp(driftAngle / 0.8, 0, 1);
-        
+
         switch (cc.currentMode) {
             case 'drift_chase':
                 // Behind and slightly above, looking at drift angle
                 const chaseDist = THREE.MathUtils.lerp(8, 15, speedFactor);
                 const chaseHeight = THREE.MathUtils.lerp(2, 4, speedFactor) + driftFactor * 1.5;
                 const chaseSideOffset = -Math.sign(vehicle.driftAngle || 0) * driftFactor * 3;
-                
-                cc.targetPosition.copy(pos)
+
+                cc.targetPosition
+                    .copy(pos)
                     .addScaledVector(forward, -chaseDist)
                     .addScaledVector(up, chaseHeight)
                     .addScaledVector(right, chaseSideOffset);
-                
+
                 // Look ahead of vehicle, biased toward drift direction
                 const lookAheadDist = THREE.MathUtils.lerp(15, 30, speedFactor);
-                const lookAhead = forward.clone().multiplyScalar(lookAheadDist)
-                    .add(right.clone().multiplyScalar(Math.sign(vehicle.driftAngle || 0) * driftFactor * 5));
+                const lookAhead = forward
+                    .clone()
+                    .multiplyScalar(lookAheadDist)
+                    .add(
+                        right
+                            .clone()
+                            .multiplyScalar(Math.sign(vehicle.driftAngle || 0) * driftFactor * 5)
+                    );
                 cc.targetLookAt.copy(pos).add(lookAhead).addScaledVector(up, 0.5);
                 break;
-                
+
             case 'low_dramatic':
                 // Very low, wide angle - emphasizes speed and drift angle
                 const lowDist = THREE.MathUtils.lerp(5, 10, speedFactor);
                 const lowHeight = THREE.MathUtils.lerp(0.5, 1.5, speedFactor);
                 const lowSideOffset = -Math.sign(vehicle.driftAngle || 0) * driftFactor * 5;
-                
-                cc.targetPosition.copy(pos)
+
+                cc.targetPosition
+                    .copy(pos)
                     .addScaledVector(forward, -lowDist)
                     .addScaledVector(up, lowHeight)
                     .addScaledVector(right, lowSideOffset);
-                
+
                 cc.targetLookAt.copy(pos).addScaledVector(forward, 20).addScaledVector(up, 0.2);
                 break;
-                
+
             case 'side_profile':
                 // Perpendicular to drift direction - shows full angle
                 const sideDist = THREE.MathUtils.lerp(8, 12, speedFactor);
                 const sideHeight = 2 + driftFactor * 2;
-                const sideAngle = Math.atan2(vel.x, vel.z) + Math.PI / 2 * Math.sign(vehicle.driftAngle || 0);
-                
+                const sideAngle =
+                    Math.atan2(vel.x, vel.z) + (Math.PI / 2) * Math.sign(vehicle.driftAngle || 0);
+
                 cc.targetPosition.set(
                     pos.x + Math.cos(sideAngle) * sideDist,
                     pos.y + sideHeight,
@@ -764,28 +864,34 @@ export class ReplaySystem {
                 );
                 cc.targetLookAt.copy(pos).addScaledVector(up, 0.5);
                 break;
-                
+
             case 'cockpit':
                 // Inside car view
-                const cockpitOffset = new THREE.Vector3(0, 1.1, 0.3).applyQuaternion(vehicle.quaternion);
+                const cockpitOffset = new THREE.Vector3(0, 1.1, 0.3).applyQuaternion(
+                    vehicle.quaternion
+                );
                 cc.targetPosition.copy(pos).add(cockpitOffset);
-                cc.targetLookAt.copy(pos).add(forward.clone().multiplyScalar(30)).addScaledVector(up, -0.2);
+                cc.targetLookAt
+                    .copy(pos)
+                    .add(forward.clone().multiplyScalar(30))
+                    .addScaledVector(up, -0.2);
                 break;
-                
+
             case 'helicopter':
                 // High overhead, slight angle
                 const heliHeight = THREE.MathUtils.lerp(25, 40, speedFactor);
                 const heliOffset = forward.clone().multiplyScalar(-10 * speedFactor);
-                
+
                 cc.targetPosition.copy(pos).add(heliOffset).addScaledVector(up, heliHeight);
                 cc.targetLookAt.copy(pos).addScaledVector(up, 1);
                 break;
-                
+
             case 'drift_inside':
                 // Inside the drift circle - looking outward
                 const insideRadius = 5 + driftFactor * 3;
-                const insideAngle = Math.atan2(vel.x, vel.z) - Math.PI / 2 * Math.sign(vehicle.driftAngle || 0);
-                
+                const insideAngle =
+                    Math.atan2(vel.x, vel.z) - (Math.PI / 2) * Math.sign(vehicle.driftAngle || 0);
+
                 cc.targetPosition.set(
                     pos.x + Math.cos(insideAngle) * insideRadius,
                     pos.y + 2,
@@ -794,18 +900,18 @@ export class ReplaySystem {
                 cc.targetLookAt.copy(pos);
                 break;
         }
-        
+
         // Initialize current position/lookAt on first frame
         if (cc.currentPosition.lengthSq() === 0) {
             cc.currentPosition.copy(cc.targetPosition);
             cc.currentLookAt.copy(cc.targetLookAt);
         }
     }
-    
+
     getCinematicCamera() {
         return this.cinematicCamera;
     }
-    
+
     stopPlayback(ghostManager) {
         this.isPlaying = false;
         this.playbackIndex = 0;
@@ -813,7 +919,7 @@ export class ReplaySystem {
         if (this.cinematicCamera) {
             this.cinematicCamera.enabled = false;
         }
-        
+
         // Remove ghost meshes
         if (ghostManager && ghostManager.scene) {
             this.ghostMeshes.forEach(g => {
@@ -828,7 +934,7 @@ export class ReplaySystem {
         }
         this.ghostMeshes = [];
     }
-    
+
     setPlaybackSpeed(speed) {
         this.playbackSpeed = THREE.MathUtils.clamp(speed, 0.1, 4.0);
     }

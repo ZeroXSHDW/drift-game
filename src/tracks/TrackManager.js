@@ -22,10 +22,10 @@ export class TrackManager {
         this.physics = physics;
 
         this.defineTracks();
-        
+
         // Initialize Track Mesh Builder
         this.trackMeshBuilder = new TrackMeshBuilder(scene, this.physics.trackSurfaceManager);
-        
+
         this.selectTrack(this.currentTrackId);
     }
 
@@ -233,14 +233,15 @@ export class TrackManager {
                 fogColor: 0x4a6a8a,
                 timeOfDay: 'dawn',
             },
-            
+
             // ==========================================
             // REAL-WORLD DRIFT TRACKS (Japanese Classics)
             // ==========================================
             ebisu_minami: {
                 id: 'ebisu_minami',
                 name: 'Ebisu Circuit - Minami Course',
-                description: 'The spiritual home of drifting. Fast flowing layout with iconic first corner bank. Host of D1GP and Formula Drift Japan.',
+                description:
+                    'The spiritual home of drifting. Fast flowing layout with iconic first corner bank. Host of D1GP and Formula Drift Japan.',
                 difficulty: 'Medium',
                 bestTime: null,
                 layout: 'ebisu_minami',
@@ -258,7 +259,8 @@ export class TrackManager {
             ebisu_kita: {
                 id: 'ebisu_kita',
                 name: 'Ebisu Circuit - Kita Course',
-                description: 'Technical north course. Tight hairpins, elevation changes, and the famous "Long Corner". True touge feel.',
+                description:
+                    'Technical north course. Tight hairpins, elevation changes, and the famous "Long Corner". True touge feel.',
                 difficulty: 'Hard',
                 bestTime: null,
                 layout: 'ebisu_kita',
@@ -276,7 +278,8 @@ export class TrackManager {
             ebisu_higashi: {
                 id: 'ebisu_higashi',
                 name: 'Ebisu Circuit - Higashi Course',
-                description: 'East course - high speed sweepers and the legendary "Banked Oval" section. Pure momentum drifting.',
+                description:
+                    'East course - high speed sweepers and the legendary "Banked Oval" section. Pure momentum drifting.',
                 difficulty: 'Medium',
                 bestTime: null,
                 layout: 'ebisu_higashi',
@@ -294,7 +297,8 @@ export class TrackManager {
             ebisu_drift_land: {
                 id: 'ebisu_drift_land',
                 name: 'Ebisu Circuit - Drift Land',
-                description: 'The practice playground. Figure-8, skid pad, and transition zones. Perfect for learning.',
+                description:
+                    'The practice playground. Figure-8, skid pad, and transition zones. Perfect for learning.',
                 difficulty: 'Practice',
                 bestTime: null,
                 layout: 'ebisu_drift_land',
@@ -312,7 +316,8 @@ export class TrackManager {
             tsukuba: {
                 id: 'tsukuba',
                 name: 'Tsukuba Circuit - Drift Layout',
-                description: 'World famous circuit. The drift layout uses the infield sections. High speed entry into tight hairpins.',
+                description:
+                    'World famous circuit. The drift layout uses the infield sections. High speed entry into tight hairpins.',
                 difficulty: 'Hard',
                 bestTime: null,
                 layout: 'tsukuba',
@@ -330,7 +335,8 @@ export class TrackManager {
             meihan: {
                 id: 'meihan',
                 name: 'Meihan Sportsland',
-                description: 'Kansai drift mecca. Fast flowing corners with elevation. The "S-Curve" and "Final Corner" are legendary.',
+                description:
+                    'Kansai drift mecca. Fast flowing corners with elevation. The "S-Curve" and "Final Corner" are legendary.',
                 difficulty: 'Medium',
                 bestTime: null,
                 layout: 'meihan',
@@ -348,7 +354,8 @@ export class TrackManager {
             autopolis: {
                 id: 'autopolis',
                 name: 'Autopolis - Drift Course',
-                description: 'International circuit with massive elevation change. The drift course uses the infield technical section.',
+                description:
+                    'International circuit with massive elevation change. The drift course uses the infield technical section.',
                 difficulty: 'Expert',
                 bestTime: null,
                 layout: 'autopolis',
@@ -366,7 +373,8 @@ export class TrackManager {
             nikko: {
                 id: 'nikko',
                 name: 'Nikko Circuit',
-                description: 'Tochigi prefecture gem. Tight, technical, and unforgiving. Low speed but high skill ceiling.',
+                description:
+                    'Tochigi prefecture gem. Tight, technical, and unforgiving. Low speed but high skill ceiling.',
                 difficulty: 'Hard',
                 bestTime: null,
                 layout: 'nikko',
@@ -384,7 +392,8 @@ export class TrackManager {
             sendai_hipland: {
                 id: 'sendai_hipland',
                 name: 'Sendai Hi-Land Raceway',
-                description: 'Northern Japan classic. Famous for the "Long Corner" and steep banking. High speed drift territory.',
+                description:
+                    'Northern Japan classic. Famous for the "Long Corner" and steep banking. High speed drift territory.',
                 difficulty: 'Medium',
                 bestTime: null,
                 layout: 'sendai_hipland',
@@ -402,7 +411,8 @@ export class TrackManager {
             okayama: {
                 id: 'okayama',
                 name: 'Okayama International Circuit - Drift Layout',
-                description: 'Former F1 venue. The drift layout uses tight infield sections. Technical and fast transitions.',
+                description:
+                    'Former F1 venue. The drift layout uses tight infield sections. Technical and fast transitions.',
                 difficulty: 'Hard',
                 bestTime: null,
                 layout: 'okayama',
@@ -420,7 +430,8 @@ export class TrackManager {
             fuji_speedway: {
                 id: 'fuji_speedway',
                 name: 'Fuji Speedway - Drift Course',
-                description: 'Iconic with Mt. Fuji backdrop. The drift course uses the stadium section. Long straight into tight complex.',
+                description:
+                    'Iconic with Mt. Fuji backdrop. The drift course uses the stadium section. Long straight into tight complex.',
                 difficulty: 'Medium',
                 bestTime: null,
                 layout: 'fuji_speedway',
@@ -438,7 +449,8 @@ export class TrackManager {
             suzuka: {
                 id: 'suzuka',
                 name: 'Suzuka International - Drift Layout',
-                description: 'Figure-8 legend. The drift course uses the famous Spoon Curve and Degner sections. Ultimate challenge.',
+                description:
+                    'Figure-8 legend. The drift course uses the famous Spoon Curve and Degner sections. Ultimate challenge.',
                 difficulty: 'Expert',
                 bestTime: null,
                 layout: 'suzuka',
@@ -1314,11 +1326,13 @@ export class TrackManager {
     // ============================================================
     buildTracksideDetails(group, sampled, halfW, style, trackId) {
         const n = sampled.length;
-        if (n < 24) return;
+        if (n < 24) {
+            return;
+        }
 
         // Track-specific detail density
         const detailDensity = this.getTrackDetailDensity(trackId);
-        
+
         // Materials
         const concreteMat = new THREE.MeshStandardMaterial({
             color: 0x788294,
@@ -1382,7 +1396,15 @@ export class TrackManager {
         this.buildMarshalPosts(group, sampled, halfW, marshalsMat, postGeo, detailDensity);
 
         // Extended tire walls at high-speed corners
-        this.buildExtendedTireWalls(group, sampled, halfW, tireWallRedMat, tireWallWhiteMat, tireWallGeo, detailDensity);
+        this.buildExtendedTireWalls(
+            group,
+            sampled,
+            halfW,
+            tireWallRedMat,
+            tireWallWhiteMat,
+            tireWallGeo,
+            detailDensity
+        );
 
         // Armco barriers on outside of fast corners
         this.buildExtendedArmco(group, sampled, halfW, armcoMat, postGeo, detailDensity);
@@ -1391,7 +1413,16 @@ export class TrackManager {
         this.buildPerimeterFence(group, sampled, halfW, fenceMat, postGeo, detailDensity);
 
         // Track-specific scenery
-        this.buildTrackScenery(group, sampled, halfW, grassMat, gravelMat, sandMat, trackId, detailDensity);
+        this.buildTrackScenery(
+            group,
+            sampled,
+            halfW,
+            grassMat,
+            gravelMat,
+            sandMat,
+            trackId,
+            detailDensity
+        );
 
         // Start/finish area details
         this.buildStartFinishDetails(group, sampled, halfW, concreteMat, metalMat, trackId);
@@ -1402,18 +1433,18 @@ export class TrackManager {
 
     getTrackDetailDensity(trackId) {
         const densities = {
-            'ebisu_minami': 1.2,      // High detail - famous track
-            'ebisu_kita': 1.0,
-            'ebisu_higashi': 1.3,     // High detail - high speed
-            'ebisu_drift_land': 1.4,  // Very high - drift facility
-            'tsukuba': 1.3,           // Famous circuit
-            'meihan': 1.1,
-            'autopolis': 1.4,         // Mountain circuit - lots of details
-            'nikko': 1.0,
-            'sendai_hiland': 1.2,     // Banked corners
-            'okayama': 1.3,           // Former F1
-            'fuji_speedway': 1.5,     // Major circuit - max detail
-            'suzuka': 1.5,            // F1 circuit - max detail
+            ebisu_minami: 1.2, // High detail - famous track
+            ebisu_kita: 1.0,
+            ebisu_higashi: 1.3, // High detail - high speed
+            ebisu_drift_land: 1.4, // Very high - drift facility
+            tsukuba: 1.3, // Famous circuit
+            meihan: 1.1,
+            autopolis: 1.4, // Mountain circuit - lots of details
+            nikko: 1.0,
+            sendai_hiland: 1.2, // Banked corners
+            okayama: 1.3, // Former F1
+            fuji_speedway: 1.5, // Major circuit - max detail
+            suzuka: 1.5, // F1 circuit - max detail
         };
         return densities[trackId] || 1.0;
     }
@@ -1421,13 +1452,13 @@ export class TrackManager {
     buildGrandstands(group, sampled, halfW, concreteMat, metalMat, density) {
         const n = sampled.length;
         const standStep = Math.max(60, Math.floor(n / (8 * density)));
-        
+
         for (let i = 20; i < n - 20; i += standStep) {
             const curr = sampled[i];
             const prev = sampled[(i - 10 + n) % n];
             const next = sampled[(i + 10) % n];
             const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
-            
+
             // Only build grandstands on straights (low curvature)
             if (Math.abs(crossY) < 0.1) {
                 // Build on one side randomly
@@ -1435,11 +1466,11 @@ export class TrackManager {
                 const distance = halfW + 8 + Math.random() * 10;
                 const basePos = curr.pt.clone().addScaledVector(curr.right, side * distance);
                 const yaw = Math.atan2(curr.tan.x, curr.tan.z);
-                
+
                 const stand = new THREE.Group();
                 stand.position.set(basePos.x, 0, basePos.z);
                 stand.rotation.y = yaw + Math.PI / 2;
-                
+
                 // Concrete base
                 const baseGeo = new THREE.BoxGeometry(25, 1.5, 12);
                 const base = new THREE.Mesh(baseGeo, concreteMat);
@@ -1447,7 +1478,7 @@ export class TrackManager {
                 base.receiveShadow = true;
                 base.castShadow = true;
                 stand.add(base);
-                
+
                 // Seating tiers
                 for (let tier = 0; tier < 4; tier++) {
                     const tierGeo = new THREE.BoxGeometry(24, 0.8, 2.5);
@@ -1455,7 +1486,7 @@ export class TrackManager {
                     tierMesh.position.set(0, 1.5 + tier * 1.2, -3 + tier * 2.8);
                     tierMesh.castShadow = true;
                     stand.add(tierMesh);
-                    
+
                     // Metal railing
                     const railGeo = new THREE.BoxGeometry(24.5, 1.1, 0.08);
                     const rail = new THREE.Mesh(railGeo, metalMat);
@@ -1463,7 +1494,7 @@ export class TrackManager {
                     rail.castShadow = true;
                     stand.add(rail);
                 }
-                
+
                 // Support columns
                 for (let col = -1; col <= 1; col++) {
                     const colGeo = new THREE.CylinderGeometry(0.5, 0.5, 3.5, 8);
@@ -1472,14 +1503,14 @@ export class TrackManager {
                     colMesh.castShadow = true;
                     stand.add(colMesh);
                 }
-                
+
                 // Roof
                 const roofGeo = new THREE.BoxGeometry(26, 0.5, 14);
                 const roof = new THREE.Mesh(roofGeo, metalMat);
                 roof.position.set(0, 6.2, 0.5);
                 roof.castShadow = true;
                 stand.add(roof);
-                
+
                 group.add(stand);
             }
         }
@@ -1488,66 +1519,66 @@ export class TrackManager {
     buildBillboards(group, sampled, halfW, metalMat, concreteMat, trackId, density) {
         const n = sampled.length;
         const billboardStep = Math.max(80, Math.floor(n / (6 * density)));
-        
+
         // Track-specific sponsor textures
         const sponsors = this.getTrackSponsors(trackId);
-        
+
         for (let i = 30; i < n - 30; i += billboardStep) {
             const curr = sampled[i];
             const prev = sampled[(i - 15 + n) % n];
             const next = sampled[(i + 15) % n];
             const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
-            
+
             // Only on straights
             if (Math.abs(crossY) < 0.12) {
                 const side = Math.random() > 0.5 ? 1 : -1;
                 const distance = halfW + 12 + Math.random() * 8;
                 const basePos = curr.pt.clone().addScaledVector(curr.right, side * distance);
                 const yaw = Math.atan2(curr.tan.x, curr.tan.z);
-                
+
                 const billboard = new THREE.Group();
                 billboard.position.set(basePos.x, 0, basePos.z);
-                billboard.rotation.y = yaw + Math.PI / 2 * side;
-                
+                billboard.rotation.y = yaw + (Math.PI / 2) * side;
+
                 // Support structure
                 const poleGeo = new THREE.CylinderGeometry(0.4, 0.5, 8, 8);
                 const pole = new THREE.Mesh(poleGeo, metalMat);
                 pole.position.y = 4;
                 pole.castShadow = true;
                 billboard.add(pole);
-                
+
                 // Cross beam
                 const beamGeo = new THREE.BoxGeometry(0.4, 0.6, 14);
                 const beam = new THREE.Mesh(beamGeo, metalMat);
                 beam.position.y = 8.3;
                 beam.castShadow = true;
                 billboard.add(beam);
-                
+
                 // Billboard face
                 const faceCanvas = document.createElement('canvas');
                 faceCanvas.width = 1024;
                 faceCanvas.height = 512;
                 const ctx = faceCanvas.getContext('2d');
-                
+
                 const sponsor = sponsors[Math.floor(Math.random() * sponsors.length)];
                 ctx.fillStyle = '#0a0f1a';
                 ctx.fillRect(0, 0, 1024, 512);
                 ctx.strokeStyle = sponsor.color || '#00e5ff';
                 ctx.lineWidth = 8;
                 ctx.strokeRect(20, 20, 984, 472);
-                
+
                 ctx.fillStyle = sponsor.color || '#00e5ff';
                 ctx.font = 'bold 72px system-ui, -apple-system, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(sponsor.name, 512, 256);
-                
+
                 if (sponsor.subtext) {
                     ctx.font = '36px system-ui, -apple-system, sans-serif';
                     ctx.fillStyle = '#ffffff';
                     ctx.fillText(sponsor.subtext, 512, 320);
                 }
-                
+
                 const faceTex = new THREE.CanvasTexture(faceCanvas);
                 const faceMat = new THREE.MeshStandardMaterial({
                     map: faceTex,
@@ -1557,13 +1588,13 @@ export class TrackManager {
                     emissiveIntensity: 0.2,
                     emissiveMap: faceTex,
                 });
-                
+
                 const faceGeo = new THREE.PlaneGeometry(12, 6);
                 const face = new THREE.Mesh(faceGeo, faceMat);
                 face.position.y = 6.5;
                 face.castShadow = true;
                 billboard.add(face);
-                
+
                 group.add(billboard);
             }
         }
@@ -1582,71 +1613,72 @@ export class TrackManager {
             { name: 'CUSCO', color: '#0044cc', subtext: 'CHASSIS BRACING' },
             { name: 'TOMEI', color: '#ff3300', subtext: 'ENGINE PARTS' },
         ];
-        
+
         const trackSpecific = {
-            'ebisu_minami': [
-                { name: 'EBI-SU CIRCUIT', color: '#00e5ff', subtext: 'MINAMI LAYOUT' },
-            ],
-            'ebisu_drift_land': [
+            ebisu_minami: [{ name: 'EBI-SU CIRCUIT', color: '#00e5ff', subtext: 'MINAMI LAYOUT' }],
+            ebisu_drift_land: [
                 { name: 'DRIFT LAND', color: '#ff6b00', subtext: 'PRACTICE FACILITY' },
             ],
-            'tsukuba': [
-                { name: 'TSUKUBA CIRCUIT', color: '#ff0066', subtext: 'TIME ATTACK' },
-            ],
-            'fuji_speedway': [
+            tsukuba: [{ name: 'TSUKUBA CIRCUIT', color: '#ff0066', subtext: 'TIME ATTACK' }],
+            fuji_speedway: [
                 { name: 'FUJI SPEEDWAY', color: '#cc0000', subtext: 'INTERNATIONAL CIRCUIT' },
             ],
-            'suzuka': [
-                { name: 'SUZUKA CIRCUIT', color: '#0044cc', subtext: 'F1 JAPANESE GP' },
-            ],
+            suzuka: [{ name: 'SUZUKA CIRCUIT', color: '#0044cc', subtext: 'F1 JAPANESE GP' }],
         };
-        
+
         return [...baseSponsors, ...(trackSpecific[trackId] || [])];
     }
 
     buildMarshalPosts(group, sampled, halfW, marshalsMat, postGeo, density) {
         const n = sampled.length;
         const postStep = Math.max(40, Math.floor(n / (12 * density)));
-        
+
         for (let i = 15; i < n - 15; i += postStep) {
             const curr = sampled[i];
             const prev = sampled[(i - 8 + n) % n];
             const next = sampled[(i + 8) % n];
             const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
-            
+
             // Place at corners with moderate to high curvature
             if (Math.abs(crossY) > 0.18) {
                 const side = crossY > 0 ? 1 : -1;
                 const distance = halfW + 3.5;
                 const postPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
                 const yaw = Math.atan2(curr.tan.x, curr.tan.z);
-                
+
                 const post = new THREE.Group();
                 post.position.set(postPos.x, 0, postPos.z);
                 post.rotation.y = yaw;
-                
+
                 // Shelter
                 const shelterGeo = new THREE.BoxGeometry(1.8, 1.4, 1.2);
                 const shelter = new THREE.Mesh(shelterGeo, marshalsMat);
                 shelter.position.set(0, 1.7, 0);
                 shelter.castShadow = true;
                 post.add(shelter);
-                
+
                 // Flag pole
                 const poleGeo = new THREE.CylinderGeometry(0.03, 0.03, 4, 6);
-                const poleMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, metalness: 0.8, roughness: 0.2 });
+                const poleMat = new THREE.MeshStandardMaterial({
+                    color: 0x1a1a2e,
+                    metalness: 0.8,
+                    roughness: 0.2,
+                });
                 const pole = new THREE.Mesh(poleGeo, poleMat);
                 pole.position.set(0.8, 3.4, 0);
                 post.add(pole);
-                
+
                 // Flag
                 const flagGeo = new THREE.PlaneGeometry(1.2, 0.8);
-                const flagMat = new THREE.MeshBasicMaterial({ color: 0xffcc00, side: THREE.DoubleSide });
+                const flagMat = new THREE.MeshBasicMaterial({
+                    color: 0xffcc00,
+                    side: THREE.DoubleSide,
+                });
                 const flag = new THREE.Mesh(flagGeo, flagMat);
                 flag.position.set(1.4, 4.5, 0);
                 flag.rotation.y = Math.PI / 2;
                 post.add(flag);
-                
+
                 group.add(post);
             }
         }
@@ -1655,19 +1687,19 @@ export class TrackManager {
     buildExtendedTireWalls(group, sampled, halfW, redMat, whiteMat, tireGeo, density) {
         const n = sampled.length;
         const wallStep = Math.max(20, Math.floor(n / (15 * density)));
-        
+
         for (let i = 10; i < n - 10; i += wallStep) {
             const curr = sampled[i];
             const prev = sampled[(i - 5 + n) % n];
             const next = sampled[(i + 5) % n];
             const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
-            
+
             // High curvature corners
             if (Math.abs(crossY) > 0.25) {
                 const side = crossY > 0 ? 1 : -1;
                 const distance = halfW + 2.5;
                 const basePos = curr.pt.clone().addScaledVector(curr.right, side * distance);
-                
+
                 // Build tire wall stack
                 for (let along = -2; along <= 2; along++) {
                     const alongPos = basePos.clone().addScaledVector(curr.tan, along * 0.9);
@@ -1694,27 +1726,27 @@ export class TrackManager {
     buildExtendedArmco(group, sampled, halfW, railMat, postGeo, density) {
         const n = sampled.length;
         const step = Math.max(8, Math.floor(n / (25 * density)));
-        
+
         for (let i = 0; i < n; i += step) {
             const curr = sampled[i];
             const next = sampled[(i + step) % n];
             const prev = sampled[(i - step + n) % n];
             const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
-            
+
             // Fast corners (high curvature + high speed sections)
             if (Math.abs(crossY) > 0.18) {
                 const side = crossY > 0 ? -1 : 1; // Outside of corner
                 const distance = halfW + 3.2;
-                
+
                 const railPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
                 const nextPos = next.pt.clone().addScaledVector(next.right, side * distance);
                 const segLen = railPos.distanceTo(nextPos);
                 const mid = railPos.clone().lerp(nextPos, 0.5);
                 const yaw = Math.atan2(nextPos.x - railPos.x, nextPos.z - railPos.z);
-                
+
                 // Triple beam Armco
                 const beamGeo = new THREE.BoxGeometry(0.14, 0.21, segLen + 0.3);
-                
+
                 for (let h = 0; h < 3; h++) {
                     const beam = new THREE.Mesh(beamGeo, railMat);
                     beam.position.set(mid.x, 0.45 + h * 0.3, mid.z);
@@ -1722,7 +1754,7 @@ export class TrackManager {
                     beam.castShadow = true;
                     group.add(beam);
                 }
-                
+
                 // Posts
                 [railPos, mid, nextPos].forEach(p => {
                     const post = new THREE.Mesh(postGeo, railMat);
@@ -1738,11 +1770,11 @@ export class TrackManager {
     buildPerimeterFence(group, sampled, halfW, fenceMat, postGeo, density) {
         const n = sampled.length;
         const step = Math.max(12, Math.floor(n / (30 * density)));
-        
+
         for (let i = 0; i < n; i += step) {
             const curr = sampled[i];
             const next = sampled[(i + step) % n];
-            
+
             // Both sides
             [-1, 1].forEach(side => {
                 const distance = halfW + 15;
@@ -1751,7 +1783,7 @@ export class TrackManager {
                 const segLen = railPos.distanceTo(nextPos);
                 const mid = railPos.clone().lerp(nextPos, 0.5);
                 const yaw = Math.atan2(nextPos.x - railPos.x, nextPos.z - railPos.z);
-                
+
                 // Chain link fence
                 const fenceGeo = new THREE.BoxGeometry(0.05, 2.2, segLen + 0.2);
                 const fence = new THREE.Mesh(fenceGeo, fenceMat);
@@ -1759,7 +1791,7 @@ export class TrackManager {
                 fence.rotation.y = yaw;
                 fence.castShadow = true;
                 group.add(fence);
-                
+
                 // Posts
                 [railPos, mid, nextPos].forEach(p => {
                     const post = new THREE.Mesh(postGeo, fenceMat);
@@ -1774,37 +1806,41 @@ export class TrackManager {
 
     buildTrackScenery(group, sampled, halfW, grassMat, gravelMat, sandMat, trackId, density) {
         const n = sampled.length;
-        
+
         // Grass/sand/gravel traps at corner exits
         const trapStep = Math.max(25, Math.floor(n / (12 * density)));
-        
+
         for (let i = 10; i < n - 10; i += trapStep) {
             const curr = sampled[i];
             const prev = sampled[(i - 5 + n) % n];
             const next = sampled[(i + 5) % n];
             const crossY = prev.tan.x * next.tan.z - prev.tan.z * next.tan.x;
-            
+
             // Outside of corners
             if (Math.abs(crossY) > 0.2) {
                 const side = crossY > 0 ? -1 : 1;
                 const distance = halfW + 4 + Math.random() * 6;
                 const trapPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
                 const yaw = Math.atan2(curr.tan.x, curr.tan.z);
-                
+
                 // Trap surface
                 const trapType = Math.random();
                 let trapMat;
-                if (trapType < 0.4) trapMat = gravelMat;
-                else if (trapType < 0.7) trapMat = grassMat;
-                else trapMat = sandMat;
-                
+                if (trapType < 0.4) {
+                    trapMat = gravelMat;
+                } else if (trapType < 0.7) {
+                    trapMat = grassMat;
+                } else {
+                    trapMat = sandMat;
+                }
+
                 const trapGeo = new THREE.BoxGeometry(8, 0.1, 6);
                 const trap = new THREE.Mesh(trapGeo, trapMat);
                 trap.position.set(trapPos.x, 0.02, trapPos.z);
                 trap.rotation.y = yaw;
                 trap.receiveShadow = true;
                 group.add(trap);
-                
+
                 // Trap edge marker
                 const edgeGeo = new THREE.BoxGeometry(8, 0.15, 0.2);
                 const edgeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
@@ -1814,32 +1850,38 @@ export class TrackManager {
                 group.add(edge);
             }
         }
-        
+
         // Scenery objects - trees, bushes, etc. (further out)
         const sceneryStep = Math.max(50, Math.floor(n / (8 * density)));
-        
+
         for (let i = 20; i < n - 20; i += sceneryStep) {
             const curr = sampled[i];
-            
+
             // Both sides
             [-1, 1].forEach(side => {
                 if (Math.random() < 0.6 * density) {
                     const distance = halfW + 18 + Math.random() * 12;
                     const objPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
                     objPos.y = 0;
-                    
+
                     // Tree
                     const trunkGeo = new THREE.CylinderGeometry(0.25, 0.35, 4, 6);
-                    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 0.9 });
+                    const trunkMat = new THREE.MeshStandardMaterial({
+                        color: 0x3d2b1f,
+                        roughness: 0.9,
+                    });
                     const trunk = new THREE.Mesh(trunkGeo, trunkMat);
                     trunk.position.copy(objPos);
                     trunk.position.y = 2;
                     trunk.castShadow = true;
                     group.add(trunk);
-                    
+
                     // Canopy
                     const canopyGeo = new THREE.SphereGeometry(2.5 + Math.random() * 1.5, 8, 6);
-                    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.95 });
+                    const canopyMat = new THREE.MeshStandardMaterial({
+                        color: 0x2d5a27,
+                        roughness: 0.95,
+                    });
                     const canopy = new THREE.Mesh(canopyGeo, canopyMat);
                     canopy.position.copy(objPos);
                     canopy.position.y = 5.5;
@@ -1851,42 +1893,48 @@ export class TrackManager {
     }
 
     buildStartFinishDetails(group, sampled, halfW, concreteMat, metalMat, trackId) {
-        if (!sampled || sampled.length < 10) return;
-        
+        if (!sampled || sampled.length < 10) {
+            return;
+        }
+
         const start = sampled[0];
         const yaw = Math.atan2(start.tan.x, start.tan.z);
-        
+
         // Pit building
         const pitDistance = halfW + 20;
         const pitPos = start.pt.clone().addScaledVector(start.right, -pitDistance);
-        
+
         const pit = new THREE.Group();
         pit.position.set(pitPos.x, 0, pitPos.z);
         pit.rotation.y = yaw;
-        
+
         // Main building
         const buildingGeo = new THREE.BoxGeometry(40, 8, 15);
         const building = new THREE.Mesh(buildingGeo, concreteMat);
         building.position.set(0, 4, 0);
         building.castShadow = true;
         pit.add(building);
-        
+
         // Garage doors
         for (let i = -3; i <= 3; i++) {
             const doorGeo = new THREE.PlaneGeometry(4, 4.5);
-            const doorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a2e, metalness: 0.8, roughness: 0.2 });
+            const doorMat = new THREE.MeshStandardMaterial({
+                color: 0x1a1a2e,
+                metalness: 0.8,
+                roughness: 0.2,
+            });
             const door = new THREE.Mesh(doorGeo, doorMat);
             door.position.set(i * 5.5, 2.25, 7.55);
             pit.add(door);
         }
-        
+
         // Timing tower
         const towerGeo = new THREE.BoxGeometry(3, 15, 3);
         const tower = new THREE.Mesh(towerGeo, metalMat);
         tower.position.set(-18, 7.5, 10);
         tower.castShadow = true;
         pit.add(tower);
-        
+
         // LED timing board
         const boardCanvas = document.createElement('canvas');
         boardCanvas.width = 512;
@@ -1900,7 +1948,7 @@ export class TrackManager {
         ctx.fillText('00:00.000', 256, 128);
         ctx.font = '24px monospace';
         ctx.fillText('BEST LAP', 256, 170);
-        
+
         const boardTex = new THREE.CanvasTexture(boardCanvas);
         const boardMat = new THREE.MeshStandardMaterial({
             map: boardTex,
@@ -1912,25 +1960,25 @@ export class TrackManager {
         const board = new THREE.Mesh(boardGeo, boardMat);
         board.position.set(-18, 8, 11.55);
         pit.add(board);
-        
+
         group.add(pit);
     }
 
     buildLightingTowers(group, sampled, halfW, metalMat, trackId) {
         const n = sampled.length;
         const towerStep = Math.max(120, Math.floor(n / 4));
-        
+
         for (let i = 20; i < n - 20; i += towerStep) {
             const curr = sampled[i];
-            
+
             // One tower per section, alternating sides
             const side = (i / towerStep) % 2 === 0 ? 1 : -1;
             const distance = halfW + 25;
             const towerPos = curr.pt.clone().addScaledVector(curr.right, side * distance);
-            
+
             const tower = new THREE.Group();
             tower.position.set(towerPos.x, 0, towerPos.z);
-            
+
             // Four legs
             for (let lx = -1; lx <= 1; lx += 2) {
                 for (let lz = -1; lz <= 1; lz += 2) {
@@ -1941,19 +1989,19 @@ export class TrackManager {
                     tower.add(leg);
                 }
             }
-            
+
             // Cross bracing
             for (let h = 5; h < 25; h += 5) {
                 const braceGeo = new THREE.BoxGeometry(6.5, 0.15, 0.15);
                 const brace = new THREE.Mesh(braceGeo, metalMat);
                 brace.position.set(0, h, 0);
                 tower.add(brace);
-                
+
                 const brace2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 6.5), metalMat);
                 brace2.position.set(0, h, 0);
                 tower.add(brace2);
             }
-            
+
             // Light array at top
             const lightColors = [0xfff3d6, 0xffebcc, 0xffe0b3];
             for (let lx = -1; lx <= 1; lx += 2) {
@@ -1970,7 +2018,7 @@ export class TrackManager {
                     tower.add(light);
                 }
             }
-            
+
             group.add(tower);
         }
     }
@@ -1980,12 +2028,14 @@ export class TrackManager {
     // ============================================================
     buildTrackSurfaceVisualization(group, trackId) {
         const track = this.tracks[trackId];
-        if (!track || !track.surfaceVisualization) return;
-        
+        if (!track || !track.surfaceVisualization) {
+            return;
+        }
+
         const surface = track.surfaceVisualization;
         const resolution = surface.resolution || 4.0; // meters per cell
         const cells = surface.cells || new Map();
-        
+
         // Materials for surface visualization
         const rubberMat = new THREE.MeshStandardMaterial({
             color: 0x1a1a1a,
@@ -1994,7 +2044,7 @@ export class TrackManager {
             transparent: true,
             opacity: 0.6,
         });
-        
+
         const marbleMat = new THREE.MeshStandardMaterial({
             color: 0x333333,
             roughness: 0.95,
@@ -2002,7 +2052,7 @@ export class TrackManager {
             transparent: true,
             opacity: 0.7,
         });
-        
+
         const hotSpotMat = new THREE.MeshStandardMaterial({
             color: 0xff4400,
             emissive: 0xff2200,
@@ -2010,55 +2060,48 @@ export class TrackManager {
             transparent: true,
             opacity: 0.4,
         });
-        
+
         const cellGeo = new THREE.PlaneGeometry(resolution, resolution);
-        
+
         for (const [key, cell] of cells) {
             const [gx, gz] = key.split(',').map(Number);
             const x = gx * resolution;
             const z = gz * resolution;
-            
+
             // Skip if no data
-            if (!cell.rubber && !cell.marbles && cell.temp <= 25) continue;
-            
+            if (!cell.rubber && !cell.marbles && cell.temp <= 25) {
+                continue;
+            }
+
             const cellGroup = new THREE.Group();
             cellGroup.position.set(x, 0.02, z);
-            
+
             // Rubber buildup layer (racing line darkening)
             if (cell.rubber > 0) {
                 const rubberOpacity = THREE.MathUtils.clamp(cell.rubber * 0.8, 0, 0.7);
-                const rubberMesh = new THREE.Mesh(
-                    cellGeo,
-                    rubberMat.clone()
-                );
+                const rubberMesh = new THREE.Mesh(cellGeo, rubberMat.clone());
                 rubberMesh.material.opacity = rubberOpacity;
                 rubberMesh.material.transparent = true;
                 rubberMesh.rotation.x = -Math.PI / 2;
                 rubberMesh.position.y = 0;
                 cellGroup.add(rubberMesh);
             }
-            
+
             // Marbles layer (off-line slippery areas)
             if (cell.marbles > 0) {
                 const marbleOpacity = THREE.MathUtils.clamp(cell.marbles * 0.9, 0, 0.8);
-                const marbleMesh = new THREE.Mesh(
-                    cellGeo,
-                    marbleMat.clone()
-                );
+                const marbleMesh = new THREE.Mesh(cellGeo, marbleMat.clone());
                 marbleMesh.material.opacity = marbleOpacity;
                 marbleMesh.material.transparent = true;
                 marbleMesh.rotation.x = -Math.PI / 2;
                 marbleMesh.position.y = 0.005;
                 cellGroup.add(marbleMesh);
             }
-            
+
             // Hot spot indicator (tire temp zones)
             if (cell.temp > 40) {
                 const heatIntensity = THREE.MathUtils.clamp((cell.temp - 25) / 100, 0, 1);
-                const hotMesh = new THREE.Mesh(
-                    cellGeo,
-                    hotSpotMat.clone()
-                );
+                const hotMesh = new THREE.Mesh(cellGeo, hotSpotMat.clone());
                 hotMesh.material.emissiveIntensity = heatIntensity * 0.5;
                 hotMesh.material.opacity = heatIntensity * 0.3;
                 hotMesh.material.transparent = true;
@@ -2066,7 +2109,7 @@ export class TrackManager {
                 hotMesh.position.y = 0.01;
                 cellGroup.add(hotMesh);
             }
-            
+
             group.add(cellGroup);
         }
     }
@@ -2074,21 +2117,27 @@ export class TrackManager {
     // Update surface visualization from physics track surface data
     // Called each frame from main game loop
     updateSurfaceVisualizationFromPhysics(delta) {
-        if (!this.currentTrack || !this.currentTrack.surfaceVisualization) return;
-        if (!this.physics || !this.physics.trackSurface) return;
-        
+        if (!this.currentTrack || !this.currentTrack.surfaceVisualization) {
+            return;
+        }
+        if (!this.physics || !this.physics.trackSurface) {
+            return;
+        }
+
         const trackSurface = this.physics.trackSurface;
         const gripMap = trackSurface.gripMap;
-        if (!gripMap || gripMap.size === 0) return;
-        
+        if (!gripMap || gripMap.size === 0) {
+            return;
+        }
+
         const cells = this.currentTrack.surfaceVisualization.cells;
         const resolution = this.currentTrack.surfaceVisualization.resolution;
-        
+
         // Update cells from physics gripMap
         for (const [key, cell] of gripMap) {
             const [gx, gz] = key.split(',').map(Number);
             const visualKey = `${gx},${gz}`;
-            
+
             let visualCell = cells.get(visualKey);
             if (!visualCell) {
                 visualCell = {
@@ -2098,13 +2147,25 @@ export class TrackManager {
                 };
                 cells.set(visualKey, visualCell);
             }
-            
+
             // Smooth interpolation to visual cell
-            visualCell.rubber = THREE.MathUtils.lerp(visualCell.rubber, cell.rubber || 0, delta * 2);
-            visualCell.marbles = THREE.MathUtils.lerp(visualCell.marbles, cell.marbles || 0, delta * 2);
-            visualCell.temp = THREE.MathUtils.lerp(visualCell.temp, cell.temp || (trackSurface.ambientTemp || 25), delta * 1);
+            visualCell.rubber = THREE.MathUtils.lerp(
+                visualCell.rubber,
+                cell.rubber || 0,
+                delta * 2
+            );
+            visualCell.marbles = THREE.MathUtils.lerp(
+                visualCell.marbles,
+                cell.marbles || 0,
+                delta * 2
+            );
+            visualCell.temp = THREE.MathUtils.lerp(
+                visualCell.temp,
+                cell.temp || trackSurface.ambientTemp || 25,
+                delta * 1
+            );
         }
-        
+
         // Also add global surface temp
         if (trackSurface.surfaceTemp > 25) {
             // Add some ambient heat to nearby cells
@@ -2115,7 +2176,7 @@ export class TrackManager {
                 }
             }
         }
-        
+
         this.currentTrack.surfaceVisualization.lastUpdate = Date.now();
     }
 
@@ -2149,7 +2210,12 @@ export class TrackManager {
 
         // Use cached index as starting point if provided and valid
         let startIndex;
-        if (cachedIndex !== null && typeof cachedIndex === 'number' && cachedIndex >= 0 && cachedIndex < track.sampledPoints.length) {
+        if (
+            cachedIndex !== null &&
+            typeof cachedIndex === 'number' &&
+            cachedIndex >= 0 &&
+            cachedIndex < track.sampledPoints.length
+        ) {
             startIndex = cachedIndex;
         } else {
             startIndex = 0;
@@ -2163,8 +2229,10 @@ export class TrackManager {
         const n = track.sampledPoints.length;
 
         // Helper: safely compute lateral offset for a sampled point
-        const computeLateralOffset = (s) => {
-            if (!s || !s.pt || !s.right) return null;
+        const computeLateralOffset = s => {
+            if (!s || !s.pt || !s.right) {
+                return null;
+            }
             // Ensure right vector has valid components (not NaN/Infinity)
             const rx = Number.isFinite(s.right.x) ? s.right.x : 1;
             const rz = Number.isFinite(s.right.z) ? s.right.z : 0;
@@ -2187,17 +2255,24 @@ export class TrackManager {
 
         for (let i = searchStart; i < searchEnd; i += step) {
             const s = track.sampledPoints[i];
-            if (!s) continue;
+            if (!s) {
+                continue;
+            }
 
             const lateralOffset = computeLateralOffset(s);
-            if (lateralOffset === null) continue; // skip invalid samples
+            if (lateralOffset === null) {
+                continue;
+            } // skip invalid samples
 
             const dx = x - s.pt.x;
             const dz = z - s.pt.z;
             const distSq = dx * dx + dz * dz;
 
             // Use absolute lateral offset for tie-breaking, but keep sign for final result
-            const shouldUpdate = distSq < nearest.distSq || (distSq === nearest.distSq && Math.abs(lateralOffset) < Math.abs(nearest.lateralOffset));
+            const shouldUpdate =
+                distSq < nearest.distSq ||
+                (distSq === nearest.distSq &&
+                    Math.abs(lateralOffset) < Math.abs(nearest.lateralOffset));
             if (shouldUpdate) {
                 nearest.sample = s;
                 nearest.index = i;
@@ -2210,16 +2285,23 @@ export class TrackManager {
         if (nearest.index === -1) {
             for (let i = 0; i < n; i++) {
                 const s = track.sampledPoints[i];
-                if (!s) continue;
+                if (!s) {
+                    continue;
+                }
 
                 const lateralOffset = computeLateralOffset(s);
-                if (lateralOffset === null) continue; // skip invalid samples
+                if (lateralOffset === null) {
+                    continue;
+                } // skip invalid samples
 
                 const dx = x - s.pt.x;
                 const dz = z - s.pt.z;
                 const distSq = dx * dx + dz * dz;
 
-                const shouldUpdate = distSq < nearest.distSq || (distSq === nearest.distSq && Math.abs(lateralOffset) < Math.abs(nearest.lateralOffset));
+                const shouldUpdate =
+                    distSq < nearest.distSq ||
+                    (distSq === nearest.distSq &&
+                        Math.abs(lateralOffset) < Math.abs(nearest.lateralOffset));
                 if (shouldUpdate) {
                     nearest.sample = s;
                     nearest.index = i;
@@ -2230,7 +2312,9 @@ export class TrackManager {
         }
 
         // Only return if we actually found a valid sample
-        if (!nearest.sample) return null;
+        if (!nearest.sample) {
+            return null;
+        }
 
         return nearest;
     }
@@ -3326,15 +3410,10 @@ export class TrackManager {
             const segmentTotal = segmentLen || 0.1;
             const segmentT = remaining / Math.max(segmentTotal, 0.1);
 
-            const pt = new THREE.Vector3()
-                .copy(prevPos)
-                .lerp(nextPos, segmentT);
+            const pt = new THREE.Vector3().copy(prevPos).lerp(nextPos, segmentT);
 
             // Calculate tangent (direction) from segment
-            const tan = new THREE.Vector3()
-                .copy(nextPos)
-                .sub(prevPos)
-                .normalize();
+            const tan = new THREE.Vector3().copy(nextPos).sub(prevPos).normalize();
 
             // Calculate right vector (perpendicular to tangent in XZ plane)
             // Use a safe 90-degree rotation: (x, z) -> (-z, x)
@@ -3838,17 +3917,59 @@ export class TrackManager {
         // Ebisu Minami - flowing fast layout with banked first corner
         const corners = [
             // First corner - famous banked entry
-            { center: new THREE.Vector3(0, 0, 60), radius: 35, banking: 8, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.2, apexOffset: Math.PI * 0.1 },
+            {
+                center: new THREE.Vector3(0, 0, 60),
+                radius: 35,
+                banking: 8,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: Math.PI * 0.1,
+            },
             // Second corner - tight right
-            { center: new THREE.Vector3(55, 0, 10), radius: 18, banking: 2, angleStart: Math.PI * 0.4, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.85 },
+            {
+                center: new THREE.Vector3(55, 0, 10),
+                radius: 18,
+                banking: 2,
+                angleStart: Math.PI * 0.4,
+                angleEnd: Math.PI * 1.3,
+                apexOffset: Math.PI * 0.85,
+            },
             // Third - fast left sweeper
-            { center: new THREE.Vector3(50, 0, -40), radius: 30, banking: 4, angleStart: Math.PI * 1.1, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.3 },
+            {
+                center: new THREE.Vector3(50, 0, -40),
+                radius: 30,
+                banking: 4,
+                angleStart: Math.PI * 1.1,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.3,
+            },
             // Fourth - hairpin right
-            { center: new THREE.Vector3(-10, 0, -55), radius: 15, banking: 0, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.35 },
+            {
+                center: new THREE.Vector3(-10, 0, -55),
+                radius: 15,
+                banking: 0,
+                angleStart: -Math.PI * 0.5,
+                angleEnd: Math.PI * 1.2,
+                apexOffset: Math.PI * 0.35,
+            },
             // Fifth - long left onto straight
-            { center: new THREE.Vector3(-55, 0, -20), radius: 28, banking: 3, angleStart: -Math.PI * 1.0, angleEnd: -Math.PI * 0.1, apexOffset: -Math.PI * 0.55 },
+            {
+                center: new THREE.Vector3(-55, 0, -20),
+                radius: 28,
+                banking: 3,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: -Math.PI * 0.1,
+                apexOffset: -Math.PI * 0.55,
+            },
             // Final - banked right onto start/finish
-            { center: new THREE.Vector3(-40, 0, 35), radius: 32, banking: 6, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 0.6, apexOffset: Math.PI * 0.2 },
+            {
+                center: new THREE.Vector3(-40, 0, 35),
+                radius: 32,
+                banking: 6,
+                angleStart: -Math.PI * 0.2,
+                angleEnd: Math.PI * 0.6,
+                apexOffset: Math.PI * 0.2,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -3856,7 +3977,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -3915,14 +4036,70 @@ export class TrackManager {
         const cones = [];
         // Ebisu Kita - technical, tight, elevation
         const corners = [
-            { center: new THREE.Vector3(-30, 2, 40), radius: 16, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(10, 3, 45), radius: 12, banking: 2, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
-            { center: new THREE.Vector3(45, 1, 20), radius: 14, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.3 },
-            { center: new THREE.Vector3(50, 0, -25), radius: 18, banking: 2, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(30, -2, -50), radius: 15, banking: 0, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 0.6 },
-            { center: new THREE.Vector3(-10, -1, -55), radius: 12, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.3 },
-            { center: new THREE.Vector3(-40, 0, -30), radius: 16, banking: 1, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-50, 1, 10), radius: 14, banking: 2, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+            {
+                center: new THREE.Vector3(-30, 2, 40),
+                radius: 16,
+                banking: 3,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(10, 3, 45),
+                radius: 12,
+                banking: 2,
+                angleStart: Math.PI * 0.6,
+                angleEnd: Math.PI * 1.4,
+                apexOffset: Math.PI * 1.0,
+            },
+            {
+                center: new THREE.Vector3(45, 1, 20),
+                radius: 14,
+                banking: 1,
+                angleStart: Math.PI * 1.2,
+                angleEnd: -Math.PI * 0.9,
+                apexOffset: -Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(50, 0, -25),
+                radius: 18,
+                banking: 2,
+                angleStart: -Math.PI * 0.7,
+                angleEnd: Math.PI * 0.5,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(30, -2, -50),
+                radius: 15,
+                banking: 0,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.5,
+                apexOffset: Math.PI * 0.6,
+            },
+            {
+                center: new THREE.Vector3(-10, -1, -55),
+                radius: 12,
+                banking: 0,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 1.2,
+                apexOffset: Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(-40, 0, -30),
+                radius: 16,
+                banking: 1,
+                angleStart: -Math.PI * 0.9,
+                angleEnd: Math.PI * 0.1,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-50, 1, 10),
+                radius: 14,
+                banking: 2,
+                angleStart: -Math.PI * 1.1,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: -Math.PI * 0.4,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -3930,7 +4107,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -3967,11 +4144,46 @@ export class TrackManager {
         const cones = [];
         // Ebisu Higashi - high speed sweepers + banked oval section
         const corners = [
-            { center: new THREE.Vector3(0, 0, 70), radius: 45, banking: 5, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.3, apexOffset: Math.PI * 0.0 },
-            { center: new THREE.Vector3(65, 0, 15), radius: 25, banking: 3, angleStart: Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.9 },
-            { center: new THREE.Vector3(55, 0, -45), radius: 22, banking: 1, angleStart: Math.PI * 1.1, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-10, 0, -65), radius: 40, banking: 8, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // Banked oval section
-            { center: new THREE.Vector3(-65, 0, -10), radius: 28, banking: 4, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.3 },
+            {
+                center: new THREE.Vector3(0, 0, 70),
+                radius: 45,
+                banking: 5,
+                angleStart: -Math.PI * 0.7,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: Math.PI * 0.0,
+            },
+            {
+                center: new THREE.Vector3(65, 0, 15),
+                radius: 25,
+                banking: 3,
+                angleStart: Math.PI * 0.5,
+                angleEnd: Math.PI * 1.3,
+                apexOffset: Math.PI * 0.9,
+            },
+            {
+                center: new THREE.Vector3(55, 0, -45),
+                radius: 22,
+                banking: 1,
+                angleStart: Math.PI * 1.1,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-10, 0, -65),
+                radius: 40,
+                banking: 8,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.1,
+                apexOffset: Math.PI * 0.4,
+            }, // Banked oval section
+            {
+                center: new THREE.Vector3(-65, 0, -10),
+                radius: 28,
+                banking: 4,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.3,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -3979,7 +4191,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4027,7 +4239,9 @@ export class TrackManager {
             for (let i = 0; i < count; i++) {
                 const t = i / count;
                 const angle = t * Math.PI * 2;
-                const radius = section.radius + (section.type === 'transition_zone' ? Math.sin(t * Math.PI * 4) * 5 : 0);
+                const radius =
+                    section.radius +
+                    (section.type === 'transition_zone' ? Math.sin(t * Math.PI * 4) * 5 : 0);
                 cones.push({
                     position: new THREE.Vector3(
                         section.center.x + Math.cos(angle) * radius,
@@ -4064,12 +4278,54 @@ export class TrackManager {
     generateTsukubaCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(-40, 0, 40), radius: 18, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 }, // Turn 1
-            { center: new THREE.Vector3(20, 0, 55), radius: 15, banking: 1, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 }, // Turn 2
-            { center: new THREE.Vector3(55, 0, 20), radius: 14, banking: 0, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 }, // Turn 3 (Dunlop)
-            { center: new THREE.Vector3(50, 0, -30), radius: 16, banking: 1, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 }, // Turn 4
-            { center: new THREE.Vector3(10, 0, -50), radius: 12, banking: 0, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.6, apexOffset: Math.PI * 0.6 }, // Hairpin
-            { center: new THREE.Vector3(-35, 0, -40), radius: 18, banking: 2, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.4 }, // Final corner
+            {
+                center: new THREE.Vector3(-40, 0, 40),
+                radius: 18,
+                banking: 2,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.3,
+            }, // Turn 1
+            {
+                center: new THREE.Vector3(20, 0, 55),
+                radius: 15,
+                banking: 1,
+                angleStart: Math.PI * 0.7,
+                angleEnd: Math.PI * 1.5,
+                apexOffset: Math.PI * 1.1,
+            }, // Turn 2
+            {
+                center: new THREE.Vector3(55, 0, 20),
+                radius: 14,
+                banking: 0,
+                angleStart: Math.PI * 1.3,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.2,
+            }, // Turn 3 (Dunlop)
+            {
+                center: new THREE.Vector3(50, 0, -30),
+                radius: 16,
+                banking: 1,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.1,
+            }, // Turn 4
+            {
+                center: new THREE.Vector3(10, 0, -50),
+                radius: 12,
+                banking: 0,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 1.6,
+                apexOffset: Math.PI * 0.6,
+            }, // Hairpin
+            {
+                center: new THREE.Vector3(-35, 0, -40),
+                radius: 18,
+                banking: 2,
+                angleStart: -Math.PI * 0.9,
+                angleEnd: Math.PI * 0.1,
+                apexOffset: -Math.PI * 0.4,
+            }, // Final corner
         ];
 
         corners.forEach((corner, ci) => {
@@ -4077,7 +4333,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4113,14 +4369,70 @@ export class TrackManager {
     generateMeihanCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(-20, 0, 50), radius: 22, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(35, 0, 55), radius: 20, banking: 2, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
-            { center: new THREE.Vector3(60, 0, 10), radius: 18, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.3 },
-            { center: new THREE.Vector3(55, 0, -40), radius: 16, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(15, 0, -55), radius: 25, banking: 4, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // S-Curve entry
-            { center: new THREE.Vector3(-30, 0, -50), radius: 14, banking: 0, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.4 },
-            { center: new THREE.Vector3(-55, 0, -10), radius: 20, banking: 2, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-50, 0, 30), radius: 18, banking: 3, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
+            {
+                center: new THREE.Vector3(-20, 0, 50),
+                radius: 22,
+                banking: 3,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(35, 0, 55),
+                radius: 20,
+                banking: 2,
+                angleStart: Math.PI * 0.6,
+                angleEnd: Math.PI * 1.4,
+                apexOffset: Math.PI * 1.0,
+            },
+            {
+                center: new THREE.Vector3(60, 0, 10),
+                radius: 18,
+                banking: 1,
+                angleStart: Math.PI * 1.2,
+                angleEnd: -Math.PI * 0.9,
+                apexOffset: -Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(55, 0, -40),
+                radius: 16,
+                banking: 1,
+                angleStart: -Math.PI * 0.7,
+                angleEnd: Math.PI * 0.5,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(15, 0, -55),
+                radius: 25,
+                banking: 4,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.1,
+                apexOffset: Math.PI * 0.4,
+            }, // S-Curve entry
+            {
+                center: new THREE.Vector3(-30, 0, -50),
+                radius: 14,
+                banking: 0,
+                angleStart: -Math.PI * 0.5,
+                angleEnd: Math.PI * 1.3,
+                apexOffset: Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-55, 0, -10),
+                radius: 20,
+                banking: 2,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-50, 0, 30),
+                radius: 18,
+                banking: 3,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.6,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -4128,7 +4440,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4164,14 +4476,70 @@ export class TrackManager {
     generateAutopolisCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(-30, 5, 50), radius: 20, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
-            { center: new THREE.Vector3(25, 4, 60), radius: 16, banking: 1, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 },
-            { center: new THREE.Vector3(55, 2, 25), radius: 18, banking: 1, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
-            { center: new THREE.Vector3(50, 0, -20), radius: 14, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(10, -2, -50), radius: 22, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 0.5 }, // Elevation drop hairpin
-            { center: new THREE.Vector3(-40, 0, -45), radius: 16, banking: 1, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-60, 2, -10), radius: 25, banking: 4, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.5 }, // High speed sweeper
-            { center: new THREE.Vector3(-50, 3, 35), radius: 18, banking: 2, angleStart: -Math.PI * 1.3, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.5 },
+            {
+                center: new THREE.Vector3(-30, 5, 50),
+                radius: 20,
+                banking: 2,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(25, 4, 60),
+                radius: 16,
+                banking: 1,
+                angleStart: Math.PI * 0.7,
+                angleEnd: Math.PI * 1.5,
+                apexOffset: Math.PI * 1.1,
+            },
+            {
+                center: new THREE.Vector3(55, 2, 25),
+                radius: 18,
+                banking: 1,
+                angleStart: Math.PI * 1.3,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(50, 0, -20),
+                radius: 14,
+                banking: 0,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(10, -2, -50),
+                radius: 22,
+                banking: 3,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 1.4,
+                apexOffset: Math.PI * 0.5,
+            }, // Elevation drop hairpin
+            {
+                center: new THREE.Vector3(-40, 0, -45),
+                radius: 16,
+                banking: 1,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-60, 2, -10),
+                radius: 25,
+                banking: 4,
+                angleStart: -Math.PI * 1.1,
+                angleEnd: Math.PI * 0.1,
+                apexOffset: -Math.PI * 0.5,
+            }, // High speed sweeper
+            {
+                center: new THREE.Vector3(-50, 3, 35),
+                radius: 18,
+                banking: 2,
+                angleStart: -Math.PI * 1.3,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: -Math.PI * 0.5,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -4179,7 +4547,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4191,7 +4559,12 @@ export class TrackManager {
                     driftZone: true,
                     surface: 'asphalt',
                     elevation: corner.center.y,
-                    trackFeature: ci === 4 ? 'elevation_hairpin' : ci === 6 ? 'high_speed_sweeper' : 'standard',
+                    trackFeature:
+                        ci === 4
+                            ? 'elevation_hairpin'
+                            : ci === 6
+                              ? 'high_speed_sweeper'
+                              : 'standard',
                     id: `autopolis_${ci}_${i}`,
                 });
             }
@@ -4216,14 +4589,70 @@ export class TrackManager {
     generateNikkoCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(-25, 0, 35), radius: 14, banking: 1, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
-            { center: new THREE.Vector3(20, 0, 45), radius: 12, banking: 0, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 },
-            { center: new THREE.Vector3(45, 0, 15), radius: 13, banking: 1, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
-            { center: new THREE.Vector3(40, 0, -30), radius: 11, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(5, 0, -45), radius: 18, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 0.5 }, // Tight hairpin
-            { center: new THREE.Vector3(-35, 0, -40), radius: 12, banking: 0, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-45, 0, -10), radius: 14, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-40, 0, 25), radius: 12, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
+            {
+                center: new THREE.Vector3(-25, 0, 35),
+                radius: 14,
+                banking: 1,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(20, 0, 45),
+                radius: 12,
+                banking: 0,
+                angleStart: Math.PI * 0.7,
+                angleEnd: Math.PI * 1.5,
+                apexOffset: Math.PI * 1.1,
+            },
+            {
+                center: new THREE.Vector3(45, 0, 15),
+                radius: 13,
+                banking: 1,
+                angleStart: Math.PI * 1.3,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(40, 0, -30),
+                radius: 11,
+                banking: 0,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(5, 0, -45),
+                radius: 18,
+                banking: 2,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 1.4,
+                apexOffset: Math.PI * 0.5,
+            }, // Tight hairpin
+            {
+                center: new THREE.Vector3(-35, 0, -40),
+                radius: 12,
+                banking: 0,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-45, 0, -10),
+                radius: 14,
+                banking: 1,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-40, 0, 25),
+                radius: 12,
+                banking: 1,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.6,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -4231,7 +4660,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4267,11 +4696,46 @@ export class TrackManager {
     generateSendaiHiplandCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(0, 0, 55), radius: 38, banking: 6, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.3, apexOffset: Math.PI * 0.0 }, // Banked first corner
-            { center: new THREE.Vector3(50, 0, 10), radius: 22, banking: 3, angleStart: Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.9 },
-            { center: new THREE.Vector3(45, 0, -40), radius: 20, banking: 1, angleStart: Math.PI * 1.1, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.3 },
-            { center: new THREE.Vector3(-10, 0, -60), radius: 35, banking: 5, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // Long Corner
-            { center: new THREE.Vector3(-55, 0, -15), radius: 25, banking: 4, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.3 },
+            {
+                center: new THREE.Vector3(0, 0, 55),
+                radius: 38,
+                banking: 6,
+                angleStart: -Math.PI * 0.7,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: Math.PI * 0.0,
+            }, // Banked first corner
+            {
+                center: new THREE.Vector3(50, 0, 10),
+                radius: 22,
+                banking: 3,
+                angleStart: Math.PI * 0.5,
+                angleEnd: Math.PI * 1.3,
+                apexOffset: Math.PI * 0.9,
+            },
+            {
+                center: new THREE.Vector3(45, 0, -40),
+                radius: 20,
+                banking: 1,
+                angleStart: Math.PI * 1.1,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(-10, 0, -60),
+                radius: 35,
+                banking: 5,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.1,
+                apexOffset: Math.PI * 0.4,
+            }, // Long Corner
+            {
+                center: new THREE.Vector3(-55, 0, -15),
+                radius: 25,
+                banking: 4,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.3,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -4279,7 +4743,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4315,14 +4779,70 @@ export class TrackManager {
     generateOkayamaCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(30, 0, 45), radius: 20, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
-            { center: new THREE.Vector3(60, 0, 20), radius: 18, banking: 1, angleStart: Math.PI * 0.7, angleEnd: Math.PI * 1.5, apexOffset: Math.PI * 1.1 },
-            { center: new THREE.Vector3(55, 0, -25), radius: 16, banking: 1, angleStart: Math.PI * 1.3, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
-            { center: new THREE.Vector3(20, 0, -50), radius: 14, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(-25, 0, -55), radius: 22, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.4 }, // Tight complex
-            { center: new THREE.Vector3(-55, 0, -20), radius: 16, banking: 1, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-50, 0, 30), radius: 18, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
-            { center: new THREE.Vector3(-20, 0, 50), radius: 15, banking: 1, angleStart: -Math.PI * 1.4, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.6 },
+            {
+                center: new THREE.Vector3(30, 0, 45),
+                radius: 20,
+                banking: 2,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(60, 0, 20),
+                radius: 18,
+                banking: 1,
+                angleStart: Math.PI * 0.7,
+                angleEnd: Math.PI * 1.5,
+                apexOffset: Math.PI * 1.1,
+            },
+            {
+                center: new THREE.Vector3(55, 0, -25),
+                radius: 16,
+                banking: 1,
+                angleStart: Math.PI * 1.3,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(20, 0, -50),
+                radius: 14,
+                banking: 0,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(-25, 0, -55),
+                radius: 22,
+                banking: 3,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 1.2,
+                apexOffset: Math.PI * 0.4,
+            }, // Tight complex
+            {
+                center: new THREE.Vector3(-55, 0, -20),
+                radius: 16,
+                banking: 1,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-50, 0, 30),
+                radius: 18,
+                banking: 2,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.6,
+            },
+            {
+                center: new THREE.Vector3(-20, 0, 50),
+                radius: 15,
+                banking: 1,
+                angleStart: -Math.PI * 1.4,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.6,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -4330,7 +4850,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4366,14 +4886,70 @@ export class TrackManager {
     generateFujiSpeedwayCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(-20, 0, 50), radius: 25, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(40, 0, 55), radius: 22, banking: 2, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
-            { center: new THREE.Vector3(65, 0, 15), radius: 20, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.3 },
-            { center: new THREE.Vector3(60, 0, -35), radius: 18, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(25, 0, -60), radius: 30, banking: 4, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 }, // Stadium section - tight and technical
-            { center: new THREE.Vector3(-30, 0, -55), radius: 16, banking: 0, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 1.3, apexOffset: Math.PI * 0.4 },
-            { center: new THREE.Vector3(-55, 0, -15), radius: 22, banking: 2, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-50, 0, 35), radius: 20, banking: 3, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 },
+            {
+                center: new THREE.Vector3(-20, 0, 50),
+                radius: 25,
+                banking: 3,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(40, 0, 55),
+                radius: 22,
+                banking: 2,
+                angleStart: Math.PI * 0.6,
+                angleEnd: Math.PI * 1.4,
+                apexOffset: Math.PI * 1.0,
+            },
+            {
+                center: new THREE.Vector3(65, 0, 15),
+                radius: 20,
+                banking: 1,
+                angleStart: Math.PI * 1.2,
+                angleEnd: -Math.PI * 0.9,
+                apexOffset: -Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(60, 0, -35),
+                radius: 18,
+                banking: 1,
+                angleStart: -Math.PI * 0.7,
+                angleEnd: Math.PI * 0.5,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(25, 0, -60),
+                radius: 30,
+                banking: 4,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.1,
+                apexOffset: Math.PI * 0.4,
+            }, // Stadium section - tight and technical
+            {
+                center: new THREE.Vector3(-30, 0, -55),
+                radius: 16,
+                banking: 0,
+                angleStart: -Math.PI * 0.5,
+                angleEnd: Math.PI * 1.3,
+                apexOffset: Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-55, 0, -15),
+                radius: 22,
+                banking: 2,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-50, 0, 35),
+                radius: 20,
+                banking: 3,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.6,
+            },
         ];
 
         corners.forEach((corner, ci) => {
@@ -4381,7 +4957,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4417,14 +4993,70 @@ export class TrackManager {
     generateSuzukaCones() {
         const cones = [];
         const corners = [
-            { center: new THREE.Vector3(-55, 0, -55), radius: 25, banking: 3, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 }, // Turn 1-2 complex
-            { center: new THREE.Vector3(-10, 0, -65), radius: 18, banking: 1, angleStart: Math.PI * 0.6, angleEnd: Math.PI * 1.4, apexOffset: Math.PI * 1.0 },
-            { center: new THREE.Vector3(35, 0, -60), radius: 16, banking: 1, angleStart: Math.PI * 1.2, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.2 },
-            { center: new THREE.Vector3(60, 0, -20), radius: 14, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(55, 0, 30), radius: 12, banking: 0, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.4 }, // Spoon Curve entry
-            { center: new THREE.Vector3(30, 0, 55), radius: 30, banking: 5, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.5 }, // Spoon Curve - double apex
-            { center: new THREE.Vector3(-15, 0, 60), radius: 16, banking: 1, angleStart: Math.PI * 1.0, angleEnd: -Math.PI * 0.9, apexOffset: -Math.PI * 0.4 }, // 130R
-            { center: new THREE.Vector3(-50, 0, 35), radius: 14, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.0, apexOffset: -Math.PI * 0.6 }, // Final chicane
+            {
+                center: new THREE.Vector3(-55, 0, -55),
+                radius: 25,
+                banking: 3,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            }, // Turn 1-2 complex
+            {
+                center: new THREE.Vector3(-10, 0, -65),
+                radius: 18,
+                banking: 1,
+                angleStart: Math.PI * 0.6,
+                angleEnd: Math.PI * 1.4,
+                apexOffset: Math.PI * 1.0,
+            },
+            {
+                center: new THREE.Vector3(35, 0, -60),
+                radius: 16,
+                banking: 1,
+                angleStart: Math.PI * 1.2,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(60, 0, -20),
+                radius: 14,
+                banking: 0,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(55, 0, 30),
+                radius: 12,
+                banking: 0,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.4,
+            }, // Spoon Curve entry
+            {
+                center: new THREE.Vector3(30, 0, 55),
+                radius: 30,
+                banking: 5,
+                angleStart: -Math.PI * 0.2,
+                angleEnd: Math.PI * 1.2,
+                apexOffset: Math.PI * 0.5,
+            }, // Spoon Curve - double apex
+            {
+                center: new THREE.Vector3(-15, 0, 60),
+                radius: 16,
+                banking: 1,
+                angleStart: Math.PI * 1.0,
+                angleEnd: -Math.PI * 0.9,
+                apexOffset: -Math.PI * 0.4,
+            }, // 130R
+            {
+                center: new THREE.Vector3(-50, 0, 35),
+                radius: 14,
+                banking: 1,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.0,
+                apexOffset: -Math.PI * 0.6,
+            }, // Final chicane
         ];
 
         corners.forEach((corner, ci) => {
@@ -4432,7 +5064,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 cones.push({
                     position: new THREE.Vector3(
                         corner.center.x + Math.cos(angle) * corner.radius,
@@ -4443,7 +5075,14 @@ export class TrackManager {
                     points: isApex ? 450 : 150,
                     driftZone: true,
                     surface: 'asphalt',
-                    trackFeature: ci === 0 ? 'turn12_complex' : ci === 5 ? 'spoon_curve' : ci === 6 ? '130r' : 'standard',
+                    trackFeature:
+                        ci === 0
+                            ? 'turn12_complex'
+                            : ci === 5
+                              ? 'spoon_curve'
+                              : ci === 6
+                                ? '130r'
+                                : 'standard',
                     id: `suzuka_${ci}_${i}`,
                 });
             }
@@ -4473,22 +5112,68 @@ export class TrackManager {
         const cones = [];
         // Tsukuba - short technical course
         const corners = [
-            { center: new THREE.Vector3(-20, 0, -55), radius: 18, banking: 0, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
-            { center: new THREE.Vector3(30, 0, -55), radius: 22, banking: 1, angleStart: Math.PI * 0.6, angleEnd: -Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(60, 0, 30), radius: 16, banking: 0, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(20, 0, 70), radius: 14, banking: 0, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(-30, 0, 65), radius: 18, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-55, 0, -10), radius: 20, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+            {
+                center: new THREE.Vector3(-20, 0, -55),
+                radius: 18,
+                banking: 0,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(30, 0, -55),
+                radius: 22,
+                banking: 1,
+                angleStart: Math.PI * 0.6,
+                angleEnd: -Math.PI * 0.6,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(60, 0, 30),
+                radius: 16,
+                banking: 0,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 1.0,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(20, 0, 70),
+                radius: 14,
+                banking: 0,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 1.2,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(-30, 0, 65),
+                radius: 18,
+                banking: 1,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-55, 0, -10),
+                radius: 20,
+                banking: 2,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.4,
+            },
         ];
         this.generateCornersCones(cones, corners, 'tsukuba');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(10, 0, -50), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(45, 0, -30), type: 'inside', zone: 'corner_2_apex' },
-            { pos: new THREE.Vector3(65, 0, 10), type: 'outside', zone: 'corner_3_trackout' },
-            { pos: new THREE.Vector3(35, 0, 65), type: 'inside', zone: 'corner_4_apex' },
-            { pos: new THREE.Vector3(-20, 0, 60), type: 'outside', zone: 'corner_5_entry' },
-            { pos: new THREE.Vector3(-45, 0, 20), type: 'inside', zone: 'corner_6_apex' },
-        ], 'tsukuba');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(10, 0, -50), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(45, 0, -30), type: 'inside', zone: 'corner_2_apex' },
+                { pos: new THREE.Vector3(65, 0, 10), type: 'outside', zone: 'corner_3_trackout' },
+                { pos: new THREE.Vector3(35, 0, 65), type: 'inside', zone: 'corner_4_apex' },
+                { pos: new THREE.Vector3(-20, 0, 60), type: 'outside', zone: 'corner_5_entry' },
+                { pos: new THREE.Vector3(-45, 0, 20), type: 'inside', zone: 'corner_6_apex' },
+            ],
+            'tsukuba'
+        );
         return cones;
     }
 
@@ -4508,20 +5193,59 @@ export class TrackManager {
         const cones = [];
         // Meihan - fast flowing
         const corners = [
-            { center: new THREE.Vector3(80, 0, -80), radius: 28, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(120, 0, -20), radius: 32, banking: 3, angleStart: Math.PI * 0.5, angleEnd: -Math.PI * 0.5, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(130, 0, 50), radius: 30, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.4 },
-            { center: new THREE.Vector3(50, 0, 120), radius: 25, banking: 1, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 0.5, apexOffset: -Math.PI * 0.2 },
-            { center: new THREE.Vector3(-80, 0, 80), radius: 28, banking: 2, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+            {
+                center: new THREE.Vector3(80, 0, -80),
+                radius: 28,
+                banking: 2,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(120, 0, -20),
+                radius: 32,
+                banking: 3,
+                angleStart: Math.PI * 0.5,
+                angleEnd: -Math.PI * 0.5,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(130, 0, 50),
+                radius: 30,
+                banking: 2,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.1,
+                apexOffset: Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(50, 0, 120),
+                radius: 25,
+                banking: 1,
+                angleStart: -Math.PI * 0.9,
+                angleEnd: Math.PI * 0.5,
+                apexOffset: -Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(-80, 0, 80),
+                radius: 28,
+                banking: 2,
+                angleStart: -Math.PI * 1.1,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: -Math.PI * 0.4,
+            },
         ];
         this.generateCornersCones(cones, corners, 'meihan');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(95, 0, -65), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(140, 0, 0), type: 'inside', zone: 'corner_2_apex' },
-            { pos: new THREE.Vector3(145, 0, 35), type: 'outside', zone: 'corner_3_trackout' },
-            { pos: new THREE.Vector3(70, 0, 110), type: 'inside', zone: 'corner_4_apex' },
-            { pos: new THREE.Vector3(-60, 0, 90), type: 'outside', zone: 'corner_5_entry' },
-        ], 'meihan');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(95, 0, -65), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(140, 0, 0), type: 'inside', zone: 'corner_2_apex' },
+                { pos: new THREE.Vector3(145, 0, 35), type: 'outside', zone: 'corner_3_trackout' },
+                { pos: new THREE.Vector3(70, 0, 110), type: 'inside', zone: 'corner_4_apex' },
+                { pos: new THREE.Vector3(-60, 0, 90), type: 'outside', zone: 'corner_5_entry' },
+            ],
+            'meihan'
+        );
         return cones;
     }
 
@@ -4541,24 +5265,77 @@ export class TrackManager {
         const cones = [];
         // Autopolis - massive elevation, technical infield
         const corners = [
-            { center: new THREE.Vector3(60, 0, 80), radius: 22, banking: 4, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.4 },
-            { center: new THREE.Vector3(120, 5, 80), radius: 28, banking: 5, angleStart: Math.PI * 0.8, angleEnd: -Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(160, 10, 30), radius: 35, banking: 6, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(100, 5, -80), radius: 25, banking: 3, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(-40, -5, -80), radius: 20, banking: 2, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 1.2, apexOffset: Math.PI * 0.3 },
-            { center: new THREE.Vector3(-80, -10, -40), radius: 22, banking: 3, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-40, -5, 80), radius: 24, banking: 4, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+            {
+                center: new THREE.Vector3(60, 0, 80),
+                radius: 22,
+                banking: 4,
+                angleStart: -Math.PI * 0.2,
+                angleEnd: Math.PI * 1.0,
+                apexOffset: Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(120, 5, 80),
+                radius: 28,
+                banking: 5,
+                angleStart: Math.PI * 0.8,
+                angleEnd: -Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(160, 10, 30),
+                radius: 35,
+                banking: 6,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(100, 5, -80),
+                radius: 25,
+                banking: 3,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.6,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(-40, -5, -80),
+                radius: 20,
+                banking: 2,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 1.2,
+                apexOffset: Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(-80, -10, -40),
+                radius: 22,
+                banking: 3,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-40, -5, 80),
+                radius: 24,
+                banking: 4,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.4,
+            },
         ];
         this.generateCornersCones(cones, corners, 'autopolis');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(75, 0, 90), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(135, 5, 55), type: 'inside', zone: 'corner_2_apex' },
-            { pos: new THREE.Vector3(180, 10, 10), type: 'outside', zone: 'corner_3_trackout' },
-            { pos: new THREE.Vector3(120, 5, -60), type: 'inside', zone: 'corner_4_apex' },
-            { pos: new THREE.Vector3(-25, -5, -70), type: 'outside', zone: 'corner_5_entry' },
-            { pos: new THREE.Vector3(-70, -10, -10), type: 'inside', zone: 'corner_6_apex' },
-            { pos: new THREE.Vector3(-20, -5, 70), type: 'outside', zone: 'corner_7_entry' },
-        ], 'autopolis');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(75, 0, 90), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(135, 5, 55), type: 'inside', zone: 'corner_2_apex' },
+                { pos: new THREE.Vector3(180, 10, 10), type: 'outside', zone: 'corner_3_trackout' },
+                { pos: new THREE.Vector3(120, 5, -60), type: 'inside', zone: 'corner_4_apex' },
+                { pos: new THREE.Vector3(-25, -5, -70), type: 'outside', zone: 'corner_5_entry' },
+                { pos: new THREE.Vector3(-70, -10, -10), type: 'inside', zone: 'corner_6_apex' },
+                { pos: new THREE.Vector3(-20, -5, 70), type: 'outside', zone: 'corner_7_entry' },
+            ],
+            'autopolis'
+        );
         return cones;
     }
 
@@ -4578,22 +5355,68 @@ export class TrackManager {
         const cones = [];
         // Nikko - tight, technical, mountain
         const corners = [
-            { center: new THREE.Vector3(0, 0, -60), radius: 14, banking: 0, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(40, 0, -40), radius: 16, banking: 1, angleStart: Math.PI * 0.6, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(60, 0, 20), radius: 18, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.1 },
-            { center: new THREE.Vector3(30, 0, 60), radius: 14, banking: 0, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.1 },
-            { center: new THREE.Vector3(-20, 0, 80), radius: 16, banking: 0, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-60, 0, 40), radius: 18, banking: 1, angleStart: -Math.PI * 1.3, angleEnd: Math.PI * 0.1, apexOffset: -Math.PI * 0.6 },
+            {
+                center: new THREE.Vector3(0, 0, -60),
+                radius: 14,
+                banking: 0,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(40, 0, -40),
+                radius: 16,
+                banking: 1,
+                angleStart: Math.PI * 0.6,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(60, 0, 20),
+                radius: 18,
+                banking: 1,
+                angleStart: -Math.PI * 0.7,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(30, 0, 60),
+                radius: 14,
+                banking: 0,
+                angleStart: -Math.PI * 0.9,
+                angleEnd: Math.PI * 1.1,
+                apexOffset: Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(-20, 0, 80),
+                radius: 16,
+                banking: 0,
+                angleStart: -Math.PI * 1.1,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-60, 0, 40),
+                radius: 18,
+                banking: 1,
+                angleStart: -Math.PI * 1.3,
+                angleEnd: Math.PI * 0.1,
+                apexOffset: -Math.PI * 0.6,
+            },
         ];
         this.generateCornersCones(cones, corners, 'nikko');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(15, 0, -55), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(50, 0, -25), type: 'inside', zone: 'corner_2_apex' },
-            { pos: new THREE.Vector3(70, 0, 5), type: 'outside', zone: 'corner_3_trackout' },
-            { pos: new THREE.Vector3(45, 0, 55), type: 'inside', zone: 'corner_4_apex' },
-            { pos: new THREE.Vector3(-5, 0, 75), type: 'outside', zone: 'corner_5_entry' },
-            { pos: new THREE.Vector3(-50, 0, 20), type: 'inside', zone: 'corner_6_apex' },
-        ], 'nikko');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(15, 0, -55), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(50, 0, -25), type: 'inside', zone: 'corner_2_apex' },
+                { pos: new THREE.Vector3(70, 0, 5), type: 'outside', zone: 'corner_3_trackout' },
+                { pos: new THREE.Vector3(45, 0, 55), type: 'inside', zone: 'corner_4_apex' },
+                { pos: new THREE.Vector3(-5, 0, 75), type: 'outside', zone: 'corner_5_entry' },
+                { pos: new THREE.Vector3(-50, 0, 20), type: 'inside', zone: 'corner_6_apex' },
+            ],
+            'nikko'
+        );
         return cones;
     }
 
@@ -4613,24 +5436,77 @@ export class TrackManager {
         const cones = [];
         // Sendai Hi-Land - high speed with banking
         const corners = [
-            { center: new THREE.Vector3(60, 0, -60), radius: 30, banking: 2, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.3 },
-            { center: new THREE.Vector3(100, 0, -10), radius: 35, banking: 3, angleStart: Math.PI * 0.7, angleEnd: -Math.PI * 0.7, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(110, 0, 50), radius: 40, banking: 4, angleStart: -Math.PI * 0.2, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.4 },
-            { center: new THREE.Vector3(80, 0, 100), radius: 28, banking: 2, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(-30, 0, 110), radius: 25, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.3 },
-            { center: new THREE.Vector3(-80, 0, 80), radius: 30, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.5 },
-            { center: new THREE.Vector3(-100, 0, 20), radius: 28, banking: 1, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
+            {
+                center: new THREE.Vector3(60, 0, -60),
+                radius: 30,
+                banking: 2,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(100, 0, -10),
+                radius: 35,
+                banking: 3,
+                angleStart: Math.PI * 0.7,
+                angleEnd: -Math.PI * 0.7,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(110, 0, 50),
+                radius: 40,
+                banking: 4,
+                angleStart: -Math.PI * 0.2,
+                angleEnd: Math.PI * 1.0,
+                apexOffset: Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(80, 0, 100),
+                radius: 28,
+                banking: 2,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.6,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(-30, 0, 110),
+                radius: 25,
+                banking: 1,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.3,
+            },
+            {
+                center: new THREE.Vector3(-80, 0, 80),
+                radius: 30,
+                banking: 2,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.5,
+            },
+            {
+                center: new THREE.Vector3(-100, 0, 20),
+                radius: 28,
+                banking: 1,
+                angleStart: -Math.PI * 1.1,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: -Math.PI * 0.4,
+            },
         ];
         this.generateCornersCones(cones, corners, 'sendai_hipland');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(80, 0, -45), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(120, 0, -10), type: 'inside', zone: 'corner_2_apex' },
-            { pos: new THREE.Vector3(135, 0, 30), type: 'outside', zone: 'corner_3_trackout' },
-            { pos: new THREE.Vector3(100, 0, 90), type: 'inside', zone: 'corner_4_apex' },
-            { pos: new THREE.Vector3(-10, 0, 105), type: 'outside', zone: 'corner_5_entry' },
-            { pos: new THREE.Vector3(-70, 0, 55), type: 'inside', zone: 'corner_6_apex' },
-            { pos: new THREE.Vector3(-90, 0, 0), type: 'outside', zone: 'corner_7_entry' },
-        ], 'sendai_hipland');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(80, 0, -45), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(120, 0, -10), type: 'inside', zone: 'corner_2_apex' },
+                { pos: new THREE.Vector3(135, 0, 30), type: 'outside', zone: 'corner_3_trackout' },
+                { pos: new THREE.Vector3(100, 0, 90), type: 'inside', zone: 'corner_4_apex' },
+                { pos: new THREE.Vector3(-10, 0, 105), type: 'outside', zone: 'corner_5_entry' },
+                { pos: new THREE.Vector3(-70, 0, 55), type: 'inside', zone: 'corner_6_apex' },
+                { pos: new THREE.Vector3(-90, 0, 0), type: 'outside', zone: 'corner_7_entry' },
+            ],
+            'sendai_hipland'
+        );
         return cones;
     }
 
@@ -4650,26 +5526,86 @@ export class TrackManager {
         const cones = [];
         // Okayama - modern technical
         const corners = [
-            { center: new THREE.Vector3(80, 0, 60), radius: 22, banking: 1, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.35 },
-            { center: new THREE.Vector3(110, 0, 60), radius: 25, banking: 1, angleStart: Math.PI * 0.8, angleEnd: -Math.PI * 0.4, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(130, 0, 20), radius: 28, banking: 2, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 0.7, apexOffset: Math.PI * 0.1 },
-            { center: new THREE.Vector3(80, 0, -70), radius: 22, banking: 1, angleStart: -Math.PI * 0.7, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.1 },
-            { center: new THREE.Vector3(30, 0, -80), radius: 18, banking: 0, angleStart: -Math.PI * 0.9, angleEnd: Math.PI * 1.1, apexOffset: Math.PI * 0.1 },
-            { center: new THREE.Vector3(-50, 0, -30), radius: 20, banking: 0, angleStart: -Math.PI * 1.1, angleEnd: Math.PI * 0.3, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-20, 0, 60), radius: 24, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(10, 0, 70), radius: 20, banking: 1, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.3 },
+            {
+                center: new THREE.Vector3(80, 0, 60),
+                radius: 22,
+                banking: 1,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.0,
+                apexOffset: Math.PI * 0.35,
+            },
+            {
+                center: new THREE.Vector3(110, 0, 60),
+                radius: 25,
+                banking: 1,
+                angleStart: Math.PI * 0.8,
+                angleEnd: -Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(130, 0, 20),
+                radius: 28,
+                banking: 2,
+                angleStart: -Math.PI * 0.5,
+                angleEnd: Math.PI * 0.7,
+                apexOffset: Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(80, 0, -70),
+                radius: 22,
+                banking: 1,
+                angleStart: -Math.PI * 0.7,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(30, 0, -80),
+                radius: 18,
+                banking: 0,
+                angleStart: -Math.PI * 0.9,
+                angleEnd: Math.PI * 1.1,
+                apexOffset: Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(-50, 0, -30),
+                radius: 20,
+                banking: 0,
+                angleStart: -Math.PI * 1.1,
+                angleEnd: Math.PI * 0.3,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-20, 0, 60),
+                radius: 24,
+                banking: 1,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(10, 0, 70),
+                radius: 20,
+                banking: 1,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 1.0,
+                apexOffset: Math.PI * 0.3,
+            },
         ];
         this.generateCornersCones(cones, corners, 'okayama');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(95, 0, 75), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(125, 0, 40), type: 'inside', zone: 'corner_2_apex' },
-            { pos: new THREE.Vector3(145, 0, 0), type: 'outside', zone: 'corner_3_trackout' },
-            { pos: new THREE.Vector3(100, 0, -50), type: 'inside', zone: 'corner_4_apex' },
-            { pos: new THREE.Vector3(45, 0, -75), type: 'outside', zone: 'corner_5_entry' },
-            { pos: new THREE.Vector3(-35, 0, -10), type: 'inside', zone: 'corner_6_apex' },
-            { pos: new THREE.Vector3(-5, 0, 55), type: 'outside', zone: 'corner_7_entry' },
-            { pos: new THREE.Vector3(25, 0, 65), type: 'inside', zone: 'corner_8_apex' },
-        ], 'okayama');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(95, 0, 75), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(125, 0, 40), type: 'inside', zone: 'corner_2_apex' },
+                { pos: new THREE.Vector3(145, 0, 0), type: 'outside', zone: 'corner_3_trackout' },
+                { pos: new THREE.Vector3(100, 0, -50), type: 'inside', zone: 'corner_4_apex' },
+                { pos: new THREE.Vector3(45, 0, -75), type: 'outside', zone: 'corner_5_entry' },
+                { pos: new THREE.Vector3(-35, 0, -10), type: 'inside', zone: 'corner_6_apex' },
+                { pos: new THREE.Vector3(-5, 0, 55), type: 'outside', zone: 'corner_7_entry' },
+                { pos: new THREE.Vector3(25, 0, 65), type: 'inside', zone: 'corner_8_apex' },
+            ],
+            'okayama'
+        );
         return cones;
     }
 
@@ -4689,22 +5625,68 @@ export class TrackManager {
         const cones = [];
         // Fuji - high speed with 300R banking
         const corners = [
-            { center: new THREE.Vector3(80, 0, -100), radius: 35, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 },
-            { center: new THREE.Vector3(150, 0, -20), radius: 50, banking: 10, angleStart: Math.PI * 0.5, angleEnd: -Math.PI * 0.5, apexOffset: -Math.PI * 0.1 }, // 300R
-            { center: new THREE.Vector3(160, 0, 140), radius: 35, banking: 3, angleStart: -Math.PI * 0.6, angleEnd: Math.PI * 0.6, apexOffset: 0 },
-            { center: new THREE.Vector3(100, 0, 180), radius: 30, banking: 2, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.2 },
-            { center: new THREE.Vector3(-60, 0, 100), radius: 28, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-100, 0, -40), radius: 32, banking: 2, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
+            {
+                center: new THREE.Vector3(80, 0, -100),
+                radius: 35,
+                banking: 2,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(150, 0, -20),
+                radius: 50,
+                banking: 10,
+                angleStart: Math.PI * 0.5,
+                angleEnd: -Math.PI * 0.5,
+                apexOffset: -Math.PI * 0.1,
+            }, // 300R
+            {
+                center: new THREE.Vector3(160, 0, 140),
+                radius: 35,
+                banking: 3,
+                angleStart: -Math.PI * 0.6,
+                angleEnd: Math.PI * 0.6,
+                apexOffset: 0,
+            },
+            {
+                center: new THREE.Vector3(100, 0, 180),
+                radius: 30,
+                banking: 2,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.2,
+            },
+            {
+                center: new THREE.Vector3(-60, 0, 100),
+                radius: 28,
+                banking: 1,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-100, 0, -40),
+                radius: 32,
+                banking: 2,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.4,
+            },
         ];
         this.generateCornersCones(cones, corners, 'fuji_speedway');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(105, 0, -85), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(180, 0, -20), type: 'inside', zone: '300r_apex' }, // 300R apex
-            { pos: new THREE.Vector3(185, 0, 60), type: 'outside', zone: 'corner_3_trackout' },
-            { pos: new THREE.Vector3(125, 0, 170), type: 'inside', zone: 'corner_4_apex' },
-            { pos: new THREE.Vector3(-30, 0, 110), type: 'outside', zone: 'corner_5_entry' },
-            { pos: new THREE.Vector3(-85, 0, 0), type: 'inside', zone: 'corner_6_apex' },
-        ], 'fuji_speedway');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(105, 0, -85), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(180, 0, -20), type: 'inside', zone: '300r_apex' }, // 300R apex
+                { pos: new THREE.Vector3(185, 0, 60), type: 'outside', zone: 'corner_3_trackout' },
+                { pos: new THREE.Vector3(125, 0, 170), type: 'inside', zone: 'corner_4_apex' },
+                { pos: new THREE.Vector3(-30, 0, 110), type: 'outside', zone: 'corner_5_entry' },
+                { pos: new THREE.Vector3(-85, 0, 0), type: 'inside', zone: 'corner_6_apex' },
+            ],
+            'fuji_speedway'
+        );
         return cones;
     }
 
@@ -4724,26 +5706,86 @@ export class TrackManager {
         const cones = [];
         // Suzuka - figure-8, Esses, Spoon, 130R
         const corners = [
-            { center: new THREE.Vector3(-20, 0, -80), radius: 20, banking: 1, angleStart: -Math.PI * 0.3, angleEnd: Math.PI * 1.0, apexOffset: Math.PI * 0.35 },
-            { center: new THREE.Vector3(30, 0, -80), radius: 25, banking: 2, angleStart: Math.PI * 0.8, angleEnd: -Math.PI * 0.8, apexOffset: -Math.PI * 0.1 }, // First Esses
-            { center: new THREE.Vector3(70, 0, -40), radius: 30, banking: 2, angleStart: -Math.PI * 0.5, angleEnd: Math.PI * 0.9, apexOffset: Math.PI * 0.2 }, // Second Esses
-            { center: new THREE.Vector3(100, 0, 20), radius: 35, banking: 3, angleStart: Math.PI * 0.7, angleEnd: -Math.PI * 0.5, apexOffset: -Math.PI * 0.1 }, // Spoon
-            { center: new THREE.Vector3(90, 0, 110), radius: 25, banking: 1, angleStart: -Math.PI * 0.8, angleEnd: Math.PI * 0.6, apexOffset: -Math.PI * 0.1 },
-            { center: new THREE.Vector3(-40, 0, 100), radius: 22, banking: 1, angleStart: -Math.PI * 1.0, angleEnd: Math.PI * 0.2, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-80, 0, 60), radius: 24, banking: 1, angleStart: -Math.PI * 1.2, angleEnd: Math.PI * 0.4, apexOffset: -Math.PI * 0.4 },
-            { center: new THREE.Vector3(-100, 0, 10), radius: 28, banking: 2, angleStart: -Math.PI * 0.4, angleEnd: Math.PI * 0.8, apexOffset: Math.PI * 0.2 }, // 130R entry
+            {
+                center: new THREE.Vector3(-20, 0, -80),
+                radius: 20,
+                banking: 1,
+                angleStart: -Math.PI * 0.3,
+                angleEnd: Math.PI * 1.0,
+                apexOffset: Math.PI * 0.35,
+            },
+            {
+                center: new THREE.Vector3(30, 0, -80),
+                radius: 25,
+                banking: 2,
+                angleStart: Math.PI * 0.8,
+                angleEnd: -Math.PI * 0.8,
+                apexOffset: -Math.PI * 0.1,
+            }, // First Esses
+            {
+                center: new THREE.Vector3(70, 0, -40),
+                radius: 30,
+                banking: 2,
+                angleStart: -Math.PI * 0.5,
+                angleEnd: Math.PI * 0.9,
+                apexOffset: Math.PI * 0.2,
+            }, // Second Esses
+            {
+                center: new THREE.Vector3(100, 0, 20),
+                radius: 35,
+                banking: 3,
+                angleStart: Math.PI * 0.7,
+                angleEnd: -Math.PI * 0.5,
+                apexOffset: -Math.PI * 0.1,
+            }, // Spoon
+            {
+                center: new THREE.Vector3(90, 0, 110),
+                radius: 25,
+                banking: 1,
+                angleStart: -Math.PI * 0.8,
+                angleEnd: Math.PI * 0.6,
+                apexOffset: -Math.PI * 0.1,
+            },
+            {
+                center: new THREE.Vector3(-40, 0, 100),
+                radius: 22,
+                banking: 1,
+                angleStart: -Math.PI * 1.0,
+                angleEnd: Math.PI * 0.2,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-80, 0, 60),
+                radius: 24,
+                banking: 1,
+                angleStart: -Math.PI * 1.2,
+                angleEnd: Math.PI * 0.4,
+                apexOffset: -Math.PI * 0.4,
+            },
+            {
+                center: new THREE.Vector3(-100, 0, 10),
+                radius: 28,
+                banking: 2,
+                angleStart: -Math.PI * 0.4,
+                angleEnd: Math.PI * 0.8,
+                apexOffset: Math.PI * 0.2,
+            }, // 130R entry
         ];
         this.generateCornersCones(cones, corners, 'suzuka');
-        this.generateClippingPoints(cones, [
-            { pos: new THREE.Vector3(5, 0, -75), type: 'outside', zone: 'corner_1_entry' },
-            { pos: new THREE.Vector3(45, 0, -65), type: 'inside', zone: 'esses_1_apex' },
-            { pos: new THREE.Vector3(85, 0, -20), type: 'outside', zone: 'esses_2_trackout' },
-            { pos: new THREE.Vector3(120, 0, 5), type: 'inside', zone: 'spoon_apex' },
-            { pos: new THREE.Vector3(105, 0, 90), type: 'outside', zone: 'corner_5_trackout' },
-            { pos: new THREE.Vector3(-25, 0, 90), type: 'inside', zone: 'corner_6_apex' },
-            { pos: new THREE.Vector3(-70, 0, 30), type: 'outside', zone: 'corner_7_entry' },
-            { pos: new THREE.Vector3(-85, 0, -15), type: 'inside', zone: '130r_apex' },
-        ], 'suzuka');
+        this.generateClippingPoints(
+            cones,
+            [
+                { pos: new THREE.Vector3(5, 0, -75), type: 'outside', zone: 'corner_1_entry' },
+                { pos: new THREE.Vector3(45, 0, -65), type: 'inside', zone: 'esses_1_apex' },
+                { pos: new THREE.Vector3(85, 0, -20), type: 'outside', zone: 'esses_2_trackout' },
+                { pos: new THREE.Vector3(120, 0, 5), type: 'inside', zone: 'spoon_apex' },
+                { pos: new THREE.Vector3(105, 0, 90), type: 'outside', zone: 'corner_5_trackout' },
+                { pos: new THREE.Vector3(-25, 0, 90), type: 'inside', zone: 'corner_6_apex' },
+                { pos: new THREE.Vector3(-70, 0, 30), type: 'outside', zone: 'corner_7_entry' },
+                { pos: new THREE.Vector3(-85, 0, -15), type: 'inside', zone: '130r_apex' },
+            ],
+            'suzuka'
+        );
         return cones;
     }
 
@@ -4754,7 +5796,7 @@ export class TrackManager {
             for (let i = 0; i < coneCount; i++) {
                 const t = i / (coneCount - 1);
                 const angle = corner.angleStart + (corner.angleEnd - corner.angleStart) * t;
-                const isApex = Math.abs(angle - corner.apexOffset) < (Math.PI / coneCount);
+                const isApex = Math.abs(angle - corner.apexOffset) < Math.PI / coneCount;
                 const bankingHeight = corner.banking * Math.cos(angle) * 0.5;
                 cones.push({
                     position: new THREE.Vector3(
@@ -4894,7 +5936,10 @@ export class TrackManager {
             );
         } else {
             // Fallback to old ribbon mesh
-            this.currentTrack.mesh = this.createTrackMesh(this.currentTrack.layout, this.currentTrack);
+            this.currentTrack.mesh = this.createTrackMesh(
+                this.currentTrack.layout,
+                this.currentTrack
+            );
         }
 
         this.currentTrack.mesh.visible = true;
@@ -5318,7 +6363,7 @@ export class TrackManager {
             mountain: {
                 ...baseOptions,
                 trackWidth: 10,
-                banking: (pos) => Math.sin(pos.x * 0.01) * 0.08,
+                banking: pos => Math.sin(pos.x * 0.01) * 0.08,
                 curbWidth: 0.4,
                 runoffWidth: 3,
                 generateBarriers: true,
@@ -5408,12 +6453,16 @@ export class TrackManager {
             ebisu_minami: {
                 ...baseOptions,
                 trackWidth: 14,
-                banking: (pos) => {
+                banking: pos => {
                     // Famous banked first corner (0-0.15 of lap)
-                    const lapProgress = (pos.distanceTo(new THREE.Vector3(0, 0, 60)) / 500);
-                    if (lapProgress < 0.15) return THREE.MathUtils.degToRad(8);
+                    const lapProgress = pos.distanceTo(new THREE.Vector3(0, 0, 60)) / 500;
+                    if (lapProgress < 0.15) {
+                        return THREE.MathUtils.degToRad(8);
+                    }
                     // Banked final corner (0.85-1.0 of lap)
-                    if (lapProgress > 0.85) return THREE.MathUtils.degToRad(6);
+                    if (lapProgress > 0.85) {
+                        return THREE.MathUtils.degToRad(6);
+                    }
                     return 0.02;
                 },
                 curbWidth: 0.5,
@@ -5424,11 +6473,13 @@ export class TrackManager {
             ebisu_kita: {
                 ...baseOptions,
                 trackWidth: 10,
-                banking: (pos) => {
+                banking: pos => {
                     // Subtle banking on technical corners
                     const d1 = pos.distanceTo(new THREE.Vector3(-30, 0, 40));
                     const d2 = pos.distanceTo(new THREE.Vector3(50, 0, -25));
-                    if (d1 < 30 || d2 < 30) return THREE.MathUtils.degToRad(3);
+                    if (d1 < 30 || d2 < 30) {
+                        return THREE.MathUtils.degToRad(3);
+                    }
                     return 0;
                 },
                 curbWidth: 0.4,
@@ -5439,12 +6490,16 @@ export class TrackManager {
             ebisu_higashi: {
                 ...baseOptions,
                 trackWidth: 16,
-                banking: (pos) => {
+                banking: pos => {
                     // High speed sweepers with banking
                     const d1 = pos.distanceTo(new THREE.Vector3(120, 0, 0));
                     const d2 = pos.distanceTo(new THREE.Vector3(-110, 0, 20));
-                    if (d1 < 50) return THREE.MathUtils.degToRad(5);
-                    if (d2 < 50) return THREE.MathUtils.degToRad(4);
+                    if (d1 < 50) {
+                        return THREE.MathUtils.degToRad(5);
+                    }
+                    if (d2 < 50) {
+                        return THREE.MathUtils.degToRad(4);
+                    }
                     return 0.02;
                 },
                 curbWidth: 0.6,
@@ -5473,10 +6528,12 @@ export class TrackManager {
             meihan: {
                 ...baseOptions,
                 trackWidth: 13,
-                banking: (pos) => {
+                banking: pos => {
                     // Flowing corners with subtle elevation-based banking
                     const d = pos.distanceTo(new THREE.Vector3(120, 0, -20));
-                    if (d < 50) return THREE.MathUtils.degToRad(3);
+                    if (d < 50) {
+                        return THREE.MathUtils.degToRad(3);
+                    }
                     return 0.01;
                 },
                 curbWidth: 0.5,
@@ -5487,7 +6544,7 @@ export class TrackManager {
             autopolis: {
                 ...baseOptions,
                 trackWidth: 15,
-                banking: (pos) => {
+                banking: pos => {
                     // Massive elevation changes
                     const elevation = pos.y || 0;
                     return THREE.MathUtils.degToRad(Math.min(6, Math.abs(elevation) * 0.3));
@@ -5509,10 +6566,12 @@ export class TrackManager {
             sendai_hipland: {
                 ...baseOptions,
                 trackWidth: 14,
-                banking: (pos) => {
+                banking: pos => {
                     // Famous banking on high-speed sections
                     const d = pos.distanceTo(new THREE.Vector3(110, 0, 50));
-                    if (d < 60) return THREE.MathUtils.degToRad(3);
+                    if (d < 60) {
+                        return THREE.MathUtils.degToRad(3);
+                    }
                     return 0.02;
                 },
                 curbWidth: 0.5,
@@ -5532,10 +6591,12 @@ export class TrackManager {
             fuji_speedway: {
                 ...baseOptions,
                 trackWidth: 16,
-                banking: (pos) => {
+                banking: pos => {
                     // 300R banking area
                     const d = pos.distanceTo(new THREE.Vector3(150, 0, -20));
-                    if (d < 70) return THREE.MathUtils.degToRad(10);
+                    if (d < 70) {
+                        return THREE.MathUtils.degToRad(10);
+                    }
                     return 0.02;
                 },
                 curbWidth: 0.6,

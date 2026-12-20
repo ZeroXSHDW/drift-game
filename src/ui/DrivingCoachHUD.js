@@ -17,11 +17,14 @@ export class DrivingCoachHUD {
     }
 
     create() {
-        if (this.container) return this.container;
+        if (this.container) {
+            return this.container;
+        }
 
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
         this.container.className = 'driving-coach-hud';
+        this.container.classList.add('hidden'); // start closed; coach feedback opens it
 
         this.render();
         document.body.appendChild(this.container);
@@ -32,7 +35,7 @@ export class DrivingCoachHUD {
     }
 
     render() {
-        let html = `
+        const html = `
             <div class="coach-hud-container">
                 <!-- Skill Scores -->
                 <div class="coach-section coach-skills">
@@ -167,7 +170,9 @@ export class DrivingCoachHUD {
     }
 
     injectStyles() {
-        if (document.getElementById('driving-coach-hud-styles')) return;
+        if (document.getElementById('driving-coach-hud-styles')) {
+            return;
+        }
 
         const style = document.createElement('style');
         style.id = 'driving-coach-hud-styles';
@@ -404,26 +409,39 @@ export class DrivingCoachHUD {
     }
 
     update() {
-        if (!this.container || this.container.classList.contains('hidden')) return;
-        if (!this.options.drivingCoach) return;
+        if (!this.container || this.container.classList.contains('hidden')) {
+            return;
+        }
+        if (!this.options.drivingCoach) {
+            return;
+        }
 
         const state = this.options.drivingCoach.getUIState?.() || {};
-        
+
         // Update skill scores
         if (state.skillScores) {
             Object.entries(state.skillScores).forEach(([key, value]) => {
                 const fill = this.container.querySelector(`#skill-${key}`);
                 const val = this.container.querySelector(`#skill-${key}-val`);
-                if (fill) fill.style.width = `${value}%`;
-                if (val) val.textContent = `${value}%`;
-                
+                if (fill) {
+                    fill.style.width = `${value}%`;
+                }
+                if (val) {
+                    val.textContent = `${value}%`;
+                }
+
                 // Color based on value
                 const fillEl = this.container.querySelector(`#skill-${key}`);
                 if (fillEl) {
-                    if (value >= 80) fillEl.style.background = '#238636';
-                    else if (value >= 60) fillEl.style.background = '#d29922';
-                    else if (value >= 40) fillEl.style.background = '#da3633';
-                    else fillEl.style.background = '#da3633';
+                    if (value >= 80) {
+                        fillEl.style.background = '#238636';
+                    } else if (value >= 60) {
+                        fillEl.style.background = '#d29922';
+                    } else if (value >= 40) {
+                        fillEl.style.background = '#da3633';
+                    } else {
+                        fillEl.style.background = '#da3633';
+                    }
                 }
             });
 
@@ -431,15 +449,24 @@ export class DrivingCoachHUD {
             const overall = state.skillScores.overall || 0;
             const overallEl = this.container.querySelector('#overall-skill');
             const rankEl = this.container.querySelector('#overall-rank');
-            if (overallEl) overallEl.textContent = overall;
+            if (overallEl) {
+                overallEl.textContent = overall;
+            }
             if (rankEl) {
                 let rank = 'Novice';
-                if (overall >= 90) rank = 'Legend';
-                else if (overall >= 80) rank = 'Pro';
-                else if (overall >= 70) rank = 'Expert';
-                else if (overall >= 60) rank = 'Advanced';
-                else if (overall >= 50) rank = 'Intermediate';
-                else if (overall >= 30) rank = 'Beginner';
+                if (overall >= 90) {
+                    rank = 'Legend';
+                } else if (overall >= 80) {
+                    rank = 'Pro';
+                } else if (overall >= 70) {
+                    rank = 'Expert';
+                } else if (overall >= 60) {
+                    rank = 'Advanced';
+                } else if (overall >= 50) {
+                    rank = 'Intermediate';
+                } else if (overall >= 30) {
+                    rank = 'Beginner';
+                }
                 rankEl.textContent = rank;
             }
         }
@@ -462,19 +489,27 @@ export class DrivingCoachHUD {
             };
             Object.entries(updates).forEach(([id, value]) => {
                 const el = this.container.querySelector(`#${id}`);
-                if (el) el.textContent = value;
+                if (el) {
+                    el.textContent = value;
+                }
             });
         }
 
         // Update comparison
         if (state.comparison) {
             const compSection = this.container.querySelector('#comparison-section');
-            if (compSection) compSection.style.display = 'block';
+            if (compSection) {
+                compSection.style.display = 'block';
+            }
 
             const comp = state.comparison;
             const updates = {
                 'comp-time': this.formatTimeDiff(comp.timeDiff),
-                'comp-sectors': comp.sectorDiffs ? comp.sectorDiffs.map(d => d > 0 ? `+${d.toFixed(3)}` : d.toFixed(3)).join(', ') : '--',
+                'comp-sectors': comp.sectorDiffs
+                    ? comp.sectorDiffs
+                          .map(d => (d > 0 ? `+${d.toFixed(3)}` : d.toFixed(3)))
+                          .join(', ')
+                    : '--',
                 'comp-line': comp.lineDiff ? comp.lineDiff.toFixed(2) + 'm' : '--',
                 'comp-angle': comp.angleDiff ? comp.angleDiff.toFixed(1) + '°' : '--',
             };
@@ -483,19 +518,26 @@ export class DrivingCoachHUD {
                 if (el) {
                     el.textContent = value;
                     el.className = 'comp-value';
-                    if (typeof value === 'string' && value.startsWith('+')) el.classList.add('negative');
-                    else if (typeof value === 'string' && value.startsWith('-')) el.classList.add('positive');
+                    if (typeof value === 'string' && value.startsWith('+')) {
+                        el.classList.add('negative');
+                    } else if (typeof value === 'string' && value.startsWith('-')) {
+                        el.classList.add('positive');
+                    }
                 }
             });
         } else {
             const compSection = this.container.querySelector('#comparison-section');
-            if (compSection) compSection.style.display = 'none';
+            if (compSection) {
+                compSection.style.display = 'none';
+            }
         }
     }
 
     updateFeedbacks(feedbacks) {
         const container = this.container.querySelector('#feedbacks-container');
-        if (!container) return;
+        if (!container) {
+            return;
+        }
 
         if (feedbacks.length === 0) {
             container.innerHTML = '<div class="feedbacks-empty">No active feedback</div>';
@@ -506,8 +548,14 @@ export class DrivingCoachHUD {
         feedbacks.forEach(fb => {
             const type = fb.type || 'tip';
             const priority = fb.priority || 'medium';
-            const typeClass = priority === 'critical' ? 'critical' : priority === 'high' ? 'warning' : type;
-            const typeLabel = priority === 'critical' ? 'CRITICAL' : priority === 'high' ? 'WARNING' : type.toUpperCase();
+            const typeClass =
+                priority === 'critical' ? 'critical' : priority === 'high' ? 'warning' : type;
+            const typeLabel =
+                priority === 'critical'
+                    ? 'CRITICAL'
+                    : priority === 'high'
+                      ? 'WARNING'
+                      : type.toUpperCase();
 
             html += `
                 <div class="feedback-item ${typeClass}">
@@ -525,7 +573,9 @@ export class DrivingCoachHUD {
     }
 
     formatTimeDiff(ms) {
-        if (ms === 0 || ms === undefined) return '±0.000s';
+        if (ms === 0 || ms === undefined) {
+            return '±0.000s';
+        }
         const sign = ms > 0 ? '+' : '';
         return `${sign}${ms.toFixed(3)}s`;
     }
@@ -574,11 +624,19 @@ export class DrivingCoachHUD {
     }
 
     toggle() {
-        if (this.isVisible) this.hide(); else this.show();
+        if (this.isVisible) {
+            this.hide();
+        } else {
+            this.show();
+        }
     }
 
     destroy() {
-        if (this.updateTimer) clearInterval(this.updateTimer);
-        if (this.container) this.container.remove();
+        if (this.updateTimer) {
+            clearInterval(this.updateTimer);
+        }
+        if (this.container) {
+            this.container.remove();
+        }
     }
 }

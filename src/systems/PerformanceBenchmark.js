@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // Performance Benchmark System - Automated performance testing and optimization suggestions
 // Features: GPU/CPU profiling, quality preset recommendations, regression detection
 
@@ -6,24 +7,24 @@ export class PerformanceBenchmark {
         this.options = {
             // Test duration
             warmupFrames: 60,
-            testFrames: 300,           // 5 seconds at 60fps
+            testFrames: 300, // 5 seconds at 60fps
             cooldownFrames: 30,
-            
+
             // Scenes to test
             testScenes: ['track', 'garage', 'replay'],
-            
+
             // Quality presets to test
             qualityPresets: ['low', 'medium', 'high', 'ultra'],
-            
+
             // Targets
             targetFPS: 60,
-            targetFrameTime: 16.67,    // ms
-            targetGPUTime: 12,         // ms
-            targetCPUTime: 10,         // ms
-            
+            targetFrameTime: 16.67, // ms
+            targetGPUTime: 12, // ms
+            targetCPUTime: 10, // ms
+
             // Regression
             regressionThreshold: 0.15, // 15% slower = regression
-            
+
             ...options,
         };
 
@@ -34,7 +35,7 @@ export class PerformanceBenchmark {
         this.cpuTimes = [];
         this.drawCalls = [];
         this.triangles = [];
-        
+
         // Quality settings per preset
         this.qualitySettings = {
             low: {
@@ -95,10 +96,10 @@ export class PerformanceBenchmark {
             // Test each quality preset
             for (const preset of this.options.qualityPresets) {
                 console.log(`Testing ${preset} preset...`);
-                
+
                 await this.applyQualityPreset(game, preset);
                 await this.waitForStabilization(game, 2000);
-                
+
                 const testResult = await this.runSceneTests(game, preset);
                 results.tests[preset] = testResult;
             }
@@ -115,7 +116,6 @@ export class PerformanceBenchmark {
 
             console.log('Benchmark complete:', results.summary);
             return results;
-
         } catch (e) {
             console.error('Benchmark failed:', e);
             await this.restoreSettings(game, originalSettings);
@@ -125,17 +125,17 @@ export class PerformanceBenchmark {
 
     async runSceneTests(game, preset) {
         const sceneResults = {};
-        
+
         for (const scene of this.options.testScenes) {
             console.log(`  Testing ${scene} scene...`);
-            
+
             // Load scene
             await this.loadTestScene(game, scene);
             await this.waitForStabilization(game, 1000);
-            
+
             // Run measurement
             const metrics = await this.measurePerformance(game, this.options.testFrames);
-            
+
             sceneResults[scene] = {
                 preset,
                 scene,
@@ -152,7 +152,7 @@ export class PerformanceBenchmark {
                 meetsTarget: metrics.avgFPS >= this.options.targetFPS * 0.95,
             };
         }
-        
+
         return sceneResults;
     }
 
@@ -162,40 +162,40 @@ export class PerformanceBenchmark {
         this.cpuTimes = [];
         this.drawCalls = [];
         this.triangles = [];
-        
-        return new Promise((resolve) => {
+
+        return new Promise(resolve => {
             let frameCount = 0;
             let lastTime = performance.now();
-            
+
             const measureFrame = () => {
                 if (frameCount >= frames) {
                     resolve(this.calculateMetrics());
                     return;
                 }
-                
+
                 const now = performance.now();
                 const frameTime = now - lastTime;
                 lastTime = now;
-                
+
                 this.frameTimes.push(frameTime);
-                
+
                 // Get renderer stats
                 if (game.renderer && game.renderer.info) {
                     const info = game.renderer.info.render;
                     this.drawCalls.push(info.calls);
                     this.triangles.push(info.triangles);
                 }
-                
+
                 // Get GPU/CPU timing if available
                 if (game.renderer && game.renderer.getContext) {
                     const gl = game.renderer.getContext();
                     // Would need EXT_disjoint_timer_query for GPU timing
                 }
-                
+
                 frameCount++;
                 requestAnimationFrame(measureFrame);
             };
-            
+
             requestAnimationFrame(measureFrame);
         });
     }
@@ -203,7 +203,7 @@ export class PerformanceBenchmark {
     calculateMetrics() {
         const frameTimes = this.frameTimes;
         const sorted = [...frameTimes].sort((a, b) => a - b);
-        
+
         return {
             avgFPS: 1000 / (frameTimes.reduce((a, b) => a + b, 0) / frameTimes.length),
             minFPS: 1000 / Math.max(...frameTimes),
@@ -228,25 +228,25 @@ export class PerformanceBenchmark {
             regressionDetected: false,
             scenesTested: [],
         };
-        
+
         let bestAvgFPS = 0;
         let worstAvgFPS = Infinity;
-        
+
         for (const [preset, scenes] of Object.entries(tests)) {
             let totalFPS = 0;
             let sceneCount = 0;
-            
+
             for (const [scene, metrics] of Object.entries(scenes)) {
                 summary.scenesTested.push(scene);
                 totalFPS += metrics.avgFPS;
                 sceneCount++;
-                
+
                 summary.fpsRange.min = Math.min(summary.fpsRange.min, metrics.minFPS);
                 summary.fpsRange.max = Math.max(summary.fpsRange.max, metrics.maxFPS);
             }
-            
+
             const avgFPS = totalFPS / sceneCount;
-            
+
             if (avgFPS > bestAvgFPS) {
                 bestAvgFPS = avgFPS;
                 summary.bestPreset = preset;
@@ -256,7 +256,7 @@ export class PerformanceBenchmark {
                 summary.worstPreset = preset;
             }
         }
-        
+
         // Recommend highest preset that maintains 60fps
         const presets = ['ultra', 'high', 'medium', 'low'];
         for (const preset of presets) {
@@ -268,7 +268,7 @@ export class PerformanceBenchmark {
                 }
             }
         }
-        
+
         // Check for regression (compare with stored baseline)
         const baseline = this.loadBaseline();
         if (baseline) {
@@ -276,7 +276,9 @@ export class PerformanceBenchmark {
                 if (baseline[preset]) {
                     for (const [scene, metrics] of Object.entries(scenes)) {
                         if (baseline[preset][scene]) {
-                            const regression = (baseline[preset][scene].avgFPS - metrics.avgFPS) / baseline[preset][scene].avgFPS;
+                            const regression =
+                                (baseline[preset][scene].avgFPS - metrics.avgFPS) /
+                                baseline[preset][scene].avgFPS;
                             if (regression > this.options.regressionThreshold) {
                                 summary.regressionDetected = true;
                                 summary.regressionDetails = {
@@ -292,13 +294,13 @@ export class PerformanceBenchmark {
                 }
             }
         }
-        
+
         return summary;
     }
 
     generateRecommendations(summary, tests) {
         const recommendations = [];
-        
+
         // Quality recommendation
         if (summary.recommendedPreset) {
             recommendations.push({
@@ -308,7 +310,7 @@ export class PerformanceBenchmark {
                 action: `Set quality to ${summary.recommendedPreset}`,
             });
         }
-        
+
         // FPS warnings
         if (summary.fpsRange.min < 30) {
             recommendations.push({
@@ -325,7 +327,7 @@ export class PerformanceBenchmark {
                 action: 'Consider lowering shadow map size or particle count',
             });
         }
-        
+
         // Regression warning
         if (summary.regressionDetected) {
             recommendations.push({
@@ -335,9 +337,11 @@ export class PerformanceBenchmark {
                 action: 'Review recent changes to rendering/shaders',
             });
         }
-        
+
         // Draw call optimization
-        const maxDrawCalls = Math.max(...Object.values(tests).flatMap(p => Object.values(p).map(s => s.avgDrawCalls)));
+        const maxDrawCalls = Math.max(
+            ...Object.values(tests).flatMap(p => Object.values(p).map(s => s.avgDrawCalls))
+        );
         if (maxDrawCalls > 2000) {
             recommendations.push({
                 type: 'optimization',
@@ -346,9 +350,11 @@ export class PerformanceBenchmark {
                 action: 'Enable frustum culling, combine meshes, use instancing',
             });
         }
-        
+
         // Triangle count
-        const maxTriangles = Math.max(...Object.values(tests).flatMap(p => Object.values(p).map(s => s.avgTriangles)));
+        const maxTriangles = Math.max(
+            ...Object.values(tests).flatMap(p => Object.values(p).map(s => s.avgTriangles))
+        );
         if (maxTriangles > 2000000) {
             recommendations.push({
                 type: 'optimization',
@@ -357,9 +363,11 @@ export class PerformanceBenchmark {
                 action: 'Use LODs, reduce car detail at distance',
             });
         }
-        
+
         // Memory
-        const maxMemory = Math.max(...Object.values(tests).flatMap(p => Object.values(p).map(s => s.memoryUsed)));
+        const maxMemory = Math.max(
+            ...Object.values(tests).flatMap(p => Object.values(p).map(s => s.memoryUsed))
+        );
         if (maxMemory > 1024) {
             recommendations.push({
                 type: 'memory',
@@ -368,7 +376,7 @@ export class PerformanceBenchmark {
                 action: 'Compress textures, dispose unused geometries',
             });
         }
-        
+
         return recommendations;
     }
 
@@ -388,8 +396,10 @@ export class PerformanceBenchmark {
 
     async applyQualityPreset(game, preset) {
         const settings = this.qualitySettings[preset];
-        if (!settings) return;
-        
+        if (!settings) {
+            return;
+        }
+
         game.shadowMapSize = settings.shadowMapSize;
         game.ssaoEnabled = settings.ssao;
         game.bloomEnabled = settings.bloom;
@@ -397,12 +407,13 @@ export class PerformanceBenchmark {
         game.maxParticles = settings.particleCount;
         game.reflectionQuality = settings.reflectionQuality;
         game.textureQuality = settings.textureQuality;
-        
+
         // Apply to renderer
         if (game.renderer && game.renderer.shadowMap) {
-            game.renderer.shadowMap.type = settings.shadowMapSize > 1024 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+            game.renderer.shadowMap.type =
+                settings.shadowMapSize > 1024 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
         }
-        
+
         // Recreate effects
         if (game.effectsComposer) {
             game.recreateEffectsComposer();
@@ -424,7 +435,9 @@ export class PerformanceBenchmark {
                 // Already on track
                 break;
             case 'garage':
-                if (game.garagePanel) game.garagePanel.show(game.cars.getCurrentCarId());
+                if (game.garagePanel) {
+                    game.garagePanel.show(game.cars.getCurrentCarId());
+                }
                 break;
             case 'replay':
                 if (game.replaySystem && game.replaySystem.frames.length > 0) {
@@ -442,8 +455,10 @@ export class PerformanceBenchmark {
     getGPUInfo() {
         const canvas = document.createElement('canvas');
         const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-        if (!gl) return { renderer: 'Unknown', vendor: 'Unknown' };
-        
+        if (!gl) {
+            return { renderer: 'Unknown', vendor: 'Unknown' };
+        }
+
         const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
         return {
             renderer: debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : 'Unknown',
@@ -455,7 +470,10 @@ export class PerformanceBenchmark {
 
     saveResults(results) {
         localStorage.setItem('driftGame_benchmarkResults', JSON.stringify(results));
-        localStorage.setItem('driftGame_benchmarkBaseline', JSON.stringify(this.extractBaseline(results)));
+        localStorage.setItem(
+            'driftGame_benchmarkBaseline',
+            JSON.stringify(this.extractBaseline(results))
+        );
     }
 
     extractBaseline(results) {
@@ -485,7 +503,7 @@ export class PerformanceBenchmark {
         await this.waitForStabilization(game, 2000);
         const metrics = await this.measurePerformance(game, 180); // 3 seconds
         await this.restoreSettings(game, originalSettings);
-        
+
         return { preset, scene, metrics };
     }
 }

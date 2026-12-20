@@ -7,7 +7,7 @@ export class ControlsReference {
             initiallyCollapsed: true,
             ...options,
         };
-        
+
         this.container = null;
         this.isVisible = !this.options.initiallyCollapsed;
         this.categories = this.buildCategories();
@@ -24,12 +24,24 @@ export class ControlsReference {
                     { key: 'S / ↓', desc: 'Brake', type: 'axis' },
                     { key: 'A / ←', desc: 'Steer Left', type: 'axis' },
                     { key: 'D / →', desc: 'Steer Right', type: 'axis' },
-                    { key: 'Space', desc: 'Hydraulic Handbrake (pressure-sensitive)', type: 'button' },
-                    { key: 'Shift (hold)', desc: 'Clutch (for clutch-kick, manual shift)', type: 'button' },
+                    {
+                        key: 'Space',
+                        desc: 'Hydraulic Handbrake (pressure-sensitive)',
+                        type: 'button',
+                    },
+                    {
+                        key: 'Shift (hold)',
+                        desc: 'Clutch (for clutch-kick, manual shift)',
+                        type: 'button',
+                    },
                     { key: 'Q', desc: 'Downshift (with auto rev-match)', type: 'button' },
                     { key: 'E', desc: 'Upshift', type: 'button' },
                     { key: 'Ctrl + W', desc: 'Toggle Dynamic Weather', type: 'toggle' },
-                    { key: 'Shift + W', desc: 'Toggle Wet Weather Physics (spray)', type: 'toggle' },
+                    {
+                        key: 'Shift + W',
+                        desc: 'Toggle Wet Weather Physics (spray)',
+                        type: 'toggle',
+                    },
                 ],
             },
             {
@@ -37,12 +49,36 @@ export class ControlsReference {
                 title: '🏁 Drift Techniques',
                 icon: '🏁',
                 controls: [
-                    { key: 'Handbrake Entry', desc: 'Approach corner → Turn in → Space (pull) → Counter-steer → Modulate throttle', type: 'technique' },
-                    { key: 'Power-Over Entry', desc: 'High gear, full throttle mid-corner → Rear breaks loose → Catch with counter-steer', type: 'technique' },
-                    { key: 'Clutch Kick', desc: 'Mid-corner → Shift (clutch) → Blip throttle → Release clutch sharply → Rear steps out', type: 'technique' },
-                    { key: 'Feint / Scandi Flick', desc: 'Quick steer opposite → Immediate steer into corner → Weight transfer initiates drift', type: 'technique' },
-                    { key: 'Transition (Choku-Dori)', desc: 'Drift left → Quick counter-steer right → Modulate throttle → Repeat', type: 'technique' },
-                    { key: 'Manji (Figure-8)', desc: 'Continuous left-right transitions on figure-8 course', type: 'technique' },
+                    {
+                        key: 'Handbrake Entry',
+                        desc: 'Approach corner → Turn in → Space (pull) → Counter-steer → Modulate throttle',
+                        type: 'technique',
+                    },
+                    {
+                        key: 'Power-Over Entry',
+                        desc: 'High gear, full throttle mid-corner → Rear breaks loose → Catch with counter-steer',
+                        type: 'technique',
+                    },
+                    {
+                        key: 'Clutch Kick',
+                        desc: 'Mid-corner → Shift (clutch) → Blip throttle → Release clutch sharply → Rear steps out',
+                        type: 'technique',
+                    },
+                    {
+                        key: 'Feint / Scandi Flick',
+                        desc: 'Quick steer opposite → Immediate steer into corner → Weight transfer initiates drift',
+                        type: 'technique',
+                    },
+                    {
+                        key: 'Transition (Choku-Dori)',
+                        desc: 'Drift left → Quick counter-steer right → Modulate throttle → Repeat',
+                        type: 'technique',
+                    },
+                    {
+                        key: 'Manji (Figure-8)',
+                        desc: 'Continuous left-right transitions on figure-8 course',
+                        type: 'technique',
+                    },
                 ],
             },
             {
@@ -50,10 +86,18 @@ export class ControlsReference {
                 title: '📷 Camera & View',
                 icon: '📷',
                 controls: [
-                    { key: 'C', desc: 'Cycle Camera (Chase / Drift / Hood / Cockpit / Tandem / Replay / Drone)', type: 'button' },
+                    {
+                        key: 'C',
+                        desc: 'Cycle Camera (Chase / Drift / Hood / Cockpit / Tandem / Replay / Drone)',
+                        type: 'button',
+                    },
                     { key: 'V', desc: 'Toggle Replay (Cinematic Camera)', type: 'toggle' },
                     { key: 'C (in replay)', desc: 'Cycle Replay Angles', type: 'button' },
-                    { key: '1-4', desc: 'Weather Presets (Clear / Overcast / Rain / Storm)', type: 'button' },
+                    {
+                        key: '1-4',
+                        desc: 'Weather Presets (Clear / Overcast / Rain / Storm)',
+                        type: 'button',
+                    },
                     { key: 'F1', desc: 'Toggle Advanced Telemetry Graphs', type: 'toggle' },
                     { key: 'H', desc: 'Toggle Controls Reference Panel', type: 'toggle' },
                 ],
@@ -77,14 +121,38 @@ export class ControlsReference {
                 title: '🔧 Setup & Tuning (S key)',
                 icon: '🔧',
                 controls: [
-                    { key: 'Suspension', desc: 'Springs, dampers, anti-roll bars, ride height, camber, toe, caster', type: 'tab' },
-                    { key: 'Differential', desc: 'Type (1.5/2-way, Torsen, Viscous, Electronic), preload, ramp angles', type: 'tab' },
-                    { key: 'Aerodynamics', desc: 'Splitter, wing angle, diffuser, DRS, canards', type: 'tab' },
+                    {
+                        key: 'Suspension',
+                        desc: 'Springs, dampers, anti-roll bars, ride height, camber, toe, caster',
+                        type: 'tab',
+                    },
+                    {
+                        key: 'Differential',
+                        desc: 'Type (1.5/2-way, Torsen, Viscous, Electronic), preload, ramp angles',
+                        type: 'tab',
+                    },
+                    {
+                        key: 'Aerodynamics',
+                        desc: 'Splitter, wing angle, diffuser, DRS, canards',
+                        type: 'tab',
+                    },
                     { key: 'Gearbox', desc: 'Individual gear ratios, final drive', type: 'tab' },
                     { key: 'Brakes', desc: 'Bias, pressure, pad compound, cooling', type: 'tab' },
-                    { key: 'Tires', desc: 'Compound (Soft/Med/Hard/Street/Semi-slick), pressure, temp target', type: 'tab' },
-                    { key: 'Advanced', desc: 'Engine map, boost controller, anti-lag, launch control, rev limiter', type: 'tab' },
-                    { key: 'Save/Load', desc: 'Save setups per car, load presets, export/import', type: 'button' },
+                    {
+                        key: 'Tires',
+                        desc: 'Compound (Soft/Med/Hard/Street/Semi-slick), pressure, temp target',
+                        type: 'tab',
+                    },
+                    {
+                        key: 'Advanced',
+                        desc: 'Engine map, boost controller, anti-lag, launch control, rev limiter',
+                        type: 'tab',
+                    },
+                    {
+                        key: 'Save/Load',
+                        desc: 'Save setups per car, load presets, export/import',
+                        type: 'button',
+                    },
                 ],
             },
             {
@@ -92,15 +160,43 @@ export class ControlsReference {
                 title: '📊 Telemetry HUD (Bottom Right)',
                 icon: '📊',
                 controls: [
-                    { key: 'Tire Temps', desc: 'FL/FR/RL/RR °C — Color coded: Cold <70° / Optimal 70-95° / Hot 95-115° / Overheat >115°', type: 'info' },
-                    { key: 'Tire Wear', desc: 'Percentage — Green <50% / Yellow 50-80% / Red >80%', type: 'info' },
-                    { key: 'Pressure', desc: 'Bar — Target varies by compound (typically 2.0-2.3 bar)', type: 'info' },
+                    {
+                        key: 'Tire Temps',
+                        desc: 'FL/FR/RL/RR °C — Color coded: Cold <70° / Optimal 70-95° / Hot 95-115° / Overheat >115°',
+                        type: 'info',
+                    },
+                    {
+                        key: 'Tire Wear',
+                        desc: 'Percentage — Green <50% / Yellow 50-80% / Red >80%',
+                        type: 'info',
+                    },
+                    {
+                        key: 'Pressure',
+                        desc: 'Bar — Target varies by compound (typically 2.0-2.3 bar)',
+                        type: 'info',
+                    },
                     { key: 'Contact Patch', desc: 'cm × cm — Larger = more grip', type: 'info' },
-                    { key: 'Grip Mult', desc: 'Percentage — Combined temp/wear/surface/camber factor', type: 'info' },
-                    { key: 'Sidewall Bulge', desc: 'mm — Visual indicator of lateral load', type: 'info' },
+                    {
+                        key: 'Grip Mult',
+                        desc: 'Percentage — Combined temp/wear/surface/camber factor',
+                        type: 'info',
+                    },
+                    {
+                        key: 'Sidewall Bulge',
+                        desc: 'mm — Visual indicator of lateral load',
+                        type: 'info',
+                    },
                     { key: 'Damage', desc: 'OK / FLAT / GRAIN / BLIST', type: 'info' },
-                    { key: 'Brake Temps', desc: '°C — Cold <150° / Optimal 150-350° / Hot 350-500° / Overheat >500°', type: 'info' },
-                    { key: 'Hydroplaning', desc: 'OK / HYDROPLANING! — Per wheel in wet', type: 'info' },
+                    {
+                        key: 'Brake Temps',
+                        desc: '°C — Cold <150° / Optimal 150-350° / Hot 350-500° / Overheat >500°',
+                        type: 'info',
+                    },
+                    {
+                        key: 'Hydroplaning',
+                        desc: 'OK / HYDROPLANING! — Per wheel in wet',
+                        type: 'info',
+                    },
                     { key: 'Water Depth', desc: 'mm — Per wheel when wet', type: 'info' },
                 ],
             },
@@ -109,16 +205,56 @@ export class ControlsReference {
                 title: '🎮 Force Feedback (Wheel)',
                 icon: '🎮',
                 controls: [
-                    { key: 'Aligning Moment', desc: 'Primary force from front tire Mz — builds at slip angle peak', type: 'ffb' },
-                    { key: 'Pneumatic Trail', desc: 'Force increases with slip angle, drops at peak', type: 'ffb' },
-                    { key: 'Rear Slip Effect', desc: 'Torque from rear slide — feels like car rotating', type: 'ffb' },
-                    { key: 'Curb Rumble', desc: 'High-frequency vibration on rumble strips', type: 'ffb' },
-                    { key: 'Kerb Strike', desc: 'Sharp impact when hitting tall curbs', type: 'ffb' },
-                    { key: 'Surface Texture', desc: 'Micro-vibrations from asphalt texture', type: 'ffb' },
-                    { key: 'Flat Spot Thump', desc: 'Rhythmic thump from flat-spotted tires', type: 'ffb' },
-                    { key: 'Engine Vibration', desc: 'Firing frequency through steering column', type: 'ffb' },
-                    { key: 'Transition Pulse', desc: 'Torque spike on left-right drift transitions', type: 'ffb' },
-                    { key: 'Counter-Steer Assist', desc: 'Light helping torque when counter-steering', type: 'ffb' },
+                    {
+                        key: 'Aligning Moment',
+                        desc: 'Primary force from front tire Mz — builds at slip angle peak',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Pneumatic Trail',
+                        desc: 'Force increases with slip angle, drops at peak',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Rear Slip Effect',
+                        desc: 'Torque from rear slide — feels like car rotating',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Curb Rumble',
+                        desc: 'High-frequency vibration on rumble strips',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Kerb Strike',
+                        desc: 'Sharp impact when hitting tall curbs',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Surface Texture',
+                        desc: 'Micro-vibrations from asphalt texture',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Flat Spot Thump',
+                        desc: 'Rhythmic thump from flat-spotted tires',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Engine Vibration',
+                        desc: 'Firing frequency through steering column',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Transition Pulse',
+                        desc: 'Torque spike on left-right drift transitions',
+                        type: 'ffb',
+                    },
+                    {
+                        key: 'Counter-Steer Assist',
+                        desc: 'Light helping torque when counter-steering',
+                        type: 'ffb',
+                    },
                 ],
             },
             {
@@ -126,14 +262,42 @@ export class ControlsReference {
                 title: '🔊 Audio Cues (Listen For)',
                 icon: '🔊',
                 controls: [
-                    { key: 'Tire Scrub', desc: 'Low growl → Loud squeal at peak (30°) → Quiet when overdriven', type: 'audio' },
-                    { key: 'Turbo Whistle', desc: 'Rising pitch with boost, wastegate flutter on lift', type: 'audio' },
-                    { key: 'Anti-Lag Pops', desc: 'Sharp bangs on lift-off at high RPM (when enabled)', type: 'audio' },
+                    {
+                        key: 'Tire Scrub',
+                        desc: 'Low growl → Loud squeal at peak (30°) → Quiet when overdriven',
+                        type: 'audio',
+                    },
+                    {
+                        key: 'Turbo Whistle',
+                        desc: 'Rising pitch with boost, wastegate flutter on lift',
+                        type: 'audio',
+                    },
+                    {
+                        key: 'Anti-Lag Pops',
+                        desc: 'Sharp bangs on lift-off at high RPM (when enabled)',
+                        type: 'audio',
+                    },
                     { key: 'Shift Clunk', desc: 'Mechanical thunk on gear change', type: 'audio' },
-                    { key: 'Transmission Whine', desc: 'Gear mesh noise, louder in lower gears under load', type: 'audio' },
-                    { key: 'Curb Rumble', desc: 'Distinct low-frequency vibration on rumble strips', type: 'audio' },
-                    { key: 'Flat Spot Thump', desc: 'Rhythmic "thump-thump" from damaged tires', type: 'audio' },
-                    { key: 'Backfire', desc: 'Loud crack on deceleration (race exhausts)', type: 'audio' },
+                    {
+                        key: 'Transmission Whine',
+                        desc: 'Gear mesh noise, louder in lower gears under load',
+                        type: 'audio',
+                    },
+                    {
+                        key: 'Curb Rumble',
+                        desc: 'Distinct low-frequency vibration on rumble strips',
+                        type: 'audio',
+                    },
+                    {
+                        key: 'Flat Spot Thump',
+                        desc: 'Rhythmic "thump-thump" from damaged tires',
+                        type: 'audio',
+                    },
+                    {
+                        key: 'Backfire',
+                        desc: 'Loud crack on deceleration (race exhausts)',
+                        type: 'audio',
+                    },
                 ],
             },
             {
@@ -147,7 +311,11 @@ export class ControlsReference {
                     { key: 'G (Ctrl+G)', desc: 'Open Garage Customization', type: 'button' },
                     { key: 'L', desc: 'Show Leaderboards', type: 'button' },
                     { key: 'F2', desc: 'Advanced Telemetry Graphs', type: 'button' },
-                    { key: 'Photo Mode', desc: 'P key — Free camera, filters, DOF, export', type: 'button' },
+                    {
+                        key: 'Photo Mode',
+                        desc: 'P key — Free camera, filters, DOF, export',
+                        type: 'button',
+                    },
                     { key: 'VR', desc: 'Ctrl+V — Enter VR (if headset connected)', type: 'button' },
                 ],
             },
@@ -156,12 +324,15 @@ export class ControlsReference {
 
     // Create and inject the UI
     create() {
-        if (this.container) return this.container;
-        
+        if (this.container) {
+            return this.container;
+        }
+
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
-        this.container.className = 'controls-reference-panel' + (this.isVisible ? '' : ' collapsed');
-        
+        this.container.className =
+            'controls-reference-panel' + (this.isVisible ? '' : ' collapsed');
+
         let html = `
             <div class="controls-header">
                 <h2>🎮 Drift Simulator — Controls Reference</h2>
@@ -171,7 +342,7 @@ export class ControlsReference {
             </div>
             <div class="controls-content">
         `;
-        
+
         this.categories.forEach(cat => {
             html += `
                 <div class="controls-category" data-id="${cat.id}">
@@ -186,17 +357,27 @@ export class ControlsReference {
                             </thead>
                             <tbody>
             `;
-            
+
             cat.controls.forEach(ctrl => {
-                const keyClass = ctrl.type === 'button' ? 'key-btn' : 
-                                ctrl.type === 'toggle' ? 'key-toggle' :
-                                ctrl.type === 'technique' ? 'key-tech' :
-                                ctrl.type === 'mode' ? 'key-mode' :
-                                ctrl.type === 'tab' ? 'key-tab' :
-                                ctrl.type === 'info' ? 'key-info' :
-                                ctrl.type === 'ffb' ? 'key-ffb' :
-                                ctrl.type === 'audio' ? 'key-audio' : 'key-default';
-                
+                const keyClass =
+                    ctrl.type === 'button'
+                        ? 'key-btn'
+                        : ctrl.type === 'toggle'
+                          ? 'key-toggle'
+                          : ctrl.type === 'technique'
+                            ? 'key-tech'
+                            : ctrl.type === 'mode'
+                              ? 'key-mode'
+                              : ctrl.type === 'tab'
+                                ? 'key-tab'
+                                : ctrl.type === 'info'
+                                  ? 'key-info'
+                                  : ctrl.type === 'ffb'
+                                    ? 'key-ffb'
+                                    : ctrl.type === 'audio'
+                                      ? 'key-audio'
+                                      : 'key-default';
+
                 html += `
                     <tr>
                         <td><kbd class="${keyClass}">${ctrl.key}</kbd></td>
@@ -204,7 +385,7 @@ export class ControlsReference {
                     </tr>
                 `;
             });
-            
+
             html += `
                             </tbody>
                         </table>
@@ -212,7 +393,7 @@ export class ControlsReference {
                 </div>
             `;
         });
-        
+
         html += `
             </div>
             <div class="controls-footer">
@@ -223,29 +404,35 @@ export class ControlsReference {
                 <strong>Brake Bias</strong> rearward helps rotation entry.</p>
             </div>
         `;
-        
+
         this.container.innerHTML = html;
-        
+
         // Add styles
         this.injectStyles();
-        
+
         // Add to document
         document.body.appendChild(this.container);
-        
+
         // Add toggle handler
         const header = this.container.querySelector('.controls-header');
-        header.addEventListener('click', (e) => {
-            if (e.target === header || e.target.classList.contains('controls-toggle') || e.target.classList.contains('toggle-icon')) {
+        header.addEventListener('click', e => {
+            if (
+                e.target === header ||
+                e.target.classList.contains('controls-toggle') ||
+                e.target.classList.contains('toggle-icon')
+            ) {
                 this.toggle();
             }
         });
-        
+
         return this.container;
     }
 
     injectStyles() {
-        if (document.getElementById('controls-reference-styles')) return;
-        
+        if (document.getElementById('controls-reference-styles')) {
+            return;
+        }
+
         const style = document.createElement('style');
         style.id = 'controls-reference-styles';
         style.textContent = `
@@ -429,14 +616,14 @@ export class ControlsReference {
 export function initControlsReference() {
     const ref = new ControlsReference({ initiallyCollapsed: true });
     ref.create();
-    
+
     // Add H key toggle
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', e => {
         if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
             ref.toggle();
         }
     });
-    
+
     return ref;
 }

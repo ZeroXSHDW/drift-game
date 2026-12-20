@@ -9,13 +9,13 @@ export class DrivingCoach {
             minDriftAngle: 0.15, // rad
             minSpeed: 20, // km/h
             sectorCount: 8,
-            
+
             // Feedback
             feedbackCooldown: 3000, // ms between same feedback
             maxConcurrentFeedbacks: 3,
             voiceEnabled: false,
             visualEnabled: true,
-            
+
             // Skill assessment
             skillWeights: {
                 initiation: 0.25,
@@ -24,10 +24,10 @@ export class DrivingCoach {
                 lineAccuracy: 0.15,
                 speedMaintenance: 0.15,
             },
-            
+
             // Reference data
             referenceGhosts: new Map(), // trackId -> { wr, top10, average }
-            
+
             ...options,
         };
 
@@ -36,7 +36,7 @@ export class DrivingCoach {
         this.currentSectors = [];
         this.currentSector = 0;
         this.sectorStartTime = 0;
-        
+
         // Current session data
         this.sessionData = {
             initiations: [],
@@ -52,7 +52,7 @@ export class DrivingCoach {
             powerOverUses: [],
             feints: [],
         };
-        
+
         // Technique detection
         this.lastDriftAngle = 0;
         this.lastSteering = 0;
@@ -64,12 +64,12 @@ export class DrivingCoach {
         this.inDrift = false;
         this.transitioning = false;
         this.lastTransitionTime = 0;
-        
+
         // Feedback system
         this.activeFeedbacks = [];
         this.feedbackHistory = [];
         this.lastFeedbackTime = new Map();
-        
+
         // Skill assessment
         this.skillScores = {
             initiation: 0,
@@ -79,11 +79,11 @@ export class DrivingCoach {
             speedMaintenance: 0,
             overall: 0,
         };
-        
+
         // Comparison
         this.comparisonGhost = null;
         this.comparisonData = null;
-        
+
         // Callbacks
         this.onFeedback = null;
         this.onSkillUpdate = null;
@@ -98,13 +98,13 @@ export class DrivingCoach {
         this.currentSectors = sectors || [];
         this.currentSector = 0;
         this.sectorStartTime = performance.now();
-        
+
         this.resetSessionData();
-        
+
         if (referenceGhost) {
             this.setComparisonGhost(referenceGhost);
         }
-        
+
         // Load reference data for track
         this.loadReferenceData();
     }
@@ -141,13 +141,22 @@ export class DrivingCoach {
         this.inDrift = false;
         this.transitioning = false;
         this.lastTransitionTime = 0;
-        this.skillScores = { initiation: 0, angleControl: 0, transitions: 0, lineAccuracy: 0, speedMaintenance: 0, overall: 0 };
+        this.skillScores = {
+            initiation: 0,
+            angleControl: 0,
+            transitions: 0,
+            lineAccuracy: 0,
+            speedMaintenance: 0,
+            overall: 0,
+        };
     }
 
     // Main update - call each frame
     update(deltaTime, vehicleState, trackData = null) {
-        if (!this.isActive) return;
-        
+        if (!this.isActive) {
+            return;
+        }
+
         const {
             speed,
             driftAngle,
@@ -163,44 +172,46 @@ export class DrivingCoach {
             rpm,
             gear,
         } = vehicleState;
-        
+
         // Convert to useful units
         const speedKmh = speed * 3.6;
-        const driftAngleDeg = Math.abs(driftAngle) * 180 / Math.PI;
-        const steeringDeg = steeringAngle * 180 / Math.PI;
-        
+        const driftAngleDeg = (Math.abs(driftAngle) * 180) / Math.PI;
+        const steeringDeg = (steeringAngle * 180) / Math.PI;
+
         // Sector tracking
         this.updateSectorTracking(position, trackData);
-        
+
         // Drift state detection
         const wasInDrift = this.inDrift;
-        this.inDrift = driftAngleDeg > this.options.minDriftAngle * 180 / Math.PI && speedKmh > this.options.minSpeed;
-        
+        this.inDrift =
+            driftAngleDeg > (this.options.minDriftAngle * 180) / Math.PI &&
+            speedKmh > this.options.minSpeed;
+
         // Drift initiation detection
         if (this.inDrift && !wasInDrift) {
             this.onDriftStart(vehicleState);
         }
-        
+
         if (!this.inDrift && wasInDrift) {
             this.onDriftEnd();
         }
-        
+
         if (this.inDrift) {
             this.analyzeDrift(vehicleState, deltaTime);
         }
-        
+
         // Technique detection
         this.detectTechniques(vehicleState, deltaTime);
-        
+
         // Sector analysis
         this.analyzeSectorPerformance();
-        
+
         // Update skill scores
         this.updateSkillScores();
-        
+
         // Generate feedback
         this.generateFeedback(vehicleState);
-        
+
         // Store state for next frame
         this.lastDriftAngle = driftAngleDeg;
         this.lastSteering = steeringDeg;
@@ -216,10 +227,10 @@ export class DrivingCoach {
             time: this.driftStartTime,
             speed: state.speed * 3.6,
             method: this.detectInitiationMethod(state),
-            angle: Math.abs(state.driftAngle) * 180 / Math.PI,
+            angle: (Math.abs(state.driftAngle) * 180) / Math.PI,
             gear: state.gear,
         });
-        
+
         this.triggerFeedback('initiation', {
             type: 'initiation',
             message: `Drift initiated via ${this.detectInitiationMethod(state)} at ${(state.speed * 3.6).toFixed(0)} km/h`,
@@ -238,67 +249,88 @@ export class DrivingCoach {
     }
 
     detectInitiationMethod(state) {
-        if (state.handbrake && this.lastHandbrake === false) return 'handbrake';
-        if (state.throttle > 0.7 && this.lastThrottle < 0.5) return 'power-over';
-        if (state.clutch > 0.5 && this.lastClutch < 0.2) return 'clutch-kick';
-        if (state.brake > 0.3 && this.lastBrake < 0.1) return 'brake-feint';
-        if (Math.abs(state.steeringAngle) > 0.5 && Math.abs(this.lastSteering) < 0.3) return 'scandi-flick';
+        if (state.handbrake && this.lastHandbrake === false) {
+            return 'handbrake';
+        }
+        if (state.throttle > 0.7 && this.lastThrottle < 0.5) {
+            return 'power-over';
+        }
+        if (state.clutch > 0.5 && this.lastClutch < 0.2) {
+            return 'clutch-kick';
+        }
+        if (state.brake > 0.3 && this.lastBrake < 0.1) {
+            return 'brake-feint';
+        }
+        if (Math.abs(state.steeringAngle) > 0.5 && Math.abs(this.lastSteering) < 0.3) {
+            return 'scandi-flick';
+        }
         return 'momentum';
     }
 
     assessInitiationQuality(state) {
         const speed = state.speed * 3.6;
-        const angle = Math.abs(state.driftAngle) * 180 / Math.PI;
-        
+        const angle = (Math.abs(state.driftAngle) * 180) / Math.PI;
+
         // Good initiation: 60-120 km/h, 15-35 degrees
-        if (speed >= 60 && speed <= 120 && angle >= 15 && angle <= 35) return 'excellent';
-        if (speed >= 40 && speed <= 150 && angle >= 10 && angle <= 45) return 'good';
+        if (speed >= 60 && speed <= 120 && angle >= 15 && angle <= 35) {
+            return 'excellent';
+        }
+        if (speed >= 40 && speed <= 150 && angle >= 10 && angle <= 45) {
+            return 'good';
+        }
         return 'needs work';
     }
 
     analyzeDrift(state, deltaTime) {
-        const angle = Math.abs(state.driftAngle) * 180 / Math.PI;
+        const angle = (Math.abs(state.driftAngle) * 180) / Math.PI;
         const speed = state.speed * 3.6;
-        
+
         // Track angles
-        this.sessionData.maxAngles.push(Math.abs(state.driftAngle) * 180 / Math.PI);
-        if (this.sessionData.maxAngles.length > 1000) this.sessionData.maxAngles.shift();
-        
+        this.sessionData.maxAngles.push((Math.abs(state.driftAngle) * 180) / Math.PI);
+        if (this.sessionData.maxAngles.length > 1000) {
+            this.sessionData.maxAngles.shift();
+        }
+
         // Speed profile
         this.sessionData.speedProfile.push({ time: performance.now(), speed });
-        if (this.sessionData.speedProfile.length > 1000) this.sessionData.speedProfile.shift();
-        
+        if (this.sessionData.speedProfile.length > 1000) {
+            this.sessionData.speedProfile.shift();
+        }
+
         // Angle control analysis
-        const angleChange = Math.abs(this.lastDriftAngle - Math.abs(state.driftAngle) * 180 / Math.PI);
-        if (angleChange > 15) { // Large correction
+        const angleChange = Math.abs(
+            this.lastDriftAngle - (Math.abs(state.driftAngle) * 180) / Math.PI
+        );
+        if (angleChange > 15) {
+            // Large correction
             this.sessionData.corrections.push({
                 time: performance.now(),
                 magnitude: angleChange,
                 direction: state.driftAngle > this.lastDriftAngle ? 'oversteer' : 'understeer',
             });
         }
-        
+
         // Line deviation (would need track centerline)
         // this.sessionData.lineDeviations.push(deviation);
     }
 
     detectTechniques(state, deltaTime) {
-        const angle = Math.abs(state.driftAngle) * 180 / Math.PI;
-        const steeringDeg = state.steeringAngle * 180 / Math.PI;
-        
+        const angle = (Math.abs(state.driftAngle) * 180) / Math.PI;
+        const steeringDeg = (state.steeringAngle * 180) / Math.PI;
+
         // Transition detection
         const angleDiff = state.driftAngle - this.lastDriftAngle;
         const wasTransitioning = this.transitioning;
         this.transitioning = Math.abs(angleDiff) > 0.3; // rad/s
-        
+
         if (this.transitioning && !wasTransitioning) {
             this.onTransitionStart(state);
         }
-        
+
         if (!this.transitioning && wasTransitioning) {
             this.onTransitionEnd();
         }
-        
+
         // Clutch kick detection
         if (state.clutch > 0.5 && this.lastClutch < 0.2 && state.throttle > 0.5) {
             this.sessionData.clutchKicks.push({
@@ -313,16 +345,16 @@ export class DrivingCoach {
                 quality: 'good',
             });
         }
-        
+
         // Handbrake usage
         if (state.handbrake && !this.lastHandbrake) {
             this.sessionData.handbrakeUses.push({
                 time: performance.now(),
                 speed: state.speed * 3.6,
-                angle: Math.abs(state.driftAngle) * 180 / Math.PI,
+                angle: (Math.abs(state.driftAngle) * 180) / Math.PI,
             });
         }
-        
+
         // Power over
         if (state.throttle > 0.8 && state.speed > 10 && Math.abs(state.driftAngle) > 0.15) {
             this.sessionData.powerOverUses.push({
@@ -331,9 +363,13 @@ export class DrivingCoach {
                 rpm: state.rpm,
             });
         }
-        
+
         // Feint/Scandi flick
-        if (Math.abs(state.steeringAngle) > 0.6 && Math.abs(this.lastSteering) < 0.3 && Math.sign(state.steeringAngle) !== Math.sign(this.lastSteering)) {
+        if (
+            Math.abs(state.steeringAngle) > 0.6 &&
+            Math.abs(this.lastSteering) < 0.3 &&
+            Math.sign(state.steeringAngle) !== Math.sign(this.lastSteering)
+        ) {
             this.sessionData.feints.push({
                 time: performance.now(),
                 speed: state.speed * 3.6,
@@ -353,7 +389,7 @@ export class DrivingCoach {
 
     onTransitionEnd() {
         const transitionTime = performance.now() - this.lastTransitionTime;
-        
+
         this.sessionData.transitions.push({
             time: this.lastTransitionTime,
             duration: transitionTime,
@@ -361,7 +397,7 @@ export class DrivingCoach {
             angleAfter: Math.abs(this.lastDriftAngle), // Would need previous angle
             speed: 0, // Would need stored speed
         });
-        
+
         this.triggerFeedback('transition', {
             type: 'transition',
             message: `Transition completed in ${(transitionTime / 1000).toFixed(2)}s`,
@@ -370,8 +406,10 @@ export class DrivingCoach {
     }
 
     updateSectorTracking(position, trackData) {
-        if (!trackData || !trackData.sectors || this.currentSectors.length === 0) return;
-        
+        if (!trackData || !trackData.sectors || this.currentSectors.length === 0) {
+            return;
+        }
+
         // Simple sector detection based on progress along track
         // In a real implementation, this would use track sector triggers
     }
@@ -382,7 +420,7 @@ export class DrivingCoach {
             time: sectorTime,
             timestamp: performance.now(),
         });
-        
+
         if (this.onSectorComplete) {
             this.onSectorComplete(sectorIndex, sectorTime, this.getSectorAnalysis(sectorIndex));
         }
@@ -390,14 +428,16 @@ export class DrivingCoach {
 
     getSectorAnalysis(sectorIndex) {
         const sectorTime = this.sessionData.sectorTimes.find(s => s.sector === sectorIndex);
-        if (!sectorTime) return null;
-        
+        if (!sectorTime) {
+            return null;
+        }
+
         // Compare with reference
-        let comparison = null;
+        const comparison = null;
         if (this.comparisonGhost) {
             // Would compare with reference ghost sector time
         }
-        
+
         return {
             time: sectorTime.time,
             comparison,
@@ -410,50 +450,65 @@ export class DrivingCoach {
     }
 
     updateSkillScores() {
-        if (this.sessionData.initiations.length === 0) return;
-        
+        if (this.sessionData.initiations.length === 0) {
+            return;
+        }
+
         // Initiation score
-        const initQuality = this.sessionData.initiations.filter(i => i.quality === 'excellent').length / this.sessionData.initiations.length;
+        const initQuality =
+            this.sessionData.initiations.filter(i => i.quality === 'excellent').length /
+            this.sessionData.initiations.length;
         this.skillScores.initiation = Math.round(initQuality * 100);
-        
+
         // Angle control (fewer corrections = better)
-        const correctionRate = this.sessionData.corrections.length / Math.max(1, this.sessionData.maxAngles.length / 60);
+        const correctionRate =
+            this.sessionData.corrections.length /
+            Math.max(1, this.sessionData.maxAngles.length / 60);
         this.skillScores.angleControl = Math.max(0, 100 - correctionRate * 20);
-        
+
         // Transitions
         if (this.sessionData.transitions.length > 0) {
-            const fastTransitions = this.sessionData.transitions.filter(t => t.duration < 500).length;
-            this.skillScores.transitions = Math.round((fastTransitions / this.sessionData.transitions.length) * 100);
+            const fastTransitions = this.sessionData.transitions.filter(
+                t => t.duration < 500
+            ).length;
+            this.skillScores.transitions = Math.round(
+                (fastTransitions / this.sessionData.transitions.length) * 100
+            );
         }
-        
+
         // Line accuracy (would need reference line)
         this.skillScores.lineAccuracy = 75; // Placeholder
-        
+
         // Speed maintenance
         const speeds = this.sessionData.speedProfile.map(s => s.speed);
         if (speeds.length > 10) {
             const avgSpeed = speeds.reduce((a, b) => a + b, 0) / speeds.length;
-            const speedVariance = speeds.reduce((a, b) => a + Math.pow(b - avgSpeed, 2), 0) / speeds.length;
+            const speedVariance =
+                speeds.reduce((a, b) => a + Math.pow(b - avgSpeed, 2), 0) / speeds.length;
             this.skillScores.speedMaintenance = Math.max(0, 100 - Math.sqrt(speedVariance) / 2);
         }
-        
+
         // Overall
         const weights = this.options.skillWeights;
         this.skillScores.overall = Math.round(
             this.skillScores.initiation * weights.initiation +
-            this.skillScores.angleControl * weights.angleControl +
-            this.skillScores.transitions * weights.transitions +
-            this.skillScores.lineAccuracy * weights.lineAccuracy +
-            this.skillScores.speedMaintenance * weights.speedMaintenance
+                this.skillScores.angleControl * weights.angleControl +
+                this.skillScores.transitions * weights.transitions +
+                this.skillScores.lineAccuracy * weights.lineAccuracy +
+                this.skillScores.speedMaintenance * weights.speedMaintenance
         );
-        
-        if (this.onSkillUpdate) this.onSkillUpdate(this.skillScores);
+
+        if (this.onSkillUpdate) {
+            this.onSkillUpdate(this.skillScores);
+        }
     }
 
     generateFeedback(state) {
         // Don't spam feedback
-        if (this.activeFeedbacks.length >= this.options.maxConcurrentFeedbacks) return;
-        
+        if (this.activeFeedbacks.length >= this.options.maxConcurrentFeedbacks) {
+            return;
+        }
+
         // Check various conditions for feedback
         this.checkInitiationFeedback(state);
         this.checkAngleFeedback(state);
@@ -478,7 +533,7 @@ export class DrivingCoach {
     }
 
     checkAngleFeedback(state) {
-        const angle = Math.abs(state.driftAngle) * 180 / Math.PI;
+        const angle = (Math.abs(state.driftAngle) * 180) / Math.PI;
         if (this.inDrift) {
             if (angle > 55) {
                 this.triggerFeedback('angle_high', {
@@ -558,26 +613,32 @@ export class DrivingCoach {
     triggerFeedback(id, feedback) {
         const now = Date.now();
         const lastTime = this.lastFeedbackTime.get(id) || 0;
-        
-        if (now - lastTime < this.options.feedbackCooldown) return;
-        
+
+        if (now - lastTime < this.options.feedbackCooldown) {
+            return;
+        }
+
         this.lastFeedbackTime.set(id, now);
-        
+
         const feedbackObj = {
             id,
             ...feedback,
             timestamp: Date.now(),
             acknowledged: false,
         };
-        
+
         this.activeFeedbacks.push(feedbackObj);
         this.feedbackHistory.push(feedbackObj);
-        
+
         // Keep history manageable
-        if (this.feedbackHistory.length > 100) this.feedbackHistory.shift();
-        
-        if (this.onFeedback) this.onFeedback(feedbackObj);
-        
+        if (this.feedbackHistory.length > 100) {
+            this.feedbackHistory.shift();
+        }
+
+        if (this.onFeedback) {
+            this.onFeedback(feedbackObj);
+        }
+
         // Auto-remove after delay
         setTimeout(() => {
             this.dismissFeedback(id);
@@ -590,7 +651,9 @@ export class DrivingCoach {
 
     acknowledgeFeedback(id) {
         const feedback = this.activeFeedbacks.find(f => f.id === id);
-        if (feedback) feedback.acknowledged = true;
+        if (feedback) {
+            feedback.acknowledged = true;
+        }
     }
 
     // Comparison
@@ -602,8 +665,10 @@ export class DrivingCoach {
     }
 
     analyzeComparison() {
-        if (!this.comparisonGhost) return;
-        
+        if (!this.comparisonGhost) {
+            return;
+        }
+
         // Would analyze sector times, lines, angles vs reference
         this.comparisonData = {
             timeDiff: 0, // Would calculate
@@ -641,12 +706,14 @@ export class DrivingCoach {
             feedbackCount: this.feedbackHistory.length,
             feedbackTypes: this.getFeedbackTypeCounts(),
         };
-        
+
         return report;
     }
 
     calculateAvgQuality(items, field) {
-        if (!items.length) return 0;
+        if (!items.length) {
+            return 0;
+        }
         const scores = { excellent: 100, good: 75, 'needs work': 25 };
         return items.reduce((sum, item) => sum + (scores[item[field]] || 0), 0) / items.length;
     }
@@ -657,13 +724,23 @@ export class DrivingCoach {
     }
 
     calculateAvgTransitionTime() {
-        if (!this.sessionData.transitions.length) return 0;
-        return this.sessionData.transitions.reduce((sum, t) => sum + t.duration, 0) / this.sessionData.transitions.length;
+        if (!this.sessionData.transitions.length) {
+            return 0;
+        }
+        return (
+            this.sessionData.transitions.reduce((sum, t) => sum + t.duration, 0) /
+            this.sessionData.transitions.length
+        );
     }
 
     calculateAverageAngle() {
-        if (!this.sessionData.maxAngles.length) return 0;
-        return this.sessionData.maxAngles.reduce((a, b) => a + b, 0) / this.sessionData.maxAngles.length;
+        if (!this.sessionData.maxAngles.length) {
+            return 0;
+        }
+        return (
+            this.sessionData.maxAngles.reduce((a, b) => a + b, 0) /
+            this.sessionData.maxAngles.length
+        );
     }
 
     getFeedbackTypeCounts() {

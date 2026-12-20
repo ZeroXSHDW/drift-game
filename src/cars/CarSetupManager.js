@@ -309,17 +309,21 @@ export class CarSetupManager {
         // Suspension
         const susp = vehicle.suspension || vehicle.suspensionSystem;
         if (susp) {
-            if (s.frontSpringRate !== null) {
-                susp.frontSpringRate = s.frontSpringRate;
+            const frontSpring = s.frontSpringRate ?? s.suspension?.frontSpringRate;
+            if (frontSpring !== undefined && frontSpring !== null) {
+                susp.frontSpringRate = frontSpring;
             }
-            if (s.rearSpringRate !== null) {
-                susp.rearSpringRate = s.rearSpringRate;
+            const rearSpring = s.rearSpringRate ?? s.suspension?.rearSpringRate;
+            if (rearSpring !== undefined && rearSpring !== null) {
+                susp.rearSpringRate = rearSpring;
             }
-            if (s.frontDamperRate !== null) {
-                susp.frontDamperRate = s.frontDamperRate;
+            const frontDamper = s.frontDamperRate ?? s.suspension?.frontDamperRate;
+            if (frontDamper !== undefined && frontDamper !== null) {
+                susp.frontDamperRate = frontDamper;
             }
-            if (s.rearDamperRate !== null) {
-                susp.rearDamperRate = s.rearDamperRate;
+            const rearDamper = s.rearDamperRate ?? s.suspension?.rearDamperRate;
+            if (rearDamper !== undefined && rearDamper !== null) {
+                susp.rearDamperRate = rearDamper;
             }
             if (s.frontDamperRebound !== null) {
                 susp.frontDamperRateRebound = s.frontDamperRebound;
@@ -468,8 +472,9 @@ export class CarSetupManager {
 
         let score = 50; // Base
 
-        // Spring balance
-        const springRatio = setup.frontSpringRate / setup.rearSpringRate;
+        const frontSpring = setup.frontSpringRate ?? setup.suspension?.frontSpringRate ?? 45000;
+        const rearSpring = setup.rearSpringRate ?? setup.suspension?.rearSpringRate ?? 50000;
+        const springRatio = frontSpring / rearSpring;
         if (springRatio > 0.85 && springRatio < 1.1) {
             score += 10;
         }

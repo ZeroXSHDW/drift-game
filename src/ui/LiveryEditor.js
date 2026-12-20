@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // Livery Editor - Full car visual customization
 // Features: Paint layers, decals/vinyls, rim customization, window tint, neon, export/import
 
@@ -7,38 +8,75 @@ export class LiveryEditor {
             // Canvas
             canvasWidth: 2048,
             canvasHeight: 2048,
-            
+
             // Layers
             maxLayers: 50,
             maxDecals: 100,
-            
+
             // Templates
             includeTemplates: true,
-            
+
             // Export
             exportFormat: 'png', // 'png', 'jpg', 'webp'
             exportQuality: 0.95,
-            
+
             // Sharing
             shareCodePrefix: 'LIV_',
-            
+
             ...options,
         };
 
         this.carMesh = null;
         this.originalMaterials = new Map();
-        
+
         // Paint layers (bottom to top)
         this.paintLayers = [
-            { id: 'base', name: 'Base Color', type: 'color', visible: true, opacity: 1, color: '#ff0000', metallic: 0.8, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1 },
-            { id: 'pearl', name: 'Pearl/Flip', type: 'effect', visible: false, opacity: 0.5, color: '#ffffff', flipColor: '#00ffff', intensity: 0.5 },
-            { id: 'metallic', name: 'Metallic Flakes', type: 'effect', visible: false, opacity: 0.3, flakeSize: 0.01, flakeDensity: 0.5, flakeColor: '#ffffff' },
-            { id: 'matte', name: 'Matte/Satin', type: 'finish', visible: false, opacity: 1, roughness: 0.8, clearcoat: 0 },
+            {
+                id: 'base',
+                name: 'Base Color',
+                type: 'color',
+                visible: true,
+                opacity: 1,
+                color: '#ff0000',
+                metallic: 0.8,
+                roughness: 0.2,
+                clearcoat: 1,
+                clearcoatRoughness: 0.1,
+            },
+            {
+                id: 'pearl',
+                name: 'Pearl/Flip',
+                type: 'effect',
+                visible: false,
+                opacity: 0.5,
+                color: '#ffffff',
+                flipColor: '#00ffff',
+                intensity: 0.5,
+            },
+            {
+                id: 'metallic',
+                name: 'Metallic Flakes',
+                type: 'effect',
+                visible: false,
+                opacity: 0.3,
+                flakeSize: 0.01,
+                flakeDensity: 0.5,
+                flakeColor: '#ffffff',
+            },
+            {
+                id: 'matte',
+                name: 'Matte/Satin',
+                type: 'finish',
+                visible: false,
+                opacity: 1,
+                roughness: 0.8,
+                clearcoat: 0,
+            },
         ];
-        
+
         // Decals/vinyls
         this.decals = [];
-        
+
         // Rim customization
         this.rimSettings = {
             style: 'mesh', // 'mesh', 'spoke', 'dish', 'custom'
@@ -53,7 +91,7 @@ export class LiveryEditor {
             tireBrand: 'generic',
             tireLettering: 'white',
         };
-        
+
         // Window tint
         this.windowTint = {
             enabled: true,
@@ -61,7 +99,7 @@ export class LiveryEditor {
             color: '#000000',
             reflectivity: 0.2,
         };
-        
+
         // Neon/underglow
         this.neon = {
             enabled: false,
@@ -71,7 +109,7 @@ export class LiveryEditor {
             speed: 1.0,
             position: 'under', // 'under', 'side', 'wheel', 'full'
         };
-        
+
         // Body modifications
         this.bodyMods = {
             widebody: false,
@@ -87,7 +125,7 @@ export class LiveryEditor {
             towHook: false,
             licensePlate: true,
         };
-        
+
         // State
         this.selectedLayer = 0;
         this.selectedDecal = -1;
@@ -95,11 +133,11 @@ export class LiveryEditor {
         this.history = [];
         this.historyIndex = -1;
         this.maxHistory = 50;
-        
+
         // Canvas for texture baking
         this.bakeCanvas = null;
         this.bakeContext = null;
-        
+
         // Callbacks
         this.onChange = null;
         this.onExport = null;
@@ -131,11 +169,13 @@ export class LiveryEditor {
 
     // Apply livery to car mesh
     applyLivery() {
-        if (!this.carMesh) return;
-        
+        if (!this.carMesh) {
+            return;
+        }
+
         // Bake paint texture
         const paintTexture = this.bakePaintTexture();
-        
+
         // Apply to body panels
         this.carMesh.traverse(child => {
             if (child.isMesh && child.userData.partType === 'body') {
@@ -143,7 +183,7 @@ export class LiveryEditor {
                     const mat = child.material;
                     mat.map = paintTexture;
                     mat.needsUpdate = true;
-                    
+
                     // Apply paint properties from base layer
                     const baseLayer = this.paintLayers[0];
                     mat.color.set(baseLayer.color);
@@ -151,14 +191,14 @@ export class LiveryEditor {
                     mat.roughness = baseLayer.roughness;
                     mat.clearcoat = baseLayer.clearcoat;
                     mat.clearcoatRoughness = baseLayer.clearcoatRoughness;
-                    
+
                     // Pearl effect
                     if (this.paintLayers[1].visible) {
                         // Would need custom shader for flip effect
                     }
                 }
             }
-            
+
             // Windows
             if (child.userData.partType === 'window') {
                 if (child.material) {
@@ -170,12 +210,12 @@ export class LiveryEditor {
                     child.material.roughness = 0.1;
                 }
             }
-            
+
             // Rims
             if (child.userData.partType === 'rim') {
                 this.applyRimMaterial(child);
             }
-            
+
             // Neon
             if (child.userData.partType === 'neon') {
                 child.visible = this.neon.enabled;
@@ -186,31 +226,35 @@ export class LiveryEditor {
                 }
             }
         });
-        
+
         // Apply decals
         this.applyDecals();
-        
+
         // Apply body mods
         this.applyBodyMods();
-        
-        if (this.onChange) this.onChange(this.getLiveryData());
+
+        if (this.onChange) {
+            this.onChange(this.getLiveryData());
+        }
     }
 
     bakePaintTexture() {
         const ctx = this.bakeContext;
         const w = this.options.canvasWidth;
         const h = this.options.canvasHeight;
-        
+
         // Clear
         ctx.clearRect(0, 0, w, h);
-        
+
         // Render layers bottom to top
         for (const layer of this.paintLayers) {
-            if (!layer.visible) continue;
-            
+            if (!layer.visible) {
+                continue;
+            }
+
             ctx.globalAlpha = layer.opacity;
             ctx.globalCompositeOperation = this.getBlendMode(layer.type);
-            
+
             if (layer.type === 'color') {
                 ctx.fillStyle = layer.color;
                 ctx.fillRect(0, 0, w, h);
@@ -220,25 +264,29 @@ export class LiveryEditor {
                 // Finish affects material properties, not texture
             }
         }
-        
+
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
-        
+
         // Create Three.js texture
         const texture = new THREE.CanvasTexture(this.bakeCanvas);
         texture.needsUpdate = true;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
-        
+
         return texture;
     }
 
     getBlendMode(type) {
         switch (type) {
-            case 'color': return 'source-over';
-            case 'effect': return 'overlay';
-            case 'finish': return 'source-over';
-            default: return 'source-over';
+            case 'color':
+                return 'source-over';
+            case 'effect':
+                return 'overlay';
+            case 'finish':
+                return 'source-over';
+            default:
+                return 'source-over';
         }
     }
 
@@ -256,7 +304,7 @@ export class LiveryEditor {
                 ctx.fill();
             }
         }
-        
+
         if (layer.flipColor) {
             // Pearl/flip gradient
             const grad = ctx.createLinearGradient(0, 0, w, h);
@@ -271,20 +319,40 @@ export class LiveryEditor {
     applyRimMaterial(rimMesh) {
         const r = this.rimSettings;
         let color, metalness, roughness, clearcoat;
-        
+
         switch (r.finish) {
             case 'chrome':
-                color = '#ffffff'; metalness = 1; roughness = 0; clearcoat = 1; break;
+                color = '#ffffff';
+                metalness = 1;
+                roughness = 0;
+                clearcoat = 1;
+                break;
             case 'polished':
-                color = '#dddddd'; metalness = 0.9; roughness = 0.1; clearcoat = 0.8; break;
+                color = '#dddddd';
+                metalness = 0.9;
+                roughness = 0.1;
+                clearcoat = 0.8;
+                break;
             case 'anodized':
-                color = r.color; metalness = 0.8; roughness = 0.3; clearcoat = 0.5; break;
+                color = r.color;
+                metalness = 0.8;
+                roughness = 0.3;
+                clearcoat = 0.5;
+                break;
             case 'carbon':
-                color = '#1a1a1a'; metalness = 0.2; roughness = 0.6; clearcoat = 0.3; break;
+                color = '#1a1a1a';
+                metalness = 0.2;
+                roughness = 0.6;
+                clearcoat = 0.3;
+                break;
             default: // painted
-                color = r.color; metalness = 0.7; roughness = 0.3; clearcoat = 1; break;
+                color = r.color;
+                metalness = 0.7;
+                roughness = 0.3;
+                clearcoat = 1;
+                break;
         }
-        
+
         if (rimMesh.material) {
             rimMesh.material.color.set(color);
             rimMesh.material.metalness = metalness;
@@ -319,7 +387,7 @@ export class LiveryEditor {
             part: options.part || 'body', // 'body', 'door', 'hood', 'roof', 'trunk', 'bumper_f', 'bumper_r'
             visible: true,
         };
-        
+
         this.decals.push(decal);
         this.saveToHistory();
         this.applyDecals();
@@ -372,7 +440,9 @@ export class LiveryEditor {
         // In a real implementation, this would project decals onto the mesh
         // using decal projection or texture atlas
         // For now, we store them for export/sharing
-        if (this.onChange) this.onChange(this.getLiveryData());
+        if (this.onChange) {
+            this.onChange(this.getLiveryData());
+        }
     }
 
     // Rim customization
@@ -424,17 +494,22 @@ export class LiveryEditor {
     }
 
     applyBodyMods() {
-        if (!this.carMesh) return;
-        
+        if (!this.carMesh) {
+            return;
+        }
+
         this.carMesh.traverse(child => {
             if (child.userData.partName) {
                 const name = child.userData.partName;
-                
+
                 // Widebody
-                if (this.bodyMods.widebody && (name.includes('fender') || name.includes('quarter'))) {
+                if (
+                    this.bodyMods.widebody &&
+                    (name.includes('fender') || name.includes('quarter'))
+                ) {
                     child.scale.x = 1 + this.bodyMods.widebodyWidth;
                 }
-                
+
                 // Remove parts
                 if (this.bodyMods.rearWing === 'remove' && name.includes('wing')) {
                     child.visible = false;
@@ -448,12 +523,12 @@ export class LiveryEditor {
                 if (!this.bodyMods.towHook && name.includes('tow')) {
                     child.visible = false;
                 }
-                
+
                 // Widebody parts
                 if (this.bodyMods.widebody && name.includes('widebody')) {
                     child.visible = true;
                 }
-                
+
                 // Aftermarket parts
                 if (this.bodyMods.frontSplitter && name.includes('splitter')) {
                     child.visible = true;
@@ -479,8 +554,12 @@ export class LiveryEditor {
     }
 
     removePaintLayer(index) {
-        if (this.paintLayers.length <= 1) return; // Keep at least base
-        if (index < 0 || index >= this.paintLayers.length) return;
+        if (this.paintLayers.length <= 1) {
+            return;
+        } // Keep at least base
+        if (index < 0 || index >= this.paintLayers.length) {
+            return;
+        }
         this.paintLayers.splice(index, 1);
         this.saveToHistory();
         this.applyLivery();
@@ -494,7 +573,9 @@ export class LiveryEditor {
     }
 
     updatePaintLayer(index, updates) {
-        if (index < 0 || index >= this.paintLayers.length) return;
+        if (index < 0 || index >= this.paintLayers.length) {
+            return;
+        }
         Object.assign(this.paintLayers[index], updates);
         this.saveToHistory();
         this.applyLivery();
@@ -505,7 +586,9 @@ export class LiveryEditor {
         const state = this.getLiveryData();
         this.history = this.history.slice(0, this.historyIndex + 1);
         this.history.push(JSON.stringify(state));
-        if (this.history.length > this.maxHistory) this.history.shift();
+        if (this.history.length > this.maxHistory) {
+            this.history.shift();
+        }
         this.historyIndex = this.history.length - 1;
     }
 
@@ -539,21 +622,35 @@ export class LiveryEditor {
     }
 
     loadLiveryData(data, addToHistory = true) {
-        if (data.paintLayers) this.paintLayers = data.paintLayers;
-        if (data.decals) this.decals = data.decals;
-        if (data.rimSettings) Object.assign(this.rimSettings, data.rimSettings);
-        if (data.windowTint) Object.assign(this.windowTint, data.windowTint);
-        if (data.neon) Object.assign(this.neon, data.neon);
-        if (data.bodyMods) Object.assign(this.bodyMods, data.bodyMods);
-        
-        if (addToHistory) this.saveToHistory();
+        if (data.paintLayers) {
+            this.paintLayers = data.paintLayers;
+        }
+        if (data.decals) {
+            this.decals = data.decals;
+        }
+        if (data.rimSettings) {
+            Object.assign(this.rimSettings, data.rimSettings);
+        }
+        if (data.windowTint) {
+            Object.assign(this.windowTint, data.windowTint);
+        }
+        if (data.neon) {
+            Object.assign(this.neon, data.neon);
+        }
+        if (data.bodyMods) {
+            Object.assign(this.bodyMods, data.bodyMods);
+        }
+
+        if (addToHistory) {
+            this.saveToHistory();
+        }
         this.applyLivery();
     }
 
     // Export/Import
     exportLivery(format = 'json') {
         const data = this.getLiveryData();
-        
+
         if (format === 'json') {
             return JSON.stringify(data, null, 2);
         } else if (format === 'share') {
@@ -590,7 +687,7 @@ export class LiveryEditor {
         } else {
             parsed = data;
         }
-        
+
         if (parsed) {
             this.loadLiveryData(parsed);
             return { success: true };
@@ -612,7 +709,7 @@ export class LiveryEditor {
     simpleChecksum(str) {
         let hash = 0;
         for (let i = 0; i < str.length; i++) {
-            hash = ((hash << 5) - hash) + str.charCodeAt(i);
+            hash = (hash << 5) - hash + str.charCodeAt(i);
             hash = hash & hash;
         }
         return Math.abs(hash).toString(36).substring(0, 6);
@@ -627,14 +724,17 @@ export class LiveryEditor {
         for (let i = 0; i < str.length; i++) {
             const c = str[i];
             const wc = w + c;
-            if (dict.hasOwnProperty(wc)) w = wc;
-            else {
+            if (dict.hasOwnProperty(wc)) {
+                w = wc;
+            } else {
                 result.push(dict[w] || w.charCodeAt(0));
                 dict[wc] = dictSize++;
                 w = c;
             }
         }
-        if (w) result.push(dict[w] || w.charCodeAt(0));
+        if (w) {
+            result.push(dict[w] || w.charCodeAt(0));
+        }
         return String.fromCharCode.apply(null, result);
     }
 
@@ -645,8 +745,10 @@ export class LiveryEditor {
         let result = w;
         for (let i = 1; i < compressed.length; i++) {
             const k = compressed.charCodeAt(i);
-            let entry = dict.hasOwnProperty(k) ? dict[k] : (k === dictSize ? w + w[0] : null);
-            if (!entry) throw new Error('Decompression error');
+            const entry = dict.hasOwnProperty(k) ? dict[k] : k === dictSize ? w + w[0] : null;
+            if (!entry) {
+                throw new Error('Decompression error');
+            }
             result += entry;
             dict[dictSize++] = w + entry[0];
             w = entry;
@@ -657,44 +759,141 @@ export class LiveryEditor {
     // Presets
     getPresets() {
         return {
-            'jdm_classic': {
+            jdm_classic: {
                 paintLayers: [
-                    { type: 'color', color: '#ffffff', metallic: 0.8, roughness: 0.2, clearcoat: 1, opacity: 1, visible: true },
-                    { type: 'effect', color: '#00ffff', flipColor: '#ff00ff', intensity: 0.4, opacity: 0.3, visible: true },
+                    {
+                        type: 'color',
+                        color: '#ffffff',
+                        metallic: 0.8,
+                        roughness: 0.2,
+                        clearcoat: 1,
+                        opacity: 1,
+                        visible: true,
+                    },
+                    {
+                        type: 'effect',
+                        color: '#00ffff',
+                        flipColor: '#ff00ff',
+                        intensity: 0.4,
+                        opacity: 0.3,
+                        visible: true,
+                    },
                 ],
-                rimSettings: { style: 'mesh', color: '#ffd700', finish: 'chrome', diameter: 17, width: 9 },
+                rimSettings: {
+                    style: 'mesh',
+                    color: '#ffd700',
+                    finish: 'chrome',
+                    diameter: 17,
+                    width: 9,
+                },
                 neon: { enabled: true, color: '#00ffff', intensity: 1, pattern: 'pulse' },
                 windowTint: { enabled: true, darkness: 0.5, color: '#000000' },
-                bodyMods: { widebody: true, widebodyWidth: 0.08, frontSplitter: true, rearWing: 'gt', sideSkirts: true },
+                bodyMods: {
+                    widebody: true,
+                    widebodyWidth: 0.08,
+                    frontSplitter: true,
+                    rearWing: 'gt',
+                    sideSkirts: true,
+                },
             },
-            'clean_oem': {
+            clean_oem: {
                 paintLayers: [
-                    { type: 'color', color: '#1a1a2e', metallic: 0.9, roughness: 0.15, clearcoat: 1, opacity: 1, visible: true },
+                    {
+                        type: 'color',
+                        color: '#1a1a2e',
+                        metallic: 0.9,
+                        roughness: 0.15,
+                        clearcoat: 1,
+                        opacity: 1,
+                        visible: true,
+                    },
                 ],
-                rimSettings: { style: 'mesh', color: '#c0c0c0', finish: 'polished', diameter: 18, width: 8.5 },
+                rimSettings: {
+                    style: 'mesh',
+                    color: '#c0c0c0',
+                    finish: 'polished',
+                    diameter: 18,
+                    width: 8.5,
+                },
                 neon: { enabled: false },
                 windowTint: { enabled: true, darkness: 0.2 },
                 bodyMods: { rearWing: 'stock' },
             },
-            'drift_missile': {
+            drift_missile: {
                 paintLayers: [
-                    { type: 'color', color: '#8b0000', metallic: 0.3, roughness: 0.7, clearcoat: 0.5, opacity: 1, visible: true },
-                    { type: 'effect', color: '#000000', flipColor: '#333333', intensity: 0.2, opacity: 0.2, visible: true },
+                    {
+                        type: 'color',
+                        color: '#8b0000',
+                        metallic: 0.3,
+                        roughness: 0.7,
+                        clearcoat: 0.5,
+                        opacity: 1,
+                        visible: true,
+                    },
+                    {
+                        type: 'effect',
+                        color: '#000000',
+                        flipColor: '#333333',
+                        intensity: 0.2,
+                        opacity: 0.2,
+                        visible: true,
+                    },
                 ],
-                rimSettings: { style: 'steel', color: '#333333', finish: 'painted', diameter: 15, width: 7 },
+                rimSettings: {
+                    style: 'steel',
+                    color: '#333333',
+                    finish: 'painted',
+                    diameter: 15,
+                    width: 7,
+                },
                 neon: { enabled: false },
                 windowTint: { enabled: false },
-                bodyMods: { widebody: false, rearWing: 'remove', exhaustType: 'single', towHook: true, licensePlate: false },
+                bodyMods: {
+                    widebody: false,
+                    rearWing: 'remove',
+                    exhaustType: 'single',
+                    towHook: true,
+                    licensePlate: false,
+                },
             },
-            'time_attack': {
+            time_attack: {
                 paintLayers: [
-                    { type: 'color', color: '#00ff00', metallic: 0.95, roughness: 0.1, clearcoat: 1, opacity: 1, visible: true },
-                    { type: 'effect', color: '#000000', flipColor: '#ffff00', intensity: 0.3, opacity: 0.4, visible: true },
+                    {
+                        type: 'color',
+                        color: '#00ff00',
+                        metallic: 0.95,
+                        roughness: 0.1,
+                        clearcoat: 1,
+                        opacity: 1,
+                        visible: true,
+                    },
+                    {
+                        type: 'effect',
+                        color: '#000000',
+                        flipColor: '#ffff00',
+                        intensity: 0.3,
+                        opacity: 0.4,
+                        visible: true,
+                    },
                 ],
-                rimSettings: { style: 'mesh', color: '#ffffff', finish: 'chrome', diameter: 18, width: 10 },
+                rimSettings: {
+                    style: 'mesh',
+                    color: '#ffffff',
+                    finish: 'chrome',
+                    diameter: 18,
+                    width: 10,
+                },
                 neon: { enabled: false },
                 windowTint: { enabled: true, darkness: 0.15, color: '#000000' },
-                bodyMods: { widebody: true, widebodyWidth: 0.1, frontSplitter: true, rearWing: 'adjustable', sideSkirts: true, rearDiffuser: true, hoodVents: true },
+                bodyMods: {
+                    widebody: true,
+                    widebodyWidth: 0.1,
+                    frontSplitter: true,
+                    rearWing: 'adjustable',
+                    sideSkirts: true,
+                    rearDiffuser: true,
+                    hoodVents: true,
+                },
             },
         };
     }

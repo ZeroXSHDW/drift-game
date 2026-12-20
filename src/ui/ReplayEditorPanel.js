@@ -18,11 +18,14 @@ export class ReplayEditorPanel {
     }
 
     create() {
-        if (this.container) return this.container;
+        if (this.container) {
+            return this.container;
+        }
 
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
         this.container.className = 'replay-editor-panel';
+        this.container.classList.add('hidden'); // start closed; opened via shortcut/button
 
         this.render();
         document.body.appendChild(this.container);
@@ -57,7 +60,7 @@ export class ReplayEditorPanel {
             `;
         });
 
-        let html = `
+        const html = `
             <div class="replay-editor-header">
                 <h2>🎬 Replay Editor</h2>
                 <button class="replay-close" onclick="this.closest('.replay-editor-panel').classList.add('hidden')">×</button>
@@ -154,7 +157,9 @@ export class ReplayEditorPanel {
     }
 
     injectStyles() {
-        if (document.getElementById('replay-editor-panel-styles')) return;
+        if (document.getElementById('replay-editor-panel-styles')) {
+            return;
+        }
 
         const style = document.createElement('style');
         style.id = 'replay-editor-panel-styles';
@@ -268,9 +273,9 @@ export class ReplayEditorPanel {
         const scrubber = this.container.querySelector('.scrubber-input');
         if (scrubber) {
             scrubber.addEventListener('mousedown', () => this.startScrub());
-            scrubber.addEventListener('mousemove', (e) => this.scrub(e));
+            scrubber.addEventListener('mousemove', e => this.scrub(e));
             scrubber.addEventListener('mouseup', () => this.endScrub());
-            scrubber.addEventListener('input', (e) => this.setTime(parseFloat(e.target.value)));
+            scrubber.addEventListener('input', e => this.setTime(parseFloat(e.target.value)));
         }
     }
 
@@ -278,7 +283,7 @@ export class ReplayEditorPanel {
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         const ms = Math.floor((seconds % 1) * 1000);
-        return `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}.${ms.toString().padStart(3,'0')}`;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
     }
 
     startUpdateLoop() {
@@ -286,14 +291,20 @@ export class ReplayEditorPanel {
     }
 
     update() {
-        if (!this.container || this.container.classList.contains('hidden')) return;
-        if (!this.options.replayEditor) return;
+        if (!this.container || this.container.classList.contains('hidden')) {
+            return;
+        }
+        if (!this.options.replayEditor) {
+            return;
+        }
 
         const state = this.options.replayEditor.getUIState();
-        
+
         // Update time display
         const timeDisplay = this.container.querySelector('.time-display');
-        if (timeDisplay) timeDisplay.textContent = `${state.formattedTime || '00:00.000'} / ${this.formatTime(state.duration || 0)}`;
+        if (timeDisplay) {
+            timeDisplay.textContent = `${state.formattedTime || '00:00.000'} / ${this.formatTime(state.duration || 0)}`;
+        }
 
         // Update play button
         const playBtn = this.container.querySelector('.timeline-controls .replay-btn');
@@ -313,12 +324,16 @@ export class ReplayEditorPanel {
         const speedDisplay = this.container.querySelector('.speed-control');
         if (speedDisplay) {
             const speedText = speedDisplay.querySelector('span:last-child');
-            if (speedText) speedText.textContent = `${state.playbackSpeed.toFixed(1)}x`;
+            if (speedText) {
+                speedText.textContent = `${state.playbackSpeed.toFixed(1)}x`;
+            }
         }
 
         // Update loop checkbox
         const loopCheckbox = this.container.querySelector('.loop-toggle input');
-        if (loopCheckbox) loopCheckbox.checked = state.loopMode;
+        if (loopCheckbox) {
+            loopCheckbox.checked = state.loopMode;
+        }
 
         // Update keyframes
         this.updateKeyframes(state.keyframes);
@@ -333,10 +348,13 @@ export class ReplayEditorPanel {
 
     updateKeyframes(keyframes) {
         const list = this.container.querySelector('#keyframes-list');
-        if (!list) return;
+        if (!list) {
+            return;
+        }
 
         if (keyframes.length === 0) {
-            list.innerHTML = '<div class="keyframes-empty">No keyframes yet. Move camera and press "Add Keyframe".</div>';
+            list.innerHTML =
+                '<div class="keyframes-empty">No keyframes yet. Move camera and press "Add Keyframe".</div>';
             return;
         }
 
@@ -358,21 +376,31 @@ export class ReplayEditorPanel {
     showExportProgress(progress) {
         const btn = this.container.querySelector('.export-btn');
         const progressDiv = this.container.querySelector('.export-progress');
-        if (btn) btn.style.display = 'none';
+        if (btn) {
+            btn.style.display = 'none';
+        }
         if (progressDiv) {
             progressDiv.style.display = 'block';
             const fill = progressDiv.querySelector('.progress-fill');
             const text = progressDiv.querySelector('.progress-text');
-            if (fill) fill.style.width = `${progress}%`;
-            if (text) text.textContent = `${Math.round(progress)}%`;
+            if (fill) {
+                fill.style.width = `${progress}%`;
+            }
+            if (text) {
+                text.textContent = `${Math.round(progress)}%`;
+            }
         }
     }
 
     hideExportProgress() {
         const btn = this.container.querySelector('.export-btn');
         const progressDiv = this.container.querySelector('.export-progress');
-        if (btn) btn.style.display = 'flex';
-        if (progressDiv) progressDiv.style.display = 'none';
+        if (btn) {
+            btn.style.display = 'flex';
+        }
+        if (progressDiv) {
+            progressDiv.style.display = 'none';
+        }
     }
 
     // Actions
@@ -387,30 +415,45 @@ export class ReplayEditorPanel {
     }
 
     stop() {
-        if (this.options.replayEditor) this.options.replayEditor.stop();
+        if (this.options.replayEditor) {
+            this.options.replayEditor.stop();
+        }
     }
 
     setTime(time) {
-        if (this.options.replayEditor) this.options.replayEditor.setTime(time);
+        if (this.options.replayEditor) {
+            this.options.replayEditor.setTime(time);
+        }
     }
 
     setSpeed(speed) {
-        if (this.options.replayEditor) this.options.replayEditor.setSpeed(speed);
+        if (this.options.replayEditor) {
+            this.options.replayEditor.setSpeed(speed);
+        }
     }
 
     toggleLoop(enabled) {
-        if (this.options.replayEditor) this.options.replayEditor.toggleLoop();
+        if (this.options.replayEditor) {
+            this.options.replayEditor.toggleLoop();
+        }
     }
 
     addKeyframe() {
         if (this.options.replayEditor) {
-            const state = this.options.replayEditor.getCameraStateAtTime(this.options.replayEditor.currentTime);
-            this.options.replayEditor.addCameraKeyframe(this.options.replayEditor.currentTime, state);
+            const state = this.options.replayEditor.getCameraStateAtTime(
+                this.options.replayEditor.currentTime
+            );
+            this.options.replayEditor.addCameraKeyframe(
+                this.options.replayEditor.currentTime,
+                state
+            );
         }
     }
 
     removeKeyframe(index) {
-        if (this.options.replayEditor) this.options.replayEditor.removeCameraKeyframe(index);
+        if (this.options.replayEditor) {
+            this.options.replayEditor.removeCameraKeyframe(index);
+        }
     }
 
     selectKeyframe(index) {
@@ -423,27 +466,45 @@ export class ReplayEditorPanel {
         }
     }
 
-    startScrub() { this.scrubbing = true; }
-    scrub(e) { if (this.scrubbing) this.setTime(parseFloat(e.target.value)); }
-    endScrub() { this.scrubbing = false; }
+    startScrub() {
+        this.scrubbing = true;
+    }
+    scrub(e) {
+        if (this.scrubbing) {
+            this.setTime(parseFloat(e.target.value));
+        }
+    }
+    endScrub() {
+        this.scrubbing = false;
+    }
 
     setExportFormat(format) {
-        if (this.options.replayEditor) this.options.replayEditor.options.exportFormat = format;
+        if (this.options.replayEditor) {
+            this.options.replayEditor.options.exportFormat = format;
+        }
     }
 
     setExportQuality(quality) {
-        if (this.options.replayEditor) this.options.replayEditor.options.exportQuality = quality;
+        if (this.options.replayEditor) {
+            this.options.replayEditor.options.exportQuality = quality;
+        }
     }
 
     setRecordingSpeed(speed) {
-        if (this.options.replayEditor) this.options.replayEditor.options.recordingSpeed = parseFloat(speed);
+        if (this.options.replayEditor) {
+            this.options.replayEditor.options.recordingSpeed = parseFloat(speed);
+        }
     }
 
     async exportVideo() {
-        if (!this.options.replayEditor || !this.options.game) return;
-        
+        if (!this.options.replayEditor || !this.options.game) {
+            return;
+        }
+
         const btn = this.container.querySelector('.export-btn');
-        if (btn) btn.disabled = true;
+        if (btn) {
+            btn.disabled = true;
+        }
 
         try {
             const result = await this.options.replayEditor.exportVideo(this.options.game, {
@@ -466,7 +527,9 @@ export class ReplayEditorPanel {
             this.options.ui?.showDriftMessage('Export failed: ' + e.message, 5000, 'error');
         } finally {
             const btn = this.container.querySelector('.export-btn');
-            if (btn) btn.disabled = false;
+            if (btn) {
+                btn.disabled = false;
+            }
             this.hideExportProgress();
         }
     }
@@ -489,11 +552,13 @@ export class ReplayEditorPanel {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = '.json';
-        input.onchange = (e) => {
+        input.onchange = e => {
             const file = e.target.files[0];
-            if (!file) return;
+            if (!file) {
+                return;
+            }
             const reader = new FileReader();
-            reader.onload = (e) => {
+            reader.onload = e => {
                 try {
                     const project = JSON.parse(e.target.result);
                     if (this.options.replayEditor) {
@@ -513,7 +578,7 @@ export class ReplayEditorPanel {
         const mins = Math.floor(seconds / 60);
         const secs = Math.floor(seconds % 60);
         const ms = Math.floor((seconds % 1) * 1000);
-        return `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}.${ms.toString().padStart(3,'0')}`;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
     }
 
     show() {
@@ -527,11 +592,19 @@ export class ReplayEditorPanel {
     }
 
     toggle() {
-        if (this.isVisible) this.hide(); else this.show();
+        if (this.isVisible) {
+            this.hide();
+        } else {
+            this.show();
+        }
     }
 
     destroy() {
-        if (this.updateTimer) clearInterval(this.updateTimer);
-        if (this.container) this.container.remove();
+        if (this.updateTimer) {
+            clearInterval(this.updateTimer);
+        }
+        if (this.container) {
+            this.container.remove();
+        }
     }
 }

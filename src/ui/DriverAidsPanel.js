@@ -6,10 +6,10 @@ export class DriverAidsPanel {
             containerId: 'driver-aids-panel',
             ...options,
         };
-        
+
         this.container = null;
         this.isVisible = false;
-        
+
         // Default aids configuration
         this.aids = {
             // Driving assists
@@ -17,25 +17,25 @@ export class DriverAidsPanel {
             tractionControl: false,
             stabilityControl: false,
             launchControl: false,
-            autoBlip: true,          // Rev-match on downshift
-            autoClutch: false,       // Automatic clutch operation
-            suggestedLine: false,    // Show racing line
-            brakingMarkers: false,   // Show braking points
-            
+            autoBlip: true, // Rev-match on downshift
+            autoClutch: false, // Automatic clutch operation
+            suggestedLine: false, // Show racing line
+            brakingMarkers: false, // Show braking points
+
             // Drift assists
             counterSteerAssist: true,
             counterSteerStrength: 0.68,
             driftAngleAssist: false, // Gentle nudge toward target angle
             transitionAssist: false, // Help with left-right transitions
-            handbrakeAssist: false,  // Modulate handbrake pressure
-            
+            handbrakeAssist: false, // Modulate handbrake pressure
+
             // Visual assists
             tireTempIndicators: true,
             brakeTempIndicators: true,
             gripLevelIndicators: true,
             optimalShiftLights: true,
             driftScoreDisplay: true,
-            
+
             // Physics realism
             tireWear: true,
             tireDamage: true,
@@ -43,17 +43,17 @@ export class DriverAidsPanel {
             engineDamage: true,
             brakeFade: true,
             aeroDamage: true,
-            
+
             // AI difficulty
-            aiSkill: 'pro',          // novice, amateur, pro, champion
-            aiAggression: 0.5,       // 0-1
-            aiMistakeRate: 0.002,    // per second
-            
+            aiSkill: 'pro', // novice, amateur, pro, champion
+            aiAggression: 0.5, // 0-1
+            aiMistakeRate: 0.002, // per second
+
             // Multiplayer/ghost
-            ghostCollision: false,   // Ghost cars are solid
+            ghostCollision: false, // Ghost cars are solid
             ghostOpacity: 0.4,
         };
-        
+
         // Presets
         this.presets = {
             beginner: {
@@ -140,15 +140,17 @@ export class DriverAidsPanel {
     }
 
     create() {
-        if (this.container) return this.container;
-        
+        if (this.container) {
+            return this.container;
+        }
+
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
         this.container.className = 'driver-aids-panel';
-        
+
         this.render();
         document.body.appendChild(this.container);
-        
+
         return this.container;
     }
 
@@ -164,16 +166,16 @@ export class DriverAidsPanel {
                     <h3>Difficulty Presets</h3>
                     <div class="preset-buttons">
         `;
-        
+
         for (const [id, preset] of Object.entries(this.presets)) {
             html += `<button class="preset-btn" data-preset="${id}" onclick="window.driverAidsPanel.applyPreset('${id}')">${id.charAt(0).toUpperCase() + id.slice(1)}</button>`;
         }
-        
+
         html += `
                     </div>
                 </div>
         `;
-        
+
         // Sections
         const sections = [
             {
@@ -181,34 +183,99 @@ export class DriverAidsPanel {
                 title: '🚗 Driving Assists',
                 items: [
                     { key: 'abs', label: 'ABS', desc: 'Prevents wheel lockup under braking' },
-                    { key: 'tractionControl', label: 'Traction Control', desc: 'Reduces power when wheels spin' },
-                    { key: 'stabilityControl', label: 'Stability Control', desc: 'Applies brakes to prevent slides' },
-                    { key: 'launchControl', label: 'Launch Control', desc: 'Optimal RPM launch from standstill' },
-                    { key: 'autoBlip', label: 'Auto Rev-Match', desc: 'Automatic throttle blip on downshift' },
+                    {
+                        key: 'tractionControl',
+                        label: 'Traction Control',
+                        desc: 'Reduces power when wheels spin',
+                    },
+                    {
+                        key: 'stabilityControl',
+                        label: 'Stability Control',
+                        desc: 'Applies brakes to prevent slides',
+                    },
+                    {
+                        key: 'launchControl',
+                        label: 'Launch Control',
+                        desc: 'Optimal RPM launch from standstill',
+                    },
+                    {
+                        key: 'autoBlip',
+                        label: 'Auto Rev-Match',
+                        desc: 'Automatic throttle blip on downshift',
+                    },
                     { key: 'autoClutch', label: 'Auto Clutch', desc: 'Automatic clutch operation' },
-                    { key: 'suggestedLine', label: 'Suggested Line', desc: 'Show optimal racing line' },
-                    { key: 'brakingMarkers', label: 'Braking Markers', desc: 'Show braking reference points' },
+                    {
+                        key: 'suggestedLine',
+                        label: 'Suggested Line',
+                        desc: 'Show optimal racing line',
+                    },
+                    {
+                        key: 'brakingMarkers',
+                        label: 'Braking Markers',
+                        desc: 'Show braking reference points',
+                    },
                 ],
             },
             {
                 id: 'drift',
                 title: '🏁 Drift Assists',
                 items: [
-                    { key: 'counterSteerAssist', label: 'Counter-Steer Assist', desc: 'Helps catch oversteer', type: 'slider', min: 0, max: 1, step: 0.05, linked: 'counterSteerStrength' },
-                    { key: 'driftAngleAssist', label: 'Drift Angle Assist', desc: 'Gentle nudge toward target angle' },
-                    { key: 'transitionAssist', label: 'Transition Assist', desc: 'Help with left-right transitions' },
-                    { key: 'handbrakeAssist', label: 'Handbrake Assist', desc: 'Modulates handbrake pressure' },
+                    {
+                        key: 'counterSteerAssist',
+                        label: 'Counter-Steer Assist',
+                        desc: 'Helps catch oversteer',
+                        type: 'slider',
+                        min: 0,
+                        max: 1,
+                        step: 0.05,
+                        linked: 'counterSteerStrength',
+                    },
+                    {
+                        key: 'driftAngleAssist',
+                        label: 'Drift Angle Assist',
+                        desc: 'Gentle nudge toward target angle',
+                    },
+                    {
+                        key: 'transitionAssist',
+                        label: 'Transition Assist',
+                        desc: 'Help with left-right transitions',
+                    },
+                    {
+                        key: 'handbrakeAssist',
+                        label: 'Handbrake Assist',
+                        desc: 'Modulates handbrake pressure',
+                    },
                 ],
             },
             {
                 id: 'visual',
                 title: '👁️ Visual Assists',
                 items: [
-                    { key: 'tireTempIndicators', label: 'Tire Temp Indicators', desc: 'Color-coded tire temperatures' },
-                    { key: 'brakeTempIndicators', label: 'Brake Temp Indicators', desc: 'Color-coded brake temperatures' },
-                    { key: 'gripLevelIndicators', label: 'Grip Level Indicators', desc: 'Per-wheel grip visualization' },
-                    { key: 'optimalShiftLights', label: 'Optimal Shift Lights', desc: 'RPM shift indicators' },
-                    { key: 'driftScoreDisplay', label: 'Drift Score Display', desc: 'Real-time drift scoring' },
+                    {
+                        key: 'tireTempIndicators',
+                        label: 'Tire Temp Indicators',
+                        desc: 'Color-coded tire temperatures',
+                    },
+                    {
+                        key: 'brakeTempIndicators',
+                        label: 'Brake Temp Indicators',
+                        desc: 'Color-coded brake temperatures',
+                    },
+                    {
+                        key: 'gripLevelIndicators',
+                        label: 'Grip Level Indicators',
+                        desc: 'Per-wheel grip visualization',
+                    },
+                    {
+                        key: 'optimalShiftLights',
+                        label: 'Optimal Shift Lights',
+                        desc: 'RPM shift indicators',
+                    },
+                    {
+                        key: 'driftScoreDisplay',
+                        label: 'Drift Score Display',
+                        desc: 'Real-time drift scoring',
+                    },
                 ],
             },
             {
@@ -216,46 +283,100 @@ export class DriverAidsPanel {
                 title: '⚙️ Physics Realism',
                 items: [
                     { key: 'tireWear', label: 'Tire Wear', desc: 'Tires degrade over time' },
-                    { key: 'tireDamage', label: 'Tire Damage', desc: 'Flat spots, graining, blistering' },
-                    { key: 'fuelConsumption', label: 'Fuel Consumption', desc: 'Fuel depletes during session' },
-                    { key: 'engineDamage', label: 'Engine Damage', desc: 'Over-rev/overheat damages engine' },
-                    { key: 'brakeFade', label: 'Brake Fade', desc: 'Brakes lose effectiveness when hot' },
-                    { key: 'aeroDamage', label: 'Aero Damage', desc: 'Body damage affects downforce' },
+                    {
+                        key: 'tireDamage',
+                        label: 'Tire Damage',
+                        desc: 'Flat spots, graining, blistering',
+                    },
+                    {
+                        key: 'fuelConsumption',
+                        label: 'Fuel Consumption',
+                        desc: 'Fuel depletes during session',
+                    },
+                    {
+                        key: 'engineDamage',
+                        label: 'Engine Damage',
+                        desc: 'Over-rev/overheat damages engine',
+                    },
+                    {
+                        key: 'brakeFade',
+                        label: 'Brake Fade',
+                        desc: 'Brakes lose effectiveness when hot',
+                    },
+                    {
+                        key: 'aeroDamage',
+                        label: 'Aero Damage',
+                        desc: 'Body damage affects downforce',
+                    },
                 ],
             },
             {
                 id: 'ai',
                 title: '🤖 AI Difficulty',
                 items: [
-                    { key: 'aiSkill', label: 'AI Skill Level', desc: 'Novice → Amateur → Pro → Champion', type: 'select', options: ['novice', 'amateur', 'pro', 'champion'] },
-                    { key: 'aiAggression', label: 'AI Aggression', desc: 'How aggressively AI defends/attacks', type: 'slider', min: 0, max: 1, step: 0.1 },
-                    { key: 'aiMistakeRate', label: 'AI Mistake Rate', desc: 'Frequency of AI errors (per second)', type: 'slider', min: 0, max: 0.01, step: 0.0005 },
+                    {
+                        key: 'aiSkill',
+                        label: 'AI Skill Level',
+                        desc: 'Novice → Amateur → Pro → Champion',
+                        type: 'select',
+                        options: ['novice', 'amateur', 'pro', 'champion'],
+                    },
+                    {
+                        key: 'aiAggression',
+                        label: 'AI Aggression',
+                        desc: 'How aggressively AI defends/attacks',
+                        type: 'slider',
+                        min: 0,
+                        max: 1,
+                        step: 0.1,
+                    },
+                    {
+                        key: 'aiMistakeRate',
+                        label: 'AI Mistake Rate',
+                        desc: 'Frequency of AI errors (per second)',
+                        type: 'slider',
+                        min: 0,
+                        max: 0.01,
+                        step: 0.0005,
+                    },
                 ],
             },
             {
                 id: 'multiplayer',
                 title: '👻 Ghost & Multiplayer',
                 items: [
-                    { key: 'ghostCollision', label: 'Ghost Collision', desc: 'Ghost cars are solid obstacles' },
-                    { key: 'ghostOpacity', label: 'Ghost Opacity', desc: 'Transparency of ghost cars', type: 'slider', min: 0.1, max: 1, step: 0.1 },
+                    {
+                        key: 'ghostCollision',
+                        label: 'Ghost Collision',
+                        desc: 'Ghost cars are solid obstacles',
+                    },
+                    {
+                        key: 'ghostOpacity',
+                        label: 'Ghost Opacity',
+                        desc: 'Transparency of ghost cars',
+                        type: 'slider',
+                        min: 0.1,
+                        max: 1,
+                        step: 0.1,
+                    },
                 ],
             },
         ];
-        
+
         for (const section of sections) {
             html += `
                 <div class="aids-section" data-id="${section.id}">
                     <h3>${section.title}</h3>
                     <div class="aids-grid">
             `;
-            
+
             for (const item of section.items) {
                 const value = this.aids[item.key];
                 const isSlider = item.type === 'slider';
                 const isSelect = item.type === 'select';
-                
+
                 html += `<div class="aid-item">`;
-                
+
                 if (isSelect) {
                     html += `
                         <label class="aid-label">${item.label}</label>
@@ -284,13 +405,13 @@ export class DriverAidsPanel {
                         <div class="aid-desc">${item.desc}</div>
                     `;
                 }
-                
+
                 html += `</div>`;
             }
-            
+
             html += `</div></div>`;
         }
-        
+
         html += `
                 <div class="aids-footer">
                     <button class="aids-save" onclick="window.driverAidsPanel.save()">Save Configuration</button>
@@ -300,17 +421,19 @@ export class DriverAidsPanel {
                 </div>
             </div>
         `;
-        
+
         this.container.innerHTML = html;
         this.injectStyles();
-        
+
         // Make globally accessible
         window.driverAidsPanel = this;
     }
 
     injectStyles() {
-        if (document.getElementById('driver-aids-styles')) return;
-        
+        if (document.getElementById('driver-aids-styles')) {
+            return;
+        }
+
         const style = document.createElement('style');
         style.id = 'driver-aids-styles';
         style.textContent = `
@@ -509,21 +632,23 @@ export class DriverAidsPanel {
 
     applyPreset(presetId) {
         const preset = this.presets[presetId];
-        if (!preset) return;
-        
+        if (!preset) {
+            return;
+        }
+
         // Apply preset values
         for (const [key, value] of Object.entries(preset)) {
             this.aids[key] = value;
         }
-        
+
         // Update UI
         this.updateUI();
-        
+
         // Highlight active preset
         document.querySelectorAll('.preset-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.preset === presetId);
         });
-        
+
         this.applyToGame();
     }
 
@@ -537,22 +662,28 @@ export class DriverAidsPanel {
         // Update checkboxes
         document.querySelectorAll('.aid-checkbox input').forEach(input => {
             const key = input.dataset.key;
-            if (key in this.aids) input.checked = this.aids[key];
+            if (key in this.aids) {
+                input.checked = this.aids[key];
+            }
         });
-        
+
         // Update selects
         document.querySelectorAll('.aid-select').forEach(select => {
             const key = select.dataset.key;
-            if (key in this.aids) select.value = this.aids[key];
+            if (key in this.aids) {
+                select.value = this.aids[key];
+            }
         });
-        
+
         // Update sliders
         document.querySelectorAll('.aid-slider').forEach(slider => {
             const key = slider.dataset.key;
             if (key in this.aids) {
                 slider.value = this.aids[key];
                 const valueSpan = slider.parentElement.querySelector('.aid-slider-value');
-                if (valueSpan) valueSpan.textContent = parseFloat(this.aids[key]).toFixed(2);
+                if (valueSpan) {
+                    valueSpan.textContent = parseFloat(this.aids[key]).toFixed(2);
+                }
             }
         });
     }
@@ -561,7 +692,7 @@ export class DriverAidsPanel {
         if (window.applyDriverAids) {
             window.applyDriverAids(this.aids);
         }
-        
+
         // Save to localStorage
         localStorage.setItem('driftGame_driverAids', JSON.stringify(this.aids));
     }
@@ -583,10 +714,12 @@ export class DriverAidsPanel {
     }
 
     importConfig(file) {
-        if (!file) return;
-        
+        if (!file) {
+            return;
+        }
+
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = e => {
             try {
                 const config = JSON.parse(e.target.result);
                 this.aids = { ...this.aids, ...config };
@@ -606,7 +739,7 @@ export class DriverAidsPanel {
         toast.className = `aids-toast aids-toast-${type}`;
         toast.textContent = message;
         document.body.appendChild(toast);
-        
+
         setTimeout(() => toast.classList.add('show'), 10);
         setTimeout(() => {
             toast.classList.remove('show');
@@ -625,7 +758,11 @@ export class DriverAidsPanel {
     }
 
     toggle() {
-        if (this.isVisible) this.hide(); else this.show();
+        if (this.isVisible) {
+            this.hide();
+        } else {
+            this.show();
+        }
     }
 }
 

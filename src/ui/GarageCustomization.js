@@ -1259,11 +1259,13 @@ export class GaragePanel {
 
     createOverviewControls() {
         const car = this.garage.carManager?.cars?.[this.carId] || this.garage.cars?.[this.carId];
-        if (!car) return '<div style="color: #888; text-align: center; padding: 40px;">Select a car to view overview</div>';
-        
+        if (!car) {
+            return '<div style="color: #888; text-align: center; padding: 40px;">Select a car to view overview</div>';
+        }
+
         const specs = car.specs || {};
         const upgrades = this.garage.getCarStats ? this.garage.getCarStats(this.carId) : {};
-        
+
         return `
             <div class="control-section">
                 <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Car Specifications</h4>
@@ -1324,14 +1326,21 @@ export class GaragePanel {
             <div class="control-section" style="margin-top: 24px;">
                 <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Installed Upgrades</h4>
                 <div id="overview-upgrades-list" style="display: grid; gap: 8px;">
-                    ${Object.entries(upgrades).map(([category, level]) => 
-                        level > 0 ? `
+                    ${
+                        Object.entries(upgrades)
+                            .map(([category, level]) =>
+                                level > 0
+                                    ? `
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px;">
                             <span style="color: #ccc; text-transform: capitalize;">${category.replace('_', ' ')}</span>
                             <span style="color: #ff6b35; font-weight: 600;">Stage ${level}</span>
                         </div>
-                        ` : ''
-                    ).join('') || '<div style="color: #888; text-align: center; padding: 20px;">No upgrades installed</div>'}
+                        `
+                                    : ''
+                            )
+                            .join('') ||
+                        '<div style="color: #888; text-align: center; padding: 20px;">No upgrades installed</div>'
+                    }
                 </div>
             </div>
         `;
@@ -1342,7 +1351,9 @@ export class GaragePanel {
             <div class="control-section">
                 <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Engine Upgrades</h4>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                    ${['engine', 'turbo', 'intake', 'exhaust', 'ecu', 'cooling', 'fuel', 'ignition'].map(category => `
+                    ${['engine', 'turbo', 'intake', 'exhaust', 'ecu', 'cooling', 'fuel', 'ignition']
+                        .map(
+                            category => `
                     <div style="margin-bottom: 12px;">
                         <label style="display: block; color: #888; font-size: 0.75rem; margin-bottom: 8px; text-transform: uppercase;">${category}</label>
                         <select id="perf-${category}" style="width: 100%; padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff;">
@@ -1352,14 +1363,27 @@ export class GaragePanel {
                             <option value="3">Stage 3 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 3) : 25000})</option>
                         </select>
                     </div>
-                    `).join('')}
+                    `
+                        )
+                        .join('')}
                 </div>
             </div>
             
             <div class="control-section" style="margin-top: 24px;">
                 <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Chassis & Drivetrain</h4>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                    ${['suspension', 'brakes', 'differential', 'transmission', 'clutch', 'driveshaft', 'aero', 'tires'].map(category => `
+                    ${[
+                        'suspension',
+                        'brakes',
+                        'differential',
+                        'transmission',
+                        'clutch',
+                        'driveshaft',
+                        'aero',
+                        'tires',
+                    ]
+                        .map(
+                            category => `
                     <div style="margin-bottom: 12px;">
                         <label style="display: block; color: #888; font-size: 0.75rem; margin-bottom: 8px; text-transform: uppercase;">${category}</label>
                         <select id="perf-${category}" style="width: 100%; padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff;">
@@ -1369,24 +1393,30 @@ export class GaragePanel {
                             <option value="3">Stage 3 ($${this.garage.getPartUpgradeCost ? this.garage.getPartUpgradeCost(category, 3) : 22000})</option>
                         </select>
                     </div>
-                    `).join('')}
+                    `
+                        )
+                        .join('')}
                 </div>
             </div>
             
             <div class="control-section" style="margin-top: 24px;">
                 <h4 style="color: #ff6b35; margin: 0 0 16px; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">Drift Tune Presets</h4>
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
-                    ${['street', 'track', 'competition', 'tandem', 'drift_king'].map(preset => `
+                    ${['street', 'track', 'competition', 'tandem', 'drift_king']
+                        .map(
+                            preset => `
                     <button class="tune-preset-btn" data-preset="${preset}" style="padding: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; color: #ccc; cursor: pointer; text-align: left; transition: all 0.2s;">
                         <div style="color: #ff6b35; font-weight: 600; margin-bottom: 4px; text-transform: uppercase;">${preset.replace('_', ' ')}</div>
                         <div style="font-size: 0.7rem; color: #888;">Pre-configured setup for ${preset.replace('_', ' ')}</div>
                     </button>
-                    `).join('')}
+                    `
+                        )
+                        .join('')}
                 </div>
             </div>
         `;
     }
-    
+
     initGarageViewport() {
         const canvas = document.getElementById('garage-canvas');
         if (!canvas) {

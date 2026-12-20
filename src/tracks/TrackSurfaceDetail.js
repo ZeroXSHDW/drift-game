@@ -7,26 +7,26 @@ export class TrackSurfaceDetail {
     constructor(options = {}) {
         this.options = {
             // Base surface
-            baseRoughness: 0.002,      // m - base surface texture amplitude
-            baseWavelength: 0.1,       // m - base texture wavelength
-            
+            baseRoughness: 0.002, // m - base surface texture amplitude
+            baseWavelength: 0.1, // m - base texture wavelength
+
             // Bumps
-            bumpDensity: 0.05,         // bumps per meter
-            bumpMaxHeight: 0.015,      // m
-            bumpMinHeight: 0.002,      // m
-            bumpLength: 0.5,           // m - bump wavelength
-            
+            bumpDensity: 0.05, // bumps per meter
+            bumpMaxHeight: 0.015, // m
+            bumpMinHeight: 0.002, // m
+            bumpLength: 0.5, // m - bump wavelength
+
             // Cracks/joints
-            crackSpacing: 4.0,         // m between expansion joints
-            crackWidth: 0.02,          // m
-            crackDepth: 0.008,         // m
-            
+            crackSpacing: 4.0, // m between expansion joints
+            crackWidth: 0.02, // m
+            crackDepth: 0.008, // m
+
             // Curbs
-            curbHeight: 0.12,          // m
-            curbWidth: 0.3,            // m
-            curbRounding: 0.03,        // m - fillet radius
-            curbGripMult: 0.3,         // grip multiplier on curb
-            
+            curbHeight: 0.12, // m
+            curbWidth: 0.3, // m
+            curbRounding: 0.03, // m - fillet radius
+            curbGripMult: 0.3, // grip multiplier on curb
+
             // Surface types
             surfaces: {
                 asphalt_new: { roughness: 0.001, grip: 1.0, noise: 0.3 },
@@ -40,27 +40,27 @@ export class TrackSurfaceDetail {
                 wet_asphalt: { roughness: 0.001, grip: 0.6, noise: 0.2 },
                 ice: { roughness: 0.0001, grip: 0.1, noise: 0.05 },
             },
-            
+
             // Elevation profile
             elevationScale: 1.0,
             elevationSmoothing: 3,
-            
+
             // Dynamic effects
             rubberBuildup: true,
             rubberGripBoost: 0.15,
             marbleFormation: true,
             marbleGripReduction: 0.4,
-            
+
             ...options,
         };
 
         // Track segments with surface properties
         this.segments = [];
         this.surfaceMap = new Map(); // position key -> surface data
-        
+
         // Bump profile cache
         this.bumpCache = new Map();
-        
+
         // Rubber/marble tracking
         this.rubberDeposits = new Map();
         this.marbleDeposits = new Map();
@@ -70,28 +70,29 @@ export class TrackSurfaceDetail {
     initializeTrack(trackGeometry, trackBounds) {
         // Generate surface segments along track centerline
         const centerline = trackGeometry.centerline || this.generateCenterline(trackGeometry);
-        
+
         this.segments = [];
         let cumulativeDist = 0;
-        
+
         for (let i = 0; i < centerline.length - 1; i++) {
             const p1 = centerline[i];
             const p2 = centerline[i + 1];
             const segmentLength = p1.distanceTo(p2);
-            
+
             // Determine surface type (could be from track metadata)
             const surfaceType = this.determineSurfaceType(i, centerline.length, trackGeometry);
-            const surface = this.options.surfaces[surfaceType] || this.options.surfaces.asphalt_worn;
-            
+            const surface =
+                this.options.surfaces[surfaceType] || this.options.surfaces.asphalt_worn;
+
             // Generate bump profile for this segment
             const bumpProfile = this.generateBumpProfile(segmentLength, surface);
-            
+
             // Generate cracks/joints
             const cracks = this.generateCracks(segmentLength, cumulativeDist);
-            
+
             // Curbs
             const curbs = this.generateCurbs(p1, p2, trackGeometry);
-            
+
             const segment = {
                 index: i,
                 startDist: cumulativeDist,
@@ -109,13 +110,15 @@ export class TrackSurfaceDetail {
                 grade: (p2.y - p1.y) / segmentLength,
                 banking: this.calculateBanking(p1, p2, trackGeometry),
             };
-            
+
             this.segments.push(segment);
             cumulativeDist += segmentLength;
         }
-        
+
         this.trackLength = cumulativeDist;
-        console.log(`Track surface initialized: ${this.segments.length} segments, ${this.trackLength.toFixed(1)}m length`);
+        console.log(
+            `Track surface initialized: ${this.segments.length} segments, ${this.trackLength.toFixed(1)}m length`
+        );
     }
 
     generateCenterline(trackGeometry) {
@@ -124,19 +127,18 @@ export class TrackSurfaceDetail {
             // Average left/right cones
             const leftCones = trackGeometry.cones.filter(c => c.side === 'left');
             const rightCones = trackGeometry.cones.filter(c => c.side === 'right');
-            
+
             const centerline = [];
             const count = Math.min(leftCones.length, rightCones.length);
             for (let i = 0; i < count; i++) {
-                const mid = new THREE.Vector3().addVectors(
-                    leftCones[i].position,
-                    rightCones[i].position
-                ).multiplyScalar(0.5);
+                const mid = new THREE.Vector3()
+                    .addVectors(leftCones[i].position, rightCones[i].position)
+                    .multiplyScalar(0.5);
                 centerline.push(mid);
             }
             return centerline;
         }
-        
+
         // Fallback: generate from track bounds
         return [];
     }
@@ -144,14 +146,20 @@ export class TrackSurfaceDetail {
     determineSurfaceType(index, total, trackGeometry) {
         // Could use track metadata, for now use pattern
         const progress = index / total;
-        
+
         // Start/finish straight - polished asphalt
-        if (progress < 0.05 || progress > 0.95) return 'asphalt_polished';
-        
+        if (progress < 0.05 || progress > 0.95) {
+            return 'asphalt_polished';
+        }
+
         // Random variation
         const rand = Math.sin(index * 13.7) * 0.5 + 0.5;
-        if (rand < 0.6) return 'asphalt_worn';
-        if (rand < 0.85) return 'asphalt_new';
+        if (rand < 0.6) {
+            return 'asphalt_worn';
+        }
+        if (rand < 0.85) {
+            return 'asphalt_new';
+        }
         return 'concrete';
     }
 
@@ -160,46 +168,50 @@ export class TrackSurfaceDetail {
         if (this.bumpCache.has(cacheKey)) {
             return this.bumpCache.get(cacheKey);
         }
-        
+
         const points = Math.ceil(length / 0.1); // 10cm resolution
         const profile = new Float32Array(points);
-        
+
         const baseAmp = surface.roughness;
         const noiseAmp = surface.noise * 0.002;
-        
+
         for (let i = 0; i < points; i++) {
             const t = i / points;
             const dist = t * length;
-            
+
             // Base texture (high frequency)
             const base = Math.sin(dist * 200) * baseAmp;
-            
+
             // Medium frequency undulation
             const medium = Math.sin(dist * 10 + 1.5) * baseAmp * 2;
-            
+
             // Low frequency (bumps)
             const low = Math.sin(dist * 2 + 0.7) * baseAmp * 5;
-            
+
             // Random noise
             const noise = (Math.random() - 0.5) * noiseAmp;
-            
+
             // Occasional larger bumps
             let bump = 0;
             if (Math.random() < this.options.bumpDensity * 0.1) {
-                bump = (Math.random() * (this.options.bumpMaxHeight - this.options.bumpMinHeight) + this.options.bumpMinHeight) * Math.sign(Math.random() - 0.5);
+                bump =
+                    (Math.random() * (this.options.bumpMaxHeight - this.options.bumpMinHeight) +
+                        this.options.bumpMinHeight) *
+                    Math.sign(Math.random() - 0.5);
             }
-            
+
             profile[i] = base + medium + low + noise + bump;
         }
-        
+
         this.bumpCache.set(cacheKey, profile);
         return profile;
     }
 
     generateCracks(segmentLength, startDist) {
         const cracks = [];
-        const firstCrack = Math.ceil(startDist / this.options.crackSpacing) * this.options.crackSpacing;
-        
+        const firstCrack =
+            Math.ceil(startDist / this.options.crackSpacing) * this.options.crackSpacing;
+
         for (let d = firstCrack; d < startDist + segmentLength; d += this.options.crackSpacing) {
             const localDist = d - startDist;
             if (localDist >= 0 && localDist <= segmentLength) {
@@ -216,7 +228,7 @@ export class TrackSurfaceDetail {
 
     generateCurbs(p1, p2, trackGeometry) {
         const curbs = [];
-        
+
         if (trackGeometry.curbData) {
             for (const curb of trackGeometry.curbData) {
                 // Check if curb overlaps this segment
@@ -224,7 +236,7 @@ export class TrackSurfaceDetail {
                 const curbEnd = curb.endDist;
                 const segStart = p1.dist;
                 const segEnd = p2.dist;
-                
+
                 if (curbEnd > segStart && curbStart < segEnd) {
                     curbs.push({
                         type: curb.type, // 'inside', 'outside', 'rumble'
@@ -237,7 +249,7 @@ export class TrackSurfaceDetail {
                 }
             }
         }
-        
+
         return curbs;
     }
 
@@ -246,7 +258,7 @@ export class TrackSurfaceDetail {
         if (trackGeometry.bankingData) {
             return trackGeometry.bankingData;
         }
-        
+
         // Estimate from elevation difference across track width
         return 0;
     }
@@ -255,11 +267,11 @@ export class TrackSurfaceDetail {
     getSurfaceAt(worldPos, trackTransform) {
         // Transform to track local space
         const localPos = trackTransform.invert().applyToPoint(worldPos.clone());
-        
+
         // Find nearest segment
         let nearestSeg = null;
         let minDist = Infinity;
-        
+
         for (const seg of this.segments) {
             // Distance from point to line segment
             const dist = this.pointToSegmentDist(localPos, seg.startPoint, seg.endPoint);
@@ -268,19 +280,24 @@ export class TrackSurfaceDetail {
                 nearestSeg = seg;
             }
         }
-        
-        if (!nearestSeg) return this.getDefaultSurface();
-        
+
+        if (!nearestSeg) {
+            return this.getDefaultSurface();
+        }
+
         // Calculate position along segment
         const segVec = new THREE.Vector3().subVectors(nearestSeg.endPoint, nearestSeg.startPoint);
         const segLen = segVec.length();
         const toPoint = new THREE.Vector3().subVectors(localPos, nearestSeg.startPoint);
         const projDist = Math.max(0, Math.min(segLen, toPoint.dot(segVec) / segLen));
-        
+
         // Get bump height at this position
-        const bumpIndex = Math.floor((projDist / nearestSeg.length) * nearestSeg.bumpProfile.length);
-        const bumpHeight = nearestSeg.bumpProfile[Math.min(bumpIndex, nearestSeg.bumpProfile.length - 1)];
-        
+        const bumpIndex = Math.floor(
+            (projDist / nearestSeg.length) * nearestSeg.bumpProfile.length
+        );
+        const bumpHeight =
+            nearestSeg.bumpProfile[Math.min(bumpIndex, nearestSeg.bumpProfile.length - 1)];
+
         // Check for cracks
         let crackEffect = 0;
         for (const crack of nearestSeg.cracks) {
@@ -289,7 +306,7 @@ export class TrackSurfaceDetail {
                 crackEffect -= crack.depth * crack.severity * (1 - crackDist / (crack.width * 0.5));
             }
         }
-        
+
         // Check for curbs
         let curbEffect = 0;
         let onCurb = false;
@@ -301,13 +318,15 @@ export class TrackSurfaceDetail {
                 // Curb adds vertical offset
                 curbEffect += curb.height;
                 // Lateral transition
-                const lateralDist = Math.abs(toPoint.clone().projectOnPlane(nearestSeg.direction).length());
+                const lateralDist = Math.abs(
+                    toPoint.clone().projectOnPlane(nearestSeg.direction).length()
+                );
                 if (lateralDist < curb.width) {
-                    curbEffect *= (1 - lateralDist / curb.width);
+                    curbEffect *= 1 - lateralDist / curb.width;
                 }
             }
         }
-        
+
         // Rubber buildup effect
         let rubberEffect = 0;
         if (this.options.rubberBuildup) {
@@ -315,7 +334,7 @@ export class TrackSurfaceDetail {
             const rubber = this.rubberDeposits.get(key) || 0;
             rubberEffect = rubber * this.options.rubberGripBoost;
         }
-        
+
         // Marble effect
         let marbleEffect = 0;
         if (this.options.marbleFormation) {
@@ -323,11 +342,11 @@ export class TrackSurfaceDetail {
             const marbles = this.marbleDeposits.get(key) || 0;
             marbleEffect = -marbles * this.options.marbleGripReduction;
         }
-        
+
         // Combine all effects
         const totalHeight = nearestSeg.elevation + bumpHeight + crackEffect + curbEffect;
         const totalGrip = nearestSeg.surface.grip * (1 + rubberEffect + marbleEffect);
-        
+
         if (onCurb && curbType) {
             return {
                 height: totalHeight,
@@ -340,7 +359,7 @@ export class TrackSurfaceDetail {
                 surfaceType: curbType,
             };
         }
-        
+
         return {
             height: totalHeight,
             grip: THREE.MathUtils.clamp(totalGrip, 0.05, 1.2),
@@ -355,12 +374,18 @@ export class TrackSurfaceDetail {
     pointToSegmentDist(point, segStart, segEnd) {
         const segVec = new THREE.Vector3().subVectors(segEnd, segStart);
         const segLen = segVec.length();
-        if (segLen === 0) return point.distanceTo(segStart);
-        
-        const t = Math.max(0, Math.min(1, 
-            new THREE.Vector3().subVectors(point, segStart).dot(segVec) / (segLen * segLen)
-        ));
-        
+        if (segLen === 0) {
+            return point.distanceTo(segStart);
+        }
+
+        const t = Math.max(
+            0,
+            Math.min(
+                1,
+                new THREE.Vector3().subVectors(point, segStart).dot(segVec) / (segLen * segLen)
+            )
+        );
+
         const closest = segStart.clone().addScaledVector(segVec, t);
         return point.distanceTo(closest);
     }
@@ -402,7 +427,7 @@ export class TrackSurfaceDetail {
                 this.rubberDeposits.delete(key);
             }
         }
-        
+
         // Clean up marbles
         for (const [key, value] of this.marbleDeposits) {
             this.marbleDeposits.set(key, value * 0.9995);
@@ -432,15 +457,17 @@ export function enhanceTrackGeometry(trackGeometry, trackBounds) {
         rubberBuildup: true,
         marbleFormation: true,
     });
-    
+
     surfaceDetail.initializeTrack(trackGeometry, trackBounds);
-    
+
     return {
         ...trackGeometry,
         surfaceDetail,
-        getSurfaceAt: (worldPos) => surfaceDetail.getSurfaceAt(worldPos, trackGeometry.transform),
-        addRubber: (pos, amount) => surfaceDetail.addRubberDeposit(pos, amount, trackGeometry.transform),
-        addMarbles: (pos, amount) => surfaceDetail.addMarbleDeposit(pos, amount, trackGeometry.transform),
-        updateSurface: (dt) => surfaceDetail.update(dt),
+        getSurfaceAt: worldPos => surfaceDetail.getSurfaceAt(worldPos, trackGeometry.transform),
+        addRubber: (pos, amount) =>
+            surfaceDetail.addRubberDeposit(pos, amount, trackGeometry.transform),
+        addMarbles: (pos, amount) =>
+            surfaceDetail.addMarbleDeposit(pos, amount, trackGeometry.transform),
+        updateSurface: dt => surfaceDetail.update(dt),
     };
 }

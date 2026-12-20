@@ -8,22 +8,22 @@ export class GhostLeaderboards {
             maxGhostsPerTrack: 100,
             maxGhostsPerCar: 50,
             ghostRetentionDays: 90,
-            
+
             // Verification
             enableVerification: true,
             maxImpossibleTimeRatio: 0.85, // Reject times faster than 85% of physics limit
-            
+
             // Regions
             regions: ['global', 'na', 'eu', 'asia', 'sa', 'oc', 'af'],
-            
+
             // API (would connect to backend)
             apiEndpoint: '/api/ghosts',
             apiKey: null,
-            
+
             // Offline mode
             offlineMode: false,
             localStoragePrefix: 'driftGame_ghosts_',
-            
+
             ...options,
         };
 
@@ -33,7 +33,7 @@ export class GhostLeaderboards {
         this.userRegion = this.detectRegion();
         this.userId = this.getOrCreateUserId();
         this.friendsList = [];
-        
+
         // Callbacks
         this.onLeaderboardUpdate = null;
         this.onGhostDownloaded = null;
@@ -43,10 +43,18 @@ export class GhostLeaderboards {
     detectRegion() {
         // Simple region detection based on timezone
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if (tz.includes('America')) return 'na';
-        if (tz.includes('Europe') || tz.includes('Africa')) return 'eu';
-        if (tz.includes('Asia')) return 'asia';
-        if (tz.includes('Australia') || tz.includes('Pacific')) return 'oc';
+        if (tz.includes('America')) {
+            return 'na';
+        }
+        if (tz.includes('Europe') || tz.includes('Africa')) {
+            return 'eu';
+        }
+        if (tz.includes('Asia')) {
+            return 'asia';
+        }
+        if (tz.includes('Australia') || tz.includes('Pacific')) {
+            return 'oc';
+        }
         return 'global';
     }
 
@@ -61,8 +69,10 @@ export class GhostLeaderboards {
 
     // Initialize leaderboards for a track
     async initializeTrack(trackId, trackConfig) {
-        if (this.leaderboards.has(trackId)) return;
-        
+        if (this.leaderboards.has(trackId)) {
+            return;
+        }
+
         const structure = {
             trackId,
             trackName: trackConfig?.name || trackId,
@@ -75,23 +85,23 @@ export class GhostLeaderboards {
             allTime: [],
             lastUpdated: Date.now(),
         };
-        
+
         this.options.regions.forEach(region => {
             structure.regional[region] = [];
         });
-        
+
         // Load from localStorage (offline mode)
         if (this.options.offlineMode) {
             this.loadFromLocalStorage(trackId);
         }
-        
+
         this.leaderboards.set(trackId, structure);
-        
+
         // Fetch from server if online
         if (!this.options.offlineMode) {
             await this.fetchLeaderboard(trackId);
         }
-        
+
         return structure;
     }
 
@@ -108,7 +118,7 @@ export class GhostLeaderboards {
             carSetup,
             metadata = {},
         } = ghostData;
-        
+
         // Verify the ghost
         if (this.options.enableVerification) {
             const verification = this.verifyGhost(ghostData);
@@ -116,7 +126,7 @@ export class GhostLeaderboards {
                 return { success: false, error: verification.reason, code: 'VERIFICATION_FAILED' };
             }
         }
-        
+
         const ghost = {
             ghostId: 'ghost_' + Math.random().toString(36).substr(2, 16),
             trackId,
@@ -138,14 +148,14 @@ export class GhostLeaderboards {
             downloads: 0,
             rating: 0,
         };
-        
+
         // Store locally first
         this.cacheGhost(ghost);
         this.addToLeaderboard(trackId, ghost);
-        
+
         // Save to localStorage
         this.saveToLocalStorage();
-        
+
         // Submit to server if online
         if (!this.options.offlineMode) {
             try {
@@ -154,41 +164,47 @@ export class GhostLeaderboards {
                 console.warn('Failed to submit to server, stored locally:', e);
             }
         }
-        
+
         return { success: true, ghostId: ghost.ghostId, ghost };
     }
 
     // Verify ghost data for cheating
     verifyGhost(ghostData) {
         const { trackId, time, frames, sectorTimes, carId } = ghostData;
-        
+
         // Basic sanity checks
-        if (!time || time < 1000) { // Less than 1 second
+        if (!time || time < 1000) {
+            // Less than 1 second
             return { valid: false, reason: 'Time too fast' };
         }
-        
-        if (!frames || frames.length < 60) { // Less than 1 second of frames
+
+        if (!frames || frames.length < 60) {
+            // Less than 1 second of frames
             return { valid: false, reason: 'Insufficient frame data' };
         }
-        
+
         // Check for impossible speeds
         let maxSpeed = 0;
         for (const frame of frames) {
-            if (frame.speed && frame.speed > maxSpeed) maxSpeed = frame.speed;
+            if (frame.speed && frame.speed > maxSpeed) {
+                maxSpeed = frame.speed;
+            }
         }
-        if (maxSpeed > 400) { // 400 km/h unrealistic for drift
+        if (maxSpeed > 400) {
+            // 400 km/h unrealistic for drift
             return { valid: false, reason: 'Impossible speed detected' };
         }
-        
+
         // Check sector times consistency
         if (sectorTimes && sectorTimes.length > 0) {
             const totalSectorTime = sectorTimes.reduce((a, b) => a + b, 0);
             const diff = Math.abs(totalSectorTime - time);
-            if (diff > time * 0.05) { // 5% tolerance
+            if (diff > time * 0.05) {
+                // 5% tolerance
                 return { valid: false, reason: 'Sector times inconsistent' };
             }
         }
-        
+
         // Check for teleportation (position jumps)
         for (let i = 1; i < frames.length; i++) {
             const prev = frames[i - 1];
@@ -204,7 +220,7 @@ export class GhostLeaderboards {
                 }
             }
         }
-        
+
         // Check drift angle consistency
         let totalDriftAngle = 0;
         let driftFrames = 0;
@@ -217,35 +233,41 @@ export class GhostLeaderboards {
         if (driftFrames === 0 && frames.length > 100) {
             return { valid: false, reason: 'No drift detected in replay' };
         }
-        
+
         return { valid: true };
     }
 
     // Add ghost to leaderboard
     addToLeaderboard(trackId, ghost) {
         const lb = this.leaderboards.get(trackId);
-        if (!lb) return;
-        
+        if (!lb) {
+            return;
+        }
+
         // Global leaderboard
         this.insertSorted(lb.global, ghost, 'time');
         lb.global = lb.global.slice(0, this.options.maxGhostsPerTrack);
-        
+
         // Regional
         const region = ghost.metadata.region || this.userRegion;
-        if (!lb.regional[region]) lb.regional[region] = [];
+        if (!lb.regional[region]) {
+            lb.regional[region] = [];
+        }
         this.insertSorted(lb.regional[region], ghost, 'time');
         lb.regional[region] = lb.regional[region].slice(0, 50);
-        
+
         // By car
-        if (!lb.byCar[ghost.carId]) lb.byCar[ghost.carId] = [];
+        if (!lb.byCar[ghost.carId]) {
+            lb.byCar[ghost.carId] = [];
+        }
         this.insertSorted(lb.byCar[ghost.carId], ghost, 'time');
         lb.byCar[ghost.carId] = lb.byCar[ghost.carId].slice(0, this.options.maxGhostsPerCar);
-        
+
         // Weekly/Monthly/All-time (based on submission date)
         const now = Date.now();
         const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
         const monthAgo = now - 30 * 24 * 60 * 60 * 1000;
-        
+
         if (ghost.metadata.submittedAt > weekAgo) {
             this.insertSorted(lb.weekly, ghost, 'time');
             lb.weekly = lb.weekly.slice(0, 50);
@@ -256,19 +278,25 @@ export class GhostLeaderboards {
         }
         this.insertSorted(lb.allTime, ghost, 'time');
         lb.allTime = lb.allTime.slice(0, 100);
-        
+
         lb.lastUpdated = Date.now();
-        
-        if (this.onLeaderboardUpdate) this.onLeaderboardUpdate(trackId, lb);
+
+        if (this.onLeaderboardUpdate) {
+            this.onLeaderboardUpdate(trackId, lb);
+        }
     }
 
     insertSorted(array, item, key) {
         const value = item[key];
-        let left = 0, right = array.length;
+        let left = 0,
+            right = array.length;
         while (left < right) {
             const mid = (left + right) >> 1;
-            if (array[mid][key] < value) left = mid + 1;
-            else right = mid;
+            if (array[mid][key] < value) {
+                left = mid + 1;
+            } else {
+                right = mid;
+            }
         }
         array.splice(left, 0, item);
     }
@@ -287,18 +315,20 @@ export class GhostLeaderboards {
         if (this.ghostCache.has(ghostId)) {
             return this.ghostCache.get(ghostId);
         }
-        
+
         if (this.pendingDownloads.has(ghostId)) {
             return this.pendingDownloads.get(ghostId);
         }
-        
+
         const promise = this.fetchGhostFromServer(ghostId);
         this.pendingDownloads.set(ghostId, promise);
-        
+
         try {
             const ghost = await promise;
             this.cacheGhost(ghost);
-            if (this.onGhostDownloaded) this.onGhostDownloaded(ghost);
+            if (this.onGhostDownloaded) {
+                this.onGhostDownloaded(ghost);
+            }
             return ghost;
         } finally {
             this.pendingDownloads.delete(ghostId);
@@ -308,8 +338,10 @@ export class GhostLeaderboards {
     // Get leaderboard for track
     getLeaderboard(trackId, options = {}) {
         const lb = this.leaderboards.get(trackId);
-        if (!lb) return null;
-        
+        if (!lb) {
+            return null;
+        }
+
         const {
             type = 'global', // 'global', 'regional', 'car', 'weekly', 'monthly', 'allTime', 'friends'
             region = this.userRegion,
@@ -317,18 +349,31 @@ export class GhostLeaderboards {
             limit = 50,
             offset = 0,
         } = options;
-        
+
         let source;
         switch (type) {
-            case 'regional': source = lb.regional[region] || []; break;
-            case 'car': source = lb.byCar[carId] || []; break;
-            case 'weekly': source = lb.weekly; break;
-            case 'monthly': source = lb.monthly; break;
-            case 'allTime': source = lb.allTime; break;
-            case 'friends': source = lb.friends; break;
-            default: source = lb.global;
+            case 'regional':
+                source = lb.regional[region] || [];
+                break;
+            case 'car':
+                source = lb.byCar[carId] || [];
+                break;
+            case 'weekly':
+                source = lb.weekly;
+                break;
+            case 'monthly':
+                source = lb.monthly;
+                break;
+            case 'allTime':
+                source = lb.allTime;
+                break;
+            case 'friends':
+                source = lb.friends;
+                break;
+            default:
+                source = lb.global;
         }
-        
+
         return {
             trackId,
             type,
@@ -359,10 +404,12 @@ export class GhostLeaderboards {
             carId = null,
             region = this.userRegion,
         } = options;
-        
+
         const lb = this.getLeaderboard(trackId, { type, region, carId, limit: rank });
-        if (!lb || lb.entries.length < rank) return null;
-        
+        if (!lb || lb.entries.length < rank) {
+            return null;
+        }
+
         const ghostEntry = lb.entries[rank - 1];
         return await this.downloadGhost(ghostEntry.ghostId);
     }
@@ -371,12 +418,14 @@ export class GhostLeaderboards {
     compareSectors(ghostId1, ghostId2) {
         const g1 = this.ghostCache.get(ghostId1);
         const g2 = this.ghostCache.get(ghostId2);
-        if (!g1 || !g2) return null;
-        
+        if (!g1 || !g2) {
+            return null;
+        }
+
         const sectors1 = g1.sectorTimes || [];
         const sectors2 = g2.sectorTimes || [];
         const count = Math.min(sectors1.length, sectors2.length);
-        
+
         const comparison = [];
         for (let i = 0; i < count; i++) {
             const t1 = sectors1[i];
@@ -390,7 +439,7 @@ export class GhostLeaderboards {
                 faster: diff < 0 ? 1 : diff > 0 ? 2 : 0,
             });
         }
-        
+
         return {
             ghost1: { id: ghostId1, total: g1.time },
             ghost2: { id: ghostId2, total: g2.time },
@@ -419,8 +468,10 @@ export class GhostLeaderboards {
     // Get friend ghosts for a track
     async getFriendGhosts(trackId) {
         const lb = this.leaderboards.get(trackId);
-        if (!lb) return [];
-        
+        if (!lb) {
+            return [];
+        }
+
         const friendIds = this.friendsList.map(f => f.userId);
         return lb.global
             .filter(g => friendIds.includes(g.userId))
@@ -433,16 +484,20 @@ export class GhostLeaderboards {
 
     // Server communication (stubs)
     async submitToServer(ghost) {
-        if (this.options.offlineMode) return;
-        
+        if (this.options.offlineMode) {
+            return;
+        }
+
         // In production, this would POST to API
         console.log('Submitting ghost to server:', ghost.ghostId);
         return { success: true };
     }
 
     async fetchLeaderboard(trackId) {
-        if (this.options.offlineMode) return;
-        
+        if (this.options.offlineMode) {
+            return;
+        }
+
         // In production, this would GET from API
         console.log('Fetching leaderboard for', trackId);
     }
@@ -471,7 +526,9 @@ export class GhostLeaderboards {
 
     loadFromLocalStorage(trackId) {
         try {
-            const data = JSON.parse(localStorage.getItem(this.options.localStoragePrefix + 'data') || '{}');
+            const data = JSON.parse(
+                localStorage.getItem(this.options.localStoragePrefix + 'data') || '{}'
+            );
             if (data.leaderboards && data.leaderboards[trackId]) {
                 this.leaderboards.set(trackId, data.leaderboards[trackId]);
             }
@@ -487,16 +544,19 @@ export class GhostLeaderboards {
     }
 
     saveFriends() {
-        localStorage.setItem(this.options.localStoragePrefix + 'friends', JSON.stringify(this.friendsList));
+        localStorage.setItem(
+            this.options.localStoragePrefix + 'friends',
+            JSON.stringify(this.friendsList)
+        );
     }
 
     // Cleanup old ghosts
     cleanup() {
         const cutoff = Date.now() - this.options.ghostRetentionDays * 24 * 60 * 60 * 1000;
-        
+
         for (const [trackId, lb] of this.leaderboards) {
-            const filter = (arr) => arr.filter(g => g.metadata.submittedAt > cutoff);
-            
+            const filter = arr => arr.filter(g => g.metadata.submittedAt > cutoff);
+
             lb.global = filter(lb.global);
             for (const region of Object.keys(lb.regional)) {
                 lb.regional[region] = filter(lb.regional[region]);
@@ -508,26 +568,26 @@ export class GhostLeaderboards {
             lb.monthly = filter(lb.monthly);
             lb.allTime = filter(lb.allTime);
         }
-        
+
         // Clean ghost cache
         for (const [id, ghost] of this.ghostCache) {
             if (ghost.metadata.submittedAt < cutoff) {
                 this.ghostCache.delete(id);
             }
         }
-        
+
         this.saveToLocalStorage();
     }
 
     // Get stats
     getStats() {
         let totalGhosts = 0;
-        let totalTracks = this.leaderboards.size;
-        
+        const totalTracks = this.leaderboards.size;
+
         for (const lb of this.leaderboards.values()) {
             totalGhosts += lb.global.length;
         }
-        
+
         return {
             totalTracks,
             totalGhosts,

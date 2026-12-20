@@ -1291,7 +1291,7 @@ class GhostTandemMode extends BaseGameMode {
         // Load best replay for current track/car
         const trackId = this.game.tracks.currentTrackId;
         const carId = this.game.cars.getCurrentCarId();
-        
+
         if (!this.game.replaySystem) {
             this.game.ui.showDriftMessage('No replay system available', 0, 'error');
             return;
@@ -1299,7 +1299,11 @@ class GhostTandemMode extends BaseGameMode {
 
         const bestReplay = this.game.replaySystem.getBestReplay(trackId, carId);
         if (!bestReplay || !bestReplay.frames || bestReplay.frames.length === 0) {
-            this.game.ui.showDriftMessage('No ghost available - set a time trial record first!', 0, 'warning');
+            this.game.ui.showDriftMessage(
+                'No ghost available - set a time trial record first!',
+                0,
+                'warning'
+            );
             return;
         }
 
@@ -1367,7 +1371,7 @@ class GhostTandemMode extends BaseGameMode {
 
         // Update ghost position from replay frames
         state.ghostIndex += delta * 60; // 60 fps base
-        
+
         if (state.ghostIndex >= state.ghostFrames.length - 1) {
             // Loop the ghost
             state.ghostIndex = 0;
@@ -1385,7 +1389,7 @@ class GhostTandemMode extends BaseGameMode {
             const pos = new THREE.Vector3()
                 .fromArray(frame.pos)
                 .lerp(new THREE.Vector3().fromArray(nextFrame.pos), t);
-            
+
             const rot = new THREE.Quaternion()
                 .fromArray(frame.rot)
                 .slerp(new THREE.Quaternion().fromArray(nextFrame.rot), t);
@@ -1400,15 +1404,17 @@ class GhostTandemMode extends BaseGameMode {
     }
 
     calculateTandemScores(vehicle, state) {
-        if (!state.ghostCar || !vehicle.position) return;
+        if (!state.ghostCar || !vehicle.position) {
+            return;
+        }
 
         const pos = vehicle.position;
         const ghostPos = state.ghostCar.position;
-        
+
         // Proximity (closer = better, ideal 2-4m)
         const dist = pos.distanceTo(ghostPos);
         state.proximity = dist;
-        
+
         let proximityScore = 0;
         if (dist <= 5) {
             proximityScore = Math.max(0, 100 - Math.abs(dist - 3) * 25); // Ideal ~3m
@@ -1420,7 +1426,7 @@ class GhostTandemMode extends BaseGameMode {
         // Get ghost angle from frame (approximate from velocity)
         const ghostFrame = state.ghostFrames[Math.floor(state.ghostIndex)];
         const ghostAngle = ghostFrame?.driftAngle || 0;
-        
+
         state.angleDiff = Math.abs(playerAngle - ghostAngle);
         const angleDiffDeg = THREE.MathUtils.radToDeg(state.angleDiff);
         const angleScore = Math.max(0, 100 - angleDiffDeg * 4); // ±25° = 0
@@ -1438,10 +1444,7 @@ class GhostTandemMode extends BaseGameMode {
 
         // Combined score
         state.totalScore = Math.round(
-            proximityScore * 0.30 +
-            angleScore * 0.30 +
-            lineScore * 0.20 +
-            speedScore * 0.20
+            proximityScore * 0.3 + angleScore * 0.3 + lineScore * 0.2 + speedScore * 0.2
         );
 
         // Update best score
@@ -1450,7 +1453,7 @@ class GhostTandemMode extends BaseGameMode {
         }
 
         // Lap timing
-        state.currentLapTime += 1/60; // Approximate
+        state.currentLapTime += 1 / 60; // Approximate
     }
 }
 

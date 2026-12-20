@@ -466,24 +466,30 @@ export class DynamicTrackEvolution {
         // Track max rubber for normalization
         let maxRubber = 0.01;
         this.grid.forEach(cell => {
-            if (cell.rubber > maxRubber) maxRubber = cell.rubber;
+            if (cell.rubber > maxRubber) {
+                maxRubber = cell.rubber;
+            }
         });
 
         this.grid.forEach((cell, i) => {
             // Rubber color - ENHANCED: More visible racing line
             if (this.options.showRubber && cell.rubber > 0.005) {
                 const intensity = THREE.MathUtils.clamp(cell.rubber / maxRubber, 0, 1);
-                
+
                 // Racing line: dark black rubber streak
                 if (cell.rubber > maxRubber * 0.3) {
                     // Racing line - very dark, high contrast
                     rubberColor.setHSL(0, 0, 0.05 + intensity * 0.1);
                     rubberColor.toArray(this.rubberMesh.instanceColor.array, i * 3);
                     this.rubberMesh.setColorAt(i, rubberColor);
-                    
+
                     // Add subtle gloss to racing line (increase opacity)
                     if (this.rubberMesh.material.opacity < 0.8) {
-                        this.rubberMesh.material.opacity = THREE.MathUtils.lerp(this.rubberMesh.material.opacity, 0.8, 0.1);
+                        this.rubberMesh.material.opacity = THREE.MathUtils.lerp(
+                            this.rubberMesh.material.opacity,
+                            0.8,
+                            0.1
+                        );
                     }
                 } else {
                     // Light rubber dust
@@ -507,10 +513,14 @@ export class DynamicTrackEvolution {
                 marbleColor.setHSL(0, 0, 0.25 + intensity * 0.35); // Light to medium gray
                 marbleColor.toArray(this.marbleMesh.instanceColor.array, i * 3);
                 this.marbleMesh.setColorAt(i, marbleColor);
-                
+
                 // Increase marble opacity for visibility
                 if (this.marbleMesh.material.opacity < 0.5) {
-                    this.marbleMesh.material.opacity = THREE.MathUtils.lerp(this.marbleMesh.material.opacity, 0.5, 0.1);
+                    this.marbleMesh.material.opacity = THREE.MathUtils.lerp(
+                        this.marbleMesh.material.opacity,
+                        0.5,
+                        0.1
+                    );
                 }
             } else {
                 marbleColor.setRGB(0, 0, 0);
@@ -537,10 +547,14 @@ export class DynamicTrackEvolution {
                 tempColor.setHSL(hue, 0.9, 0.55); // More saturated, brighter
                 tempColor.toArray(this.tempMesh.instanceColor.array, i * 3);
                 this.tempMesh.setColorAt(i, tempColor);
-                
+
                 // Increase temp mesh opacity for visibility
                 if (this.tempMesh.material.opacity < 0.4) {
-                    this.tempMesh.material.opacity = THREE.MathUtils.lerp(this.tempMesh.material.opacity, 0.4, 0.1);
+                    this.tempMesh.material.opacity = THREE.MathUtils.lerp(
+                        this.tempMesh.material.opacity,
+                        0.4,
+                        0.1
+                    );
                 }
             }
         });

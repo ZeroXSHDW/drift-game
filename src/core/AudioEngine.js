@@ -131,7 +131,9 @@ export class AudioEngine {
             // triggers Chrome's autoplay-policy warning and a permanently suspended
             // context. Everything that needs the context moves behind the gesture.
             const boot = () => {
-                if (this.initialized) return;
+                if (this.initialized) {
+                    return;
+                }
                 if (!this.audioContext) {
                     this.audioContext = new AudioContextCtor({
                         sampleRate: this.options.sampleRate,
@@ -431,8 +433,9 @@ export class AudioEngine {
         this.textureFilter.connect(this.textureGain);
 
         // Connect all to panner or master
-        const connectTo = this.options.spatialAudio && this.tirePanner ? this.tirePanner : this.masterGain;
-        
+        const connectTo =
+            this.options.spatialAudio && this.tirePanner ? this.tirePanner : this.masterGain;
+
         this.squealGain.connect(connectTo);
         this.scrubGain.connect(connectTo);
         this.tireRumbleGain.connect(connectTo);
@@ -448,7 +451,7 @@ export class AudioEngine {
         this.textureOscillator.start();
         this.chirpOscillator.start();
         this.textureOscillator.start();
-        
+
         // Surface type tracking
         this.currentSurface = 'asphalt';
         this.surfaceRoughness = 0.3;
@@ -1055,7 +1058,20 @@ export class AudioEngine {
     }
 
     // Drift-tuned setSlip with rear/front separation and peak-grip audio cues
-    setSlip(slipAmount, scrubAmount, speed, slipAngle = 0, slipRatio = 0, isDrifting = false, driftInitiated = false, clutchKickActive = false, rearSlipAngle = 0, frontSlipAngle = 0, rearSlipRatio = 0, frontSlipRatio = 0) {
+    setSlip(
+        slipAmount,
+        scrubAmount,
+        speed,
+        slipAngle = 0,
+        slipRatio = 0,
+        isDrifting = false,
+        driftInitiated = false,
+        clutchKickActive = false,
+        rearSlipAngle = 0,
+        frontSlipAngle = 0,
+        rearSlipRatio = 0,
+        frontSlipRatio = 0
+    ) {
         if (!this.initialized) {
             return;
         }
@@ -1067,19 +1083,69 @@ export class AudioEngine {
         const smoothTime = 0.03;
 
         // Surface multipliers - DRIFT TUNED
-        const surfaceMult = {
-            asphalt: { squeal: 1.0, scrub: 1.0, rumble: 1.0, chirp: 1.0, texture: 1.0, rumbleFreq: 1.0 },
-            concrete: { squeal: 1.1, scrub: 1.0, rumble: 1.2, chirp: 1.1, texture: 1.3, rumbleFreq: 1.0 },
-            wet_asphalt: { squeal: 0.6, scrub: 0.8, rumble: 0.7, chirp: 0.5, texture: 0.5, rumbleFreq: 0.8 },
-            gravel: { squeal: 0.3, scrub: 1.5, rumble: 2.0, chirp: 0.2, texture: 3.0, rumbleFreq: 0.7 },
-            grass: { squeal: 0.1, scrub: 0.5, rumble: 1.5, chirp: 0.05, texture: 2.0, rumbleFreq: 0.6 },
-            kerb: { squeal: 0.8, scrub: 1.2, rumble: 3.0, chirp: 1.5, texture: 5.0, rumbleFreq: 1.2 },
-            rumble_strip: { squeal: 0.5, scrub: 1.0, rumble: 1.0, chirp: 1.0, texture: 8.0, rumbleFreq: 1.0 },
-        }[this.currentSurface] || surfaceMult.asphalt;
+        const surfaceMult =
+            {
+                asphalt: {
+                    squeal: 1.0,
+                    scrub: 1.0,
+                    rumble: 1.0,
+                    chirp: 1.0,
+                    texture: 1.0,
+                    rumbleFreq: 1.0,
+                },
+                concrete: {
+                    squeal: 1.1,
+                    scrub: 1.0,
+                    rumble: 1.2,
+                    chirp: 1.1,
+                    texture: 1.3,
+                    rumbleFreq: 1.0,
+                },
+                wet_asphalt: {
+                    squeal: 0.6,
+                    scrub: 0.8,
+                    rumble: 0.7,
+                    chirp: 0.5,
+                    texture: 0.5,
+                    rumbleFreq: 0.8,
+                },
+                gravel: {
+                    squeal: 0.3,
+                    scrub: 1.5,
+                    rumble: 2.0,
+                    chirp: 0.2,
+                    texture: 3.0,
+                    rumbleFreq: 0.7,
+                },
+                grass: {
+                    squeal: 0.1,
+                    scrub: 0.5,
+                    rumble: 1.5,
+                    chirp: 0.05,
+                    texture: 2.0,
+                    rumbleFreq: 0.6,
+                },
+                kerb: {
+                    squeal: 0.8,
+                    scrub: 1.2,
+                    rumble: 3.0,
+                    chirp: 1.5,
+                    texture: 5.0,
+                    rumbleFreq: 1.2,
+                },
+                rumble_strip: {
+                    squeal: 0.5,
+                    scrub: 1.0,
+                    rumble: 1.0,
+                    chirp: 1.0,
+                    texture: 8.0,
+                    rumbleFreq: 1.0,
+                },
+            }[this.currentSurface] || surfaceMult.asphalt;
 
         const speedKmh = speed * 3.6;
         const speedFactor = THREE.MathUtils.clamp(speedKmh / 200, 0, 1);
-        
+
         // Separate rear/front slip for audio
         const rearSlipAngleDeg = THREE.MathUtils.radToDeg(Math.abs(rearSlipAngle));
         const frontSlipAngleDeg = THREE.MathUtils.radToDeg(Math.abs(frontSlipAngle));
@@ -1093,24 +1159,34 @@ export class AudioEngine {
         const rearSquealPeak = 30; // degrees - the "sweet spot"
         const rearSquealNorm = rearSlipAngleDeg / rearSquealPeak;
         // Bell curve: quiet at low angle, LOUD at peak, quiets past peak (tire overheating/sliding too much)
-        const rearSquealIntensity = Math.exp(-Math.pow(rearSquealNorm - 1.0, 2) * 1.5) * rearSquealNorm * speedFactor;
-        const rearSquealGain = Math.min(rearSquealIntensity * 0.55, 0.7) * this.options.tireVolume * surfaceMult.squeal;
+        const rearSquealIntensity =
+            Math.exp(-Math.pow(rearSquealNorm - 1.0, 2) * 1.5) * rearSquealNorm * speedFactor;
+        const rearSquealGain =
+            Math.min(rearSquealIntensity * 0.55, 0.7) *
+            this.options.tireVolume *
+            surfaceMult.squeal;
         this.squealGain.gain.setTargetAtTime(rearSquealGain, now, smoothTime);
 
         // Frequency drops slightly at peak for "fat" sound, rises when overdriven
-        const rearSquealFreq = 2000 + rearSlipAngleDeg * 20 + speedKmh * 6 - Math.max(0, rearSlipAngleDeg - rearSquealPeak) * 30;
+        const rearSquealFreq =
+            2000 +
+            rearSlipAngleDeg * 20 +
+            speedKmh * 6 -
+            Math.max(0, rearSlipAngleDeg - rearSquealPeak) * 30;
         this.squealOscillator.frequency.setTargetAtTime(rearSquealFreq, now, smoothTime * 0.5);
 
         // Rear scrub (power-over slip) - lower mid tone
         const rearScrubIntensity = Math.pow(rearSlipRatioAbs / 0.4, 1.1) * speedFactor;
-        const rearScrubGain = Math.min(rearScrubIntensity * 0.4, 0.6) * this.options.tireVolume * surfaceMult.scrub;
+        const rearScrubGain =
+            Math.min(rearScrubIntensity * 0.4, 0.6) * this.options.tireVolume * surfaceMult.scrub;
         this.scrubGain.gain.setTargetAtTime(rearScrubGain, now, smoothTime);
         const rearScrubFreq = 450 + rearSlipRatioAbs * 900 + speedKmh * 4;
         this.scrubOscillator.frequency.setTargetAtTime(rearScrubFreq, now, smoothTime);
 
         // === FRONT TIRE AUDIO (turn-in feedback) ===
         // Light chirp on turn-in, quiet during sustained drift
-        const frontChirpGain = Math.min((frontSlipAngleDeg / 15) * 0.25 * speedFactor, 0.3) * this.options.tireVolume;
+        const frontChirpGain =
+            Math.min((frontSlipAngleDeg / 15) * 0.25 * speedFactor, 0.3) * this.options.tireVolume;
         if (this.frontChirpGain) {
             this.frontChirpGain.gain.setTargetAtTime(frontChirpGain, now, 0.02);
         }
@@ -1118,7 +1194,10 @@ export class AudioEngine {
         // === RUMBLE - tire deformation under load (STRONGER) ===
         // Based on combined rear load
         const rearLoad = Math.max(rearSlipAngleDeg / 45, rearSlipRatioAbs / 0.5);
-        const rumbleGain = Math.min(rearLoad * speedFactor * 0.003, 0.4) * this.options.tireVolume * surfaceMult.rumble;
+        const rumbleGain =
+            Math.min(rearLoad * speedFactor * 0.003, 0.4) *
+            this.options.tireVolume *
+            surfaceMult.rumble;
         this.tireRumbleGain.gain.setTargetAtTime(rumbleGain, now, smoothTime * 2);
         const rumbleFreq = (35 + speedKmh * 0.3) * surfaceMult.rumbleFreq;
         this.tireRumbleOscillator.frequency.setTargetAtTime(rumbleFreq, now, smoothTime * 2);
@@ -1134,7 +1213,7 @@ export class AudioEngine {
             this.chirpGain.gain.setTargetAtTime(chirpGain, now, 0.008);
             this.chirpOscillator.frequency.setTargetAtTime(1600 + speedKmh * 4, now, 0.008);
         }
-        
+
         if (this.chirpActive) {
             this.chirpDecay -= smoothTime;
             if (this.chirpDecay <= 0) {
@@ -1145,7 +1224,12 @@ export class AudioEngine {
         this.prevSlipAngle = rearSlipAngleDeg;
 
         // === SURFACE TEXTURE ===
-        const textureGain = this.surfaceRoughness * speedFactor * 0.001 * this.options.tireVolume * surfaceMult.texture;
+        const textureGain =
+            this.surfaceRoughness *
+            speedFactor *
+            0.001 *
+            this.options.tireVolume *
+            surfaceMult.texture;
         this.textureGain.gain.setTargetAtTime(Math.min(textureGain, 0.2), now, smoothTime * 3);
         this.textureOscillator.frequency.setTargetAtTime(70 + speedKmh * 1.2, now, smoothTime);
     }
@@ -1347,7 +1431,7 @@ export class AudioEngine {
         const rpm = vehicle.engineRPM || 800;
         const throttle = vehicle.throttle || 0;
         const maxRPM = vehicle.redline || 7000;
-        
+
         this.currentRPM = rpm;
         this.maxRPM = maxRPM;
 
@@ -1363,8 +1447,9 @@ export class AudioEngine {
 
         // Engine volume based on throttle and RPM
         const loadFactor = throttle * (0.3 + rpmNorm * 0.7);
-        const targetGain = loadFactor * (this.engineProfile?.mainGain || 0.4) * this.options.engineVolume;
-        
+        const targetGain =
+            loadFactor * (this.engineProfile?.mainGain || 0.4) * this.options.engineVolume;
+
         if (this.engineGain) {
             this.engineGain.gain.setTargetAtTime(targetGain, now, 0.05);
         }
@@ -1378,9 +1463,12 @@ export class AudioEngine {
         // Harmonics
         if (this.engineHarmonics && this.engineHarmonicGains) {
             this.engineHarmonics.forEach((osc, i) => {
-                const mult = (i + 2);
+                const mult = i + 2;
                 osc.frequency.setTargetAtTime(targetFreq * mult, now, 0.05);
-                const harmonicGain = (this.engineProfile?.harmonicGains?.[i] || 0.1) * loadFactor * this.options.engineVolume;
+                const harmonicGain =
+                    (this.engineProfile?.harmonicGains?.[i] || 0.1) *
+                    loadFactor *
+                    this.options.engineVolume;
                 this.engineHarmonicGains[i].gain.setTargetAtTime(harmonicGain, now, 0.05);
             });
         }
@@ -1399,7 +1487,11 @@ export class AudioEngine {
             if (speed > 10) {
                 const transFreq = 100 + speed * 2;
                 this.transmissionOscillator.frequency.setTargetAtTime(transFreq, now, 0.1);
-                this.transmissionGain.gain.setTargetAtTime(0.1 * this.options.engineVolume, now, 0.1);
+                this.transmissionGain.gain.setTargetAtTime(
+                    0.1 * this.options.engineVolume,
+                    now,
+                    0.1
+                );
             } else {
                 this.transmissionGain.gain.setTargetAtTime(0, now, 0.2);
             }
@@ -1408,9 +1500,12 @@ export class AudioEngine {
 
     updateTireSounds(vehicle, delta, now) {
         // Calculate separate rear/front slip for audio feedback
-        let rearSlipAngle = 0, frontSlipAngle = 0;
-        let rearSlipRatio = 0, frontSlipRatio = 0;
-        let rearContact = 0, frontContact = 0;
+        let rearSlipAngle = 0,
+            frontSlipAngle = 0;
+        let rearSlipRatio = 0,
+            frontSlipRatio = 0;
+        let rearContact = 0,
+            frontContact = 0;
 
         ['fl', 'fr', 'rl', 'rr'].forEach(key => {
             const wheel = vehicle.wheels?.[key];
@@ -1437,18 +1532,18 @@ export class AudioEngine {
 
         // Call the detailed setSlip with rear/front separation
         this.setSlip(
-            rearSlipAngle / 0.5,   // normalized rear slip angle
-            rearSlipRatio / 0.5,   // normalized rear slip ratio
+            rearSlipAngle / 0.5, // normalized rear slip angle
+            rearSlipRatio / 0.5, // normalized rear slip ratio
             speed,
-            rearSlipAngle,         // rear slip angle (radians)
-            rearSlipRatio,         // rear slip ratio
+            rearSlipAngle, // rear slip angle (radians)
+            rearSlipRatio, // rear slip ratio
             isDrifting,
             driftInitiated,
             clutchKickActive,
-            rearSlipAngle,         // rear slip angle
-            frontSlipAngle,        // front slip angle
-            rearSlipRatio,         // rear slip ratio
-            frontSlipRatio         // front slip ratio
+            rearSlipAngle, // rear slip angle
+            frontSlipAngle, // front slip angle
+            rearSlipRatio, // rear slip ratio
+            frontSlipRatio // front slip ratio
         );
 
         // Update surface type from physics world
@@ -1464,7 +1559,7 @@ export class AudioEngine {
     updateWindSound(vehicle, now) {
         const speed = vehicle.velocity?.length() || 0;
         const speedKmh = speed * 3.6;
-        
+
         if (speedKmh > 20 && this.windGain) {
             const windIntensity = Math.min(speedKmh / 300, 0.4) * this.options.ambientVolume;
             this.windGain.gain.setTargetAtTime(windIntensity, now, 0.5);
@@ -1476,8 +1571,10 @@ export class AudioEngine {
     }
 
     updateTurboSounds(vehicle, now) {
-        if (!vehicle.hasTurbo) return;
-        
+        if (!vehicle.hasTurbo) {
+            return;
+        }
+
         const boost = vehicle.boostPressure || 0;
         const throttle = vehicle.throttle || 0;
         const rpm = vehicle.engineRPM || 800;

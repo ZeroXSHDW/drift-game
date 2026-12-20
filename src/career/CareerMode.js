@@ -116,13 +116,34 @@ export class CareerMode {
                 name: 'Street Series',
                 description: 'Entry-level street drifting championship - perfect for beginners',
                 tiers: ['bronze', 'silver', 'gold'],
-                tracks: ['ebisu_drift_land', 'drift_course_1', 'drift_course_2', 'mountain_pass', 'harbor_drift'],
+                tracks: [
+                    'ebisu_drift_land',
+                    'drift_course_1',
+                    'drift_course_2',
+                    'mountain_pass',
+                    'harbor_drift',
+                ],
                 requiredLevel: 1,
                 entryFee: 0,
                 rewards: {
-                    bronze: { money: 5000, rep: 200, parts: ['street_tires'], liveries: ['street_style_1'] },
-                    silver: { money: 12000, rep: 500, parts: ['street_suspension', 'street_brakes'], liveries: ['street_style_2'] },
-                    gold: { money: 25000, rep: 1000, cars: ['nissan_240sx', 'mazda_mx5_na'], liveries: ['street_champion'] },
+                    bronze: {
+                        money: 5000,
+                        rep: 200,
+                        parts: ['street_tires'],
+                        liveries: ['street_style_1'],
+                    },
+                    silver: {
+                        money: 12000,
+                        rep: 500,
+                        parts: ['street_suspension', 'street_brakes'],
+                        liveries: ['street_style_2'],
+                    },
+                    gold: {
+                        money: 25000,
+                        rep: 1000,
+                        cars: ['nissan_240sx', 'mazda_mx5_na'],
+                        liveries: ['street_champion'],
+                    },
                 },
                 events: 8,
                 format: 'drift_score',
@@ -132,13 +153,37 @@ export class CareerMode {
                 name: 'Pro-Am Championship',
                 description: 'Semi-professional drifting series - stepping stone to pro',
                 tiers: ['bronze', 'silver', 'gold'],
-                tracks: ['ebisu_minami', 'ebisu_kita', 'meihan', 'nikko', 'mountain_pass', 'industrial_zone', 'harbor_drift'],
+                tracks: [
+                    'ebisu_minami',
+                    'ebisu_kita',
+                    'meihan',
+                    'nikko',
+                    'mountain_pass',
+                    'industrial_zone',
+                    'harbor_drift',
+                ],
                 requiredLevel: 10,
                 entryFee: 5000,
                 rewards: {
-                    bronze: { money: 30000, rep: 1000, parts: ['sport_tires', 'coilovers'], liveries: ['pro_am_bronze'] },
-                    silver: { money: 75000, rep: 2500, parts: ['lsd', 'racing_brakes'], liveries: ['pro_am_silver'] },
-                    gold: { money: 150000, rep: 5000, cars: ['bmw_m3_e36', 'toyota_ae86'], liveries: ['pro_am_gold'], title: 'Pro-Am Champion' },
+                    bronze: {
+                        money: 30000,
+                        rep: 1000,
+                        parts: ['sport_tires', 'coilovers'],
+                        liveries: ['pro_am_bronze'],
+                    },
+                    silver: {
+                        money: 75000,
+                        rep: 2500,
+                        parts: ['lsd', 'racing_brakes'],
+                        liveries: ['pro_am_silver'],
+                    },
+                    gold: {
+                        money: 150000,
+                        rep: 5000,
+                        cars: ['bmw_m3_e36', 'toyota_ae86'],
+                        liveries: ['pro_am_gold'],
+                        title: 'Pro-Am Champion',
+                    },
                 },
                 events: 10,
                 format: 'drift_score',
@@ -148,12 +193,30 @@ export class CareerMode {
                 name: 'Formula Drift Pro',
                 description: 'Top-tier professional drifting championship - the big leagues',
                 tiers: ['bronze', 'silver', 'gold'],
-                tracks: ['ebisu_higashi', 'tsukuba', 'autopolis', 'sendai_hipland', 'okayama', 'fuji_speedway', 'suzuka'],
+                tracks: [
+                    'ebisu_higashi',
+                    'tsukuba',
+                    'autopolis',
+                    'sendai_hipland',
+                    'okayama',
+                    'fuji_speedway',
+                    'suzuka',
+                ],
                 requiredLevel: 25,
                 entryFee: 25000,
                 rewards: {
-                    bronze: { money: 200000, rep: 5000, parts: ['racing_tires', 'racing_suspension', 'turbo_kit'], liveries: ['fd_bronze'] },
-                    silver: { money: 500000, rep: 12000, parts: ['sequential_trans', 'carbon_body'], liveries: ['fd_silver'] },
+                    bronze: {
+                        money: 200000,
+                        rep: 5000,
+                        parts: ['racing_tires', 'racing_suspension', 'turbo_kit'],
+                        liveries: ['fd_bronze'],
+                    },
+                    silver: {
+                        money: 500000,
+                        rep: 12000,
+                        parts: ['sequential_trans', 'carbon_body'],
+                        liveries: ['fd_silver'],
+                    },
                     gold: {
                         money: 1000000,
                         rep: 25000,
@@ -177,7 +240,13 @@ export class CareerMode {
                     qualifier: { money: 100000, rep: 2000, parts: ['titanium_exhaust'] },
                     quarter: { money: 250000, rep: 5000, parts: ['carbon_ceramic_brakes'] },
                     semi: { money: 500000, rep: 10000, cars: ['secret_car_1'] },
-                    final: { money: 2000000, rep: 50000, cars: ['secret_car_1', 'secret_car_2', 'secret_car_3'], liveries: ['world_champion'], title: 'World Drift Champion' },
+                    final: {
+                        money: 2000000,
+                        rep: 50000,
+                        cars: ['secret_car_1', 'secret_car_2', 'secret_car_3'],
+                        liveries: ['world_champion'],
+                        title: 'World Drift Champion',
+                    },
                 },
                 events: 16,
                 format: 'battle',
@@ -297,7 +366,7 @@ export class CareerMode {
                 bonusPerWin: 150,
                 logoColor: 0xaa00ff,
             },
-            
+
             // Tier 2 - Professional
             power_tune: {
                 id: 'power_tune',
@@ -347,7 +416,7 @@ export class CareerMode {
                 bonusPerWin: 600,
                 logoColor: 0xff00aa,
             },
-            
+
             // Tier 3 - Elite
             nitro_fuel: {
                 id: 'nitro_fuel',
@@ -355,7 +424,12 @@ export class CareerMode {
                 category: 'fuel',
                 tier: 3,
                 requirements: { level: 40, reputation: 15000, championships: 3 },
-                benefits: { allDiscounts: 0.1, freeFuel: true, bonusRep: 1.2, engineReliability: 0.2 },
+                benefits: {
+                    allDiscounts: 0.1,
+                    freeFuel: true,
+                    bonusRep: 1.2,
+                    engineReliability: 0.2,
+                },
                 contractLength: 20,
                 payoutPerEvent: 10000,
                 bonusPerWin: 3000,
@@ -391,7 +465,12 @@ export class CareerMode {
                 category: 'electric',
                 tier: 3,
                 requirements: { level: 55, reputation: 30000, championships: 6 },
-                benefits: { exclusiveEVCars: true, instantTorque: 0.2, regenEfficiency: 0.3, bonusRep: 2.0 },
+                benefits: {
+                    exclusiveEVCars: true,
+                    instantTorque: 0.2,
+                    regenEfficiency: 0.3,
+                    bonusRep: 2.0,
+                },
                 contractLength: 25,
                 payoutPerEvent: 20000,
                 bonusPerWin: 8000,
@@ -498,16 +577,16 @@ export class CareerMode {
         if (this.data.sponsors.current) {
             const sponsor = this.sponsors[this.data.sponsors.current];
             if (sponsor && sponsor.benefits.moneyBonus) {
-                amount *= (1 + sponsor.benefits.moneyBonus);
+                amount *= 1 + sponsor.benefits.moneyBonus;
             }
         }
         this.data.money += amount;
-        
+
         // Team budget gets a percentage
         if (this.data.team) {
             this.data.team.budget = (this.data.team.budget || 0) + amount * 0.1;
         }
-        
+
         this.save();
     }
 
@@ -591,7 +670,7 @@ export class CareerMode {
         const partKey = `${carId}_${partCategory}`;
         const currentLevel = this.data.inventory.parts[partKey] || 0;
         const upgradeCost = this.getPartUpgradeCost(partCategory, currentLevel + 1);
-        
+
         if (this.spendMoney(upgradeCost)) {
             this.data.inventory.parts[partKey] = currentLevel + 1;
             this.save();

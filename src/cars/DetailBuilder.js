@@ -118,7 +118,10 @@ export class CarDetailBuilder {
             charger: { text: 'CHARGER', logo: 'R/T' },
         };
 
-        const data = badgeData[carId] || { text: carId.toUpperCase(), logo: carId[0].toUpperCase() };
+        const data = badgeData[carId] || {
+            text: carId.toUpperCase(),
+            logo: carId[0].toUpperCase(),
+        };
 
         // Rear badge
         const rearBadge = this.createBadgeMesh(data.text, 0xcccccc);
@@ -173,16 +176,37 @@ export class CarDetailBuilder {
         const { width, height, length } = dimensions;
 
         const exhaustPositions = {
-            nissan_silvia: [{ x: 0.15, y: -0.05 }, { x: -0.15, y: -0.05 }],
-            toyota_gr86: [{ x: 0.18, y: -0.05 }, { x: -0.18, y: -0.05 }],
-            mazda_rx7: [{ x: 0.2, y: -0.05 }, { x: -0.2, y: -0.05 }],
+            nissan_silvia: [
+                { x: 0.15, y: -0.05 },
+                { x: -0.15, y: -0.05 },
+            ],
+            toyota_gr86: [
+                { x: 0.18, y: -0.05 },
+                { x: -0.18, y: -0.05 },
+            ],
+            mazda_rx7: [
+                { x: 0.2, y: -0.05 },
+                { x: -0.2, y: -0.05 },
+            ],
             toyota_ae86: [{ x: 0.1, y: -0.05 }],
-            nissan_370z: [{ x: 0.15, y: -0.05 }, { x: -0.15, y: -0.05 }],
-            bmw_m3: [{ x: 0.18, y: -0.05 }, { x: -0.18, y: -0.05 }],
-            charger: [{ x: 0.25, y: -0.05 }, { x: -0.25, y: -0.05 }],
+            nissan_370z: [
+                { x: 0.15, y: -0.05 },
+                { x: -0.15, y: -0.05 },
+            ],
+            bmw_m3: [
+                { x: 0.18, y: -0.05 },
+                { x: -0.18, y: -0.05 },
+            ],
+            charger: [
+                { x: 0.25, y: -0.05 },
+                { x: -0.25, y: -0.05 },
+            ],
         };
 
-        const positions = exhaustPositions[carId] || [{ x: 0.15, y: -0.05 }, { x: -0.15, y: -0.05 }];
+        const positions = exhaustPositions[carId] || [
+            { x: 0.15, y: -0.05 },
+            { x: -0.15, y: -0.05 },
+        ];
 
         const tipGeo = new THREE.CylinderGeometry(0.045, 0.055, 0.08, 16);
         const tipMat = new THREE.MeshPhysicalMaterial({
@@ -231,11 +255,7 @@ export class CarDetailBuilder {
 
             // Lower control arm
             const lowerArm = new THREE.Mesh(armGeo, armMat);
-            lowerArm.position.set(
-                pos.x + side * 0.15,
-                pos.y - 0.1,
-                pos.z
-            );
+            lowerArm.position.set(pos.x + side * 0.15, pos.y - 0.1, pos.z);
             lowerArm.rotation.z = side * 0.1;
             carGroup.add(lowerArm);
             suspension.push(lowerArm);
@@ -243,11 +263,7 @@ export class CarDetailBuilder {
             // Upper control arm (shorter)
             const upperArmGeo = new THREE.BoxGeometry(0.018, 0.18, 0.025);
             const upperArm = new THREE.Mesh(upperArmGeo, armMat);
-            upperArm.position.set(
-                pos.x + side * 0.1,
-                pos.y + 0.05,
-                pos.z
-            );
+            upperArm.position.set(pos.x + side * 0.1, pos.y + 0.05, pos.z);
             upperArm.rotation.z = side * -0.05;
             carGroup.add(upperArm);
             suspension.push(upperArm);
@@ -261,11 +277,7 @@ export class CarDetailBuilder {
                 clearcoat: 0.3,
             });
             const shock = new THREE.Mesh(shockGeo, shockMat);
-            shock.position.set(
-                pos.x + side * 0.12,
-                pos.y - 0.05,
-                pos.z + (isFront ? 0.05 : -0.05)
-            );
+            shock.position.set(pos.x + side * 0.12, pos.y - 0.05, pos.z + (isFront ? 0.05 : -0.05));
             carGroup.add(shock);
             suspension.push(shock);
 
@@ -324,7 +336,9 @@ export class CarDetailBuilder {
             metalness: 0.0,
         });
         [-1, 1].forEach(side => {
-            if (side === 1 && bodyType !== 'coupe' && bodyType !== 'sedan') return;
+            if (side === 1 && bodyType !== 'coupe' && bodyType !== 'sedan') {
+                return;
+            }
             const seat = new THREE.Mesh(seatGeo, seatMat);
             seat.position.set(side * width * 0.3, height * 0.05, -length * 0.05);
             carGroup.add(seat);

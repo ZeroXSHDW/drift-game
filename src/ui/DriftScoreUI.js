@@ -158,7 +158,12 @@ export class DriftScoreUI {
 
         // Track transitions (left-right angle changes)
         const angleSign = Math.sign(angle);
-        if (this.lastAngleSign !== 0 && angleSign !== 0 && angleSign !== this.lastAngleSign && absAngle > 10) {
+        if (
+            this.lastAngleSign !== 0 &&
+            angleSign !== 0 &&
+            angleSign !== this.lastAngleSign &&
+            absAngle > 10
+        ) {
             this.transitions++;
         }
         this.lastAngleSign = angleSign;
@@ -191,7 +196,7 @@ export class DriftScoreUI {
             // Score: angle × time × speed factor
             const speedFactor = THREE.MathUtils.clamp(speed / 80, 0.5, 2.0);
             this.runScore += cappedAngle * 0.15 * speedFactor + this.driftTime * 0.3;
-            
+
             this.peakAngle = Math.max(this.peakAngle, absAngle);
             this.angleSamples++;
             this.avgAngle = this.avgAngle + (absAngle - this.avgAngle) / this.angleSamples;
@@ -214,21 +219,48 @@ export class DriftScoreUI {
         if (vehicle) {
             const temps = vehicle.getTireTemperatures?.();
             if (temps) {
-                if (this.els.tireTempFL) this.els.tireTempFL.textContent = Math.round(temps.fl);
-                if (this.els.tireTempFR) this.els.tireTempFR.textContent = Math.round(temps.fr);
-                if (this.els.tireTempRL) this.els.tireTempRL.textContent = Math.round(temps.rl);
-                if (this.els.tireTempRR) this.els.tireTempRR.textContent = Math.round(temps.rr);
+                if (this.els.tireTempFL) {
+                    this.els.tireTempFL.textContent = Math.round(temps.fl);
+                }
+                if (this.els.tireTempFR) {
+                    this.els.tireTempFR.textContent = Math.round(temps.fr);
+                }
+                if (this.els.tireTempRL) {
+                    this.els.tireTempRL.textContent = Math.round(temps.rl);
+                }
+                if (this.els.tireTempRR) {
+                    this.els.tireTempRR.textContent = Math.round(temps.rr);
+                }
             }
-            if (this.els.speed) this.els.speed.textContent = `${Math.round(speed)} km/h`;
-            if (this.els.gear) this.els.gear.textContent = vehicle.getGear?.() || 1;
-            if (this.els.rpm) this.els.rpm.textContent = Math.round(vehicle.getRPM?.() || 800);
+            if (this.els.speed) {
+                this.els.speed.textContent = `${Math.round(speed)} km/h`;
+            }
+            if (this.els.gear) {
+                this.els.gear.textContent = vehicle.getGear?.() || 1;
+            }
+            if (this.els.rpm) {
+                this.els.rpm.textContent = Math.round(vehicle.getRPM?.() || 800);
+            }
         }
 
         this._render();
     }
 
     _render() {
-        const { status, run, total, best, time, angle, peakAngle, avgAngle, angleBar, clutchKicks, handbrakes, transitions } = this.els;
+        const {
+            status,
+            run,
+            total,
+            best,
+            time,
+            angle,
+            peakAngle,
+            avgAngle,
+            angleBar,
+            clutchKicks,
+            handbrakes,
+            transitions,
+        } = this.els;
         if (!status) {
             return;
         }
@@ -245,7 +277,7 @@ export class DriftScoreUI {
         clutchKicks.textContent = this.clutchKicks;
         handbrakes.textContent = this.handbrakeEntries;
         transitions.textContent = this.transitions;
-        
+
         // Angle bar fill (0-60 degrees = 100%)
         const fillPercent = THREE.MathUtils.clamp((this.lastAngle || 0) / 60, 0, 1) * 100;
         if (angleBar) {

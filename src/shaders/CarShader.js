@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // Car Shader - High-quality PBR car paint with flakes, clear coat, and detail
 export const CarShader = {
     vertexShader: `
@@ -28,7 +29,7 @@ export const CarShader = {
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
     `,
-    
+
     fragmentShader: `
         #include <common>
         #include <bsdfs>
@@ -206,7 +207,7 @@ export const CarShader = {
             gl_FragColor = vec4(color, 1.0);
         }
     `,
-    
+
     uniforms: {
         uTime: { value: 0 },
         uPaintColor: { value: new THREE.Color(0xff0000) },
@@ -221,7 +222,7 @@ export const CarShader = {
         uDetailNormalScale: { value: 0.5 },
         uDetailNormalMap: { value: null },
         uPaintMask: { value: null },
-    }
+    },
 };
 
 // Rim Shader
@@ -238,7 +239,7 @@ export const RimShader = {
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
     `,
-    
+
     fragmentShader: `
         varying vec3 vWorldPosition;
         varying vec3 vNormal;
@@ -300,7 +301,7 @@ export const RimShader = {
             gl_FragColor = vec4(finalColor, 1.0);
         }
     `,
-    
+
     uniforms: {
         uRimColor: { value: new THREE.Color(0xcbd5e1) },
         uRimMetallic: { value: 0.85 },
@@ -310,7 +311,7 @@ export const RimShader = {
         uBoltMetallic: { value: 0.9 },
         uBoltRoughness: { value: 0.08 },
         uRimNormalMap: { value: null },
-    }
+    },
 };
 
 // Brake Caliper Shader
@@ -325,7 +326,7 @@ export const CaliperShader = {
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
     `,
-    
+
     fragmentShader: `
         varying vec3 vWorldPosition;
         varying vec3 vNormal;
@@ -366,12 +367,12 @@ export const CaliperShader = {
             gl_FragColor = vec4(finalColor, 1.0);
         }
     `,
-    
+
     uniforms: {
         uCaliperColor: { value: new THREE.Color(0xff2200) },
         uGlowIntensity: { value: 0.0 },
         uTime: { value: 0 },
-    }
+    },
 };
 
 // Tire Shader
@@ -388,7 +389,7 @@ export const TireShader = {
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
     `,
-    
+
     fragmentShader: `
         varying vec3 vWorldPosition;
         varying vec3 vNormal;
@@ -451,26 +452,26 @@ export const TireShader = {
             gl_FragColor = vec4(finalColor, 1.0);
         }
     `,
-    
+
     uniforms: {
         uWear: { value: 0.0 },
         uTemperature: { value: 80.0 },
         uGripLevel: { value: 1.0 },
         uTreadPattern: { value: null },
         uSidewallText: { value: null },
-    }
+    },
 };
 
 // Create shader materials
 export function createCarPaintMaterial(params = {}) {
     const uniforms = THREE.UniformsUtils.clone(CarShader.uniforms);
-    
+
     Object.keys(params).forEach(key => {
         if (uniforms[key]) {
             uniforms[key].value = params[key];
         }
     });
-    
+
     return new THREE.ShaderMaterial({
         vertexShader: CarShader.vertexShader,
         fragmentShader: CarShader.fragmentShader,
@@ -484,13 +485,13 @@ export function createCarPaintMaterial(params = {}) {
 
 export function createRimMaterial(params = {}) {
     const uniforms = THREE.UniformsUtils.clone(RimShader.uniforms);
-    
+
     Object.keys(params).forEach(key => {
         if (uniforms[key]) {
             uniforms[key].value = params[key];
         }
     });
-    
+
     return new THREE.ShaderMaterial({
         vertexShader: RimShader.vertexShader,
         fragmentShader: RimShader.fragmentShader,
@@ -501,13 +502,13 @@ export function createRimMaterial(params = {}) {
 
 export function createCaliperMaterial(params = {}) {
     const uniforms = THREE.UniformsUtils.clone(CaliperShader.uniforms);
-    
+
     Object.keys(params).forEach(key => {
         if (uniforms[key]) {
             uniforms[key].value = params[key];
         }
     });
-    
+
     return new THREE.ShaderMaterial({
         vertexShader: CaliperShader.vertexShader,
         fragmentShader: CaliperShader.fragmentShader,
@@ -518,13 +519,13 @@ export function createCaliperMaterial(params = {}) {
 
 export function createTireMaterial(params = {}) {
     const uniforms = THREE.UniformsUtils.clone(TireShader.uniforms);
-    
+
     Object.keys(params).forEach(key => {
         if (uniforms[key]) {
             uniforms[key].value = params[key];
         }
     });
-    
+
     return new THREE.ShaderMaterial({
         vertexShader: TireShader.vertexShader,
         fragmentShader: TireShader.fragmentShader,

@@ -8,22 +8,22 @@ export class SharingSystem {
             compressReplays: true,
             compressSetups: true,
             compressionLevel: 6,
-            
+
             // Versioning
             replayVersion: 2,
             setupVersion: 1,
             telemetryVersion: 1,
-            
+
             // Limits
-            maxReplayFrames: 36000,      // 10 min at 60fps
-            maxSetupSize: 50000,         // bytes
+            maxReplayFrames: 36000, // 10 min at 60fps
+            maxSetupSize: 50000, // bytes
             maxTelemetryPoints: 10000,
-            
+
             // Sharing
             enableQRCode: true,
             enableURLSharing: true,
             shareCodePrefix: 'DRFT',
-            
+
             ...options,
         };
 
@@ -76,18 +76,18 @@ export class SharingSystem {
     importReplay(code) {
         try {
             const data = this.decodeShareCode(code);
-            
+
             if (data.type !== 'replay') {
                 throw new Error('Invalid share code: not a replay');
             }
-            
+
             if (data.v !== this.options.replayVersion) {
                 console.warn(`Replay version mismatch: ${data.v} vs ${this.options.replayVersion}`);
             }
-            
+
             // Decompress frames
             const frames = this.decompressReplayFrames(data.frames);
-            
+
             return {
                 frames,
                 metadata: data.metadata,
@@ -101,21 +101,25 @@ export class SharingSystem {
     }
 
     compressReplayFrames(frames) {
-        if (!this.options.compressReplays) return frames;
-        
+        if (!this.options.compressReplays) {
+            return frames;
+        }
+
         // Delta compression: store first frame fully, then deltas
-        if (frames.length === 0) return [];
-        
+        if (frames.length === 0) {
+            return [];
+        }
+
         const compressed = {
             base: frames[0],
             deltas: [],
         };
-        
+
         for (let i = 1; i < frames.length; i++) {
             const prev = frames[i - 1];
             const curr = frames[i];
             const delta = {};
-            
+
             // Only store changed values
             for (const key of Object.keys(curr)) {
                 if (key === 't') {
@@ -124,28 +128,36 @@ export class SharingSystem {
                     const arr = curr[key];
                     const prevArr = prev[key] || [];
                     const changed = arr.some((v, idx) => Math.abs(v - (prevArr[idx] || 0)) > 0.001);
-                    if (changed) delta[key] = arr;
+                    if (changed) {
+                        delta[key] = arr;
+                    }
                 } else if (typeof curr[key] === 'object' && curr[key] !== null) {
                     const changed = JSON.stringify(curr[key]) !== JSON.stringify(prev[key]);
-                    if (changed) delta[key] = curr[key];
+                    if (changed) {
+                        delta[key] = curr[key];
+                    }
                 } else if (curr[key] !== prev[key]) {
                     delta[key] = curr[key];
                 }
             }
-            
+
             compressed.deltas.push(delta);
         }
-        
+
         return compressed;
     }
 
     decompressReplayFrames(compressed) {
-        if (!compressed || !compressed.base) return [];
-        if (!compressed.deltas) return compressed; // Already uncompressed
-        
+        if (!compressed || !compressed.base) {
+            return [];
+        }
+        if (!compressed.deltas) {
+            return compressed;
+        } // Already uncompressed
+
         const frames = [compressed.base];
         let prev = compressed.base;
-        
+
         for (const delta of compressed.deltas) {
             const frame = { ...prev };
             for (const [key, value] of Object.entries(delta)) {
@@ -154,7 +166,7 @@ export class SharingSystem {
             frames.push(frame);
             prev = frame;
         }
-        
+
         return frames;
     }
 
@@ -189,11 +201,11 @@ export class SharingSystem {
     importSetup(code) {
         try {
             const data = this.decodeShareCode(code);
-            
+
             if (data.type !== 'setup') {
                 throw new Error('Invalid share code: not a setup');
             }
-            
+
             return {
                 setup: data.setup,
                 metadata: data.metadata,
@@ -221,7 +233,7 @@ export class SharingSystem {
         if (format === 'csv') {
             return this.telemetryToCSV(exportData);
         }
-        
+
         const code = this.encodeShareCode(exportData);
         return {
             code,
@@ -232,21 +244,23 @@ export class SharingSystem {
     }
 
     telemetryToCSV(telemetryData) {
-        if (!telemetryData.data || telemetryData.data.length === 0) return '';
-        
+        if (!telemetryData.data || telemetryData.data.length === 0) {
+            return '';
+        }
+
         // Flatten first frame to get headers
         const firstFrame = telemetryData.data[0];
         const headers = this.flattenObject(firstFrame);
         const headerKeys = Object.keys(headers);
-        
+
         let csv = headerKeys.join(',') + '\n';
-        
+
         for (const frame of telemetryData.data) {
             const flat = this.flattenObject(frame);
             const row = headerKeys.map(k => flat[k] ?? '').join(',');
             csv += row + '\n';
         }
-        
+
         return csv;
     }
 
@@ -269,15 +283,17 @@ export class SharingSystem {
 
     compressTelemetry(frames) {
         // Simple downsampling for large datasets
-        if (frames.length <= this.options.maxTelemetryPoints) return frames;
-        
+        if (frames.length <= this.options.maxTelemetryPoints) {
+            return frames;
+        }
+
         const step = Math.ceil(frames.length / this.options.maxTelemetryPoints);
         const compressed = [];
-        
+
         for (let i = 0; i < frames.length; i += step) {
             compressed.push(frames[i]);
         }
-        
+
         return compressed;
     }
 
@@ -287,17 +303,17 @@ export class SharingSystem {
 
     encodeShareCode(data) {
         const json = JSON.stringify(data);
-        
+
         // Compress with LZ-string style (simple implementation)
         const compressed = this.compress(json);
-        
+
         // Base64 encode
         const base64 = btoa(compressed);
-        
+
         // Add prefix and checksum
         const checksum = this.simpleChecksum(base64);
         const code = `${this.options.shareCodePrefix}_${checksum}_${base64}`;
-        
+
         return code;
     }
 
@@ -307,19 +323,19 @@ export class SharingSystem {
         if (parts.length < 3 || parts[0] !== this.options.shareCodePrefix) {
             throw new Error('Invalid share code format');
         }
-        
+
         const checksum = parts[1];
         const base64 = parts.slice(2).join('_');
-        
+
         // Verify checksum
         if (this.simpleChecksum(base64) !== checksum) {
             throw new Error('Invalid share code: checksum mismatch');
         }
-        
+
         // Decode
         const compressed = atob(base64);
         const json = this.decompress(compressed);
-        
+
         return JSON.parse(json);
     }
 
@@ -327,7 +343,7 @@ export class SharingSystem {
         let hash = 0;
         for (let i = 0; i < str.length; i++) {
             const char = str.charCodeAt(i);
-            hash = ((hash << 5) - hash) + char;
+            hash = (hash << 5) - hash + char;
             hash = hash & hash;
         }
         return Math.abs(hash).toString(36).substring(0, 6);
@@ -340,11 +356,11 @@ export class SharingSystem {
         let dictSize = 256;
         let w = '';
         const result = [];
-        
+
         for (let i = 0; i < str.length; i++) {
             const c = str[i];
             const wc = w + c;
-            
+
             if (dict.hasOwnProperty(wc)) {
                 w = wc;
             } else {
@@ -353,9 +369,11 @@ export class SharingSystem {
                 w = c;
             }
         }
-        
-        if (w) result.push(dict[w] || w.charCodeAt(0));
-        
+
+        if (w) {
+            result.push(dict[w] || w.charCodeAt(0));
+        }
+
         // Convert to string
         return String.fromCharCode.apply(null, result);
     }
@@ -365,11 +383,11 @@ export class SharingSystem {
         let dictSize = 256;
         let w = String.fromCharCode(compressed.charCodeAt(0));
         let result = w;
-        
+
         for (let i = 1; i < compressed.length; i++) {
             const k = compressed.charCodeAt(i);
             let entry;
-            
+
             if (dict.hasOwnProperty(k)) {
                 entry = dict[k];
             } else if (k === dictSize) {
@@ -377,12 +395,12 @@ export class SharingSystem {
             } else {
                 throw new Error('Decompression error');
             }
-            
+
             result += entry;
             dict[dictSize++] = w + entry[0];
             w = entry;
         }
-        
+
         return result;
     }
 
@@ -391,8 +409,10 @@ export class SharingSystem {
     // ==========================================
 
     generateShareURL(code) {
-        if (!this.options.enableURLSharing) return null;
-        
+        if (!this.options.enableURLSharing) {
+            return null;
+        }
+
         // In production, this would be your domain
         const baseURL = window.location.origin + window.location.pathname;
         return `${baseURL}?share=${encodeURIComponent(code)}`;
@@ -411,15 +431,19 @@ export class SharingSystem {
 
     saveToLocalStorage(type, data) {
         const key = this.storageKeys[type];
-        if (!key) return false;
-        
+        if (!key) {
+            return false;
+        }
+
         try {
             const existing = JSON.parse(localStorage.getItem(key) || '[]');
             existing.unshift({ ...data, savedAt: Date.now() });
-            
+
             // Keep only last 50
-            if (existing.length > 50) existing.length = 50;
-            
+            if (existing.length > 50) {
+                existing.length = 50;
+            }
+
             localStorage.setItem(key, JSON.stringify(existing));
             return true;
         } catch (e) {
@@ -430,8 +454,10 @@ export class SharingSystem {
 
     loadFromLocalStorage(type) {
         const key = this.storageKeys[type];
-        if (!key) return [];
-        
+        if (!key) {
+            return [];
+        }
+
         try {
             return JSON.parse(localStorage.getItem(key) || '[]');
         } catch (e) {
@@ -441,7 +467,9 @@ export class SharingSystem {
 
     clearLocalStorage(type) {
         const key = this.storageKeys[type];
-        if (key) localStorage.removeItem(key);
+        if (key) {
+            localStorage.removeItem(key);
+        }
     }
 
     // ==========================================
@@ -451,13 +479,13 @@ export class SharingSystem {
     static handleShareURL() {
         const params = new URLSearchParams(window.location.search);
         const shareCode = params.get('share');
-        
+
         if (shareCode) {
             // Clean URL
             window.history.replaceState({}, document.title, window.location.pathname);
             return decodeURIComponent(shareCode);
         }
-        
+
         return null;
     }
 }

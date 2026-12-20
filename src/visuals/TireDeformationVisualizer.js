@@ -47,7 +47,9 @@ export class TireDeformationVisualizer {
         this.lastUpdate += deltaTime;
         const updateInterval = 1.0 / this.options.updateRate;
 
-        if (this.lastUpdate < updateInterval) return;
+        if (this.lastUpdate < updateInterval) {
+            return;
+        }
         this.lastUpdate = 0;
 
         for (const [wheelId, data] of this.tireMeshes) {
@@ -62,11 +64,15 @@ export class TireDeformationVisualizer {
         const originalGeo = data.originalGeometry;
         const originalPositions = data.originalPositions;
 
-        if (!mesh || !mesh.geometry || !tireModel) return;
+        if (!mesh || !mesh.geometry || !tireModel) {
+            return;
+        }
 
         // Get tire state from physics model
         const outputs = tireModel.getOutputs ? tireModel.getOutputs() : tireModel.state;
-        if (!outputs) return;
+        if (!outputs) {
+            return;
+        }
 
         const {
             slipAngle = 0,
@@ -90,9 +96,11 @@ export class TireDeformationVisualizer {
         const vertexCount = positions.length / 3;
 
         // Find tire center and radius from geometry
-        let minY = Infinity, maxY = -Infinity;
-        let minR = Infinity, maxR = -Infinity;
-        
+        let minY = Infinity,
+            maxY = -Infinity;
+        let minR = Infinity,
+            maxR = -Infinity;
+
         for (let i = 0; i < vertexCount; i++) {
             const y = originalPositions[i * 3 + 1];
             const x = originalPositions[i * 3];
@@ -133,7 +141,7 @@ export class TireDeformationVisualizer {
                 // Bulge is strongest at the tread-shoulder junction
                 const bulgeFactor = Math.max(0, 1.0 - Math.abs(normalizedY - 0.5) * 2.0);
                 const bulge = data.sidewallBulge * bulgeFactor * 0.5 * tempFactor;
-                
+
                 // Apply bulge outward along normal
                 const nx = origX / (radius + 0.001);
                 const nz = origZ / (radius + 0.001);
@@ -147,20 +155,21 @@ export class TireDeformationVisualizer {
                 const contactAngle = Math.PI * 0.35; // ~63 degrees of contact (wider for high loads)
                 const angleFromBottom = angle + Math.PI / 2; // 0 at bottom
                 const normalizedAngle = Math.abs(Math.sin(angleFromBottom));
-                
+
                 // Contact patch region
-                const inContactPatch = normalizedY < 0.18 && normalizedAngle < Math.sin(contactAngle / 2);
-                
+                const inContactPatch =
+                    normalizedY < 0.18 && normalizedAngle < Math.sin(contactAngle / 2);
+
                 if (inContactPatch) {
                     // Pressure distribution: elliptical, max at center
                     const angleFactor = 1.0 - normalizedAngle / Math.sin(contactAngle / 2);
                     const yFactor = 1.0 - normalizedY / 0.18;
                     const pressureFactor = angleFactor * yFactor;
-                    
+
                     const flattenDepth = deflection * 0.7 * pressureFactor * tempFactor;
                     const targetY = minY + flattenDepth;
                     newY = THREE.MathUtils.lerp(origY, targetY, 0.85);
-                    
+
                     // Widen contact patch based on slip ratio and load
                     if (isTread) {
                         const slipWiden = 1.0 + Math.abs(slipRatio) * 0.1;
@@ -170,14 +179,15 @@ export class TireDeformationVisualizer {
                         newZ *= widenFactor;
                     }
                 }
-                
+
                 // Tread squirm - tread blocks deform laterally under slip
                 if (isTread && Math.abs(slipAngle) > 0.03) {
                     const squirmFactor = Math.min(1.0, Math.abs(slipAngle) * 8.0) * tempFactor;
                     const squirmDirection = Math.sign(slipAngle);
                     // Only affect tread surface vertices
                     if (normalizedY > 0.15 && normalizedY < 0.35) {
-                        const squirmAmount = squirmFactor * 0.003 * (1.0 - (normalizedY - 0.15) / 0.2);
+                        const squirmAmount =
+                            squirmFactor * 0.003 * (1.0 - (normalizedY - 0.15) / 0.2);
                         newX += squirmDirection * squirmAmount;
                     }
                 }
@@ -189,16 +199,16 @@ export class TireDeformationVisualizer {
                 const flatAngle = flatSpotAngle;
                 const angleDiff = Math.abs(this.angleDifference(angle, flatAngle));
                 const flatWidth = 0.45; // radians (~26 degrees)
-                
+
                 if (angleDiff < flatWidth / 2) {
                     // This vertex is in the flat spot zone
                     const flatFactor = 1.0 - angleDiff / (flatWidth / 2);
                     const flatDepth = flatSpotDepth * flatFactor * 0.025 * tempFactor;
-                    
+
                     if (normalizedY < 0.18) {
                         newY = Math.max(newY, minY + flatDepth);
                     }
-                    
+
                     // Flat spot vibration - subtle vertical oscillation
                     const vibrationPhase = (outputs.flatSpotPhase || 0) + angle * 2;
                     const vibration = Math.sin(vibrationPhase) * flatDepth * 0.1;
@@ -211,13 +221,23 @@ export class TireDeformationVisualizer {
                 if (isTread && normalizedY < 0.35) {
                     // Add micro-displacement for graining/blistering with wave patterns
                     const grainScale = 25.0;
-                    const grainNoise = Math.sin(origX * grainScale) * Math.cos(origZ * grainScale) * 0.5 +
-                                     Math.sin(origX * grainScale * 2.3) * Math.cos(origZ * grainScale * 1.7) * 0.3 +
-                                     Math.sin(origX * grainScale * 0.7) * Math.cos(origZ * grainScale * 3.1) * 0.2;
-                    
+                    const grainNoise =
+                        Math.sin(origX * grainScale) * Math.cos(origZ * grainScale) * 0.5 +
+                        Math.sin(origX * grainScale * 2.3) *
+                            Math.cos(origZ * grainScale * 1.7) *
+                            0.3 +
+                        Math.sin(origX * grainScale * 0.7) *
+                            Math.cos(origZ * grainScale * 3.1) *
+                            0.2;
+
                     const grainingDisp = grainingLevel * 0.0015 * grainNoise * tempFactor;
-                    const blisterDisp = blisteringLevel * 0.003 * Math.sin(origX * 18.0) * Math.cos(origZ * 18.0) * tempFactor;
-                    
+                    const blisterDisp =
+                        blisteringLevel *
+                        0.003 *
+                        Math.sin(origX * 18.0) *
+                        Math.cos(origZ * 18.0) *
+                        tempFactor;
+
                     newY += grainingDisp + blisterDisp;
                 }
             }
@@ -227,13 +247,14 @@ export class TireDeformationVisualizer {
                 // Tire leans in direction of slide with progressive lean
                 const leanFactor = THREE.MathUtils.clamp(Math.abs(slipAngle) * 4.0, 0, 1.2);
                 const leanDirection = Math.sign(slipAngle);
-                
+
                 // Progressive lean: more at shoulder, less at center
                 const shoulderFactor = Math.max(0, 1.0 - Math.abs(normalizedY - 0.5) * 1.5);
-                const leanAmount = leanFactor * 0.006 * shoulderFactor * tempFactor * (1.0 - normalizedY * 0.3);
-                
+                const leanAmount =
+                    leanFactor * 0.006 * shoulderFactor * tempFactor * (1.0 - normalizedY * 0.3);
+
                 newX += leanDirection * leanAmount;
-                
+
                 // Also rotate tire slightly around vertical axis (yaw deformation)
                 if (isTread && normalizedY < 0.25) {
                     const yawFactor = leanFactor * 0.002;
@@ -274,8 +295,12 @@ export class TireDeformationVisualizer {
     // Helper: angle difference normalized to -PI..PI
     angleDifference(a, b) {
         let diff = a - b;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) {
+            diff -= Math.PI * 2;
+        }
+        while (diff < -Math.PI) {
+            diff += Math.PI * 2;
+        }
         return diff;
     }
 
@@ -284,7 +309,7 @@ export class TireDeformationVisualizer {
         for (const [wheelId, data] of this.tireMeshes) {
             const mesh = data.mesh;
             const originalGeo = data.originalGeometry;
-            
+
             if (mesh && mesh.geometry && originalGeo) {
                 mesh.geometry.attributes.position.array.set(originalGeo.attributes.position.array);
                 mesh.geometry.attributes.position.needsUpdate = true;
@@ -309,7 +334,7 @@ export function createTireDeformationVisualizer(carMesh, tireModels) {
 
     // Find wheel meshes in car hierarchy
     const wheelNames = ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'];
-    
+
     wheelNames.forEach((wheelName, i) => {
         const wheelMesh = carMesh.getObjectByName(wheelName);
         if (wheelMesh) {
@@ -320,14 +345,15 @@ export function createTireDeformationVisualizer(carMesh, tireModels) {
                     tireMesh = child;
                 }
             });
-            
+
             // If no specific tire mesh, use the wheel mesh itself if it has tire-like geometry
             if (!tireMesh && wheelMesh.isMesh) {
                 tireMesh = wheelMesh;
             }
 
             if (tireMesh) {
-                const tireModel = tireModels[`${i === 0 ? 'fl' : i === 1 ? 'fr' : i === 2 ? 'rl' : 'rr'}`];
+                const tireModel =
+                    tireModels[`${i === 0 ? 'fl' : i === 1 ? 'fr' : i === 2 ? 'rl' : 'rr'}`];
                 if (tireModel) {
                     visualizer.registerTire(wheelName, tireMesh, tireModel);
                 }
