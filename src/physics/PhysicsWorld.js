@@ -987,7 +987,7 @@ export class AdvancedVehiclePhysics {
         this.brakeDiveFactor = specs.brakeDiveFactor || 1.2;
         this.accelSquatFactor = specs.accelSquatFactor || 1.15;
         this.lateralTransferFactor = specs.lateralTransferFactor || 1.4;
-        this.liftOffOversteerMult = specs.liftOffOversteerMult || 1.2; // Lift-off oversteer boost
+        this.liftOffOversteerMult = specs.liftOffOversteerMult || 1.3; // Lift-off oversteer boost
 
         // Anti-dive / anti-squat suspension geometry (reduces weight transfer under braking/accel)
         this.antiDiveFactor = specs.antiDiveFactor || 0.15; // 15% of brake dive resisted by geometry
