@@ -11,9 +11,9 @@
     <title>APEX DRIFT — JDM & Motorsport Drifting</title>
     <link rel="canonical" href="https://drift.muezli-server.com/">
     <meta property="og:url" content="https://drift.muezli-server.com/">
-  <script type="module" crossorigin src="/assets/index-4_rlf8Be.js"></script>
+  <script type="module" crossorigin src="/assets/index-DAKmOcUL.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/three-D9qa8nyy.js">
-  <link rel="modulepreload" crossorigin href="/assets/ui-CLVpXJFN.js">
+  <link rel="modulepreload" crossorigin href="/assets/ui-Dy5X8WEd.js">
   <link rel="modulepreload" crossorigin href="/assets/tracks-DwcW4PVY.js">
   <link rel="modulepreload" crossorigin href="/assets/physics-COc2Typf.js">
   <link rel="modulepreload" crossorigin href="/assets/telemetry-B8fqiV5B.js">
@@ -23,7 +23,7 @@
   <link rel="modulepreload" crossorigin href="/assets/cars-GSG0-ZHP.js">
   <link rel="modulepreload" crossorigin href="/assets/input-BsafHCoD.js">
   <link rel="modulepreload" crossorigin href="/assets/career-DlhuRNYc.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-MjkfrE8e.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-KZJJS79n.css">
 </head>
 <body>
     <!-- Full-Viewport WebGL 3D Canvas -->
@@ -189,10 +189,10 @@
                 </div>
             </div>
 
-            <!-- Shift Light Indicator (centered vertical RPM/shift gauge) -->
-            <div id="shift-light-indicator" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1000;opacity:0.35;transition:opacity 0.08s ease;">
-                <div style="width:52px;height:240px;background:rgba(6,10,18,.74);border:1px solid rgba(255,255,255,.14);border-radius:26px;box-shadow:inset 0 0 14px rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:flex-end;padding:6px;overflow:hidden;">
-                    <div id="shift-light-bar" style="width:100%;height:12px;background:linear-gradient(to top,#00ff00,#44ff44);border-radius:6px;margin:0 auto;transition:height .08s ease,background .08s ease;box-shadow:0 0 10px rgba(68,255,68,.55);"></div>
+            <!-- Shift Light Indicator (compact RPM/shift bar above tachometer) -->
+            <div id="shift-light-indicator" style="position:fixed;bottom:225px;right:28px;pointer-events:none;z-index:100;opacity:0.4;transition:opacity 0.08s ease;">
+                <div style="width:16px;height:110px;background:rgba(6,10,18,.72);border:1px solid rgba(255,255,255,.16);border-radius:10px;box-shadow:inset 0 0 8px rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:flex-end;padding:3px;overflow:hidden;">
+                    <div id="shift-light-bar" style="width:100%;height:8px;background:linear-gradient(to top,#00ff00,#44ff44);border-radius:5px;margin:0 auto;transition:height .08s ease,background .08s ease;box-shadow:0 0 8px rgba(68,255,68,.55);"></div>
                 </div>
             </div>
 
@@ -201,7 +201,7 @@
         <div id="handbrake-flash">E-BRAKE LOCK</div>
         <div id="surface-flash" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:50;opacity:0;background:radial-gradient(circle, #555555, transparent);transition:opacity 0.2s;"></div>
 
-        <div id="tire-hud" style="position:fixed;bottom:160px;left:20px;pointer-events:none;z-index:100;display:flex;flex-direction:column;gap:4px;font-family:monospace;font-size:0.7rem;color:#aaa;">
+        <div id="tire-hud" style="display:none;position:fixed;bottom:160px;left:20px;pointer-events:none;z-index:100;flex-direction:column;gap:4px;font-family:monospace;font-size:0.7rem;color:#aaa;">
             <div id="tire-temp-fl" style="color:#4488ff;">FL: --°C 0%</div>
             <div id="tire-temp-fr" style="color:#4488ff;">FR: --°C 0%</div>
             <div id="tire-temp-rl" style="color:#4488ff;">RL: --°C 0%</div>
@@ -210,7 +210,7 @@
     </div>
 
         <!-- Collapsible Controls Cheat-Sheet Card (Bottom-Left above Minimap, toggle with H) -->
-        <div class="controls-help" id="controls-drawer">
+        <div class="controls-help collapsed" id="controls-drawer">
             <div class="controls-title">DRIFT CONTROLS <span class="controls-close" id="btn-close-help">×</span></div>
             <div class="control-item"><span class="control-key">W / ↑</span> Throttle</div>
             <div class="control-item"><span class="control-key">S / ↓</span> Brake / Rev</div>
