@@ -105,8 +105,8 @@ export class ProceduralCarBuilder {
             profile.fenderFlare > 0.03
                 ? new THREE.MeshStandardMaterial({
                       color: color,
-                      metalness: paint.metallic * 0.9,
-                      roughness: paint.roughness * 1.2,
+                      metalness: 0.54,
+                      roughness: 0.42,
                   })
                 : new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
 
@@ -263,8 +263,8 @@ export class ProceduralCarBuilder {
                 to: [0, groundY + profile.hoodH + 0.5, -profile.length * 0.1],
             },
             {
-                from: [-halfWidth * 0.4, groundY + profile.hoodH + 0.5, -profile.length * 0.3],
-                to: [halfWidth * 0.4, groundY + profile.hoodH + 0.5, -profile.length * 0.3],
+                from: [-profile.width * 0.2, groundY + profile.hoodH + 0.5, -profile.length * 0.3],
+                to: [profile.width * 0.2, groundY + profile.hoodH + 0.5, -profile.length * 0.3],
             },
         ];
 

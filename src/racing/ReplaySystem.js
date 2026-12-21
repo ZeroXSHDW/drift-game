@@ -413,8 +413,8 @@ export class ReplaySystem {
         }
 
         // Spawn ghost tire smoke (delegated to smoke system if available)
-        if (isDrifting && speedKmh > 35 && ghostManager && ghostManager.scene) {
-            this.spawnGhostSmoke(ghost, frame, nextFrame, t, ghostManager.scene);
+        if (isDrifting && speedKmh > 35 && this.ghostManager && this.ghostManager.scene) {
+            this.spawnGhostSmoke(ghost, frame, nextFrame, t, this.ghostManager.scene);
         }
 
         // Update ghost smoke particles

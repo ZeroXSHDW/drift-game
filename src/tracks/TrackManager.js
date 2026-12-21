@@ -794,10 +794,11 @@ export class TrackManager {
         this.buildCircuitStreetlamps(group, sampled, halfW, style);
 
         // Trackside details - grandstands, billboards, marshal posts, tire walls, scenery
-        this.buildTracksideDetails(group, sampled, halfW, style, trackId);
+        const activeTrackId = this.currentTrack?.id || style?.id || 'default';
+        this.buildTracksideDetails(group, sampled, halfW, style, activeTrackId);
 
         // Track surface evolution visualization
-        this.buildTrackSurfaceVisualization(group, trackId);
+        this.buildTrackSurfaceVisualization(group, activeTrackId);
 
         return { curve, sampled, halfW, totalLength: distAcc, clippingZones };
     }

@@ -1202,7 +1202,11 @@ export class SmokeSystemV2 {
             if (this.driftSmokeMode) {
                 this.driftSmokeIntensity = 0; // Will lerp up
                 // Emit a burst at initiation for dramatic entry
-                this.burstParticles(50, emission.position, 1.5);
+                const burstOrigin =
+                    this.wheelEmission?.rl?.position || this.wheelEmission?.rr?.position;
+                if (burstOrigin) {
+                    this.burstParticles(50, burstOrigin, 1.5);
+                }
             }
         }
     }

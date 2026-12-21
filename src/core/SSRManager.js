@@ -706,7 +706,7 @@ export class SSRPass extends Pass {
         this.needsSwap = true;
     }
 
-    render(renderer, _writeBuffer, readBuffer, _deltaTime, _maskActive) {
+    render(renderer, writeBuffer, readBuffer, _deltaTime, _maskActive) {
         // This expects G-Buffer textures to be bound externally
         // For full integration, would need a G-Buffer pass first
         this.ssr.render(

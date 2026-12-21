@@ -862,6 +862,7 @@ export class AdvancedAudio {
 
     playHydraulicSound() {
         const ctx = this.audioContext;
+        const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(180, now);
@@ -884,6 +885,7 @@ export class AdvancedAudio {
 
     playRevSpike() {
         const ctx = this.audioContext;
+        const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         osc.type = 'square';
         osc.frequency.setValueAtTime(150, now);
@@ -908,6 +910,7 @@ export class AdvancedAudio {
 
     playTurboSpool() {
         const ctx = this.audioContext;
+        const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(800, now);
@@ -931,6 +934,7 @@ export class AdvancedAudio {
 
     playTireChirp(count = 1) {
         const ctx = this.audioContext;
+        const now = ctx.currentTime;
         for (let i = 0; i < count; i++) {
             const delay = i * 0.08;
             const osc = ctx.createOscillator();
@@ -957,6 +961,7 @@ export class AdvancedAudio {
 
     playBrakeSqueal() {
         const ctx = this.audioContext;
+        const now = ctx.currentTime;
         const osc = ctx.createOscillator();
         osc.type = 'square';
         osc.frequency.setValueAtTime(2200, now);

@@ -750,16 +750,7 @@ export class AdvancedVehiclePhysics {
             transitionMult: 0.9,
             inertiaMult: 1.05,
         },
-        // Default fallback
-        balanced_precision: {
-            handbrakeBuildMult: 1.0,
-            handbrakeForceMult: 1.0,
-            powerSlideMult: 1.1,
-            counterSteerMult: 1.0,
-            weightTransferMult: 1.0,
-            transitionMult: 1.0,
-            inertiaMult: 1.0,
-        },
+        // All-round default tuning
     };
 
     constructor(specs, world, tireCompoundManager = null) {

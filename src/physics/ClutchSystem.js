@@ -182,7 +182,7 @@ export class ClutchSystem {
     updateEngagement(deltaTime, isShifting) {
         // Target engagement from hydraulic pressure
         const maxPressure = this.options.pressurePlateForce / this.options.slaveCylinderArea;
-        const targetEngagement = THREE.MathUtils.clamp(this.hydraulicPressure / maxPressure, 0, 1);
+        let targetEngagement = THREE.MathUtils.clamp(this.hydraulicPressure / maxPressure, 0, 1);
 
         // Clutch kick overrides
         if (this.clutchKickActive) {

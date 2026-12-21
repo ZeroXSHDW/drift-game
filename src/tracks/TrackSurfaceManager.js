@@ -555,9 +555,7 @@ export class TrackSurfaceManager {
         // Define off-track surface mappings per track style
         // lateralDist > 0 means we're outside the road
         const offTrackMap = {
-            // harbor: mostly asphalt_worn zones, off-track = grass
-            asphalt_worn: 'grass',
-            // mountain: asphalt_worn with gravel shoulders
+            // harbor/default: asphalt_worn off-track = gravel
             asphalt_worn: 'gravel',
             // concrete variants
             concrete_smooth: 'grass',

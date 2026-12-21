@@ -1412,8 +1412,6 @@ class DriftGame {
         const track = this.tracks.getCurrentTrack();
         if (track && track.geometry) {
             this.trackSurfaceDetail = enhanceTrackGeometry(track.geometry, track.bounds);
-            this.trackSurfaceDetail.surfaceDetail.options.surfaces[preset.surface] =
-                this.trackSurfaceDetail.surfaceDetail.options.surfaces[preset.surface];
         }
 
         // Store references on vehicle for physics access
@@ -6734,7 +6732,7 @@ class DriftGame {
         }
 
         if (completed) {
-            this.completeObjective(index);
+            this.completeObjective(state.currentObjective);
         }
     }
 

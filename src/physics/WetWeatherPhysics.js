@@ -242,7 +242,10 @@ export class WetWeatherPhysics {
         state.anyHydroplaning = anyHydroplaning;
 
         // Update spray
-        if (this.options.sprayEnabled && (waterDepth > 0.001 || anyHydroplaning)) {
+        if (
+            this.options.sprayEnabled &&
+            (totalDisplacement > 0.0001 || anyHydroplaning)
+        ) {
             this.updateSpray(vehicle, state, anyHydroplaning, deltaTime);
         }
     }

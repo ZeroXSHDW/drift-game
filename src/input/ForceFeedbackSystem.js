@@ -456,7 +456,7 @@ export class ForceFeedbackSystem {
         }
 
         // Advance phase based on distance traveled
-        const distance = speed * delta;
+        const distance = (speedKmh / 3.6) * delta;
         this.roadTexturePhase += distance * 0.5;
 
         // Multi-octave noise for road texture
@@ -620,7 +620,7 @@ export class ForceFeedbackSystem {
 
         // Surface texture through steering (micro-vibrations)
         if (speedKmh > 10) {
-            this.roadTexturePhase += speedKmh * 0.001 * delta;
+            this.roadTexturePhase += speedKmh * 0.001 * (1 / 60);
             const textureVib = Math.sin(this.roadTexturePhase * 50 + this.roadTextureSeed) * 0.02;
             this.state.alignTorque += textureVib * this.options.roadGain;
         }
@@ -877,7 +877,6 @@ export class ForceFeedbackSystem {
         switch (eventName) {
             case 'clutchKick':
             case 'gearShift':
-            case 'driftInit':
             case 'backfire': {
                 // Sharp torque pulse + collision-style vibration
                 const sign = direction === 'down' ? -1 : direction === 'up' ? 1 : 0;

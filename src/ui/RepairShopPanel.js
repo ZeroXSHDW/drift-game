@@ -474,7 +474,7 @@ export class RepairShopPanel {
         const avgHealth = Math.round((1 - susp.average) * 100);
         const color = avgHealth > 80 ? '#44ff44' : avgHealth > 50 ? '#ffaa00' : '#ff4400';
 
-        return `
+        let html = `
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
                 <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 24px; grid-column: 1 / -1;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">

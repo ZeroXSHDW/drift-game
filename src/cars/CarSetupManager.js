@@ -94,7 +94,6 @@ export class CarSetupManager {
             rearCamber: specs.rearCamber || -1.5,
             frontToe: specs.frontToe || 0.1,
             rearToe: specs.rearToe || 0.15,
-            casterAngle: specs.casterAngle || 7.5,
         };
     }
 

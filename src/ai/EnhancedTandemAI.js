@@ -261,8 +261,10 @@ export class EnhancedTandemAI {
             lateralGap,
         } = state;
 
-        const { skill, pressure, targetGap } = pair;
+        const { lead, chase, skill, pressure, targetGap } = pair;
         const { reactionTime, precision, aggression, consistency } = skill;
+        const gap = longitudinalGap ?? 0;
+        const isDrifting = Math.abs(chaseAngle) > 0.15;
 
         // Base inputs
         const inputs = {
