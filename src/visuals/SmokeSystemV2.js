@@ -487,7 +487,7 @@ export class SmokeSystemV2 {
                 // === VOLUMETRIC LIGHTING ===
                 
                 // Sun lighting with volumetric scattering
-                float sunLight = vSunDot * uSunIntensity;
+                float sunFactor = vSunDot * uSunIntensity;
                 
                 // Backscattering (when sun is behind particle) - creates glow
                 float backScatter = pow(1.0 - vSunDot, 3.0) * 0.5;
@@ -504,7 +504,7 @@ export class SmokeSystemV2 {
                 baseColor = mix(baseColor, baseColor * vec3(1.2, 0.9, 0.7), tempShift);
                 
                 // Volumetric lighting
-                vec3 sunLight = uSunColor * (sunLight + backScatter * 0.8 + sideScatter * 0.5);
+                vec3 sunLight = uSunColor * (sunFactor + backScatter * 0.8 + sideScatter * 0.5);
                 vec3 ambientLight = uAmbientColor * 0.3;
                 
                 // Combine lighting

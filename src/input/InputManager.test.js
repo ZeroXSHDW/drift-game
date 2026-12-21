@@ -1,5 +1,7 @@
 // Input Manager Tests
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 
 // Mock navigator for jsdom environment
 global.navigator = {
@@ -200,6 +202,38 @@ describe('InputManager', () => {
     describe('Cleanup', () => {
         it('should have destroy method', () => {
             expect(typeof input.destroy).toBe('function');
+        });
+    });
+
+    describe('Mobile touch wiring', () => {
+        it('updateTouchSteer drives the smoothed steer channel (steerTarget) so physics sees it', () => {
+            // center of the joystick, touch offset 30px right -> normalized +0.5
+            input.updateTouchSteer({ clientX: 30, clientY: 0 }, { x: 0, y: 0 });
+            expect(input.axes.steer).toBeCloseTo(0.5);
+            expect(input.steerTarget).toBeCloseTo(0.5);
+            // full-left saturates at -1
+            input.updateTouchSteer({ clientX: -100, clientY: 0 }, { x: 0, y: 0 });
+            expect(input.steerTarget).toBe(-1);
+        });
+
+        it('getSteerAxis surfaces the touch steering when no gamepad is attached', () => {
+            input.updateTouchSteer({ clientX: 45, clientY: 0 }, { x: 0, y: 0 });
+            // steerInput smooths toward steerTarget; with a large delta it reaches it
+            input.update(10);
+            expect(input.getSteerAxis()).toBeCloseTo(input.steerTarget, 1);
+        });
+
+        it('setupTouchControls is a no-op on non-mobile user agents (no DOM node created)', () => {
+            input.setupTouchControls();
+            expect(document.getElementById('mobile-controls')).toBeNull();
+        });
+
+        it('main.js calls input.setupTouchControls() during init', () => {
+            const mainSrc = fs.readFileSync(
+                path.join(import.meta.dirname, '..', 'main.js'),
+                'utf8'
+            );
+            expect(mainSrc.includes('this.input.setupTouchControls()')).toBe(true);
         });
     });
 });

@@ -434,6 +434,7 @@ export class InputManager {
                 if (touch) {
                     steerTouch = null;
                     this.axes.steer = 0;
+                    this.steerTarget = 0;
                 }
             },
             { passive: false }
@@ -472,7 +473,10 @@ export class InputManager {
         const maxDist = 60;
 
         const normalizedX = THREE.MathUtils.clamp(dx / maxDist, -1, 1);
+        // Drive the same smoothed steer channel the keyboard uses, so
+        // getSteerAxis() (read by the physics) actually sees touch steering.
         this.axes.steer = normalizedX;
+        this.steerTarget = normalizedX;
     }
 
     // Cleanup

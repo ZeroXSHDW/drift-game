@@ -702,6 +702,10 @@ class DriftGame {
 
         window.addEventListener('keydown', e => this.handleUnifiedKeyDown(e));
         window.addEventListener('keyup', e => this.input.onKeyUp(e));
+        // Mobile: build the on-screen steer joystick + pedal buttons (no-op on
+        // non-touch desktop user agents). Must run before the first frame so
+        // getSteerAxis()/getThrottle() already see touch-driven state.
+        this.input.setupTouchControls();
         window.addEventListener('resize', () => this.game.onResize());
         window.addEventListener('gamepadconnected', e => {
             console.warn('Gamepad connected:', e.gamepad.id);
@@ -1088,10 +1092,11 @@ class DriftGame {
             }
         }
 
-        // Drift setup preset toggle (D key - cycles through drift presets)
-        if ((e.key === 'd' || e.key === 'D') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Drift setup preset toggle (Shift+D so plain D stays dedicated to steering right)
+        if ((e.key === 'd' || e.key === 'D') && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
             this.cycleDriftPreset();
+            return;
         }
 
         // Track cycling (T key - cycles through available tracks in current mode)
@@ -7005,10 +7010,14 @@ class DriftGame {
             return;
         }
 
-        // Apply to setup manager
+        // Apply to setup manager (CarSetupManager stores active setup on currentSetup)
+        const targetSetup = setupManager.currentSetup || setupManager.setup;
+        if (!targetSetup) {
+            return;
+        }
         Object.entries(preset).forEach(([key, value]) => {
-            if (setupManager.setup[key] !== undefined) {
-                setupManager.setup[key] = value;
+            if (targetSetup[key] !== undefined) {
+                targetSetup[key] = value;
             }
         });
 
@@ -7016,12 +7025,14 @@ class DriftGame {
         setupManager.applyToVehicle(vehicle);
 
         // Update tire compound for preset
-        if (presetName === 'competition' || presetName === 'trackDrift') {
-            vehicle.setTireCompound('drift');
-        } else if (presetName === 'gymkhana') {
-            vehicle.setTireCompound('semiSlick');
-        } else {
-            vehicle.setTireCompound('drift');
+        if (typeof vehicle.setTireCompound === 'function') {
+            if (presetName === 'competition' || presetName === 'trackDrift') {
+                vehicle.setTireCompound('drift');
+            } else if (presetName === 'gymkhana') {
+                vehicle.setTireCompound('semiSlick');
+            } else {
+                vehicle.setTireCompound('drift');
+            }
         }
     }
 

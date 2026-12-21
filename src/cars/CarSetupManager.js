@@ -30,10 +30,6 @@ export class CarSetupManager {
             rearARBRate: specs.rearARBRate || 20000,
             frontRideHeight: 0.12,
             rearRideHeight: 0.12,
-            frontCamber: -2.5,
-            rearCamber: -1.5,
-            frontToe: 0.1,
-            rearToe: 0.15,
             casterAngle: specs.casterAngle || 7.5,
 
             // Differential

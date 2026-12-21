@@ -147,6 +147,7 @@ export class DriverAidsPanel {
         this.container = document.createElement('div');
         this.container.id = this.options.containerId;
         this.container.className = 'driver-aids-panel';
+        this.container.classList.add('hidden'); // start closed; opened via F3/button
 
         this.render();
         document.body.appendChild(this.container);
