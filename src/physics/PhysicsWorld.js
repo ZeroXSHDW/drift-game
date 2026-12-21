@@ -331,7 +331,7 @@ export class PhysicsWorld {
     getSurfaceAt(point) {
         // Check surface map for variable grip (racing line vs off-line)
         const key = `${Math.round(point.x / 2)},${Math.round(point.z / 2)}`;
-        if (this.surfaceMap.has(key)) {
+        if (this.surfaceMap?.has(key)) {
             return this.surfaceMap.get(key);
         }
 
@@ -1595,7 +1595,9 @@ export class AdvancedVehiclePhysics {
                     tireOutputs = tireModelV2.calculateForces(
                         tireInputs.slipRatio,
                         tireInputs.slipAngle,
-                        wheel.camber || 0,
+                        // Mirror camber sign between left & right sides so static camber thrust
+                        // cancels symmetrically instead of pulling the car into a donut at steer=0.
+                        isLeft ? wheel.camber || 0 : -(wheel.camber || 0),
                         tireInputs.Fz,
                         vForward,
                         !isFront, // isDriven (rear-wheel drive)
@@ -2401,10 +2403,6 @@ export class AdvancedVehiclePhysics {
             this.velocity.setLength(95);
         }
 
-        // Angular acceleration
-        const angularAccel = this.torque / this.inertia;
-        this.angularVelocity.y += angularAccel * delta;
-
         // Auto spin-recovery assist: beyond ~65° of slip, gently pull the nose
         // back toward the travel direction so the car won't accidentally 360.
         if (this.counterSteerAssist && this.velocity.length() > 4) {
@@ -2415,6 +2413,10 @@ export class AdvancedVehiclePhysics {
                 this.angularVelocity.y *= Math.exp(-excess * 1.5 * delta);
             }
         }
+
+        // Angular acceleration
+        const angularAccel = this.torque / this.inertia;
+        this.angularVelocity.y += angularAccel * delta;
 
         // Chassis flex - torsional twist lags behind angular velocity
         const targetFlex = this.angularVelocity.y * 0.1;
@@ -2736,7 +2738,7 @@ export class AdvancedVehiclePhysics {
         } else if (
             this.gear > 0 &&
             this.gear < this.gearRatios.length &&
-            this.engineRPM > this.redline * 0.94 &&
+            wheelCoupledRPMForShift > this.redline * 0.92 &&
             (this.autoShiftCooldown || 0) <= 0
         ) {
             // Upshift when engine is at 94% redline and not in cooldown.

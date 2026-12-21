@@ -358,32 +358,6 @@ export class GhostLeaderboardPanel {
         document.head.appendChild(style);
     }
 
-    show() {
-        this.container.classList.remove('hidden');
-        this.isVisible = true;
-        this.refresh();
-    }
-
-    hide() {
-        this.container.classList.add('hidden');
-        this.isVisible = false;
-    }
-
-    toggle() {
-        if (this.isVisible) {
-            this.hide();
-        } else {
-            this.show();
-        }
-    }
-
-    refresh() {
-        if (!this.isVisible) {
-            return;
-        }
-        this.container.querySelector('.leaderboard-container').innerHTML = this.renderLeaderboard();
-    }
-
     renderLeaderboard() {
         if (!this.currentTrackId || !this.options.ghostLeaderboards) {
             return '<div class="leaderboard-empty">No track selected</div>';
@@ -499,13 +473,6 @@ export class GhostLeaderboardPanel {
     nextPage() {
         this.currentPage++;
         this.refresh();
-    }
-
-    refresh() {
-        const container = this.container.querySelector('.leaderboard-container');
-        if (container) {
-            container.innerHTML = this.renderLeaderboard();
-        }
     }
 
     async raceGhost(ghostId) {
