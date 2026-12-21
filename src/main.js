@@ -957,7 +957,13 @@ class DriftGame {
         }
 
         // Toggle JDM Tandem Lead Rival Car with T (Shift+T cycles tracks)
-        if ((e.key === 't' || e.key === 'T') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (
+            (e.key === 't' || e.key === 'T') &&
+            !e.shiftKey &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey
+        ) {
             e.preventDefault();
             this.toggleTandemLead();
             return;
@@ -1098,7 +1104,13 @@ class DriftGame {
         }
 
         // Track cycling (Shift+T - cycles through available tracks in current mode)
-        if ((e.key === 't' || e.key === 'T') && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (
+            (e.key === 't' || e.key === 'T') &&
+            e.shiftKey &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey
+        ) {
             e.preventDefault();
             this.cycleTrack();
             return;
@@ -3315,36 +3327,15 @@ class DriftGame {
             const justCameOnTrack = !onTrack.onTrack && this._wasOffTrackLastFrame;
             this._wasOffTrackLastFrame = !onTrack.onTrack;
 
-            // Primary: check if car is off the racing line ribbon
+            // Free-roam friendly off-track handling: show a gentle hint/surface feedback
+            // instead of forcibly teleporting the player back every 1.5s while drifting wide.
+            // Players can always press R to manually reset to the track.
             if (!onTrack.onTrack) {
-                // Car is off the ribbon — surface feedback will now show low-grip surfaces
-                // (grass/gravel/sand/ice) thanks to the ribbon-aware surface system
                 if (!this._offTrackTimer) {
                     this._offTrackTimer = 0;
-                    this.showHint('Off-track! Get back on the racing line.', 1);
+                    this.showHint('Wide line! Press R to reset to track.', 2);
                 }
                 this._offTrackTimer += delta;
-                if (this._offTrackTimer > this.offTrackResetAfterS) {
-                    this.resetCarToTrack();
-                    this._offTrackTimer = 0;
-                    this.showHint('Off-track! Reset to racing line.', 3);
-                }
-            }
-            // Fallback: surface grip check (e.g. very edge of track, or no ribbon data)
-            // Only trigger if grip is low AND timer isn't already running from off-ribbon detection
-            // Also don't trigger if we just came off-track to on-track (transition handled above)
-            else if (
-                surfaceProps &&
-                surfaceProps.grip < this.offTrackGripThreshold &&
-                !this._offTrackTimer &&
-                !justCameOnTrack
-            ) {
-                this._offTrackTimer += delta;
-                if (this._offTrackTimer > this.offTrackGripFallbackS) {
-                    this.resetCarToTrack();
-                    this._offTrackTimer = 0;
-                    this.showHint('Off-track! Reset to racing line.', 3);
-                }
             } else {
                 this._offTrackTimer = 0;
             }
@@ -3478,24 +3469,13 @@ class DriftGame {
             if (hb && vehicle.handbrake) {
                 hb.style.display = 'block';
                 hb.style.opacity = '1';
-                // Clear any pending timeout to prevent stale hide actions
-                clearTimeout(this._handbrakeTimeout);
-                this._handbrakeTimeout = setTimeout(() => {
-                    hb.style.opacity = '0';
-                    setTimeout(() => {
-                        hb.style.display = 'none';
-                    }, 300);
-                }, 150);
-            } else {
-                // Handbrake released: cancel any pending hide timeout
-                // so the flash stays visible while handbrake is active
                 clearTimeout(this._handbrakeTimeout);
                 this._handbrakeTimeout = null;
-                // Immediately show the flash while handbrake is active
-                if (hb) {
-                    hb.style.opacity = '1';
-                    hb.style.display = 'block';
-                }
+            } else if (hb) {
+                clearTimeout(this._handbrakeTimeout);
+                this._handbrakeTimeout = null;
+                hb.style.opacity = '0';
+                hb.style.display = 'none';
             }
 
             // Apply damage performance impact (use multipliers instead of mutating base specs)
@@ -4387,6 +4367,7 @@ class DriftGame {
             tempHUD.id = 'tire-temp-hud';
             tempHUD.style.cssText = `
                 position: fixed;
+                display: none;
                 bottom: 280px;
                 right: 30px;
                 width: 200px;

@@ -998,12 +998,12 @@ body {
 }
 
 .mini-chassis-card {
+    display: none;
     padding: 10px 12px;
     background: var(--glass-dark);
     backdrop-filter: blur(10px);
     border: 1px solid var(--glass-border);
     border-radius: 12px;
-    display: flex;
     flex-direction: column;
     gap: 8px;
 }

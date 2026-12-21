@@ -91,6 +91,7 @@ export class DriftHUD {
         this.container.id = 'drift-hud';
         this.container.style.cssText = `
             position: fixed;
+            display: none;
             pointer-events: none;
             z-index: 100;
             font-family: ${this.fontFamily};

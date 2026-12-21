@@ -332,6 +332,7 @@ export class ControlsReference {
         this.container.id = this.options.containerId;
         this.container.className =
             'controls-reference-panel' + (this.isVisible ? '' : ' collapsed');
+        this.container.style.display = 'none'; // Use the top-left KEYS H drawer instead of covering the top-right HUD
 
         let html = `
             <div class="controls-header">

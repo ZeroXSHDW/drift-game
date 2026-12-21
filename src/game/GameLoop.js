@@ -128,11 +128,6 @@ export class GameLoop {
 
         if (surfaceProps?.grip < 0.45) {
             this._offTrackTimer += delta;
-            if (this._offTrackTimer > 2.0) {
-                this.deps.resetCarToTrack?.();
-                this._offTrackTimer = 0;
-                this.deps.showHint?.('Off-track! Reset to racing line.', 3);
-            }
         } else {
             this._offTrackTimer = 0;
         }
