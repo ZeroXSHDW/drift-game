@@ -417,8 +417,8 @@ export class SmokeSystemV2 {
                 pos.y += life * life * 0.3;
                 pos.y += snoise(vec3(pos.x * 0.1, life * 2.0, pos.z * 0.1)) * life * 0.15;
                 
-                // Expansion over lifetime - more natural expansion
-                float scale = instanceSize * (1.0 + instanceExpansion * life * 1.5);
+                // Expansion over lifetime - capped so smoke hugs tires instead of blinding camera
+                float scale = min(1.4, instanceSize * (1.0 + min(1.5, instanceExpansion) * life * 0.8));
                 
                 // Rotation with slight wobble
                 float rot = instanceRotation.x + instanceRotation.y * life + snoise(vec3(pos.x * 0.2, uTime, pos.z * 0.2)) * 0.3;
@@ -440,12 +440,12 @@ export class SmokeSystemV2 {
                 vWorldPos = pos;
                 vNormal = normalize(cross(rotatedRight, rotatedUp));
                 vSunDot = max(0.0, dot(vNormal, uSunDirection));
-                vDepth = gl_Position.z;
                 
                 gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
+                vDepth = gl_Position.z;
                 
                 // Size attenuation
-                gl_PointSize = scale * (300.0 / -gl_Position.z);
+                gl_PointSize = clamp(scale * (300.0 / max(1.0, abs(gl_Position.z))), 1.0, 64.0);
             }
         `;
     }
