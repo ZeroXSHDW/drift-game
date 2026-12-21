@@ -6,23 +6,23 @@
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#070a12">
     <meta name="description" content="Apex Drift — High-performance 3D JDM & Motorsport Drift Game with Pacejka tire physics, 17 sculpted drift cars, and 13 circuits">
-    <link rel="icon" type="image/svg+xml" href="./images/style/background.svg">
-    <link rel="apple-touch-icon" href="./images/style/background.svg">
+    <link rel="icon" type="image/svg+xml" href="/assets/background-I2XWTg_9.svg">
+    <link rel="apple-touch-icon" href="/assets/background-I2XWTg_9.svg">
     <title>APEX DRIFT — JDM & Motorsport Drifting</title>
     <link rel="canonical" href="https://drift.muezli-server.com/">
     <meta property="og:url" content="https://drift.muezli-server.com/">
-  <script type="module" crossorigin src="/assets/index-fWQHDqrS.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/three-DP47T5zQ.js">
-  <link rel="modulepreload" crossorigin href="/assets/ui-mA704XH6.js">
-  <link rel="modulepreload" crossorigin href="/assets/tracks-kj3PwJ4L.js">
-  <link rel="modulepreload" crossorigin href="/assets/physics-DzFpcmst.js">
-  <link rel="modulepreload" crossorigin href="/assets/telemetry-COOoO5nD.js">
-  <link rel="modulepreload" crossorigin href="/assets/core-Do9pq07w.js">
-  <link rel="modulepreload" crossorigin href="/assets/ai-hmxobVNO.js">
-  <link rel="modulepreload" crossorigin href="/assets/racing-FGW3ddMV.js">
-  <link rel="modulepreload" crossorigin href="/assets/cars-BkTSfNfZ.js">
-  <link rel="modulepreload" crossorigin href="/assets/input-OYnHPMsh.js">
-  <link rel="modulepreload" crossorigin href="/assets/career-C8A2RbP-.js">
+  <script type="module" crossorigin src="/assets/index-Ca4aBYDG.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/three-D9qa8nyy.js">
+  <link rel="modulepreload" crossorigin href="/assets/ui-DLpjC3vk.js">
+  <link rel="modulepreload" crossorigin href="/assets/tracks-DwcW4PVY.js">
+  <link rel="modulepreload" crossorigin href="/assets/physics-COc2Typf.js">
+  <link rel="modulepreload" crossorigin href="/assets/telemetry-B8fqiV5B.js">
+  <link rel="modulepreload" crossorigin href="/assets/core-DVa60Myc.js">
+  <link rel="modulepreload" crossorigin href="/assets/ai-C2FC-ziX.js">
+  <link rel="modulepreload" crossorigin href="/assets/racing-oBG0S3fL.js">
+  <link rel="modulepreload" crossorigin href="/assets/cars-CcipkagT.js">
+  <link rel="modulepreload" crossorigin href="/assets/input-CCIBEw50.js">
+  <link rel="modulepreload" crossorigin href="/assets/career-DlhuRNYc.js">
   <link rel="stylesheet" crossorigin href="/assets/index-MjkfrE8e.css">
 </head>
 <body>
@@ -189,13 +189,10 @@
                 </div>
             </div>
 
-            <!-- Shift Light Indicator -->
-            <div id="shift-light-indicator" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1000;opacity:0;transition:opacity 0.05s;"></div>
-
-            <!-- Shift Light Indicator -->
-            <div id="shift-light-indicator" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1000;opacity:0.3;transition:opacity 0.05s;">
-                <div style="width:60px;height:300px;background:linear-gradient(to top, #00ff00, #44ff44);border-radius:30px;box-shadow:0 0 10px #44ff44;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;gap:2px;">
-                    <div id="shift-light-bar" style="width:80%;height:12px;background:linear-gradient(to top, #00ff00, #44ff44);border-radius:4px;margin:0 auto;"></div>
+            <!-- Shift Light Indicator (centered vertical RPM/shift gauge) -->
+            <div id="shift-light-indicator" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1000;opacity:0.35;transition:opacity 0.08s ease;">
+                <div style="width:52px;height:240px;background:rgba(6,10,18,.74);border:1px solid rgba(255,255,255,.14);border-radius:26px;box-shadow:inset 0 0 14px rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:flex-end;padding:6px;overflow:hidden;">
+                    <div id="shift-light-bar" style="width:100%;height:12px;background:linear-gradient(to top,#00ff00,#44ff44);border-radius:6px;margin:0 auto;transition:height .08s ease,background .08s ease;box-shadow:0 0 10px rgba(68,255,68,.55);"></div>
                 </div>
             </div>
 
@@ -263,7 +260,7 @@
                 </div>
                 <div class="tire-detail-grid">
                     <div class="detail-row"><span>Patch</span><span id="tire-fl-patch">15×27cm</span><span id="tire-fr-patch">15×27cm</span><span id="tire-rl-patch">14×26cm</span><span id="tire-rr-patch">14×26cm</span></div>
-                    <div class="detail-row"><span>Grip</span><span id="tire-fl-grip" style="color:#44ff44;">100%</span><span id="tire-fr-grip" style="color:#44ff44;">100%</span><span id="tire-rl-grip" style="color:#44ff44;">100%</span><span id="tire-rr-grip" style="color:#44ff44;">100%</span></div>
+                    <div class="detail-row"><span>Grip</span><span id="tire-fl-grip-d" style="color:#44ff44;">100%</span><span id="tire-fr-grip-d" style="color:#44ff44;">100%</span><span id="tire-rl-grip-d" style="color:#44ff44;">100%</span><span id="tire-rr-grip-d" style="color:#44ff44;">100%</span></div>
                     <div class="detail-row"><span>Bulge</span><span id="tire-fl-bulge">0.0mm</span><span id="tire-fr-bulge">0.0mm</span><span id="tire-rl-bulge">0.0mm</span><span id="tire-rr-bulge">0.0mm</span></div>
                     <div class="detail-row"><span>Damage</span><span id="tire-fl-damage" style="color:#44ff44;">OK</span><span id="tire-fr-damage" style="color:#44ff44;">OK</span><span id="tire-rl-damage" style="color:#44ff44;">OK</span><span id="tire-rr-damage" style="color:#44ff44;">OK</span></div>
                     <div class="detail-row"><span>Hydro</span><span id="tire-fl-hydro" style="color:#44ff44;">OK</span><span id="tire-fr-hydro" style="color:#44ff44;">OK</span><span id="tire-rl-hydro" style="color:#44ff44;">OK</span><span id="tire-rr-hydro" style="color:#44ff44;">OK</span></div>
