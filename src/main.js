@@ -956,8 +956,8 @@ class DriftGame {
             return;
         }
 
-        // Toggle JDM Tandem Lead Rival Car with T
-        if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Toggle JDM Tandem Lead Rival Car with T (Shift+T cycles tracks)
+        if ((e.key === 't' || e.key === 'T') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
             this.toggleTandemLead();
             return;
@@ -999,12 +999,11 @@ class DriftGame {
             return;
         }
 
-        // Setup panel - S key (when not in session or with modifier)
-        if (e.key === 's' || e.key === 'S') {
-            if (!this.game.sessionActive || e.ctrlKey || e.metaKey) {
-                e.preventDefault();
-                this.toggleSetupPanel();
-            }
+        // Setup panel - Ctrl/Cmd+S (plain S stays dedicated to brake/reverse)
+        if ((e.key === 's' || e.key === 'S') && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            this.toggleSetupPanel();
+            return;
         }
 
         // Replay - V key (no modifier: Ctrl+V is the VR toggle)
@@ -1026,13 +1025,6 @@ class DriftGame {
                         'info'
                     );
                 }
-            }
-        }
-
-        // Leaderboards - L key (no modifier: Ctrl+L is the livery editor)
-        if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            if (!this.game.sessionActive) {
-                this.showLeaderboards();
             }
         }
 
@@ -1093,16 +1085,23 @@ class DriftGame {
         }
 
         // Drift setup preset toggle (Shift+D so plain D stays dedicated to steering right)
-        if ((e.key === 'd' || e.key === 'D') && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (
+            (e.key === 'd' || e.key === 'D') &&
+            e.shiftKey &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey
+        ) {
             e.preventDefault();
             this.cycleDriftPreset();
             return;
         }
 
-        // Track cycling (T key - cycles through available tracks in current mode)
-        if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Track cycling (Shift+T - cycles through available tracks in current mode)
+        if ((e.key === 't' || e.key === 'T') && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
             e.preventDefault();
             this.cycleTrack();
+            return;
         }
 
         // Photo mode (no modifier: Ctrl+P is the browser print dialog)

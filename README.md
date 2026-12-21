@@ -49,6 +49,43 @@ npm run verify       → 121 files, 0 errors
 npm run build        → Production build succeeds
 ```
 
+### **GitHub Conventional Commits**
+
+The project adheres to [Conventional Commits](https://conventionalcommits.org/) format for all commit messages. This enables:
+- Automated changelog generation via `CHANGELOG.md`
+- Clear differentiation between feature additions, bug fixes, and documentation updates
+- Improved history readability for contributors and maintainers
+
+**Conventional Commit Format:**
+```
+feat: add drift school lesson 8 - master drifter
+fix: correct liftOffOversteerMult tuning value
+docs: update README with drift game status
+style: improve HUD color contrast
+refactor: refactor physics tuning logic
+perf: optimize tire model performance
+test: add drift school lesson tests
+build: update production build configuration
+```
+
+### **CHANGELOG.md**
+
+This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Conventional Commits](https://conventionalcommits.org/).
+
+The `CHANGELOG.md` file documents all notable changes to the project, with entries for:
+- **Added** - New features, cars, circuits, or functionalities
+- **Changed** - modifications to existing functionality
+- **Fixed** - Bug fixes and conflict resolutions
+
+### **GitHub Workflow**
+
+- **259 commits** in the repository
+- **250/250 tests passing** ✅
+- **121 source files, 0 errors** ✅
+- **Production build**: Successful (6.31s) ✅
+- **Cloudflare Pages**: Live at `drift.muezli-server.com` ✅
+
 ### **Features Summary**
 
 - **17 Cars** with distinct drift characters and per-car angle thresholds (5-25° adapted to power-to-weight ratio)
