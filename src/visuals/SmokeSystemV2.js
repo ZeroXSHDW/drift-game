@@ -522,8 +522,8 @@ export class SmokeSystemV2 {
                 float fogFactor = 1.0 - exp(-uFogDensity * abs(vDepth) * 0.01);
                 litColor = mix(litColor, uFogColor, fogFactor * 0.3);
                 
-                // Final alpha with volumetric depth cue
-                float finalAlpha = alpha * vColor.a * (0.5 + 0.5 * vSunDot) * (1.0 - fogFactor * 0.2);
+                // Final alpha with volumetric depth cue (capped softly so smoke never blinds the camera)
+                float finalAlpha = clamp(alpha * vColor.a * (0.5 + 0.5 * vSunDot) * (1.0 - fogFactor * 0.2) * 0.14, 0.0, 0.22);
                 
                 gl_FragColor = vec4(litColor, finalAlpha);
                 
@@ -643,6 +643,7 @@ export class SmokeSystemV2 {
             const layer1Ratio = 0.6; // 60% dense layer
             const layer2Ratio = 0.4; // 40% billowing layer
 
+            const spreadMult = this.driftSmokeMode && isRear ? driftSpreadMult : 1.0;
             for (let layer = 0; layer < 2; layer++) {
                 const isLayer1 = layer === 0;
                 const layerParticles = Math.floor(
@@ -666,7 +667,6 @@ export class SmokeSystemV2 {
                     this.particles.push(idx);
 
                     // Position - dual layer height distribution
-                    const spreadMult = this.driftSmokeMode && isRear ? driftSpreadMult : 1.0;
                     const offsetX = (Math.random() - 0.5) * 0.25 * layerSpreadMult;
                     const offsetY = layerHeightOffset + Math.random() * layerHeightRange;
                     const offsetZ = (Math.random() - 0.5) * 0.2 * layerSpreadMult;
@@ -717,7 +717,10 @@ export class SmokeSystemV2 {
                     // Size - dual layer sizing
                     const sizeMult =
                         (this.driftSmokeMode && isRear ? driftSizeMult : 1.0) * layerSizeMult;
-                    sizes[idx] = compoundData.particleSize * sizeMult * (0.7 + Math.random() * 0.6);
+                    sizes[idx] = Math.min(
+                        0.6,
+                        compoundData.particleSize * sizeMult * (0.7 + Math.random() * 0.6)
+                    );
 
                     // Lifetime - dual layer lifetime
                     const lifeMult =

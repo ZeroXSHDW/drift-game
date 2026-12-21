@@ -2525,13 +2525,13 @@ export class AdvancedVehiclePhysics {
         // Progressive: gentle at small slides, firmer at big angles so big drifts hold without spinning.
         // Speed-dependent: less assist at high speed for more player control.
         let targetSteering = this.targetSteering;
+        const speedKmh = this.getSpeedKmh();
+        const speedFactor = THREE.MathUtils.clamp(speedKmh / 120, 0, 1);
         if (
             this.counterSteerAssist &&
             Math.abs(this.driftAngle) > 0.05 &&
             this.velocity.lengthSq() > 4
         ) {
-            const speedKmh = this.getSpeedKmh();
-            const speedFactor = THREE.MathUtils.clamp(speedKmh / 120, 0, 1);
             const driftProgress = THREE.MathUtils.clamp(Math.abs(this.driftAngle) / 0.75, 0, 1);
             // Reduce assist at high speed - player must counter-steer manually
             const speedMult = THREE.MathUtils.lerp(1.0, this.counterSteerSpeedFactor, speedFactor);
