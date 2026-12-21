@@ -661,15 +661,6 @@ export class ReplaySystem {
         }
     }
 
-    stopPlayback(ghostManager) {
-        this.isPlaying = false;
-        this.playbackIndex = 0;
-        // Disable cinematic camera
-        if (this.cinematicCamera) {
-            this.cinematicCamera.enabled = false;
-        }
-    }
-
     // ==========================================
     // CINEMATIC REPLAY CAMERA SYSTEM
     // ==========================================

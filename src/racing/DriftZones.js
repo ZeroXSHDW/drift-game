@@ -780,26 +780,6 @@ export class DriftZones {
         return Math.max(0, 100 - minDist * 5);
     }
 
-    // Point to line segment distance
-    _pointToLineDist(point, lineStart, lineEnd) {
-        const line = new THREE.Vector3().subVectors(lineEnd, lineStart);
-        const lineLen = line.length();
-        if (lineLen === 0) {
-            return point.distanceTo(lineStart);
-        }
-
-        const t = Math.max(
-            0,
-            Math.min(
-                1,
-                new THREE.Vector3().subVectors(point, lineStart).dot(line) / (lineLen * lineLen)
-            )
-        );
-
-        const closest = lineStart.clone().addScaledVector(line, t);
-        return point.distanceTo(closest);
-    }
-
     // Calculate line score from clipping points
     _calculateClippingLineScore(zone, pos, vehicle) {
         if (!zone.clippingPoints || zone.clippingPoints.length === 0) {
@@ -814,15 +794,6 @@ export class DriftZones {
 
         const dist = pos.distanceTo(currentClip.position);
         return Math.max(0, 100 - dist * 6);
-    }
-
-    // Get current clipping point target
-    _getCurrentClippingTarget(zone) {
-        if (!zone.clippingPoints) {
-            return null;
-        }
-        // Return the one we're currently approaching
-        return zone.clippingPoints[0]; // Simplified
     }
 
     // Calculate clipping point accuracy

@@ -597,13 +597,6 @@ export class LiveryEditorPanel {
     }
 
     // Layer operations
-    toggleLayerVisibility(index, visible) {
-        if (this.options.liveryEditor) {
-            this.options.liveryEditor.updatePaintLayer(index, { visible });
-            this.refresh();
-        }
-    }
-
     updateLayer(index, property, value) {
         if (this.options.liveryEditor) {
             this.options.liveryEditor.updatePaintLayer(index, { [property]: value });

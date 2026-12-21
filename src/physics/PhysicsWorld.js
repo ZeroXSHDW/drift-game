@@ -292,18 +292,6 @@ export class PhysicsWorld {
         return this.surfaceType || 'asphalt';
     }
 
-    // Get track surface properties for the given position
-    getSurfaceProperties(x, z) {
-        return (
-            this.trackSurfaceManager?.getSurfaceProperties?.(x, z) || {
-                type: this.surfaceType,
-                grip: this.surfaceGrip,
-                drag: 0.01,
-                noise: 0.1,
-            }
-        );
-    }
-
     addCone(cone) {
         this.coneBodies.push(cone);
     }
@@ -2298,43 +2286,6 @@ export class AdvancedVehiclePhysics {
                 // Brake effectiveness reduction would be applied here
             }
         }
-    }
-
-    getEngineTorque(rpm) {
-        if (rpm < this.idleRPM) {
-            rpm = this.idleRPM;
-        }
-        if (rpm > this.redline) {
-            rpm = this.redline;
-        }
-
-        const normalizedRPM = rpm / this.redline;
-        const torquePeakNorm = this.maxTorqueRPM / this.redline;
-        const _powerPeakNorm = this.maxPowerRPM / this.redline;
-
-        // Torque curve (parabolic around peak torque RPM) - slightly flatter curve for broader powerband
-        const torqueCurve = 1 - Math.pow(normalizedRPM - torquePeakNorm, 2) * 1.5;
-
-        // Increased minimum torque from 0.25 to 0.35 for better low-end response
-        // Apply power/torque multipliers from damage/wear systems (default 1.0)
-        const powerMult = this.powerMultiplier !== undefined ? this.powerMultiplier : 1.0;
-        const torqueMult = this.torqueMultiplier !== undefined ? this.torqueMultiplier : 1.0;
-
-        let torque = this.maxTorque * torqueMult * Math.max(0.35, torqueCurve);
-
-        // Power limit (with power multiplier)
-        const power = (torque * rpm) / 9549; // kW
-        const effectiveMaxPower = this.maxPower * powerMult;
-        if (power > effectiveMaxPower) {
-            torque = (effectiveMaxPower * 9549) / rpm;
-        }
-
-        // Turbo boost effect
-        if (this.hasTurbo && this.boostPressure > 0) {
-            torque *= 1 + this.boostPressure * 0.35;
-        }
-
-        return torque;
     }
 
     // External powertrain integration - called from main game loop
