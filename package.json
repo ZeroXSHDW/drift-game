@@ -30,7 +30,6 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
-    "colyseus": "^0.18.12",
     "node-fetch": "^3.3.2",
     "three": "^0.160.0",
     "tone": "^15.1.22"
