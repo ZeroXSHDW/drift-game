@@ -746,8 +746,8 @@ export class AdvancedVehiclePhysics {
         this.world = world;
         this.tireCompoundManager = tireCompoundManager || world?.tireCompounds || null;
 
-        // Chassis state
-        this.position = new THREE.Vector3(0, 1, 0);
+        // Chassis state — spawn squarely on the road plane (y = 0.5)
+        this.position = new THREE.Vector3(0, 0.5, 0);
         this.velocity = new THREE.Vector3();
         this.angularVelocity = new THREE.Vector3();
         this.quaternion = new THREE.Quaternion();
@@ -2409,6 +2409,9 @@ export class AdvancedVehiclePhysics {
     }
 
     integrate(delta) {
+        // Keep cars strictly on the road plane — prevent pitch/suspension forces from launching the car
+        this.forces.y = 0;
+
         // Linear acceleration with realistic terminal speed ceiling (95 m/s = 342 km/h)
         const accel = this.forces.clone().divideScalar(this.mass);
         this.velocity.addScaledVector(accel, delta);
@@ -2473,11 +2476,9 @@ export class AdvancedVehiclePhysics {
         // Update euler
         this.euler.setFromQuaternion(this.quaternion, 'YXZ');
 
-        // Keep on ground
-        this.position.y = Math.max(this.position.y, 0.5);
-        if (this.position.y <= 0.5) {
-            this.velocity.y = 0;
-        }
+        // Keep firmly planted on the road plane (no floating, bouncing, or flying)
+        this.position.y = 0.5;
+        this.velocity.y = 0;
     }
 
     updateWheels(delta) {
@@ -2889,7 +2890,7 @@ export class AdvancedVehiclePhysics {
     }
 
     reset() {
-        this.position.set(0, 1, 0);
+        this.position.set(0, 0.5, 0);
         this.velocity.set(0, 0, 0);
         this.angularVelocity.set(0, 0, 0);
         this.quaternion.identity();
