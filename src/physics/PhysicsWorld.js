@@ -1763,7 +1763,10 @@ export class AdvancedVehiclePhysics {
                     if (vForward > 0.6) {
                         const brakeForce =
                             this.brakeTorques && this.brakeTorques[i] > 0
-                                ? Math.min(7500, this.brakeTorques[i] / wheelRadius)
+                                ? Math.max(
+                                      this.brake * 3800,
+                                      Math.min(7500, this.brakeTorques[i] / wheelRadius)
+                                  )
                                 : this.brake * 4200;
                         // Apply brake multiplier from damage/wear
                         const brakeMult =
