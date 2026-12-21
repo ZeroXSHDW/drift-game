@@ -329,11 +329,6 @@ export class AIOpponent {
         steerInput += avoidForce.x * 0.7;
         steerInput = THREE.MathUtils.clamp(steerInput, -1, 1);
 
-        // Add human-like imperfections
-        if (Math.random() < this.mistakeProbability * delta * 60) {
-            steerInput += (Math.random() - 0.5) * 0.3;
-        }
-
         // Smooth inputs
         this.targetSteering = steerInput;
         this.steering = THREE.MathUtils.lerp(this.steering, this.targetSteering, delta * 8);

@@ -14,6 +14,17 @@ export class AudioEngine {
             dynamicRangeCompression: options.dynamicRangeCompression !== false,
             engineQuality: options.engineQuality || 'high', // low, medium, high
             sampleRate: options.sampleRate || 48000,
+            // Tire audio layers (multi-layer tire squeal and rumble)
+            tireAudioLayers: options.tireAudioLayers || {
+                // Low freq: tire carcass deformation rumble
+                rumble:       { freq: [40, 80],     trigger: [0.1, 0.15],     gain: 0.3 },
+                // Mid freq: tread block squirm
+                squirm:       { freq: [200, 500],   trigger: [0.2, 0.0],      gain: 0.2 },
+                // High freq: surface interaction (squeal/chirp)
+                squeal:       { freq: [800, 3000],  trigger: [0.3, 0.35],     gain: 0.5 },
+                // Surface-specific: gravel crunch, wet hiss, concrete chirp
+                surface:      { freq: [100, 800],   trigger: [0, 0],        gain: 0.15 }
+            },
             ...options,
         };
 
@@ -282,6 +293,56 @@ export class AudioEngine {
 
         this.engineOscillator.start();
         this.subOscillator.start();
+
+        // Initialize tire audio layers
+        this.initTireAudioLayers();
+    }
+
+    initTireAudioLayers() {
+        const tireAudioLayers = this.options.tireAudioLayers;
+
+        // Rumble layer (low freq: tire deformation)
+        if (tireAudioLayers.rumble) {
+            this.tireRumbleOscillator = this.audioContext.createOscillator();
+            this.tireRumbleOscillator.type = 'triangle';
+            this.tireRumbleGain = this.audioContext.createGain();
+            this.tireRumbleGain.gain.value = 0;
+            this.tireRumbleOscillator.connect(this.tireRumbleGain);
+            this.tireRumbleGain.connect(this.masterGain);
+        }
+
+        // Squirm layer (mid freq: tread block squirm)
+        if (tireAudioLayers.squirm) {
+            this.scrubOscillator = this.audioContext.createOscillator();
+            this.scrubOscillator.type = 'triangle';
+            this.scrubGain = this.audioContext.createGain();
+            this.scrubGain.gain.value = 0;
+            this.scrubOscillator.connect(this.scrubGain);
+            this.scrubGain.connect(this.masterGain);
+        }
+
+        // Squeal layer (high freq: surface interaction)
+        if (tireAudioLayers.squeal) {
+            this.squealOscillator = this.audioContext.createOscillator();
+            this.squealOscillator.type = 'square';
+            this.squealFilter = this.audioContext.createBiquadFilter();
+            this.squealFilter.type = 'bandpass';
+            this.squealGain = this.audioContext.createGain();
+            this.squealGain.gain.value = 0;
+            this.squealOscillator.connect(this.squealFilter);
+            this.squealFilter.connect(this.squealGain);
+            this.squealGain.connect(this.masterGain);
+        }
+
+        // Surface layer (varies by surface type)
+        if (tireAudioLayers.surface) {
+            this.surfaceOscillator = this.audioContext.createOscillator();
+            this.surfaceOscillator.type = 'noise';
+            this.surfaceGain = this.audioContext.createGain();
+            this.surfaceGain.gain.value = 0;
+            this.surfaceOscillator.connect(this.surfaceGain);
+            this.surfaceGain.connect(this.masterGain);
+        }
     }
 
     initTransmissionWhine() {
@@ -652,10 +713,51 @@ export class AudioEngine {
         // Update turbo sounds
         this.updateTurbo(now, smoothTime);
 
+        // Update tire audio layers
+        if (this.vehicle) {
+            this.updateTireAudio(now, smoothTime,
+                this.vehicle.tireModels?.fl?.slipRatio ?? 0,
+                this.vehicle.tireModels?.fl?.slipAngle ?? 0,
+                this.vehicle.surfaceType || 'asphalt');
+        }
+
         // Check for backfire conditions
         this.checkBackfire();
 
         // Check for wastegate flutter
+
+    playBackfire() {
+        if (!this.initialized || !this.backfireBuffer) {
+            return;
+        }
+        const now = this.audioContext.currentTime;
+        const source = this.audioContext.createBufferSource();
+        source.buffer = this.backfireBuffer;
+        const gainNode = this.audioContext.createGain();
+        gainNode.gain.value = 0.3 * this.options.engineVolume;
+        source.connect(gainNode);
+        gainNode.connect(this.masterGain);
+        source.start(now);
+    }
+
+    playExhaustPop() {
+        if (!this.initialized || !this.turboGain) {
+            return;
+        }
+        // Create a quick pop using the turbo oscillator
+        const popOscillator = this.audioContext.createOscillator();
+        popOscillator.type = 'triangle';
+        popOscillator.frequency.value = 400 + Math.random() * 200;
+        const popGain = this.audioContext.createGain();
+        popGain.gain.value = 0.2 * this.options.engineVolume;
+        popOscillator.connect(popGain);
+        popGain.connect(this.turboGain);
+        popOscillator.start();
+        // Fade out quickly
+        const now = this.audioContext.currentTime;
+        popGain.gain.setTargetAtTime(0, now, 0.1);
+    }
+
         this.checkWastegate();
 
         // Update spatial positions
@@ -723,21 +825,83 @@ export class AudioEngine {
         this.transmissionGain.gain.setTargetAtTime(whineGain, now, smoothTime);
     }
 
-    updateExhaust(now, smoothTime) {
-        if (!this.exhaustOscillator) {
-            return;
+    updateTireAudio(now, smoothTime, slipRatio, slipAngle, surfaceType) {
+        const tireAudioLayers = this.options.tireAudioLayers || {};
+
+        // Rumble layer (low freq: tire deformation)
+        if (this.tireRumbleOscillator && tireAudioLayers.rumble) {
+            const [minFreq, maxFreq] = tireAudioLayers.rumble.freq;
+            const [minTrigger, maxTrigger] = tireAudioLayers.rumble.trigger;
+            const trigger = slipRatio > minTrigger || slipAngle > maxTrigger;
+            const freq = minFreq + (maxFreq - minFreq) * (Math.abs(slipRatio) + Math.abs(slipAngle)) * 0.5;
+            const gain = tireAudioLayers.rumble.gain * this.options.tireVolume;
+
+            if (trigger) {
+                this.tireRumbleOscillator.frequency.setTargetAtTime(freq, now, smoothTime);
+                this.tireRumbleOscillator.start();
+                this.tireRumbleGain.gain.setTargetAtTime(gain, now, smoothTime);
+            } else {
+                this.tireRumbleGain.gain.setTargetAtTime(0, now, smoothTime * 2);
+                this.tireRumbleOscillator.stop();
+            }
         }
 
-        const normRPM = this.currentRPM / this.maxRPM;
-        const exhaustFreq = 30 + normRPM * 100;
-        const exhaustGain = (this.throttle * 0.2 + normRPM * 0.15) * this.options.engineVolume;
+        // Squirm layer (mid freq: tread block squirm)
+        if (this.scrubOscillator && tireAudioLayers.squirm) {
+            const [minFreq, maxFreq] = tireAudioLayers.squirm.freq;
+            const [minTrigger, maxTrigger] = tireAudioLayers.squirm.trigger;
+            const trigger = slipAngle > minTrigger;
+            const freq = minFreq + (maxFreq - minFreq) * Math.abs(slipAngle);
+            const gain = tireAudioLayers.squirm.gain * this.options.tireVolume;
 
-        this.exhaustOscillator.frequency.setTargetAtTime(exhaustFreq, now, smoothTime);
-        this.exhaustFilter.frequency.setTargetAtTime(80 + normRPM * 200, now, smoothTime);
-        this.exhaustGain.gain.setTargetAtTime(exhaustGain, now, smoothTime);
+            if (trigger) {
+                this.scrubOscillator.frequency.setTargetAtTime(freq, now, smoothTime);
+                this.scrubOscillator.start();
+                this.scrubGain.gain.setTargetAtTime(gain, now, smoothTime);
+            } else {
+                this.scrubGain.gain.setTargetAtTime(0, now, smoothTime * 2);
+                this.scrubOscillator.stop();
+            }
+        }
+
+        // Squeal layer (high freq: surface interaction)
+        if (this.squealOscillator && tireAudioLayers.squeal) {
+            const [minFreq, maxFreq] = tireAudioLayers.squeal.freq;
+            const [minTrigger, maxTrigger] = tireAudioLayers.squeal.trigger;
+            const trigger = slipRatio > minTrigger || slipAngle > maxTrigger;
+            const freq = minFreq + (maxFreq - minFreq) * (Math.abs(slipRatio) + Math.abs(slipAngle)) * 0.5;
+            const gain = tireAudioLayers.squeal.gain * this.options.tireVolume;
+
+            if (trigger) {
+                this.squealOscillator.frequency.setTargetAtTime(freq, now, smoothTime);
+                this.squealOscillator.start();
+                this.squealGain.gain.setTargetAtTime(gain, now, smoothTime);
+            } else {
+                this.squealGain.gain.setTargetAtTime(0, now, smoothTime * 2);
+                this.squealOscillator.stop();
+            }
+        }
+
+        // Surface layer (varies by surface type)
+        if (this.surfaceOscillator && tireAudioLayers.surface) {
+            const [minFreq, maxFreq] = tireAudioLayers.surface.freq;
+            const [minTrigger, maxTrigger] = tireAudioLayers.surface.trigger;
+            const surfaceTrigger = surfaceType !== 'asphalt';
+            const freq = minFreq + (maxFreq - minFreq) * 0.5;
+            const gain = tireAudioLayers.surface.gain * this.options.tireVolume;
+
+            if (surfaceTrigger) {
+                this.surfaceOscillator.frequency.setTargetAtTime(freq, now, smoothTime);
+                this.surfaceOscillator.start();
+                this.surfaceGain.gain.setTargetAtTime(gain, now, smoothTime);
+            } else {
+                this.surfaceGain.gain.setTargetAtTime(0, now, smoothTime * 2);
+                this.surfaceOscillator.stop();
+            }
+        }
     }
 
-    updateTurbo(now, smoothTime) {
+    updateExhaust(now, smoothTime) {
         if (!this.turboOscillator || !this.hasTurbo) {
             return;
         }
@@ -756,6 +920,12 @@ export class AudioEngine {
             if (Math.random() < 0.7) {
                 // 70% chance
                 this.playBackfire();
+            }
+        }
+        // Exhaust pops on lift-off (anti-lag style)
+        if (this.prevThrottle > 0.5 && this.throttle < 0.2 && this.currentRPM > 3000) {
+            if (Math.random() < 0.5) {
+                this.playExhaustPop();
             }
         }
         this.prevThrottle = this.throttle;

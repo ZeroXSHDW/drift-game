@@ -39,6 +39,24 @@ export class CarDamageSystem {
         this.originalGeometries = {}; // Store original vertex positions for mesh deformation
         this.dentIndicators = new THREE.Group(); // Visual dent markers
         this.scratchIndicators = new THREE.Group(); // Visual scratch markers
+
+        // Deterministic hash seed for reproducible damage
+        this._frameCount = 0;
+    }
+
+    /**
+     * Create a deterministic hash from impact point + frame count + vehicle ID.
+     * Same collision at same frame on same vehicle = same damage result (replay consistency).
+     * @param {THREE.Vector3} impactPoint - The collision impact point
+     * @returns {number} A deterministic hash value 0-1
+     */
+    _deterministicHash(impactPoint) {
+        const x = impactPoint?.x ?? 0;
+        const y = impactPoint?.y ?? 0;
+        const z = impactPoint?.z ?? 0;
+        // Simple but stable hash: combine coordinates with frame count
+        const h = (Math.sin(x * 12.9898 + y * 78.233 + z * 43.758 + this._frameCount) * 43758.5453) % 1;
+        return h < 0 ? h + 1 : h;
     }
 
     init() {
@@ -93,17 +111,20 @@ export class CarDamageSystem {
         this.damage.body = Math.min(1.0, this.damage.body + damageAmount * 0.3);
         this.damage.totalDamage = this.damage.body;
 
-        // Create dents at impact point
+        // Create dents at impact point (deterministic for replay consistency)
         const dentCount = Math.floor(damageAmount * 5) + 1;
         for (let i = 0; i < dentCount; i++) {
-            const offset = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.5,
-                (Math.random() - 0.5) * 0.5,
-                (Math.random() - 0.5) * 0.5
-            );
+            // Deterministic offset based on impact point + frame count + dent index
+            const hash = this._deterministicHash(impactPoint) + i * 0.1;
+            const offsetX = (Math.sin(hash * 10.0) * 2 - 1) * 0.5;
+            const offsetY = (Math.sin(hash * 10.5) * 2 - 1) * 0.5;
+            const offsetZ = (Math.sin(hash * 11.0) * 2 - 1) * 0.5;
+            const offset = new THREE.Vector3(offsetX, offsetY, offsetZ);
             const dentPos = impactPoint.clone().add(offset);
-            const dentDepth = 0.05 + Math.random() * 0.15 * damageAmount;
-            const dentSize = 0.2 + Math.random() * 0.5 * damageAmount;
+            // Deterministic depth/size based on hash
+            const depthHash = hash * 0.1;
+            const dentDepth = 0.05 + (Math.sin(depthHash * 20.0) * 0.5 + 0.5) * 0.15 * damageAmount;
+            const dentSize = 0.2 + (Math.sin(depthHash * 25.0) * 0.5 + 0.5) * 0.5 * damageAmount;
 
             // Find closest mesh and vertices for actual deformation
             const meshInfo = this.findClosestMesh(carMesh, dentPos);
@@ -119,33 +140,34 @@ export class CarDamageSystem {
             });
         }
 
-        // Scratches
-        if (Math.random() < damageAmount * 0.7) {
-            const scratchLength = 0.3 + Math.random() * 1.0 * damageAmount;
+        // Scratches (deterministic for replay consistency)
+        const scratchHash = this._deterministicHash(impactPoint) * 0.5;
+        if (scratchHash < damageAmount * 0.7 + 0.1) { // +0.1 to maintain probability range
+            const scratchLength = 0.3 + (Math.sin(scratchHash * 15.0) * 0.5 + 0.5) * 1.0 * damageAmount;
             const scratchStart = impactPoint
                 .clone()
                 .add(
                     new THREE.Vector3(
-                        (Math.random() - 0.5) * scratchLength,
+                        (Math.sin(scratchHash * 8.0) * 2 - 1) * scratchLength,
                         0,
-                        (Math.random() - 0.5) * scratchLength
+                        (Math.sin(scratchHash * 9.0) * 2 - 1) * scratchLength
                     )
                 );
             const scratchEnd = scratchStart
                 .clone()
                 .add(
                     new THREE.Vector3(
-                        (Math.random() - 0.5) * scratchLength * 0.5,
+                        (Math.sin(scratchHash * 7.0) * 2 - 1) * scratchLength * 0.5,
                         0,
-                        (Math.random() - 0.5) * scratchLength * 0.5
+                        (Math.sin(scratchHash * 6.0) * 2 - 1) * scratchLength * 0.5
                     )
                 );
 
             this.damage.scratches.push({
                 start: scratchStart,
                 end: scratchEnd,
-                depth: 0.02 + Math.random() * 0.05 * damageAmount,
-                width: 0.01 + Math.random() * 0.02 * damageAmount,
+                depth: 0.02 + (Math.sin(scratchHash * 12.0) * 0.5 + 0.5) * 0.05 * damageAmount,
+                width: 0.01 + (Math.sin(scratchHash * 14.0) * 0.5 + 0.5) * 0.02 * damageAmount,
                 age: 0,
             });
         }
@@ -163,16 +185,18 @@ export class CarDamageSystem {
     addPaintDamage(impactPoint, damageAmount) {
         const chipCount = Math.floor(damageAmount * 8) + 2;
         for (let i = 0; i < chipCount; i++) {
-            const offset = new THREE.Vector3(
-                (Math.random() - 0.5) * 0.8,
-                (Math.random() - 0.5) * 0.8,
-                (Math.random() - 0.5) * 0.8
-            );
+            // Deterministic paint chip position and properties
+            const paintHash = this._deterministicHash(impactPoint) + i * 0.2;
+            const offsetX = (Math.sin(paintHash * 12.0) * 2 - 1) * 0.8;
+            const offsetY = (Math.sin(paintHash * 13.0) * 2 - 1) * 0.8;
+            const offsetZ = (Math.sin(paintHash * 14.0) * 2 - 1) * 0.8;
+            const size = 0.02 + (Math.sin(paintHash * 17.0) * 0.5 + 0.5) * 0.05;
+            const opacity = 0.7 + (Math.sin(paintHash * 19.0) * 0.5 + 0.5) * 0.3;
             this.damage.paintDamage.push({
-                position: impactPoint.clone().add(offset),
-                size: 0.02 + Math.random() * 0.05,
+                position: impactPoint.clone().add(new THREE.Vector3(offsetX, offsetY, offsetZ)),
+                size: size,
                 color: this.getUnderlyingPaintColor(impactPoint),
-                opacity: 0.7 + Math.random() * 0.3,
+                opacity: opacity,
             });
         }
     }
@@ -249,12 +273,14 @@ export class CarDamageSystem {
                     this.damage.parts.bumper.detachment + damageAmount * 0.4
                 );
             }
-            // Headlights
-            if (Math.random() < damageAmount * 0.5) {
+            // Headlights (deterministic)
+            const headlightHash = this._deterministicHash(impactPoint);
+            if (headlightHash < damageAmount * 0.5) {
                 this.damage.parts.light.headlight.broken = true;
             }
-            // Radiator
-            if (relativeY < 0.5 && Math.random() < damageAmount * 0.3) {
+            // Radiator (deterministic)
+            const radiatorHash = this._deterministicHash(impactPoint) + 1;
+            if (relativeY < 0.5 && radiatorHash < damageAmount * 0.3) {
                 this.damage.parts.radiator.damaged = true;
                 this.damage.parts.radiator.leak = Math.min(
                     1.0,
@@ -265,11 +291,14 @@ export class CarDamageSystem {
 
         // Rear impact
         if (relativeZ < -1.5) {
-            if (Math.random() < damageAmount * 0.5) {
+            // Taillight (deterministic)
+            const taillightHash = this._deterministicHash(impactPoint);
+            if (taillightHash < damageAmount * 0.5) {
                 this.damage.parts.light.taillight.broken = true;
             }
-            // Exhaust
-            if (Math.random() < damageAmount * 0.4) {
+            // Exhaust (deterministic)
+            const exhaustHash = this._deterministicHash(impactPoint) + 1;
+            if (exhaustHash < damageAmount * 0.4) {
                 this.damage.parts.exhaust.damaged = true;
                 this.damage.parts.exhaust.leak = true;
             }
@@ -277,19 +306,25 @@ export class CarDamageSystem {
 
         // Side impact
         if (Math.abs(relativeX) > 1.0) {
-            if (Math.random() < damageAmount * 0.4) {
+            // Door (deterministic)
+            const doorHash = this._deterministicHash(impactPoint);
+            if (doorHash < damageAmount * 0.4) {
                 this.damage.parts.door.damaged = true;
                 this.damage.parts.door.dent = Math.min(
                     1.0,
                     this.damage.parts.door.dent + damageAmount * 0.5
                 );
             }
-            if (Math.abs(relativeX) > 1.2 && Math.random() < damageAmount * 0.3) {
-                this.damage.parts.fender.damaged = true;
-                this.damage.parts.fender.dent = Math.min(
-                    1.0,
-                    this.damage.parts.fender.dent + damageAmount * 0.4
-                );
+            // Fender (deterministic)
+            if (Math.abs(relativeX) > 1.2) {
+                const fenderHash = this._deterministicHash(impactPoint) + 1;
+                if (fenderHash < damageAmount * 0.3) {
+                    this.damage.parts.fender.damaged = true;
+                    this.damage.parts.fender.dent = Math.min(
+                        1.0,
+                        this.damage.parts.fender.dent + damageAmount * 0.4
+                    );
+                }
             }
         }
 

@@ -11,11 +11,11 @@ export const DriftTuning = {
             gripRetention: 0.95,
 
             // Peak grip slip angle (radians) - wider peak for more controllable drift
-            peakSlipAngle: 0.4, // ~23 degrees
+            peakSlipAngle: 0.38, // ~22 degrees - quicker drift initiation
 
             // Grip curve sharpness at peak
             // Lower = wider peak, more forgiving, easier to hold angle
-            curveSharpness: 0.75,
+            curveSharpness: 0.70, // Wider, more forgiving grip peak
 
             // Temperature sensitivity
             // How much grip changes with temperature deviation from optimal
@@ -24,8 +24,8 @@ export const DriftTuning = {
             // Combined slip behavior
             // How much lateral slip reduces longitudinal force (and vice versa)
             // Drift tires: keep MORE longitudinal grip when sideways (for throttle steering)
-            combinedSlipGx: 0.7, // Longitudinal reduction from lateral slip (0.5 -> 0.7)
-            combinedSlipGy: 0.95, // Lateral retention from longitudinal slip (0.92 -> 0.95)
+            combinedSlipGx: 0.65, // Longitudinal reduction from lateral slip (0.5 -> 0.65) - better throttle control during slides
+            combinedSlipGy: 0.93, // Lateral retention from longitudinal slip (0.92 -> 0.93) - slightly tighter slide retention
 
             // Friction circle limit multiplier
             frictionCircleLimit: 1.6,
@@ -82,7 +82,7 @@ export const DriftTuning = {
             soft: 40000,
             medium: 50000,
             stiff: 60000,
-            drift: 42000, // Softer rear for easier rotation
+            drift: 40000, // Softer rear for easier rotation and initiation
         },
 
         // Anti-roll bar rates (Nm/rad)
@@ -109,27 +109,27 @@ export const DriftTuning = {
             soft: 2500,
             medium: 3500,
             stiff: 5000,
-            drift: { bump: 3000, rebound: 5000 }, // Stiff rebound for rotation
+            drift: { bump: 2800, rebound: 4500 }, // Softer rebound for smoother weight transfer
         },
 
         rearDamperRate: {
             soft: 3000,
             medium: 4000,
             stiff: 6000,
-            drift: { bump: 2500, rebound: 4500 }, // Softer bump for traction
+            drift: { bump: 2200, rebound: 4000 }, // Softer bump for better traction maintenance
         },
 
         // Camber (degrees) - negative = top of tire leans inward
         frontCamber: {
             street: -1.5,
             track: -2.5,
-            drift: -3.5, // More negative for drift
+            drift: -4.0, // More negative for drift - increased from -3.5
         },
 
         rearCamber: {
             street: -1.0,
             track: -1.5,
-            drift: -2.0, // Less negative rear for forward bite
+            drift: -2.5, // More negative rear for increased drift grip - decreased from -2.0
         },
 
         // Toe (degrees per wheel)
@@ -142,14 +142,14 @@ export const DriftTuning = {
         rearToe: {
             street: 0.1,
             track: 0.15,
-            drift: 0.2, // More toe-in for stability
+            drift: 0.3, // Increased toe-in for stability during drift slides
         },
 
         // Caster angle (degrees)
         casterAngle: {
             street: 5.0,
             track: 7.5,
-            drift: 8.0, // More caster = more self-aligning torque, better feedback
+            drift: 8.5, // Increased for better self-aligning torque and feedback during drift
         },
 
         // Ackermann percentage (0-1)
@@ -167,7 +167,7 @@ export const DriftTuning = {
         preload: {
             street: 30,
             track: 60,
-            drift: 80, // Higher preload = more consistent locking
+            drift: 70, // Slightly reduced preload for more progressive diff behavior
         },
 
         // Ramp angles (degrees) - how quickly diff locks under torque
@@ -175,20 +175,20 @@ export const DriftTuning = {
         rampAngleAccel: {
             street: 50,
             track: 45,
-            drift: 35, // More aggressive on accel
+            drift: 40, // Less aggressive on accel for smoother power delivery
         },
 
         rampAngleDecel: {
             street: 40,
             track: 35,
-            drift: 30, // Aggressive on decel for engine braking rotation
+            drift: 35, // Less aggressive on decel for smoother engine braking rotation
         },
 
         // Bias ratio - max torque split
         biasRatio: {
             street: 2.0,
             track: 3.0,
-            drift: 4.0, // High bias for drift
+            drift: 3.5, // Slightly reduced bias for more predictable power split
         },
 
         // Viscous coupling coefficient (for viscous LSD)
@@ -248,25 +248,25 @@ export const DriftTuning = {
     // HANDBRAKE TUNING
     handbrake: {
         // Pressure buildup rate (per second) - faster for more responsive initiation
-        buildRate: 14.0,
+        buildRate: 13.0, // Slightly slower buildup for more controlled initiation
 
         // Pressure release rate (per second) - slower for more control
-        releaseRate: 22.0,
+        releaseRate: 20.0, // Slightly slower release for more control
 
-        // Max locking force (N) - stronger for reliable lockup
-        maxForce: 7000,
+        // Max locking force (N) - slightly reduced for more controllable lockup
+        maxForce: 6500,
 
         // Lateral grip multiplier at full pressure - lower = more slide
         lateralGripMult: 0.18,
 
-        // Yaw kick strength - higher for snappier initiation
-        yawKickStrength: 85, // Nm per km/h
+        // Yaw kick strength - slightly reduced for less snappy initiation
+        yawKickStrength: 75, // Nm per km/h
 
         // Yaw kick taper start angle (radians) - earlier taper for control
-        yawKickTaperAngle: 0.7, // ~40 deg
+        yawKickTaperAngle: 0.75, // ~43 deg - earlier taper for better control
 
         // Minimum speed for handbrake to be effective
-        minSpeed: 4,
+        minSpeed: 5, // Slightly increased for more stable initiation speeds
 
         // Progressive lockup curve
         progressiveLockup: true,
@@ -275,22 +275,22 @@ export const DriftTuning = {
     // CLUTCH KICK TUNING
     clutchKick: {
         // Minimum speed for kick (km/h) - lower for more opportunities
-        minSpeed: 8,
+        minSpeed: 6, // Lower for more kick opportunities
 
         // Throttle delta threshold - more sensitive
-        throttleRate: 0.18,
+        throttleRate: 0.20,
 
         // Kick window duration (seconds) - longer window
-        windowDuration: 0.5,
+        windowDuration: 0.6,
 
         // Cooldown duration (seconds) - shorter for more frequent use
-        cooldownDuration: 0.6,
+        cooldownDuration: 0.5,
 
         // Flare RPM multiplier
-        flareRPM: 0.95, // % of redline
+        flareRPM: 0.92, // Lower RPM for quicker kick
 
         // Torque shock multiplier - stronger kick
-        torqueShock: 1.8,
+        torqueShock: 1.5, // Slightly reduced for less violent kick
     },
 
     // POWER-OVER TUNING
@@ -355,39 +355,39 @@ export const DriftTuning = {
     liftOffOversteer: {
         enabled: true,
         // Throttle delta threshold to trigger
-        throttleDeltaThreshold: -0.1,
+        throttleDeltaThreshold: -0.08, // Slightly less sensitive
         // Minimum speed
-        minSpeed: 20,
+        minSpeed: 25, // Increased for more stable high-speed drift
         // Minimum steering angle
-        minSteering: 0.03,
+        minSteering: 0.05, // Slightly increased for more stable trigger
         // Yaw torque multiplier
-        yawTorqueMult: 0.35,
+        yawTorqueMult: 0.30, // Slightly reduced for less abrupt lift-off oversteer
         // Engine braking contribution
-        engineBrakingMult: 1.2,
+        engineBrakingMult: 1.0, // Reduced for smoother braking transition
     },
 
     // BRAKING DRIFT TUNING
     brakingDrift: {
         enabled: true,
         // Brake pressure threshold
-        brakeThreshold: 0.25,
+        brakeThreshold: 0.22, // Slightly increased for more stable initiation
         // Minimum speed
-        minSpeed: 15,
+        minSpeed: 18, // Increased for more stable high-speed braking drift
         // Minimum steering angle
-        minSteering: 0.03,
+        minSteering: 0.05, // Slightly increased for more stable trigger
         // Yaw torque from trail braking
-        yawTorqueMult: 0.6,
+        yawTorqueMult: 0.5, // Reduced for more controlled trail braking
         // Front weight transfer multiplier
-        weightTransferMult: 1.3,
+        weightTransferMult: 1.2, // Slightly reduced for more balanced weight flow
     },
 
     // YAW DAMPING - Prevents tank-slappers, stabilizes high-angle drift
     yawDamping: {
         enabled: true,
-        baseDamping: 1.8, // Base yaw damping coefficient
-        angleMultiplier: 1.5, // Additional damping per rad of drift angle
-        speedReduction: 0.7, // Reduce damping at high speed
-        maxDamping: 4.0, // Cap
+        baseDamping: 1.6, // Slightly reduced base damping for more natural drift motion
+        angleMultiplier: 1.3, // Slightly reduced angle multiplier
+        speedReduction: 0.7, // Keep same - reduce damping at high speed
+        maxDamping: 3.8, // Slightly reduced cap
     },
 
     // AERO TUNING

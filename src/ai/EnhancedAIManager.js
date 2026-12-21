@@ -613,6 +613,24 @@ export class EnhancedAIOpponent {
                 this.throttle = THREE.MathUtils.clamp(this.throttle + delta * 0.2, 0.2, 0.5);
             }
         }
+
+        // Traffic management: if close to car ahead, reduce speed
+        if (this.gapAhead > 0 && this.gapAhead < 3.0) {
+            // Traffic ahead: reduce speed and increase caution
+            targetSpeed *= 0.9;
+            this.brake = THREE.MathUtils.clamp(this.brake + delta * 0.1, 0, 0.5);
+            this.throttle = THREE.MathUtils.clamp(this.throttle - delta * 0.1, 0, 0.8);
+        }
+
+        // Tire temperature consideration
+        const avgTireTemp = (this.tireTemp.fl + this.tireTemp.fr + this.tireTemp.rl + this.tireTemp.rr) / 4;
+        if (avgTireTemp > 110) {
+            // Hot tires: reduce speed to prevent overheating
+            targetSpeed *= 0.97;
+        } else if (avgTireTemp < 80 && this.drivetrain === 'rwd') {
+            // Cold RWD tires: gentle acceleration to build heat
+            targetSpeed *= 0.98;
+        }
     }
 
     getUpcomingCurvature() {

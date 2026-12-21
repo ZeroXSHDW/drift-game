@@ -16,6 +16,8 @@ export class CarWearSystem {
             ...options,
         };
 
+        this._lastMaintenanceCheck = { km: 0, t: 0 };
+
         this.wear = {
             tires: {
                 fl: { wear: 0, temperature: 20, pressure: 2.2, compound: 'medium' },
@@ -378,9 +380,10 @@ export class CarWearSystem {
             );
         });
 
-        // Alignment drift over time
-        this.wear.suspension.alignment.camber += (Math.random() - 0.5) * 0.0001 * delta;
-        this.wear.suspension.alignment.toe += (Math.random() - 0.5) * 0.0001 * delta;
+        // Alignment drift over time (deterministic via totalDistance for replay consistency)
+        const driftSeed = this.wear.tires.totalDistance * 1000;
+        this.wear.suspension.alignment.camber += Math.sin(driftSeed) * 0.0001 * delta;
+        this.wear.suspension.alignment.toe += Math.sin(driftSeed + 1) * 0.0001 * delta;
     }
 
     updateDrivetrainWear(vehicle, delta) {
@@ -449,19 +452,35 @@ export class CarWearSystem {
     }
 
     checkMaintenance() {
+        // Throttle maintenance checks: only run once per 1000km or once per 60 seconds,
+        // whichever comes first, to avoid unnecessary CPU overhead at 60fps.
         const totalKm = this.wear.tires.totalDistance;
+        const now = performance.now() / 1000; // seconds
+        const lastCheck = this._lastMaintenanceCheck || { km: 0, t: 0 };
 
-        // Oil change interval
-        if (totalKm - this.wear.engine.lastService > 10000) {
+        // Check if enough distance or time has passed since last maintenance check
+        const kmSinceLast = totalKm - lastCheck.km;
+        const timeSinceLast = now - lastCheck.t;
+        const MIN_KM_BETWEEN_CHECKS = 1000;
+        const MIN_TIME_BETWEEN_CHECKS = 60; // seconds
+
+        if (kmSinceLast < MIN_KM_BETWEEN_CHECKS && timeSinceLast < MIN_TIME_BETWEEN_CHECKS) {
+            return; // Skip check - not enough distance or time passed
+        }
+
+        this._lastMaintenanceCheck = { km: totalKm, t: now };
+
+        // Oil change interval (every 5000km, configurable)
+        if (totalKm - this.wear.engine.lastService > 5000) {
             this.needsOilChange = true;
         }
 
-        // Brake service
+        // Brake service (check wear thresholds)
         if (this.wear.brakes.front.wear > 0.7 || this.wear.brakes.rear.wear > 0.7) {
             this.needsBrakeService = true;
         }
 
-        // Tire change
+        // Tire change (check average wear)
         const avgTireWear =
             (this.wear.tires.fl.wear +
                 this.wear.tires.fr.wear +
@@ -472,7 +491,7 @@ export class CarWearSystem {
             this.needsTireChange = true;
         }
 
-        // Suspension service
+        // Suspension service (every 50000km)
         if (totalKm - this.wear.suspension.lastService > 50000) {
             this.needsSuspensionService = true;
         }
@@ -766,11 +785,36 @@ export class CarWearSystem {
         if (saved) {
             try {
                 const data = JSON.parse(saved);
-                this.wear = { ...this.wear, ...data };
+                // Deep merge to preserve nested objects (tires, brakes, engine, suspension, etc.)
+                this.wear = this.deepMerge({}, this.wear, data);
             } catch (e) {
                 console.warn('Failed to load wear data:', e);
             }
         }
+    }
+
+    /**
+     * Deep merge target, source, and override objects.
+     * Nested objects are merged recursively; arrays are replaced.
+     */
+    deepMerge(target, ...sources) {
+        if (sources.length === 0) return target;
+
+        const source = sources.shift();
+
+        if (isObject(target) && isObject(source)) {
+            Object.keys(source).forEach(key => {
+                if (isObject(source[key]) && !Array.isArray(source[key]) && target[key] && !Array.isArray(target[key])) {
+                    // Recursively merge nested objects
+                    Object.assign(target[key], this.deepMerge({}, source[key]));
+                } else {
+                    // Replace value (arrays and primitives replace)
+                    target[key] = source[key];
+                }
+            });
+        }
+
+        return this.deepMerge(target, ...sources);
     }
 
     saveWearData() {

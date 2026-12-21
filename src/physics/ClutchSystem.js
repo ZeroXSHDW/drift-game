@@ -32,6 +32,9 @@ export class ClutchSystem {
             releaseRate: 80, // rad/s - max release speed
             bitePoint: 0.3, // pedal position where engagement starts (0-1)
             bitePointRange: 0.2, // range of engagement
+            // Progressive engagement - how quickly clutch engages near bite point
+            progressiveEngagement: true, // enable smooth bite point curve
+            engagementSmoothness: 0.3, // how smooth the bite point transition is (0-1)
 
             // Pedal feel
             pedalRatio: 5.0, // mechanical leverage
@@ -163,6 +166,19 @@ export class ClutchSystem {
             1
         );
 
+        // Apply progressive engagement curve for smoother bite point
+        // Non-linear curve: gradual take-up, then sharp engagement near full pedal
+        if (this.options.progressiveEngagement) {
+            // Cubic curve for smoother bite modulation
+            const cubic = pedalEffective * pedalEffective * pedalEffective;
+            const biteOffset = THREE.MathUtils.clamp(
+                (this.targetPedalPosition - this.options.bitePoint) / this.options.bitePointRange * 0.3,
+                -0.3,
+                0.3
+            );
+            pedalEffective = cubic * 0.5 + (1 - 0.5) * (pedalEffective + biteOffset);
+        }
+
         this.targetPressure =
             ((1 - pedalEffective) * this.options.pressurePlateForce) /
             this.options.slaveCylinderArea;
@@ -202,7 +218,7 @@ export class ClutchSystem {
             ? this.options.engagementRate * this.options.clutchKickAggression
             : this.options.engagementRate;
 
-        const engagementDiff = targetEngagement - this.engagementState;
+        const engagementDiff = effectiveTargetEngagement - this.engagementState;
         const maxChange = maxRate * deltaTime;
 
         if (Math.abs(engagementDiff) <= maxChange) {
@@ -234,13 +250,18 @@ export class ClutchSystem {
         maxTorque *= THREE.MathUtils.clamp(wearFactor, 0.3, 1.0);
 
         // Actual transmitted torque
-        // If slipping, torque = maxTorque * sign(slip)
-        // If locked, torque = engineTorque (up to maxTorque)
-        if (Math.abs(this.clutchSlip) > 1.0) {
-            // Slipping (> 1 rad/s ≈ 10 RPM)
-            this.clutchTorque = maxTorque * Math.sign(this.clutchSlip);
+        // If slipping, torque decreases with slip magnitude (not full max)
+        // Slip threshold: 0.5 rad/s ≈ 5 RPM - gradual transition
+        const slipThreshold = 0.5;
+        const slipRatio = THREE.MathUtils.clamp(Math.abs(this.clutchSlip) / slipThreshold, 0, 1);
+
+        if (Math.abs(this.clutchSlip) > 0.1) {
+            // Slipping - torque reduces as slip increases
+            // Using hyperbolic decay for smooth taper
+            const slipTaper = 1.0 / (1.0 + slipRatio * slipRatio);
+            this.clutchTorque = maxTorque * Math.sign(this.clutchSlip) * slipTaper;
         } else {
-            // Locked - transmit engine torque up to capacity
+            // Locked or near-locked - transmit engine torque up to capacity
             this.clutchTorque = THREE.MathUtils.clamp(engineTorque, -maxTorque, maxTorque);
         }
 

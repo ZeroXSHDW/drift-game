@@ -2411,6 +2411,7 @@ export class AdvancedVehiclePhysics {
     integrate(delta) {
         // Keep cars strictly on the road plane — prevent pitch/suspension forces from launching the car
         this.forces.y = 0;
+        this.velocity.y = 0;
 
         // Linear acceleration with realistic terminal speed ceiling (95 m/s = 342 km/h)
         const accel = this.forces.clone().divideScalar(this.mass);

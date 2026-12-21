@@ -506,6 +506,12 @@ export class SmokeSystemV2 {
                 // Volumetric lighting
                 vec3 sunLight = uSunColor * (sunFactor + backScatter * 0.8 + sideScatter * 0.5);
                 vec3 ambientLight = uAmbientColor * 0.3;
+
+                // God rays / light scattering through smoke (Mie scattering)
+                // Only visible when sun is behind/above the particle
+                float sunBehind = max(0.0, dot(vWorldPos - uCameraPos, uSunDirection));
+                float godRay = pow(sunBehind, 4.0) * uSunIntensity * 0.3;
+                litColor += uSunColor * godRay;
                 
                 // Combine lighting
                 vec3 litColor = baseColor * (ambientLight + sunLight);
@@ -558,6 +564,15 @@ export class SmokeSystemV2 {
         // Only emit when slipping significantly
         const slipThreshold = 0.1;
         emission.active = combinedSlip > slipThreshold && speed > 5 && Fz > 500;
+
+        // Calculate drift direction for velocity-aligned streaming
+        // Smoke billows outward from the tire but also has a component in the direction of travel
+        const driftAngle = slipAngle; // Use slip angle as the drift direction indicator
+        emission.driftDirection = new THREE.Vector3(
+            Math.sin(driftAngle),
+            0,
+            Math.cos(driftAngle)
+        );
 
         if (emission.active) {
             // Emission rate based on slip, load, and compound
@@ -674,6 +689,14 @@ export class SmokeSystemV2 {
                     positions[idx * 3] = emission.position.x + offsetX;
                     positions[idx * 3 + 1] = emission.position.y + offsetY;
                     positions[idx * 3 + 2] = emission.position.z + offsetZ;
+
+                    // Velocity-aligned streaking: add initial velocity along drift direction
+                    // Layer 1 (dense) has stronger streaking, layer 2 more billowing
+                    const streakMult = isLayer1 ? 0.8 : 0.5;
+                    const driftDir = emission.driftDirection || new THREE.Vector3(0, 0, 1);
+                    velocities[idx * 3] = driftDir.x * emission.rate * layerVelMult * streakMult * deltaTime;
+                    velocities[idx * 3 + 1] = 0; // vertical velocity
+                    velocities[idx * 3 + 2] = driftDir.z * emission.rate * layerVelMult * streakMult * deltaTime;
 
                     // Color - compound base color with temperature shift
                     const tempFactor = Math.min(1.0, (emission.temp - 60) / 80);

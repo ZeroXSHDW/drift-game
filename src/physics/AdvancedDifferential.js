@@ -190,7 +190,9 @@ export class AdvancedDifferential {
 
         // Calculate clamping force from input torque (ramp effect)
         // Torque on spider gears creates axial force on clutch packs
-        const rampForce = Math.abs(inputTorque) * Math.tan((rampAngle * Math.PI) / 180) * 0.5;
+        // Use atan for smoother ramp transition instead of tan (avoids blow-up at 90°)
+        const rampAngleClamped = THREE.MathUtils.clamp(rampAngle, 1, 89);
+        const rampForce = Math.abs(inputTorque) * Math.atan(Math.tan((rampAngleClamped * Math.PI) / 180)) * 0.5;
 
         // Preload force (always present)
         let preloadForce = opts.initialPreload;
@@ -202,15 +204,18 @@ export class AdvancedDifferential {
         const totalClampForce = preloadForce + rampForce;
 
         // Friction torque = clamping force × friction coefficient × plate count × effective radius
-        const effectiveRadius = Math.sqrt(opts.clutchFaceArea / Math.PI) * 0.7; // approx
+        // Effective radius calculated from plate area for physical accuracy
+        const effectiveRadius = Math.max(0.01, Math.sqrt(Math.max(0.0001, opts.clutchFaceArea) / Math.PI));
         this.lockTorque =
-            totalClampForce * opts.clutchFriction * opts.clutchPlateCount * effectiveRadius;
+            totalClampForce * opts.clutchFriction * Math.max(1, opts.clutchPlateCount) * effectiveRadius;
 
         // Limit by speed difference (can't lock more than speed diff allows)
-        const maxLockFromSpeed = Math.abs(speedDiff) * 100; // Nm per rad/s diff
+        // More realistic: lock limit proportional to wheel speed, not just speed difference
+        const wheelAvgSpeed = Math.max(Math.abs(this.leftWheelSpeed), Math.abs(this.rightWheelSpeed));
+        const maxLockFromSpeed = Math.min(200, Math.abs(speedDiff) * 50 + max(wheelAvgSpeed * 0.1, 10)); // Nm
         this.lockTorque = Math.min(this.lockTorque, maxLockFromSpeed + preloadForce);
 
-        // Lock ratio (0-1)
+        // Lock ratio (0-1) - smoothed with input torque denominator
         this.lockRatio = THREE.MathUtils.clamp(
             this.lockTorque / (Math.abs(inputTorque) + 100),
             0,

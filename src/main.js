@@ -2786,8 +2786,21 @@ class DriftGame {
                 mark('replayEditor');
 
                 // Update tire deformation visualizer
-                if (this.tireVisualizer) {
-                    this.tireVisualizer.update(delta, now);
+                if (this.tireVisualizer && vehicle && vehicle.tireModels) {
+                    // Calculate deformation from the front-left tire model
+                    // and update the visualizer (if no data, fall back to delta/now)
+                    const frontLeft = vehicle.tireModels.fl;
+                    if (frontLeft) {
+                        const deformation = TireDeformationVisualizer.calculateDeformation(
+                            frontLeft,
+                            vehicle,
+                            this.tireVisualizer.pressures.fl || 2.2,
+                            frontLeft.load || 3000
+                        );
+                        this.tireVisualizer.update(deformation);
+                    } else {
+                        this.tireVisualizer.update(delta, now);
+                    }
                     mark('tireVis');
                 }
 

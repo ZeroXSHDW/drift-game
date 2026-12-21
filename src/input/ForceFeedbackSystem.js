@@ -28,6 +28,11 @@ export class ForceFeedbackSystem {
             deadzone: 0.02,
             // Device
             preferredDevice: null, // 'logitech', 'thrustmaster', 'fanatec', 'auto'
+            // Advanced road feel
+            roadDetailGain: 0.5, // Additional gain for road texture detail
+            curbDetailGain: 0.3, // Additional gain for curb detail
+            // FFB saturation - prevents clipping at high forces
+            ffbSaturation: 1.0, // Maximum force feedback magnitude
             ...options,
         };
 

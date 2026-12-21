@@ -1248,6 +1248,10 @@ export class Game {
         if (!vehicle || !vehicle.position || !vehicle.velocity) {
             return;
         }
+        // Increment damage determinism frame counter
+        if (this.damageSystem) {
+            this.damageSystem._frameCount = (this.damageSystem._frameCount || 0) + 1;
+        }
 
         const rearWheels = ['rl', 'rr'];
 
