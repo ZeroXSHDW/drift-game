@@ -59,6 +59,7 @@ import { DrivingCoach } from './ai/DrivingCoach.js';
 import { DrivingCoachHUD } from './ui/DrivingCoachHUD.js';
 import { DriftHUD } from './ui/DriftHUD.js';
 import { carDetailBuilder } from './cars/DetailBuilder.js';
+import './style.css';
 
 // Heavy optional systems (AdvancedTelemetrySystem, DynamicTrackEvolution,
 // LiveryEditor, TrackEditor, VRSystem) are lazy-loaded on

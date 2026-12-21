@@ -141,6 +141,15 @@ export class UIManager {
                         gripPct > 90 ? '#44ff44' : gripPct > 70 ? '#ffcc00' : '#ff4444';
                 }
 
+                // Detail-grid grip readout (mirrors the mini-grid live value)
+                const gripDetailEl = document.getElementById(`tire-${key}-grip-d`);
+                if (gripDetailEl && wheel.gripMult !== undefined) {
+                    const gripPct = Math.round(wheel.gripMult * 100);
+                    gripDetailEl.textContent = gripPct + '%';
+                    gripDetailEl.style.color =
+                        gripPct > 90 ? '#44ff44' : gripPct > 70 ? '#ffcc00' : '#ff4444';
+                }
+
                 // Damage indicators
                 const damageEl = document.getElementById(`tire-${key}-damage`);
                 if (damageEl) {

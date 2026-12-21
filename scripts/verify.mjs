@@ -24,7 +24,7 @@ for (const file of files) {
         continue;
     }
 
-    // Brace balance check (ignores strings/comments crudely but catches gross syntax breaks)
+    // Brace balance check (ignores strings/comments/regexes, catches gross syntax breaks)
     let depth = 0;
     let inStr = null;
     let esc = false;
@@ -58,4 +58,23 @@ for (const file of files) {
 
 const label = MODE === '--syntax' ? 'Syntax check' : 'Verify';
 console.log(`${label} complete: ${files.length} source files, ${errors} error(s).`);
+
+// Pipeline integrity: the vite entry (index.html) MUST reference the live
+// source /src/main.js, never a stale pre-built /assets/*.js snapshot. A
+// snapshot entry silently ships old code and drops recent src/ changes.
+if (MODE !== '--syntax') {
+    const entry = path.join(ROOT, 'index.html');
+    if (fs.existsSync(entry)) {
+        const html = fs.readFileSync(entry, 'utf8');
+        const usesSrcEntry = /src="\/src\/main\.js"/.test(html);
+        const staleAssetEntry = /src="\/assets\/[^"']+\.js"/.test(html);
+        if (!usesSrcEntry || staleAssetEntry) {
+            console.error(
+                `PIPELINE: index.html must load the source entry /src/main.js (usesSrc=${usesSrcEntry}, staleAssetEntry=${staleAssetEntry}). ` +
+                'Do not re-snapshot a pre-built /assets bundle as the entry.'
+            );
+            errors++;
+        }
+    }
+}
 process.exit(errors > 0 ? 1 : 0);
