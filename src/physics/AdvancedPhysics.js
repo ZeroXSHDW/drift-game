@@ -930,11 +930,11 @@ export class SuspensionSystem {
             const susp = isFront ? this.front : this.rear;
             const travel = isFront ? this.frontTravel[i] : this.rearTravel[i - 2];
 
-            // Camber change
-            const camberChange = susp.camberGain * travel * 1000; // deg
+            // Camber change (clamped to realistic motorsport range instead of -50°!)
+            const camberChange = THREE.MathUtils.clamp(susp.camberGain * travel * 1000, -8, 4); // deg
 
             // Toe change
-            const toeChange = susp.toeGain * travel * 1000; // deg
+            const toeChange = THREE.MathUtils.clamp(susp.toeGain * travel * 1000, -1.5, 1.5); // deg
 
             // Store for tire model
             if (!vehicle.wheelGeometry) {

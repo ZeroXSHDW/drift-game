@@ -1102,11 +1102,20 @@ export class AdvancedVehiclePhysics {
             ffbFriction: specs.ffbFriction || 0.05,
         });
 
-        // Enhanced tire models with relaxation
+        // Enhanced tire models with relaxation — 4 independent per-wheel instances
+        // so left and right tires never mutate each other's temp/wear/grip state
+        // (sharing front/rear caused asymmetric grip & a self-exciting donut at steer=0).
+        const frontTireSpec = specs.frontTire || {};
+        const rearTireSpec = specs.rearTire || {};
         this.tireModels = {
-            front: new EnhancedPacejkaTire(specs.frontTire || {}),
-            rear: new EnhancedPacejkaTire(specs.rearTire || {}),
+            fl: new EnhancedPacejkaTire(frontTireSpec),
+            fr: new EnhancedPacejkaTire(frontTireSpec),
+            rl: new EnhancedPacejkaTire(rearTireSpec),
+            rr: new EnhancedPacejkaTire(rearTireSpec),
         };
+        // Keep axle aliases for legacy callers
+        this.tireModels.front = this.tireModels.fl;
+        this.tireModels.rear = this.tireModels.rl;
 
         // Brake system (legacy - keep for compatibility)
         this.brakeBias = specs.brakeBias || 0.65;
@@ -1554,8 +1563,9 @@ export class AdvancedVehiclePhysics {
                 normalLoad = Math.max(normalLoad, 250);
                 wheel.load = normalLoad;
 
-                // Get tire model for this wheel (TireModelV2)
-                const tireModelV2 = this.tireModels[isFront ? 'front' : 'rear'];
+                // Get independent per-wheel tire model (never share state between left/right!)
+                const tireModelV2 =
+                    this.tireModels[key] || this.tireModels[isFront ? 'front' : 'rear'];
 
                 // Surface properties
                 const surfaceGrip = surfaceProps.grip;
