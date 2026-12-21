@@ -690,15 +690,15 @@ export class AdvancedVehiclePhysics {
             transitionMult: 1.2,
             inertiaMult: 0.6,
         },
-        // AWD grip slide
+        // AWD grip slide (tuned drift-prepped AWD so starter car flicks and holds cleanly)
         awd_grip_slide: {
-            handbrakeBuildMult: 0.5, // Handbrake less effective on AWD
-            handbrakeForceMult: 0.7,
-            powerSlideMult: 1.2,
-            counterSteerMult: 0.7,
+            handbrakeBuildMult: 1.0,
+            handbrakeForceMult: 1.05,
+            powerSlideMult: 1.35,
+            counterSteerMult: 1.05,
             weightTransferMult: 1.1,
-            transitionMult: 0.6,
-            inertiaMult: 1.2,
+            transitionMult: 1.05,
+            inertiaMult: 1.0,
         },
         // Turbo torque monsters
         turbo_torque_monster: {
@@ -947,7 +947,7 @@ export class AdvancedVehiclePhysics {
         // STRONGER for drift game - helps hold angle so the car feels "on rails"
         this.counterSteerAssist = specs.counterSteerAssist !== false;
         this.counterSteerStrength =
-            specs.counterSteerStrength !== undefined ? specs.counterSteerStrength : 0.68;
+            specs.counterSteerStrength !== undefined ? specs.counterSteerStrength : 0.78;
         this.counterSteerSpeedFactor = specs.counterSteerSpeedFactor || 0.85; // Less assist at high speed
 
         // Drift state
@@ -1637,13 +1637,13 @@ export class AdvancedVehiclePhysics {
                 const angleNorm = THREE.MathUtils.clamp(driftAngleAbs / 0.7, 0, 1);
                 // Smoothstep for progressive, non-linear feel
                 const angleSmooth = angleNorm * angleNorm * (3 - 2 * angleNorm);
-                const rearGripProgression = THREE.MathUtils.lerp(0.82, 0.52, angleSmooth);
+                const rearGripProgression = THREE.MathUtils.lerp(0.72, 0.44, angleSmooth);
 
                 // Speed-dependent: more grip at low speed (control), less at high speed (momentum)
                 const speedFactor = THREE.MathUtils.clamp(this.getSpeedKmh() / 130, 0, 1);
                 const rearLateralGripReduction = THREE.MathUtils.lerp(
                     rearGripProgression,
-                    rearGripProgression * 1.25,
+                    rearGripProgression * 0.78,
                     speedFactor
                 );
 
@@ -1666,8 +1666,8 @@ export class AdvancedVehiclePhysics {
                     }
                 }
 
-                const frontGripMult = 1.28 * frontCounterSteerBoost; // crisp front turn-in + counter authority
-                const rearLongMult = 1.08; // strong drive force for power-over
+                const frontGripMult = 1.36 * frontCounterSteerBoost; // crisp front turn-in + counter authority
+                const rearLongMult = 1.22; // strong drive force for power-over
 
                 // Get forces from TireModelV2
                 const Fx = tireOutputs.Fx * (isFront ? frontGripMult : rearLongMult);
@@ -1677,12 +1677,16 @@ export class AdvancedVehiclePhysics {
 
                 // Update wheel with tire model outputs (with safe fallbacks)
                 wheel.temperature = tireOutputs.surfaceTemp ?? tireOutputs.temperature ?? 80;
-                wheel.wear = tireOutputs.treadDepth !== undefined ? 1.0 - tireOutputs.treadDepth / 8.0 : (tireOutputs.wear ?? 0);
-                wheel.pressure = tireOutputs.compound && tireModelV2.config
-                    ? tireModelV2.config.pressure
-                    : isFront
-                      ? this.frontTirePressure
-                      : this.rearTirePressure;
+                wheel.wear =
+                    tireOutputs.treadDepth !== undefined
+                        ? 1.0 - tireOutputs.treadDepth / 8.0
+                        : (tireOutputs.wear ?? 0);
+                wheel.pressure =
+                    tireOutputs.compound && tireModelV2.config
+                        ? tireModelV2.config.pressure
+                        : isFront
+                          ? this.frontTirePressure
+                          : this.rearTirePressure;
                 wheel.aligningTorque = Mz;
 
                 // Store additional telemetry (guarded: TireModelV2 vs EnhancedPacejkaTire fields differ)
@@ -1692,7 +1696,8 @@ export class AdvancedVehiclePhysics {
                 wheel.deflection = tireOutputs.deflection;
                 wheel.sidewallBulge = tireOutputs.sidewallBulge;
                 wheel.gripMult = tireOutputs.gripMult ?? tireOutputs.gripLevel;
-                wheel.longitudinalGripMult = tireOutputs.longitudinalGripMult ?? tireOutputs.gripLevel;
+                wheel.longitudinalGripMult =
+                    tireOutputs.longitudinalGripMult ?? tireOutputs.gripLevel;
                 wheel.lateralGripMult = tireOutputs.lateralGripMult ?? tireOutputs.gripLevel;
                 wheel.hasFlatSpot = tireOutputs.hasFlatSpot;
                 wheel.flatSpotDepth = tireOutputs.flatSpotDepth;
@@ -2067,7 +2072,7 @@ export class AdvancedVehiclePhysics {
             v8_precision: 15,
         };
         const defaultThreshold = 12;
-        const threshold = (driftThresholds[driftCharacter] || defaultThreshold);
+        const threshold = driftThresholds[driftCharacter] || defaultThreshold;
         this.isDrifting = absBetaDeg > threshold && speedKmh > 10;
         this.driftIntensity = THREE.MathUtils.clamp((absBetaDeg / 40) * (speedKmh / 80), 0, 10);
 
