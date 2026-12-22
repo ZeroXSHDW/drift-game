@@ -160,7 +160,7 @@ export class ClutchSystem {
         // Target pressure based on pedal position
         // Pedal at 0 (released) = full pressure (engaged)
         // Pedal at 1 (pressed) = zero pressure (disengaged)
-        const pedalEffective = THREE.MathUtils.clamp(
+        let pedalEffective = THREE.MathUtils.clamp(
             (this.targetPedalPosition - this.options.bitePoint) / this.options.bitePointRange,
             0,
             1
